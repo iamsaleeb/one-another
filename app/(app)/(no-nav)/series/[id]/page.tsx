@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: Props) {
   const { id } = await params;
   const series = await getSeriesById(id);
   return {
-    title: series ? `${series.name} — One Another` : "Series Not Found",
+    title: series ? series.name : "Series Not Found",
   };
 }
 

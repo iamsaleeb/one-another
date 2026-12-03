@@ -4,7 +4,7 @@ import { NotificationSettings } from "@/domains/notifications/components/notific
 import { PageHeader } from "@/components/page-header";
 
 export const metadata: Metadata = {
-  title: "Notifications — One Another",
+  title: "Notifications",
 };
 
 export default async function NotificationsPage() {

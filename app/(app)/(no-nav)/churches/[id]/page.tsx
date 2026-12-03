@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: Props) {
   const { id } = await params;
   const church = await getChurchById(id);
   return {
-    title: church ? `${church.name} — One Another` : "Church Not Found",
+    title: church ? church.name : "Church Not Found",
   };
 }
 

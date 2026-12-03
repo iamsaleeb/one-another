@@ -19,5 +19,7 @@ declare module "next-auth/jwt" {
     id?: string;
     onboardingCompleted?: boolean;
     isEmailVerified?: boolean;
+    /** Unix seconds when the user row was last re-read (see auth.ts). */
+    checkedAt?: number;
   }
 }

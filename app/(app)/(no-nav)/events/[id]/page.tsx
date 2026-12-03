@@ -63,7 +63,7 @@ export async function generateMetadata({ params }: Props) {
   }
   const description = event.description.slice(0, 160);
   return {
-    title: `${event.title} — One Another`,
+    title: event.title,
     description,
     openGraph: {
       title: event.title,

@@ -27,7 +27,12 @@ jest.mock("@/lib/db", () => ({
       delete: jest.fn(),
     },
     pushToken: { deleteMany: jest.fn() },
+    church: { findMany: jest.fn().mockResolvedValue([]) },
   },
+}));
+
+jest.mock("@/domains/upload/lib/delete-user-uploads", () => ({
+  deleteUserUploads: jest.fn().mockResolvedValue(undefined),
 }));
 
 jest.mock("@/domains/auth/email/otp", () => ({
@@ -57,6 +62,7 @@ import {
   isOtpRateLimited,
 } from "@/domains/auth/email/otp";
 import { sendLoginOtp } from "@/domains/auth/email/send-login-otp";
+import { deleteUserUploads } from "@/domains/upload/lib/delete-user-uploads";
 
 const mockSignIn = signIn as jest.Mock;
 const mockSignOut = signOut as jest.Mock;
@@ -350,6 +356,29 @@ describe("deleteAccountAction", () => {
       await deleteAccountAction();
     } catch {}
     expect(mockDelete).toHaveBeenCalledWith({ where: { id: "u1" } });
+    expect(deleteUserUploads).toHaveBeenCalledWith("u1");
+    expect(mockSignOut).toHaveBeenCalledWith({ redirectTo: "/login" });
+  });
+
+  it("refuses while the user is a Church's only admin", async () => {
+    mockAuth.mockResolvedValue({ user: { id: "u1" } });
+    (prisma.church.findMany as jest.Mock).mockResolvedValueOnce([
+      { name: "St Mark" },
+    ]);
+    const result = await deleteAccountAction();
+    expect(result.error).toMatch(/only admin of St Mark/);
+    expect(mockDelete).not.toHaveBeenCalled();
+    expect(mockSignOut).not.toHaveBeenCalled();
+  });
+
+  it("still signs out when blob cleanup fails", async () => {
+    mockAuth.mockResolvedValue({ user: { id: "u1" } });
+    mockDelete.mockResolvedValue({});
+    mockSignOut.mockResolvedValue(undefined);
+    (deleteUserUploads as jest.Mock).mockRejectedValueOnce(new Error("down"));
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    await deleteAccountAction();
+    expect(mockDelete).toHaveBeenCalled();
     expect(mockSignOut).toHaveBeenCalledWith({ redirectTo: "/login" });
   });
 });

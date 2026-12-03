@@ -13,6 +13,7 @@ import type { ActionResult } from "@/lib/types/action";
 import { safeRedirectPath } from "@/lib/app-path";
 import { generateOtp, storeOtp, isOtpRateLimited } from "../email/otp";
 import { sendLoginOtp } from "../email/send-login-otp";
+import { deleteUserUploads } from "@/domains/upload/lib/delete-user-uploads";
 
 export async function requestOtpAction(
   data: RequestOtpInput
@@ -97,13 +98,40 @@ export async function signOutAction(pushToken?: string) {
   await signOut({ redirectTo: "/login" });
 }
 
-export async function deleteAccountAction(): Promise<void> {
+export async function deleteAccountAction(): Promise<ActionResult> {
   const session = await auth();
-  if (!session?.user?.id) {
+  const userId = session?.user?.id;
+  if (!userId) {
     await signOut({ redirectTo: "/login" });
-    return;
+    return {};
   }
 
-  await prisma.user.delete({ where: { id: session.user.id } });
+  // A Church needs an admin; the last one hands over before leaving.
+  const soleAdminOf = await prisma.church.findMany({
+    where: {
+      AND: [
+        { memberships: { some: { userId, role: "CHURCH_ADMIN" } } },
+        {
+          memberships: {
+            none: { userId: { not: userId }, role: "CHURCH_ADMIN" },
+          },
+        },
+      ],
+    },
+    select: { name: true },
+  });
+  if (soleAdminOf.length > 0) {
+    const names = soleAdminOf.map((c) => c.name).join(", ");
+    return {
+      error: `You're the only admin of ${names}. Approve another admin before deleting your account.`,
+    };
+  }
+
+  await prisma.user.delete({ where: { id: userId } });
+  // Best effort: a storage outage must not keep the account alive.
+  await deleteUserUploads(userId).catch((e) =>
+    console.error("[deleteAccount] blob cleanup failed", e)
+  );
   await signOut({ redirectTo: "/login" });
+  return {};
 }

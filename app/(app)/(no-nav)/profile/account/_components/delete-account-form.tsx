@@ -30,7 +30,8 @@ export function DeleteAccountForm() {
 
   function onSubmit() {
     startTransition(async () => {
-      await deleteAccountAction();
+      const result = await deleteAccountAction();
+      if (result?.error) form.setError("root", { message: result.error });
     });
   }
 
@@ -68,6 +69,7 @@ export function DeleteAccountForm() {
             </Field>
           )}
         />
+        <FieldError errors={[form.formState.errors.root]} />
         <Button
           type="submit"
           variant="destructive"

@@ -6,3 +6,4 @@ android
 coverage
 *.lock
 prisma/migrations
+CHANGELOG.md

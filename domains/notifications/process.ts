@@ -206,7 +206,7 @@ export async function processNotifications(
   }
 
   for (const userId of userIds) {
-    revalidateTag(`user-notifications-${userId}`, {});
+    revalidateTag(`user-notifications-${userId}`, { expire: 0 });
   }
 
   return { processed, failed };

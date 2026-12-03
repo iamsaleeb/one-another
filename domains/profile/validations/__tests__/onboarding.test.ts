@@ -36,7 +36,7 @@ describe("onboardingSchema", () => {
     expect(
       onboardingSchema.safeParse({
         name: "Jane Doe",
-        phone: "+44 7700 900000",
+        phone: "+61 491 570 006",
         dateOfBirth: "1990-05-15",
         image: "https://example.com/photo.jpg",
       }).success

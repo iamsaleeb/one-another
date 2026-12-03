@@ -12,6 +12,8 @@ export const LIMITS = {
   message: 500, // cancellation reasons
   notes: 1000,
   phone: 30,
+  shortAnswer: 200,
+  longAnswer: 2000,
   questions: 30,
   options: 20,
   agendaItems: 100,

@@ -7,6 +7,7 @@ import { useSession } from "next-auth/react";
 import { uploadPathname } from "@/domains/upload/lib/paths";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { LIMITS } from "@/lib/validations/limits";
 import { Switch } from "@/components/ui/switch";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
@@ -116,6 +117,7 @@ export function QuestionsForm({
                       aria-invalid={fieldState.invalid}
                       value={field.value ?? ""}
                       disabled={disabled}
+                      maxLength={LIMITS.shortAnswer}
                       placeholder="Your answer..."
                     />
                     <FieldError errors={[fieldState.error]} />
@@ -137,6 +139,7 @@ export function QuestionsForm({
                       value={field.value ?? ""}
                       disabled={disabled}
                       rows={3}
+                      maxLength={LIMITS.longAnswer}
                       placeholder="Your answer..."
                     />
                     <FieldError errors={[fieldState.error]} />

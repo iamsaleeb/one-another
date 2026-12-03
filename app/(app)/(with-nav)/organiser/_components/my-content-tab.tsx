@@ -29,7 +29,6 @@ export function MyContentTab({ items, cursor, series }: MyContentTabProps) {
         loadMore={loadMoreManageableEventsAction}
         title="Events I Manage"
         emptyMessage="No upcoming events"
-        isAuthenticated={true}
       />
 
       <section className="flex flex-col gap-3">

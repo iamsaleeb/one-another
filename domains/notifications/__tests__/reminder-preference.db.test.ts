@@ -12,7 +12,7 @@ jest.mock("@/domains/roles/lib/get-ability", () => ({
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
-import { attendEvent } from "@/domains/events/lifecycle";
+import { saveEventForUser } from "@/domains/events/lifecycle";
 import {
   as,
   makeChurch,
@@ -36,8 +36,8 @@ beforeEach(async () => {
   await Promise.all(["u1", "u2"].map((id) => makeUser(id)));
   await makeChurch("c1");
   await makeEvent({ id: "e1", churchId: "c1", datetime: hoursFromNow(10) });
-  await attendEvent("e1", {}, as("u1"));
-  await attendEvent("e1", {}, as("u2"));
+  await saveEventForUser("e1", as("u1"));
+  await saveEventForUser("e1", as("u2"));
   signedIn("u1");
 });
 
@@ -59,7 +59,7 @@ describe("changing the EVENT_REMINDER lead time", () => {
     await updateNotificationPreferenceAction("EVENT_REMINDER", true, {
       hoursBeforeEvent: 4,
     });
-    await attendEvent("soon", {}, as("u1"));
+    await saveEventForUser("soon", as("u1"));
     expect(await reminder("u1", "soon")).toEqual([]);
 
     await updateNotificationPreferenceAction("EVENT_REMINDER", true, {
@@ -87,7 +87,7 @@ describe("changing the EVENT_REMINDER lead time", () => {
       data: { cancelledAt: new Date() },
     });
     await makeEvent({ id: "e2", churchId: "c1", datetime: hoursFromNow(10) });
-    await attendEvent("e2", {}, as("u1"));
+    await saveEventForUser("e2", as("u1"));
 
     await updateNotificationPreferenceAction("EVENT_REMINDER", true, {
       hoursBeforeEvent: 4,

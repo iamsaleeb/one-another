@@ -16,13 +16,6 @@ export interface RegisterEventState {
   error?: string;
 }
 
-export async function attendEventAction(
-  eventId: string
-): Promise<AttendEventState> {
-  const result = await attendEvent(eventId);
-  return "error" in result ? { error: result.error } : {};
-}
-
 export async function unattendEventAction(
   eventId: string
 ): Promise<AttendEventState> {

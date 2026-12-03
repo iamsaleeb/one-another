@@ -7,7 +7,6 @@ import {
   getChurchById,
   getMyChurchFollow,
 } from "@/domains/churches/actions/data";
-import { auth } from "@/auth";
 import { getAbility, getSessionUserId, churchSubject } from "@/domains/roles";
 import {
   getMyRequestForResource,
@@ -31,11 +30,10 @@ export async function generateMetadata({ params }: Props) {
 }
 
 export default async function ChurchDetailPage({ params }: Props) {
-  const [{ id }, ability, userId, session] = await Promise.all([
+  const [{ id }, ability, userId] = await Promise.all([
     params,
     getAbility(),
     getSessionUserId(),
-    auth(),
   ]);
 
   const [church, myFollow] = await Promise.all([
@@ -140,7 +138,7 @@ export default async function ChurchDetailPage({ params }: Props) {
       </div>
 
       {/* Tabbed content */}
-      <ChurchTabs church={church} isAuthenticated={!!session?.user} />
+      <ChurchTabs church={church} />
     </div>
   );
 }

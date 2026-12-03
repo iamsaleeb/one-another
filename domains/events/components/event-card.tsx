@@ -21,17 +21,11 @@ interface EventCardProps {
     photoUrl?: string | null;
   };
   priority?: boolean;
-  saveButton?: React.ReactNode;
 }
 
-export function EventCard({
-  event,
-  priority = false,
-  saveButton,
-}: EventCardProps) {
+export function EventCard({ event, priority = false }: EventCardProps) {
   return (
-    <div className="relative">
-      <Link href={`/events/${event.id}`}>
+    <Link href={`/events/${event.id}`}>
         <Card className="overflow-hidden py-0">
           <div className="flex flex-col">
             {event.photoUrl && (
@@ -92,10 +86,6 @@ export function EventCard({
             </CardContent>
           </div>
         </Card>
-      </Link>
-      {saveButton && (
-        <div className="absolute right-3 bottom-3 z-10">{saveButton}</div>
-      )}
-    </div>
+    </Link>
   );
 }

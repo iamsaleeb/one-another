@@ -1,10 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Users } from "lucide-react";
+import { Check, ChevronDown, Users } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { AttendButton } from "./attend-button";
+import { ButtonGroup } from "@/components/ui/button-group";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  saveEventAction,
+  unsaveEventAction,
+} from "@/domains/events/actions/save";
+import {
+  followSeriesAction,
+  unfollowSeriesAction,
+} from "@/domains/series/actions/series";
 import { RegistrationDrawer } from "./registration-drawer";
 import { AttendeesDrawer } from "./attendees-drawer";
 import type { getEventAttendees } from "@/domains/events/actions/data";
@@ -14,7 +29,13 @@ interface EventActionBarProps {
   eventId: string;
   eventTitle: string;
   requiresRegistration: boolean;
-  isAttending: boolean;
+  isRegistered: boolean;
+  // Saved by the user themselves, not through registering or a Series follow.
+  isSaved: boolean;
+  // The Series this Event is a session of, if any, and whether the user
+  // follows it.
+  series: { id: string; name: string } | null;
+  isFollowingSeries: boolean;
   userName: string;
   capacity?: number | null;
   spotsUsed: number;
@@ -41,7 +62,10 @@ export function EventActionBar({
   eventId,
   eventTitle,
   requiresRegistration,
-  isAttending,
+  isRegistered,
+  isSaved,
+  series,
+  isFollowingSeries,
   userName,
   capacity,
   spotsUsed,
@@ -61,18 +85,51 @@ export function EventActionBar({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [attendeesDrawerOpen, setAttendeesDrawerOpen] = useState(false);
   const router = useRouter();
-  const loginUrl = `/login?callbackUrl=/events/${eventId}&intent=${requiresRegistration ? "register" : "attend"}&label=${encodeURIComponent(eventTitle)}`;
+  const [isPending, startTransition] = useTransition();
+  const [saved, setSaved] = useOptimistic(isSaved);
+  const [following, setFollowing] = useOptimistic(isFollowingSeries);
+
+  const loginUrl = (intent: string) =>
+    `/login?callbackUrl=/events/${eventId}&intent=${intent}&label=${encodeURIComponent(eventTitle)}`;
+
+  function requireSignIn(intent: string): boolean {
+    if (isAuthenticated) return true;
+    router.push(loginUrl(intent));
+    return false;
+  }
 
   function handleRegisterClick() {
-    if (isAuthenticated) {
-      setDrawerOpen(true);
-    } else {
-      router.push(loginUrl);
-    }
+    if (requireSignIn("register")) setDrawerOpen(true);
+  }
+
+  function toggleSaved() {
+    if (!requireSignIn("save")) return;
+    const next = !saved;
+    startTransition(async () => {
+      setSaved(next);
+      const result = next
+        ? await saveEventAction(eventId)
+        : await unsaveEventAction(eventId);
+      if (result.error) toast.error(result.error);
+      else router.refresh();
+    });
+  }
+
+  function toggleFollowing() {
+    if (!series || !requireSignIn("follow")) return;
+    const next = !following;
+    startTransition(async () => {
+      setFollowing(next);
+      const result = next
+        ? await followSeriesAction(series.id)
+        : await unfollowSeriesAction(series.id);
+      if (result.error) toast.error(result.error);
+      else router.refresh();
+    });
   }
 
   const spotsLeft = capacity != null ? capacity - spotsUsed : null;
-  const isFull = spotsLeft != null && spotsLeft <= 0 && !isAttending;
+  const isFull = spotsLeft != null && spotsLeft <= 0 && !isRegistered;
 
   const formattedPrice = price
     ? new Intl.NumberFormat("en-AU", {
@@ -92,6 +149,51 @@ export function EventActionBar({
   const infoValueColor =
     showCapacity && isFull ? "text-destructive" : "text-foreground";
 
+  // Registering, or following the Series, already saves the Event, so saving
+  // it on its own is only offered when neither applies.
+  const savedViaFollow = following && !saved;
+  const canToggleSave = !isRegistered && !following;
+  const canAct = !isCancelled && !isDraft && !isEnded;
+  // The main action has been taken: shown outlined with a tick.
+  const done = requiresRegistration ? isRegistered : saved || savedViaFollow;
+
+  const mainButton = requiresRegistration ? (
+    <Button
+      onClick={handleRegisterClick}
+      variant={done ? "outline" : "default"}
+      className={done ? "gap-1.5" : ""}
+      disabled={isFull}
+    >
+      {done && <Check className="size-4" />}
+      {done ? "Registered" : isFull ? "Fully booked" : "Register"}
+    </Button>
+  ) : (
+    <Button
+      onClick={toggleSaved}
+      variant={done ? "outline" : "default"}
+      className={done ? "gap-1.5" : ""}
+      // Saved through the Series: unfollowing is how to undo it.
+      disabled={isPending || savedViaFollow}
+      aria-pressed={done}
+    >
+      {done && <Check className="size-4" />}
+      {done ? "Saved" : "Save"}
+    </Button>
+  );
+
+  const menuItems = [
+    requiresRegistration && canToggleSave && (
+      <DropdownMenuItem key="save" onSelect={toggleSaved}>
+        {saved ? "Unsave" : "Save"}
+      </DropdownMenuItem>
+    ),
+    series && (
+      <DropdownMenuItem key="follow" onSelect={toggleFollowing}>
+        {following ? "Unfollow series" : "Follow series"}
+      </DropdownMenuItem>
+    ),
+  ].filter(Boolean);
+
   return (
     <>
       <div className="pb-safe bg-card fixed right-0 bottom-0 left-0 z-10 shadow-[0px_-2px_31px_0px_#0000001A]">
@@ -107,7 +209,7 @@ export function EventActionBar({
           </div>
 
           <div className="flex items-center gap-2">
-            {attendees !== undefined && (
+            {attendees !== undefined && requiresRegistration && (
               <Button
                 variant="outline"
                 size="icon"
@@ -125,30 +227,28 @@ export function EventActionBar({
               </Button>
             )}
 
-            {!isCancelled &&
-              !isDraft &&
-              !isEnded &&
-              (requiresRegistration ? (
-                <Button
-                  onClick={handleRegisterClick}
-                  variant={isAttending ? "outline" : "default"}
-                  className={isAttending ? "gap-1.5" : ""}
-                  disabled={isFull}
-                >
-                  {isAttending && <Check className="size-4" />}
-                  {isAttending
-                    ? "Registered"
-                    : isFull
-                      ? "Fully booked"
-                      : "Register"}
-                </Button>
+            {canAct &&
+              (menuItems.length === 0 ? (
+                mainButton
               ) : (
-                <AttendButton
-                  eventId={eventId}
-                  isAttending={isAttending}
-                  isAuthenticated={isAuthenticated}
-                  loginUrl={loginUrl}
-                />
+                <ButtonGroup>
+                  {mainButton}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant={done ? "outline" : "default"}
+                        size="icon"
+                        aria-label="More options"
+                        disabled={isPending}
+                      >
+                        <ChevronDown className="size-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      {menuItems}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </ButtonGroup>
               ))}
           </div>
         </div>
@@ -158,7 +258,7 @@ export function EventActionBar({
         <RegistrationDrawer
           eventId={eventId}
           eventTitle={eventTitle}
-          isRegistered={isAttending}
+          isRegistered={isRegistered}
           userName={userName}
           collectPhone={collectPhone}
           collectNotes={collectNotes}
@@ -171,7 +271,7 @@ export function EventActionBar({
         />
       )}
 
-      {attendees !== undefined && (
+      {attendees !== undefined && requiresRegistration && (
         <AttendeesDrawer
           attendees={attendees}
           requiresRegistration={requiresRegistration}
@@ -179,7 +279,7 @@ export function EventActionBar({
           collectNotes={collectNotes}
           open={attendeesDrawerOpen}
           onOpenChange={setAttendeesDrawerOpen}
-          questionCount={requiresRegistration ? (questions?.length ?? 0) : 0}
+          questionCount={questions?.length ?? 0}
           campDays={campDays}
         />
       )}

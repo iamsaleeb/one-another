@@ -21,11 +21,10 @@ import {
   getEventById,
   getMyEventAttendance,
   getEventAttendees,
-  getUserAttendedEventsPaged,
+  getMyEventsPaged,
   getEventsNotByCreatorPaged,
   getFollowedChurchEventsPaged,
   getOtherChurchEventsPaged,
-  getMySavedEventsPaged,
   getIsEventSaved,
 } from "@/domains/events/actions/data";
 import {
@@ -58,7 +57,6 @@ const mockSeriesFindUnique = prisma.series.findUnique as jest.Mock;
 const mockEventAttendeeFindMany = prisma.eventAttendee.findMany as jest.Mock;
 const mockEventAttendeeFindUnique = prisma.eventAttendee
   .findUnique as jest.Mock;
-const mockSavedEventFindMany = prisma.savedEvent.findMany as jest.Mock;
 const mockSavedEventFindUnique = prisma.savedEvent.findUnique as jest.Mock;
 const mockChurchFollowerFindMany = prisma.churchFollower.findMany as jest.Mock;
 const mockChurchFollowerFindUnique = prisma.churchFollower
@@ -647,15 +645,19 @@ const pagedEvent = {
   church: { name: "Grace Church" },
 };
 
-describe("getUserAttendedEventsPaged", () => {
-  it("returns items filtered by userId", async () => {
+describe("getMyEventsPaged", () => {
+  it("lists Events the user registered for, saved, or follows the Series of", async () => {
     mockEventFindMany.mockResolvedValue([pagedEvent]);
-    const result = await getUserAttendedEventsPaged("user-1", null);
+    const result = await getMyEventsPaged("user-1", null);
     expect(result.items).toEqual([pagedEvent]);
     expect(mockEventFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          attendees: { some: { userId: "user-1" } },
+          OR: [
+            { attendees: { some: { userId: "user-1" } } },
+            { savedBy: { some: { userId: "user-1" } } },
+            { series: { followers: { some: { userId: "user-1" } } } },
+          ],
         }),
       })
     );
@@ -663,13 +665,13 @@ describe("getUserAttendedEventsPaged", () => {
 
   it("returns null nextCursor when at last page", async () => {
     mockEventFindMany.mockResolvedValue([pagedEvent]);
-    const result = await getUserAttendedEventsPaged("user-1", null);
+    const result = await getMyEventsPaged("user-1", null);
     expect(result.nextCursor).toBeNull();
   });
 
   it("goes stale with any Event it lists", async () => {
     mockEventFindMany.mockResolvedValue([pagedEvent]);
-    await getUserAttendedEventsPaged("user-1", null);
+    await getMyEventsPaged("user-1", null);
     expect(cacheTag).toHaveBeenCalledWith(`event-${pagedEvent.id}`);
   });
 });
@@ -744,38 +746,6 @@ describe("getFollowedChurchEventsPaged", () => {
     expect(result.items).toHaveLength(0);
     expect(result.nextCursor).toBeNull();
   });
-
-  it("maps isSaved=true when event is in savedBy", async () => {
-    mockEventFindMany.mockResolvedValue([
-      { ...sampleEvent, savedBy: [{ id: "save-1" }] },
-    ]);
-
-    const result = await getFollowedChurchEventsPaged("user-1", null);
-
-    expect(result.items[0].isSaved).toBe(true);
-  });
-
-  it("maps isSaved=false when savedBy is empty", async () => {
-    mockEventFindMany.mockResolvedValue([{ ...sampleEvent, savedBy: [] }]);
-
-    const result = await getFollowedChurchEventsPaged("user-1", null);
-
-    expect(result.items[0].isSaved).toBe(false);
-  });
-
-  it("includes savedBy in the query", async () => {
-    mockEventFindMany.mockResolvedValue([sampleEvent]);
-
-    await getFollowedChurchEventsPaged("user-1", null);
-
-    expect(mockEventFindMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        include: expect.objectContaining({
-          savedBy: { where: { userId: "user-1" }, select: { id: true } },
-        }),
-      })
-    );
-  });
 });
 
 describe("getOtherChurchEventsPaged", () => {
@@ -827,32 +797,6 @@ describe("getOtherChurchEventsPaged", () => {
     expect(result.nextCursor).toBe("evt-9");
   });
 
-  it("maps isSaved=true for authenticated user when event is saved", async () => {
-    mockEventFindMany.mockResolvedValue([
-      { ...sampleEvent, savedBy: [{ id: "save-1" }] },
-    ]);
-
-    const result = await getOtherChurchEventsPaged("user-1", null);
-
-    expect(result.items[0].isSaved).toBe(true);
-  });
-
-  it("maps isSaved=false for authenticated user when event is not saved", async () => {
-    mockEventFindMany.mockResolvedValue([{ ...sampleEvent, savedBy: [] }]);
-
-    const result = await getOtherChurchEventsPaged("user-1", null);
-
-    expect(result.items[0].isSaved).toBe(false);
-  });
-
-  it("does not include isSaved for unauthenticated user", async () => {
-    mockEventFindMany.mockResolvedValue([sampleEvent]);
-
-    const result = await getOtherChurchEventsPaged(null, null);
-
-    expect(result.items[0].isSaved).toBeUndefined();
-  });
-
   it("passes cursor when provided", async () => {
     mockEventFindMany.mockResolvedValue([sampleEvent]);
 
@@ -863,64 +807,6 @@ describe("getOtherChurchEventsPaged", () => {
         cursor: { id: "cursor-id" },
         skip: 1,
       })
-    );
-  });
-});
-
-const savedRow = {
-  id: "se-1",
-  createdAt: new Date("2026-05-01T00:00:00Z"),
-  event: {
-    id: "evt-1",
-    datetime: new Date("2026-06-01T09:00:00Z"),
-    title: "Sunday Service",
-    tag: "Youth Meeting",
-    host: "Pastor John",
-    cancelledAt: null,
-    isDraft: false,
-    photoUrl: null,
-    church: { name: "Grace Church" },
-  },
-};
-
-describe("getMySavedEventsPaged", () => {
-  it("queries savedEvent with isDraft:false filter and returns mapped items", async () => {
-    mockSavedEventFindMany.mockResolvedValue([savedRow]);
-    const result = await getMySavedEventsPaged("user-1", null);
-    expect(result.items).toHaveLength(1);
-    expect(result.items[0].id).toBe("evt-1");
-    expect(result.nextCursor).toBeNull();
-    expect(mockSavedEventFindMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { userId: "user-1", event: { isDraft: false } },
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      })
-    );
-  });
-
-  it("returns PAGE_SIZE items and nextCursor when more results exist", async () => {
-    const eleven = Array.from({ length: 11 }, (_, i) => ({
-      ...savedRow,
-      id: `se-${i}`,
-      event: { ...savedRow.event, id: `evt-${i}` },
-    }));
-    mockSavedEventFindMany.mockResolvedValue(eleven);
-    const result = await getMySavedEventsPaged("user-1", null);
-    expect(result.items).toHaveLength(10);
-    expect(result.nextCursor).toBe("se-9");
-  });
-
-  it("goes stale with any Event it lists", async () => {
-    mockSavedEventFindMany.mockResolvedValue([savedRow]);
-    await getMySavedEventsPaged("user-1", null);
-    expect(cacheTag).toHaveBeenCalledWith("event-evt-1");
-  });
-
-  it("passes cursor and skip when cursor is provided", async () => {
-    mockSavedEventFindMany.mockResolvedValue([savedRow]);
-    await getMySavedEventsPaged("user-1", "se-5");
-    expect(mockSavedEventFindMany).toHaveBeenCalledWith(
-      expect.objectContaining({ cursor: { id: "se-5" }, skip: 1 })
     );
   });
 });

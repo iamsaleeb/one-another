@@ -33,8 +33,16 @@ Every change to a Series, and everything that must follow from it: its Events be
 _Avoid_: series DAL, series cache
 
 **Attendee**:
-A user attending an Event. On an Event that requires registration, attending means registering: the Event's capacity, camp days and required questions decide whether they may join, however they ask. Attending again updates the registration; it never counts twice.
+A user registered for an Event. Only an Event that requires registration has Attendees: its capacity, camp days and required questions decide whether they may join. Registering again updates the registration; it never counts twice.
 _Avoid_: RSVP, registrant (as a separate concept), guest
+
+**Saved**:
+A user's "keep me posted" on one published Event, registration or not. It takes no spot and tells the organiser nothing. Registering for an Event, or following its Series, counts as saving it, so those users are never asked to save it as well.
+_Avoid_: bookmark, interested, going
+
+**Audience**:
+Everyone who hears about an Event: its Attendees, those who saved it, and the followers of its Series. They get its reminder and its cancellation notice. Each user is in it once, however many ways they joined.
+_Avoid_: attendees (when meaning everyone notified), subscribers
 
 ## Access
 

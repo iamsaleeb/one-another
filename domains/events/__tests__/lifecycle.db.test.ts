@@ -439,7 +439,7 @@ describe("saveEvent", () => {
       await follow("s1", "u2");
     });
 
-    it("publishing schedules attendee reminders and tells Series followers", async () => {
+    it("publishing schedules its Audience's reminders and tells Series followers", async () => {
       expect(
         await saveEvent(
           "e1",
@@ -448,9 +448,15 @@ describe("saveEvent", () => {
         )
       ).toEqual({});
 
+      // The attendee, and the Series follower who has it saved by following.
       expect(await pending("EVENT_REMINDER")).toEqual([
         expect.objectContaining({
           userId: "u1",
+          dedupeKey: "e1",
+          scheduledFor: REMINDER_AT,
+        }),
+        expect.objectContaining({
+          userId: "u2",
           dedupeKey: "e1",
           scheduledFor: REMINDER_AT,
         }),
@@ -473,7 +479,8 @@ describe("saveEvent", () => {
       );
 
       expect(await pending("NEW_SERIES_SESSION")).toEqual([]);
-      expect(await prisma.notification.count()).toBe(2);
+      // Two reminders and the new-session notice.
+      expect(await prisma.notification.count()).toBe(3);
     });
 
     it("a published Event never goes back to draft", async () => {
@@ -485,7 +492,7 @@ describe("saveEvent", () => {
       expect(
         await prisma.event.findUniqueOrThrow({ where: { id: "e1" } })
       ).toMatchObject({ isDraft: false });
-      expect(await pending("EVENT_REMINDER")).toHaveLength(1);
+      expect(await pending("EVENT_REMINDER")).toHaveLength(2);
       expect(await pending("NEW_SERIES_SESSION")).toHaveLength(1);
     });
 
@@ -548,6 +555,11 @@ describe("saveEvent", () => {
 
       expect(await pending("EVENT_REMINDER")).toEqual([
         expect.objectContaining({
+          userId: "u1",
+          scheduledFor: new Date("2030-06-02T16:00:00.000Z"),
+        }),
+        expect.objectContaining({
+          userId: "u2",
           scheduledFor: new Date("2030-06-02T16:00:00.000Z"),
         }),
       ]);
@@ -806,6 +818,7 @@ describe("reminders follow the Event", () => {
 
     expect(await pending("EVENT_REMINDER")).toEqual([
       expect.objectContaining({ userId: "u1", scheduledFor: REMINDER_AT }),
+      expect.objectContaining({ userId: "u2", scheduledFor: REMINDER_AT }),
     ]);
   });
 

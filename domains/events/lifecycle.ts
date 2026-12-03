@@ -219,12 +219,29 @@ async function audienceIds(
       OR: [
         { eventAttendances: { some: { eventId } } },
         { savedEvents: { some: { eventId } } },
-        { seriesFollows: { some: { series: { events: { some: { id: eventId } } } } } },
+        {
+          seriesFollows: {
+            some: { series: { events: { some: { id: eventId } } } },
+          },
+        },
       ],
     },
     select: { id: true },
   });
   return users.map((u) => u.id);
+}
+
+async function registrationsBecomeSaves(db: Db, eventId: string) {
+  const attendees = await db.eventAttendee.findMany({
+    where: { eventId },
+    select: { userId: true },
+  });
+  if (attendees.length === 0) return;
+  await db.savedEvent.createMany({
+    data: attendees.map(({ userId }) => ({ eventId, userId })),
+    skipDuplicates: true,
+  });
+  await db.eventAttendee.deleteMany({ where: { eventId } });
 }
 
 async function notifySeriesFollowers(
@@ -293,11 +310,7 @@ async function syncReminders(
 
 const cancelledKey = (eventId: string) => `cancelled:${eventId}`;
 
-async function notifyAudienceCancelled(
-  db: Db,
-  eventId: string,
-  title: string
-) {
+async function notifyAudienceCancelled(db: Db, eventId: string, title: string) {
   await queueNotificationForUsers(
     await audienceIds(db, eventId),
     {
@@ -413,6 +426,7 @@ export async function saveEvent(
         seriesId: true,
         tag: true,
         datetime: true,
+        requiresRegistration: true,
       });
       if ("error" in existing) return existing;
 
@@ -472,6 +486,12 @@ export async function saveEvent(
       if (moved) await grantCreator(tx, ability, userId, id, churchId);
       if (input.questions !== undefined)
         await syncEventQuestions(id, input.questions, userId, tx);
+
+      // With registration turned off the Event has no Attendees, and the
+      // update above holds its row, so no registration can slip in after.
+      // Each one keeps hearing about it as a user who saved it.
+      if (existing.requiresRegistration && !n.fields.requiresRegistration)
+        await registrationsBecomeSaves(tx, id);
 
       await syncReminders(tx, id);
 
@@ -845,8 +865,15 @@ export async function seriesFollowChanged(
   const events = await tx.event.findMany({
     where: { seriesId, datetime: { gt: new Date() }, ...publishedEvent },
     select: { id: true },
+    // A stable order, so two follows of one Series never lock in a cycle.
+    orderBy: { id: "asc" },
   });
-  for (const { id } of events) await syncReminders(tx, id, { userId });
+  // Each session is locked like any Audience change, so a concurrent cancel
+  // or save is seen as it leaves the Event.
+  for (const { id } of events) {
+    await lockEvent(tx, id);
+    await syncReminders(tx, id, { userId });
+  }
 }
 
 // ---------------------------------------------------------------------------

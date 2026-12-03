@@ -89,12 +89,12 @@ export function EventActionBar({
   const [saved, setSaved] = useOptimistic(isSaved);
   const [following, setFollowing] = useOptimistic(isFollowingSeries);
 
-  const loginUrl = (intent: string) =>
-    `/login?callbackUrl=/events/${eventId}&intent=${intent}&label=${encodeURIComponent(eventTitle)}`;
-
-  function requireSignIn(intent: string): boolean {
+  // The login banner names what is being joined: the Series for a follow.
+  function requireSignIn(intent: string, label = eventTitle): boolean {
     if (isAuthenticated) return true;
-    router.push(loginUrl(intent));
+    router.push(
+      `/login?callbackUrl=/events/${eventId}&intent=${intent}&label=${encodeURIComponent(label)}`
+    );
     return false;
   }
 
@@ -111,12 +111,14 @@ export function EventActionBar({
         ? await saveEventAction(eventId)
         : await unsaveEventAction(eventId);
       if (result.error) toast.error(result.error);
-      else router.refresh();
+      // Within the transition, so the optimistic state holds until the
+      // refreshed page arrives.
+      else startTransition(() => router.refresh());
     });
   }
 
   function toggleFollowing() {
-    if (!series || !requireSignIn("follow")) return;
+    if (!series || !requireSignIn("follow", series.name)) return;
     const next = !following;
     startTransition(async () => {
       setFollowing(next);
@@ -124,7 +126,7 @@ export function EventActionBar({
         ? await followSeriesAction(series.id)
         : await unfollowSeriesAction(series.id);
       if (result.error) toast.error(result.error);
-      else router.refresh();
+      else startTransition(() => router.refresh());
     });
   }
 

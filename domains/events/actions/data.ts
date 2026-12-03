@@ -2,9 +2,7 @@
 
 import { cacheTag, cacheLife } from "next/cache";
 import { prisma } from "@/lib/db";
-import {
-  upcomingPublicEvents,
-} from "@/domains/events/lib/visibility";
+import { upcomingPublicEvents } from "@/domains/events/lib/visibility";
 import type { EventCardItem } from "@/lib/types/pagination";
 
 const PAGE_SIZE = 10;
@@ -61,7 +59,9 @@ export async function getMyEventsPaged(
   userId: string,
   cursor: string | null
 ): Promise<{ items: EventCardItem[]; nextCursor: string | null }> {
-  cacheTag(`user-events-${userId}`);
+  // `events-list` too: a session published in, or a deletion of, a Series
+  // the user follows changes this list without touching their own tags.
+  cacheTag(`user-events-${userId}`, "events-list");
   cacheLife("minutes");
   const rows = await prisma.event.findMany({
     where: {
@@ -181,7 +181,7 @@ export async function getIsEventSaved(
   eventId: string,
   userId: string
 ): Promise<boolean> {
-  cacheTag(`user-saved-${userId}-${eventId}`);
+  cacheTag(`user-saved-${userId}-${eventId}`, `event-${eventId}`);
   cacheLife("seconds");
   const record = await prisma.savedEvent.findUnique({
     where: { userId_eventId: { userId, eventId } },

@@ -928,3 +928,44 @@ describe("deleteEvent", () => {
     expect(await prisma.event.count()).toBe(1);
   });
 });
+
+describe("turning registration off", () => {
+  beforeEach(async () => {
+    await makeEvent({
+      id: "e1",
+      churchId: "c1",
+      datetime: START,
+      requiresRegistration: true,
+    });
+    await saveEvent(
+      "e1",
+      input({ isDraft: false, requiresRegistration: true }),
+      admin()
+    );
+    await attend("e1", "u1");
+    await saveEvent(
+      "e1",
+      input({ requiresRegistration: true, title: "Picnic" }),
+      admin()
+    );
+  });
+
+  it("turns each registration into a save, keeping their reminder", async () => {
+    expect(
+      await saveEvent("e1", input({ requiresRegistration: false }), admin())
+    ).toEqual({});
+
+    expect(await prisma.eventAttendee.count({ where: { eventId: "e1" } })).toBe(
+      0
+    );
+    expect(
+      await prisma.savedEvent.findMany({
+        where: { eventId: "e1" },
+        select: { userId: true },
+      })
+    ).toEqual([{ userId: "u1" }]);
+    expect(await pending("EVENT_REMINDER")).toEqual([
+      expect.objectContaining({ userId: "u1", dedupeKey: "e1" }),
+    ]);
+  });
+});

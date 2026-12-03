@@ -1,4 +1,4 @@
-# One Another
+# 1Another
 
 Churches publish Events and Series; members follow, attend and help run them. This glossary covers the language of who may do what, and of what happens when an Event changes.
 

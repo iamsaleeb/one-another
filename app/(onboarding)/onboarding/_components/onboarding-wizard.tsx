@@ -123,7 +123,7 @@ function StepDetails() {
               id={field.name}
               aria-invalid={fieldState.invalid}
               type="tel"
-              placeholder="+44 7700 900000"
+              placeholder="+61 491 570 006"
               {...field}
             />
             <p className="text-muted-foreground text-xs">

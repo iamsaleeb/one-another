@@ -6,7 +6,7 @@ import { getInboxNotifications } from "@/domains/notifications/inbox";
 import { InboxTabs } from "./_components/inbox-tabs";
 
 export const metadata: Metadata = {
-  title: "Inbox — One Another",
+  title: "Inbox",
 };
 
 export default async function InboxPage() {

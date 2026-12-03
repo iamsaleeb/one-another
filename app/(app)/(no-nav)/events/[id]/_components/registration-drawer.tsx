@@ -399,7 +399,7 @@ export function RegistrationDrawer({
                             {...field}
                             aria-invalid={fieldState.invalid}
                             type="tel"
-                            placeholder="+44 7700 000000"
+                            placeholder="+61 491 570 006"
                             disabled={isPending}
                           />
                           <FieldError errors={[fieldState.error]} />

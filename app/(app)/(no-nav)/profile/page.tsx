@@ -86,7 +86,7 @@ function LinkItem({
 }
 
 export const metadata: Metadata = {
-  title: "Profile — One Another",
+  title: "Profile",
 };
 
 export default async function ProfilePage() {

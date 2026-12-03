@@ -16,15 +16,9 @@ interface Props {
   params: Promise<{ id: string; requestId: string }>;
 }
 
-export async function generateMetadata({ params }: Props) {
-  const { requestId } = await params;
-  const request = await getAccessRequestById(requestId);
-  return {
-    title: request?.requester.name
-      ? `Request — ${request.requester.name}`
-      : "Request detail",
-  };
-}
+// Static on purpose: metadata renders before the permission check below, and
+// these routes are public, so the title must not name the requester.
+export const metadata = { title: "Request detail" };
 
 export default async function ChurchHelperDetailPage({ params }: Props) {
   const [{ id, requestId }, ability] = await Promise.all([

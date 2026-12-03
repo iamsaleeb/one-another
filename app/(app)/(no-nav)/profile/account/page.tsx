@@ -3,7 +3,7 @@ import { TriangleAlert } from "lucide-react";
 import { DeleteAccountForm } from "./_components/delete-account-form";
 
 export const metadata: Metadata = {
-  title: "Delete Account — One Another",
+  title: "Delete Account",
 };
 
 export default function DeleteAccountPage() {

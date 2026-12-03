@@ -8,7 +8,7 @@ import { EditProfileForm } from "./_components/edit-profile-form";
 import type { OnboardingInput } from "@/domains/profile/validations/onboarding";
 
 export const metadata: Metadata = {
-  title: "Edit Profile — One Another",
+  title: "Edit Profile",
 };
 
 export default async function EditProfilePage() {

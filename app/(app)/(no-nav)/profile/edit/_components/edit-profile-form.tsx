@@ -124,7 +124,7 @@ export function EditProfileForm({ defaultValues }: EditProfileFormProps) {
                   id={field.name}
                   aria-invalid={fieldState.invalid}
                   type="tel"
-                  placeholder="+44 7700 900000"
+                  placeholder="+61 491 570 006"
                   {...field}
                 />
                 <FieldError errors={[fieldState.error]} />

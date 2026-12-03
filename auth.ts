@@ -6,6 +6,10 @@ import { verifyOtp } from "@/domains/auth/email/otp";
 import { emailSchema } from "@/domains/auth/validations/auth";
 import { authConfig } from "./auth.config";
 
+// How often a session re-reads its user, to pick up profile changes and to
+// end sessions whose account was deleted.
+const USER_RECHECK_SECONDS = 5 * 60;
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
   adapter: PrismaAdapter(prisma),
@@ -46,10 +50,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
       const now = Math.floor(Date.now() / 1000);
       // Grants are never stored in the token (ADR 0001); only profile flags.
+      // `iat` can't time this: the proxy re-signs the token on every request.
       const shouldRefresh =
         !!user ||
         token.onboardingCompleted === undefined ||
-        now - (token.iat ?? 0) > 60 * 60;
+        now - (token.checkedAt ?? 0) > USER_RECHECK_SECONDS;
 
       if (user) {
         if (!user.id) return token;
@@ -69,10 +74,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           where: { id: token.id },
           select: { onboardingCompleted: true, emailVerified: true },
         });
-        if (freshUser) {
-          token.onboardingCompleted = freshUser.onboardingCompleted;
-          token.isEmailVerified = !!freshUser.emailVerified;
-        }
+        // The account was deleted (e.g. from another device): sign out.
+        if (!freshUser) return null;
+        token.onboardingCompleted = freshUser.onboardingCompleted;
+        token.isEmailVerified = !!freshUser.emailVerified;
+        token.checkedAt = now;
       }
 
       return token;

@@ -65,7 +65,7 @@ export const questionFormSchema = z
 export type QuestionFormInput = z.infer<typeof questionFormSchema>;
 
 export const responseValueSchema = z.object({
-  answer: z.string().nullable().optional(),
+  answer: z.string().max(LIMITS.longAnswer).nullable().optional(),
   fileUrl: z.url().nullable().optional(),
 });
 

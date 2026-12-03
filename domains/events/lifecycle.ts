@@ -701,6 +701,7 @@ export async function attendEvent(
         const answers = await checkAnswers(
           tx,
           id,
+          userId,
           registration.responses ?? []
         );
         if ("error" in answers) return answers;

@@ -4,6 +4,7 @@ jest.mock("@/domains/roles/lib/get-ability", () => ({
   getSessionUserId: jest.fn(),
 }));
 
+import type { QuestionType } from "@prisma/client";
 import { updateTag } from "next/cache";
 import { prisma } from "@/lib/db";
 import {
@@ -46,19 +47,21 @@ function makeRegistrationEvent(
   });
 }
 
-function makeQuestion(id: string, required: boolean) {
+function makeQuestion(
+  id: string,
+  required: boolean,
+  type: QuestionType = "SHORT_TEXT",
+  options: string[] = []
+) {
   return prisma.eventQuestion.create({
-    data: {
-      id,
-      eventId: "e1",
-      type: "SHORT_TEXT",
-      label: id,
-      options: [],
-      required,
-      order: 0,
-    },
+    data: { id, eventId: "e1", type, label: id, options, required, order: 0 },
   });
 }
+
+const INVALID_Q1 = { error: `Your answer to "q1" isn't valid.` };
+
+const blob = (path: string) =>
+  `https://store1.public.blob.vercel-storage.com/${path}`;
 
 beforeEach(async () => {
   jest.clearAllMocks();
@@ -260,29 +263,103 @@ describe("attendEvent on an Event that requires registration", () => {
     expect(await pending("EVENT_REMINDER")).toEqual([]);
   });
 
-  it("accepts a file as an answer, and drops foreign questions and non-https links", async () => {
+  it("accepts the user's own uploaded file, and drops foreign questions", async () => {
     await makeRegistrationEvent();
-    await makeQuestion("q1", true);
-    await makeQuestion("q2", false);
+    await makeQuestion("q1", true, "FILE_UPLOAD");
+    const own = blob("response/u1/form-abc.pdf");
+
+    expect(
+      await attendEvent(
+        "e1",
+        {
+          responses: [
+            { questionId: "q1", answer: "ignored", fileUrl: own },
+            { questionId: "elsewhere", answer: "hack", fileUrl: null },
+          ],
+        },
+        as("u1")
+      )
+    ).toEqual({});
+
+    const [attendee] = await attendees();
+    expect(attendee.responses).toEqual([
+      expect.objectContaining({ questionId: "q1", answer: null, fileUrl: own }),
+    ]);
+  });
+
+  it.each([
+    ["another user's upload", blob("response/u2/form.pdf")],
+    ["a non-response upload", blob("profile/u1/me.png")],
+    ["a path climbing out of the folder", blob("response/u1/%2e%2e/u2/f.pdf")],
+    ["another host", "https://evil.example.com/response/u1/f.pdf"],
+    [
+      "plain http",
+      "http://store1.public.blob.vercel-storage.com/response/u1/f.pdf",
+    ],
+  ])("refuses %s as a file answer, writing nothing", async (_, fileUrl) => {
+    await makeRegistrationEvent();
+    await makeQuestion("q1", false, "FILE_UPLOAD");
+
+    expect(
+      await attendEvent(
+        "e1",
+        { responses: [{ questionId: "q1", answer: null, fileUrl }] },
+        as("u1")
+      )
+    ).toEqual(INVALID_Q1);
+    expect(await attendees()).toEqual([]);
+  });
+
+  it.each([
+    ["MULTIPLE_CHOICE", ["Red", "Blue"], "Blue", "Green"],
+    ["YES_NO", [], "false", "maybe"],
+    ["SHORT_TEXT", [], "a".repeat(200), "a".repeat(201)],
+    ["LONG_TEXT", [], "a".repeat(2000), "a".repeat(2001)],
+  ] as const)(
+    "checks a %s answer against the question",
+    async (type, options, good, bad) => {
+      await makeRegistrationEvent();
+      await makeQuestion("q1", false, type, [...options]);
+
+      expect(
+        await attendEvent(
+          "e1",
+          { responses: [{ questionId: "q1", answer: bad, fileUrl: null }] },
+          as("u1")
+        )
+      ).toEqual(INVALID_Q1);
+      expect(await attendees()).toEqual([]);
+
+      expect(
+        await attendEvent(
+          "e1",
+          { responses: [{ questionId: "q1", answer: good, fileUrl: null }] },
+          as("u1")
+        )
+      ).toEqual({});
+    }
+  );
+
+  it("ignores a file link sent with a text answer", async () => {
+    await makeRegistrationEvent();
+    await makeQuestion("q1", false);
 
     await attendEvent(
       "e1",
       {
         responses: [
-          { questionId: "q1", answer: null, fileUrl: "https://blob/x.pdf" },
-          { questionId: "q2", answer: null, fileUrl: "http://evil/x.pdf" },
-          { questionId: "elsewhere", answer: "hack", fileUrl: null },
+          {
+            questionId: "q1",
+            answer: "Hi",
+            fileUrl: "https://evil.example.com/x",
+          },
         ],
       },
       as("u1")
     );
-
     const [attendee] = await attendees();
     expect(attendee.responses).toEqual([
-      expect.objectContaining({
-        questionId: "q1",
-        fileUrl: "https://blob/x.pdf",
-      }),
+      expect.objectContaining({ answer: "Hi", fileUrl: null }),
     ]);
   });
 

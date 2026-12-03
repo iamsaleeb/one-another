@@ -1,36 +1,29 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { usePathname } from "next/navigation";
+import { useEffect } from "react";
 import { Capacitor, type PluginListenerHandle } from "@capacitor/core";
 import { App } from "@capacitor/app";
 
+// Android's hardware back button: go back while the WebView has history,
+// otherwise leave the app. The WebView knows its own history (`canGoBack`);
+// counting pathname changes here would count back navigations as forward ones.
 export function BackButtonProvider() {
-  const pathname = usePathname();
-  const historyDepth = useRef(0);
-
-  // Track navigation depth so we know whether there's somewhere to go back to
-  useEffect(() => {
-    historyDepth.current += 1;
-  }, [pathname]);
-
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
 
     let handle: PluginListenerHandle | undefined;
+    let removed = false;
 
-    App.addListener("backButton", () => {
-      if (historyDepth.current > 1) {
-        historyDepth.current -= 1;
-        window.history.back();
-      } else {
-        App.exitApp();
-      }
+    App.addListener("backButton", ({ canGoBack }) => {
+      if (canGoBack) window.history.back();
+      else App.exitApp();
     }).then((h) => {
-      handle = h;
+      if (removed) h.remove();
+      else handle = h;
     });
 
     return () => {
+      removed = true;
       handle?.remove();
     };
   }, []);

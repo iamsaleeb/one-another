@@ -368,6 +368,12 @@ describe("grant", () => {
       error: "Invalid role.",
     });
   });
+
+  it("reports a missing user instead of failing", async () => {
+    expect(await grant(C1, "ghost", "EVENT_MANAGER", admin())).toEqual({
+      error: "User not found.",
+    });
+  });
 });
 
 describe("removeGrant", () => {

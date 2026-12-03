@@ -1,6 +1,7 @@
 // lib/validations/questions.ts
 import { z } from "zod";
 import { QuestionType } from "@prisma/client";
+import { LIMITS, text } from "@/lib/validations/limits";
 
 export { QuestionType };
 
@@ -30,8 +31,11 @@ export interface LibraryItem {
 export const questionSchema = z.object({
   id: z.string().optional(),
   type: z.enum(QuestionType),
-  label: z.string().min(1, "Question text is required"),
-  options: z.array(z.string().min(1)).default([]),
+  label: text(LIMITS.shortText).min(1, "Question text is required"),
+  options: z
+    .array(text(LIMITS.shortText).min(1))
+    .max(LIMITS.options)
+    .default([]),
   required: z.boolean().default(false),
   order: z.number().int().min(0).default(0),
   libraryItemId: z.string().optional(),
@@ -44,8 +48,10 @@ export type QuestionInput = z.infer<typeof questionSchema>;
 export const questionFormSchema = z
   .object({
     type: z.enum(QuestionType),
-    label: z.string().trim().min(1, "Question text is required"),
-    options: z.array(z.object({ value: z.string() })),
+    label: text(LIMITS.shortText).min(1, "Question text is required"),
+    options: z
+      .array(z.object({ value: z.string().max(LIMITS.shortText) }))
+      .max(LIMITS.options, `At most ${LIMITS.options} options`),
     required: z.boolean(),
     libraryItemId: z.string().optional(),
   })

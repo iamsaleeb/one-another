@@ -24,7 +24,7 @@ import {
 } from "@/domains/notifications/queue";
 import { hasEnded, hasHappened } from "./lib/timing";
 import { isPubliclyVisible } from "./lib/visibility";
-import { syncEventQuestions } from "./questions/dal";
+import { lockedQuestionsError, syncEventQuestions } from "./questions/dal";
 import { checkAnswers, saveAnswers } from "./questions/responses";
 import type { ResponseInput } from "./questions/validations";
 import {
@@ -446,6 +446,11 @@ export async function saveEvent(
         )
       )
         return { error: "Unauthorised." };
+
+      if (input.questions !== undefined) {
+        const locked = await lockedQuestionsError(tx, id, input.questions);
+        if (locked) return { error: locked };
+      }
 
       await tx.event.update({
         where: scopedTo(ability, "update", id),

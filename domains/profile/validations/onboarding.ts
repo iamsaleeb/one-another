@@ -1,8 +1,9 @@
 import { z } from "zod";
+import { LIMITS, text } from "@/lib/validations/limits";
 
 export const onboardingSchema = z.object({
-  name: z.string().min(2, "Name must be at least 2 characters"),
-  phone: z.string().optional(),
+  name: text(LIMITS.personName).min(2, "Name must be at least 2 characters"),
+  phone: text(LIMITS.phone).optional(),
   dateOfBirth: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format")

@@ -15,6 +15,8 @@ jest.mock("@/auth", () => ({
   auth: jest.fn(),
 }));
 
+import { Prisma } from "@prisma/client";
+
 import { updateTag } from "next/cache";
 import {
   followChurchAction,
@@ -49,6 +51,19 @@ describe("followChurchAction", () => {
     const result = await followChurchAction("ch-1");
     expect(result.error).toBeDefined();
     expect(mockChurchFollowerCreate).not.toHaveBeenCalled();
+  });
+
+  it("reports a missing Church instead of failing", async () => {
+    mockChurchFollowerCreate.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError("FK", {
+        code: "P2003",
+        clientVersion: "test",
+      })
+    );
+    expect(await followChurchAction("gone")).toEqual({
+      error: "Church not found.",
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 });
 

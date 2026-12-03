@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { LIMITS, text } from "@/lib/validations/limits";
 import { questionSchema, responseValueSchema } from "../questions/validations";
 
 // --- Event form schemas ---
 
 export const createEventSchema = z.object({
-  title: z.string().min(1, "Title is required"),
+  title: text(LIMITS.title).min(1, "Title is required"),
   date: z.iso.date(),
   time: z.iso.time(),
   datetimeISO: z.iso.datetime().optional(),
@@ -13,14 +14,19 @@ export const createEventSchema = z.object({
   endDatetimeISO: z.iso.datetime().optional(),
   // The browser's IANA timezone; an unknown one is ignored.
   timezone: z.string().max(64).optional(),
-  location: z.string().min(1, "Location is required"),
-  host: z.string().min(1, "Host is required"),
-  tag: z.string().min(1, "Category is required"),
-  description: z.string().min(1, "Description is required"),
+  location: text(LIMITS.shortText).min(1, "Location is required"),
+  host: text(LIMITS.shortText).min(1, "Host is required"),
+  tag: text(LIMITS.category).min(1, "Category is required"),
+  description: text(LIMITS.description).min(1, "Description is required"),
   churchId: z.string().optional(),
   seriesId: z.string().optional(),
   requiresRegistration: z.boolean().optional(),
-  capacity: z.number().int().positive().optional(),
+  capacity: z
+    .number()
+    .int()
+    .positive()
+    .max(LIMITS.capacity, `Capacity can be at most ${LIMITS.capacity}`)
+    .optional(),
   collectPhone: z.boolean().optional(),
   collectNotes: z.boolean().optional(),
   price: z
@@ -41,12 +47,17 @@ export const createEventSchema = z.object({
         id: z.string(),
         date: z.iso.date(),
         time: z.string().optional(),
-        title: z.string().min(1, "Agenda item title is required"),
-        description: z.string().optional(),
+        title: text(LIMITS.shortText).min(1, "Agenda item title is required"),
+        description: text(LIMITS.agendaDescription).optional(),
       })
     )
+    .max(LIMITS.agendaItems)
     .optional(),
-  questions: z.array(questionSchema).optional().default([]),
+  questions: z
+    .array(questionSchema)
+    .max(LIMITS.questions, `At most ${LIMITS.questions} questions`)
+    .optional()
+    .default([]),
 });
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
@@ -56,38 +67,39 @@ export const saveDraftSchema = createEventSchema.extend({
   time: z.string().optional().default(""),
   endDate: z.string().optional().default(""),
   endTime: z.string().optional().default(""),
-  location: z.string().optional().default(""),
-  host: z.string().optional().default(""),
-  description: z.string().optional().default(""),
-  tag: z.string().optional().default(""),
-  title: z.string().optional().default(""),
+  // Drafts keep the limits but not the minimums or trimming: auto-save runs
+  // mid-typing.
+  location: z.string().max(LIMITS.shortText).optional().default(""),
+  host: z.string().max(LIMITS.shortText).optional().default(""),
+  description: z.string().max(LIMITS.description).optional().default(""),
+  tag: z.string().max(LIMITS.category).optional().default(""),
+  title: z.string().max(LIMITS.title).optional().default(""),
   campAgenda: z
     .array(
       z.object({
         id: z.string(),
         date: z.string().optional().default(""),
         time: z.string().optional(),
-        title: z.string().optional().default(""),
-        description: z.string().optional(),
+        title: z.string().max(LIMITS.shortText).optional().default(""),
+        description: z.string().max(LIMITS.agendaDescription).optional(),
       })
     )
+    .max(LIMITS.agendaItems)
     .optional(),
 });
 export type SaveDraftInput = z.infer<typeof saveDraftSchema>;
 
 export const cancelEventSchema = z.object({
-  reason: z.string().trim().min(1, "Give attendees a reason"),
+  reason: text(LIMITS.message).min(1, "Give attendees a reason"),
 });
 export type CancelEventInput = z.infer<typeof cancelEventSchema>;
 
 export const registrationFormSchema = z.object({
-  phone: z
-    .string()
-    .transform((v) => v.trim() || undefined)
+  phone: text(LIMITS.phone)
+    .transform((v) => v || undefined)
     .optional(),
-  notes: z
-    .string()
-    .transform((v) => v.trim() || undefined)
+  notes: text(LIMITS.notes)
+    .transform((v) => v || undefined)
     .optional(),
   selectedDays: z.array(z.string()).optional(),
   responses: z.record(z.string().min(1), responseValueSchema).optional(),

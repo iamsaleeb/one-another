@@ -26,6 +26,12 @@ export async function followChurchAction(
     ) {
       return {};
     }
+    if (
+      err instanceof Prisma.PrismaClientKnownRequestError &&
+      err.code === "P2003"
+    ) {
+      return { error: "Church not found." };
+    }
     throw err;
   }
 

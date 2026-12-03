@@ -360,6 +360,72 @@ describe("saveEvent", () => {
     expect(await prisma.questionLibraryItem.count()).toBe(0);
   });
 
+  describe("questions once someone has answered", () => {
+    const allergies = {
+      type: "SHORT_TEXT" as const,
+      label: "Allergies",
+      options: [],
+      required: true,
+      order: 0,
+    };
+
+    beforeEach(async () => {
+      await makeEvent({ id: "e1", churchId: "c1" });
+      const q = await prisma.eventQuestion.create({
+        data: {
+          eventId: "e1",
+          type: "SHORT_TEXT",
+          label: "Allergies",
+          required: true,
+          order: 0,
+        },
+      });
+      const a = await prisma.eventAttendee.create({
+        data: { eventId: "e1", userId: "u1" },
+      });
+      await prisma.eventAttendeeResponse.create({
+        data: { eventAttendeeId: a.id, questionId: q.id, answer: "None" },
+      });
+    });
+
+    it("refuses a save that changes them, and writes nothing", async () => {
+      const result = await saveEvent(
+        "e1",
+        input({
+          title: "Renamed",
+          questions: [{ ...allergies, label: "Diet" }],
+        }),
+        admin()
+      );
+      expect(result).toEqual({
+        error: "Questions can't be changed once people have answered them.",
+      });
+      const event = await prisma.event.findUniqueOrThrow({
+        where: { id: "e1" },
+      });
+      expect(event.title).not.toBe("Renamed");
+      const labels = await prisma.eventQuestion.findMany({
+        where: { eventId: "e1" },
+        select: { label: true },
+      });
+      expect(labels).toEqual([{ label: "Allergies" }]);
+    });
+
+    it("accepts a save that resends them unchanged", async () => {
+      const result = await saveEvent(
+        "e1",
+        input({ title: "Renamed", questions: [allergies] }),
+        admin()
+      );
+      expect(result).not.toHaveProperty("error");
+      const event = await prisma.event.findUniqueOrThrow({
+        where: { id: "e1" },
+      });
+      expect(event.title).toBe("Renamed");
+      expect(await prisma.eventAttendeeResponse.count()).toBe(1);
+    });
+  });
+
   describe("draft state", () => {
     beforeEach(async () => {
       await makeEvent({

@@ -682,6 +682,11 @@ export async function grant(
     async (tx): Promise<Failure | { granted: boolean }> => {
       const gate = await managed(tx, ability, resource);
       if ("error" in gate) return gate;
+      const user = await tx.user.findUnique({
+        where: { id: userId },
+        select: { id: true },
+      });
+      if (!user) return { error: "User not found." };
       return { granted: await raiseTo(tx, resource, userId, role, actorId) };
     }
   );

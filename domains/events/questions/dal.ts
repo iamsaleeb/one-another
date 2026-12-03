@@ -4,17 +4,53 @@ import "server-only";
 import { prisma, type Db } from "@/lib/db";
 import type { QuestionInput } from "./validations";
 
+export const QUESTIONS_LOCKED =
+  "Questions can't be changed once people have answered them.";
+
+async function hasResponses(db: Db, eventId: string): Promise<boolean> {
+  const count = await db.eventAttendeeResponse.count({
+    where: { question: { eventId } },
+    take: 1,
+  });
+  return count > 0;
+}
+
+// Questions are locked once anyone has answered them. A save that resends
+// them unchanged is fine; one that changes them gets QUESTIONS_LOCKED, so the
+// caller can refuse it before writing anything.
+export async function lockedQuestionsError(
+  db: Db,
+  eventId: string,
+  questions: QuestionInput[]
+): Promise<string | null> {
+  if (!(await hasResponses(db, eventId))) return null;
+  const existing = await db.eventQuestion.findMany({
+    where: { eventId },
+    orderBy: { order: "asc" },
+    select: { type: true, label: true, options: true, required: true },
+  });
+  const unchanged =
+    existing.length === questions.length &&
+    existing.every((e, i) => {
+      const q = questions[i];
+      return (
+        e.type === q.type &&
+        e.label === q.label &&
+        e.required === q.required &&
+        e.options.length === q.options.length &&
+        e.options.every((o, j) => o === q.options[j])
+      );
+    });
+  return unchanged ? null : QUESTIONS_LOCKED;
+}
+
 async function replaceQuestions(
   db: Db,
   eventId: string,
   questions: QuestionInput[]
 ) {
-  const responseCount = await db.eventAttendeeResponse.count({
-    where: { question: { eventId } },
-  });
-
-  // Questions are locked once responses exist — skip sync, preserve existing questions
-  if (responseCount > 0) return;
+  // Locked: callers check lockedQuestionsError first, so these are unchanged.
+  if (await hasResponses(db, eventId)) return;
 
   await db.eventQuestion.deleteMany({ where: { eventId } });
   await db.eventQuestion.createMany({

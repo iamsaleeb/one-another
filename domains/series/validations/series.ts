@@ -1,12 +1,13 @@
 import { z } from "zod";
+import { LIMITS, text } from "@/lib/validations/limits";
 
 export const createSeriesSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  description: z.string().min(1, "Description is required"),
+  name: text(LIMITS.title).min(1, "Name is required"),
+  description: text(LIMITS.description).min(1, "Description is required"),
   cadence: z.enum(["WEEKLY", "BIWEEKLY", "MONTHLY", "CUSTOM"]),
-  location: z.string().min(1, "Location is required"),
-  host: z.string().min(1, "Host is required"),
-  tag: z.string().min(1, "Category is required"),
+  location: text(LIMITS.shortText).min(1, "Location is required"),
+  host: text(LIMITS.shortText).min(1, "Host is required"),
+  tag: text(LIMITS.category).min(1, "Category is required"),
   churchId: z.string().min(1, "Church is required"),
   photoUrl: z.url().optional(),
 });

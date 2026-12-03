@@ -1,9 +1,10 @@
 import { z } from "zod";
+import { text } from "@/lib/validations/limits";
 
 export const SubmitRequestSchema = z.object({
   resourceType: z.enum(["EVENT", "SERIES", "CHURCH"]),
   resourceId: z.string().min(1),
-  message: z.string().max(280).optional(),
+  message: text(280).optional(),
 });
 
 export const ReviewRequestSchema = z.object({

@@ -13,7 +13,14 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Item, ItemContent, ItemMedia, ItemTitle } from "@/components/ui/item";
+import {
+  Attachment,
+  AttachmentAction,
+  AttachmentActions,
+  AttachmentContent,
+  AttachmentMedia,
+  AttachmentTitle,
+} from "@/components/ui/attachment";
 import { cn } from "@/lib/utils";
 import { Paperclip, X } from "lucide-react";
 import {
@@ -241,39 +248,34 @@ export function QuestionsForm({
                         }}
                       />
                       {field.value ? (
-                        <Item
-                          variant="outline"
-                          size="sm"
-                          className="bg-background flex-nowrap gap-2 rounded-xl"
-                        >
-                          <ItemMedia>
-                            <Paperclip className="text-muted-foreground size-4" />
-                          </ItemMedia>
-                          <ItemContent className="min-w-0">
-                            <ItemTitle className="w-full truncate font-normal">
+                        <Attachment className="bg-background w-full flex-nowrap">
+                          <AttachmentMedia>
+                            <Paperclip />
+                          </AttachmentMedia>
+                          <AttachmentContent>
+                            <AttachmentTitle className="font-normal">
                               {state?.name ?? "Uploaded file"}
-                            </ItemTitle>
-                          </ItemContent>
+                            </AttachmentTitle>
+                          </AttachmentContent>
                           {!disabled && (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              aria-label="Remove file"
-                              className="size-7 shrink-0"
-                              onClick={() => {
-                                field.onChange(null);
-                                setUploadState((prev) => {
-                                  const next = { ...prev };
-                                  delete next[q.id];
-                                  return next;
-                                });
-                              }}
-                            >
-                              <X className="size-3.5" />
-                            </Button>
+                            <AttachmentActions>
+                              <AttachmentAction
+                                type="button"
+                                aria-label="Remove file"
+                                onClick={() => {
+                                  field.onChange(null);
+                                  setUploadState((prev) => {
+                                    const next = { ...prev };
+                                    delete next[q.id];
+                                    return next;
+                                  });
+                                }}
+                              >
+                                <X />
+                              </AttachmentAction>
+                            </AttachmentActions>
                           )}
-                        </Item>
+                        </Attachment>
                       ) : (
                         <Button
                           type="button"

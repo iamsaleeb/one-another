@@ -6,6 +6,7 @@ import { Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { FieldLegend, FieldSet } from "@/components/ui/field";
 import {
   Popover,
   PopoverAnchor,
@@ -259,10 +260,13 @@ export function SearchBar({
         }}
       >
         {/* When */}
-        <div>
-          <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">
+        <FieldSet className="gap-0">
+          <FieldLegend
+            variant="label"
+            className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase"
+          >
             When
-          </p>
+          </FieldLegend>
           <ToggleGroup
             type="single"
             value={when ?? ""}
@@ -283,13 +287,16 @@ export function SearchBar({
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
-        </div>
+        </FieldSet>
 
         {/* Category */}
-        <div>
-          <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">
+        <FieldSet className="gap-0">
+          <FieldLegend
+            variant="label"
+            className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase"
+          >
             Category
-          </p>
+          </FieldLegend>
           <ToggleGroup
             type="single"
             value={category}
@@ -307,13 +314,16 @@ export function SearchBar({
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
-        </div>
+        </FieldSet>
 
         {/* Type */}
-        <div>
-          <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">
+        <FieldSet className="gap-0">
+          <FieldLegend
+            variant="label"
+            className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase"
+          >
             Type
-          </p>
+          </FieldLegend>
           <ToggleGroup
             type="single"
             value={type}
@@ -332,7 +342,7 @@ export function SearchBar({
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
-        </div>
+        </FieldSet>
       </PopoverContent>
     </Popover>
   );

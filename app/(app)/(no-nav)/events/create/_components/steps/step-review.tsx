@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useFormContext, useWatch } from "react-hook-form";
+import { SectionLabel } from "@/components/section-label";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Badge } from "@/components/ui/badge";
@@ -70,9 +71,7 @@ export function StepReview({
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
-        <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-          Event
-        </p>
+        <SectionLabel>Event</SectionLabel>
         <div className="flex flex-col gap-1">
           <p className="text-sm font-medium">
             {title || <span className="text-muted-foreground">No title</span>}
@@ -93,9 +92,7 @@ export function StepReview({
       <Separator />
 
       <div className="flex flex-col gap-2">
-        <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-          When &amp; Where
-        </p>
+        <SectionLabel>When &amp; Where</SectionLabel>
         <div className="flex flex-col gap-1">
           <p className="text-sm">Starts {formatDatetime(date, time)}</p>
           <p className="text-sm">Ends {formatDatetime(endDate, endTime)}</p>
@@ -111,9 +108,7 @@ export function StepReview({
       <Separator />
 
       <div className="flex flex-col gap-2">
-        <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-          Church &amp; Photo
-        </p>
+        <SectionLabel>Church &amp; Photo</SectionLabel>
         <div className="flex items-center gap-3">
           {photoUrl ? (
             <Image
@@ -134,9 +129,7 @@ export function StepReview({
       <Separator />
 
       <div className="flex flex-col gap-2">
-        <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-          Registration
-        </p>
+        <SectionLabel>Registration</SectionLabel>
         <div className="flex flex-col gap-1">
           <p className="text-sm">
             Price:{" "}
@@ -177,9 +170,7 @@ export function StepReview({
         <>
           <Separator />
           <div className="flex flex-col gap-2">
-            <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-              Camp
-            </p>
+            <SectionLabel>Camp</SectionLabel>
             <div className="flex flex-col gap-1">
               <p className="text-sm">
                 Allow partial attendance:{" "}

@@ -38,6 +38,16 @@ describe("EventCard", () => {
     expect(screen.getByText("Youth Meeting")).toBeInTheDocument();
   });
 
+  it("marks a registration on the user's own lists", () => {
+    render(<EventCard event={{ ...sampleEvent, isRegistered: true }} />);
+    expect(screen.getByText("Registered")).toBeInTheDocument();
+  });
+
+  it("shows no registration mark by default", () => {
+    render(<EventCard event={sampleEvent} />);
+    expect(screen.queryByText("Registered")).not.toBeInTheDocument();
+  });
+
   it("wraps the card in a link to the event detail page", () => {
     render(<EventCard event={sampleEvent} />);
     const link = screen.getByRole("link");

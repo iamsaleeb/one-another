@@ -43,22 +43,18 @@ const guestProps = {
   defaultFilter: "other" as const,
   followedPage: emptyPage,
   otherPage: { items: [makeItem("1")], nextCursor: null },
-  savedPage: emptyPage,
   isAuthenticated: false,
   loadMoreFollowed: loadMore,
   loadMoreOther: loadMore,
-  loadMoreSaved: loadMore,
 };
 
 const authProps = {
   defaultFilter: "followed" as const,
   followedPage: { items: [makeItem("f1")], nextCursor: null },
   otherPage: { items: [makeItem("o1")], nextCursor: null },
-  savedPage: { items: [makeItem("s1")], nextCursor: null },
   isAuthenticated: true,
   loadMoreFollowed: loadMore,
   loadMoreOther: loadMore,
-  loadMoreSaved: loadMore,
 };
 
 describe("HomeEventTabs", () => {
@@ -73,20 +69,13 @@ describe("HomeEventTabs", () => {
       expect(
         screen.queryByRole("radio", { name: "All events" })
       ).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole("radio", { name: "Saved" })
-      ).not.toBeInTheDocument();
       expect(screen.getByTestId("event-item")).toHaveTextContent("Event 1");
-    });
-
-    it("does not show Saved button", () => {
-      render(<HomeEventTabs {...guestProps} />);
-      expect(screen.queryByText("Saved")).not.toBeInTheDocument();
     });
   });
 
   describe("authenticated", () => {
-    it("shows three filter options", () => {
+    // Saved Events live in My Events, so Home has no Saved tab.
+    it("shows two filter options and no Saved tab", () => {
       render(<HomeEventTabs {...authProps} />);
       expect(
         screen.getByRole("radio", { name: "Your churches" })
@@ -94,7 +83,9 @@ describe("HomeEventTabs", () => {
       expect(
         screen.getByRole("radio", { name: "All events" })
       ).toBeInTheDocument();
-      expect(screen.getByRole("radio", { name: "Saved" })).toBeInTheDocument();
+      expect(
+        screen.queryByRole("radio", { name: "Saved" })
+      ).not.toBeInTheDocument();
     });
 
     it("activates defaultFilter on mount", () => {
@@ -126,13 +117,6 @@ describe("HomeEventTabs", () => {
       render(<HomeEventTabs {...authProps} />);
       await user.click(screen.getByRole("radio", { name: "All events" }));
       expect(screen.getByTestId("event-item")).toHaveTextContent("Event o1");
-    });
-
-    it("switches to Saved list on click", async () => {
-      const user = userEvent.setup();
-      render(<HomeEventTabs {...authProps} />);
-      await user.click(screen.getByRole("radio", { name: "Saved" }));
-      expect(screen.getByTestId("event-item")).toHaveTextContent("Event s1");
     });
 
     it("deselection guard: clicking active option keeps same list visible", async () => {

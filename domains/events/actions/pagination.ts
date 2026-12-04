@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import type { EventCardItem } from "@/lib/types/pagination";
 import {
   getMyEventsPaged,
+  getMyRegistrationsPaged,
   getEventsNotByCreatorPaged,
   getFollowedChurchEventsPaged,
   getOtherChurchEventsPaged,
@@ -23,6 +24,14 @@ export async function loadMoreMyEventsAction(
   const session = await auth();
   if (!session?.user?.id) return empty;
   return getMyEventsPaged(session.user.id, cursor);
+}
+
+export async function loadMoreMyRegistrationsAction(
+  cursor: string | null
+): Promise<Page> {
+  const session = await auth();
+  if (!session?.user?.id) return empty;
+  return getMyRegistrationsPaged(session.user.id, cursor);
 }
 
 export async function loadMoreManageableEventsAction(

@@ -186,7 +186,16 @@ export default async function EventDetailPage({ params }: Props) {
         <Card className="gap-4 p-5">
           <div className="flex items-start justify-between gap-2">
             <div className="flex flex-col items-start gap-2">
-              <LiveBadge event={event} />
+              {/* Only what "Live" depends on: the whole Event holds a Decimal
+                  price, which can't be passed to a Client Component. */}
+              <LiveBadge
+                event={{
+                  isDraft: event.isDraft,
+                  datetime: event.datetime,
+                  endDatetime: event.endDatetime,
+                  cancelledAt: event.cancelledAt,
+                }}
+              />
               <h1 className="text-xl leading-snug font-bold">{event.title}</h1>
             </div>
             {canEdit && (

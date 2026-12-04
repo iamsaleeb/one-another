@@ -48,3 +48,6 @@ next-env.d.ts
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Written by `next dev` on every run (Next.js agent rules); not project policy.
+AGENTS.md

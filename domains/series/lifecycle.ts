@@ -88,7 +88,6 @@ function invalidate({ id, churchIds, listsChanged }: Stale) {
 // Follow state is not part of the Series lists, so those stay fresh.
 function invalidateFollowing(seriesId: string, userId: string) {
   updateTag(`series-${seriesId}`);
-  updateTag(`user-series-${userId}`);
   updateTag(`user-follow-series-${userId}-${seriesId}`);
   // Following saves every session, so the user's Event list changes too.
   updateTag(`user-events-${userId}`);
@@ -185,16 +184,13 @@ export async function followSeries(
 
   try {
     // Following puts the user in the Audience of every session to come.
-    await prisma.$transaction(
-      async (tx) => {
-        await tx.seriesFollower.createMany({
-          data: [{ seriesId, userId }],
-          skipDuplicates: true,
-        });
-        await seriesFollowChanged(tx, seriesId, userId);
-      },
-      TRANSACTION
-    );
+    await prisma.$transaction(async (tx) => {
+      await tx.seriesFollower.createMany({
+        data: [{ seriesId, userId }],
+        skipDuplicates: true,
+      });
+      await seriesFollowChanged(tx, seriesId, userId);
+    }, TRANSACTION);
   } catch (err) {
     if (
       err instanceof Prisma.PrismaClientKnownRequestError &&
@@ -216,13 +212,10 @@ export async function unfollowSeries(
   const { userId } = await resolveWrite(opts);
   if (!userId) return { error: SIGNED_OUT };
 
-  await prisma.$transaction(
-    async (tx) => {
-      await tx.seriesFollower.deleteMany({ where: { seriesId, userId } });
-      await seriesFollowChanged(tx, seriesId, userId);
-    },
-    TRANSACTION
-  );
+  await prisma.$transaction(async (tx) => {
+    await tx.seriesFollower.deleteMany({ where: { seriesId, userId } });
+    await seriesFollowChanged(tx, seriesId, userId);
+  }, TRANSACTION);
 
   invalidateFollowing(seriesId, userId);
   return {};

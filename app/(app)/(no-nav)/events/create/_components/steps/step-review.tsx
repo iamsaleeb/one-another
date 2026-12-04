@@ -220,7 +220,8 @@ export function StepReview({
                 <AlertDialogTitle>Publish this event?</AlertDialogTitle>
                 <AlertDialogDescription>
                   Once published, it&apos;s visible to everyone and people can
-                  start attending. You won&apos;t be able to:
+                  {requiresRegistration ? " register for it" : " save it"}. You
+                  won&apos;t be able to:
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <ul className="text-muted-foreground list-disc pl-5 text-sm">

@@ -37,7 +37,7 @@ export const NOTIFICATION_TYPES: Record<
   [NotificationType.NEW_SERIES_SESSION]: {
     label: "New Series Sessions",
     description:
-      "Get notified when a new session is added to a series you follow",
+      "Get notified when a new session is added to a series you've saved",
   },
   [NotificationType.EVENT_CANCELLED]: {
     label: "Event Cancellations",

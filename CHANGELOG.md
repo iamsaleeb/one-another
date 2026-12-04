@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.19.0](https://github.com/iamsaleeb/one-another/compare/one-another-v0.18.0...one-another-v0.19.0) (2026-12-04)
+
+
+### Features
+
+* **churches:** church list with All/Following tabs, photo cards and structured addresses ([#149](https://github.com/iamsaleeb/one-another/issues/149)) ([4fc00b4](https://github.com/iamsaleeb/one-another/commit/4fc00b413419e887d8b828c4389af31fbb48e67f))
+* **events:** one-way publishing, Event end times and Live; lock Category and happened Events ([#152](https://github.com/iamsaleeb/one-another/issues/152)) ([1a5a171](https://github.com/iamsaleeb/one-another/commit/1a5a1716a3ddcc1fcaef4cbf1f064ffad0fd9e69))
+* **events:** Save replaces Attend and bookmarks; upgrade Next.js to 16.5.0 ([#162](https://github.com/iamsaleeb/one-another/issues/162)) ([167a4d4](https://github.com/iamsaleeb/one-another/commit/167a4d40a59db35b3140a64c7d4b4393eb4ccfe5))
+* **series:** Series lifecycle; Events and Series stay in their Owning Church ([#150](https://github.com/iamsaleeb/one-another/issues/150)) ([854c15d](https://github.com/iamsaleeb/one-another/commit/854c15d64b7b9bdef409dbfd4b41a898f23fb484))
+
+
+### Bug Fixes
+
+* cap input lengths; refuse locked question edits; fix back button ([#160](https://github.com/iamsaleeb/one-another/issues/160)) ([b83a7d7](https://github.com/iamsaleeb/one-another/commit/b83a7d769658e7f5d5b02e2d2d757855932332e3))
+* end deleted users' sessions; unify branding and locale ([#159](https://github.com/iamsaleeb/one-another/issues/159)) ([62a4819](https://github.com/iamsaleeb/one-another/commit/62a4819e43f235a9e30f2db46dea29071c71a8a0))
+* **events:** auto-save drafts only; published Events save explicitly ([#156](https://github.com/iamsaleeb/one-another/issues/156)) ([06452d7](https://github.com/iamsaleeb/one-another/commit/06452d7dd1535585bcca508d586f0f0f197fa0a5))
+* **events:** reminders and notices follow the Event's state ([#144](https://github.com/iamsaleeb/one-another/issues/144)) ([4e759c3](https://github.com/iamsaleeb/one-another/commit/4e759c32be6f16f14683d29140bbb6cc7a647455))
+* **events:** run publish side effects when the wizard publishes ([#139](https://github.com/iamsaleeb/one-another/issues/139)) ([5d09fa3](https://github.com/iamsaleeb/one-another/commit/5d09fa3ca478646c46f00666d0917dd31a82b11d))
+* harden sign-in, attendance, dates and notifications for launch ([#154](https://github.com/iamsaleeb/one-another/issues/154)) ([133e184](https://github.com/iamsaleeb/one-another/commit/133e184d3d34a3746f454eb551d4e81b9f8fccc6))
+* LiveBadge plain props; My Events tabs; clean up after Save replaced Attend ([#163](https://github.com/iamsaleeb/one-another/issues/163)) ([334a62c](https://github.com/iamsaleeb/one-another/commit/334a62cd5ccb4bbb4f881e61b72a9fb8ec02fb50))
+* **notifications:** worker claims what it sends ([#147](https://github.com/iamsaleeb/one-another/issues/147)) ([3e343ff](https://github.com/iamsaleeb/one-another/commit/3e343ff17a116ed86628772b69cda36693feee90))
+* **series:** deleting or moving a Series carries its Events along ([#145](https://github.com/iamsaleeb/one-another/issues/145)) ([fb0220f](https://github.com/iamsaleeb/one-another/commit/fb0220f33d27aef546e9e887715e1abad785a0dc))
+* small pre-1.0 review fixes (pagination, redirects, prefs, line breaks) ([#157](https://github.com/iamsaleeb/one-another/issues/157)) ([cd64b35](https://github.com/iamsaleeb/one-another/commit/cd64b3590c7e6880d4fa233142fb88ada9090aea))
+* **ui:** sync sidebar outline variant with latest shadcn ([#142](https://github.com/iamsaleeb/one-another/issues/142)) ([974e834](https://github.com/iamsaleeb/one-another/commit/974e834d4e669b51593d886c585188592bc5b68a))
+* validate registration answers; add app-wide error, 404, robots, sitemap ([#155](https://github.com/iamsaleeb/one-another/issues/155)) ([#161](https://github.com/iamsaleeb/one-another/issues/161)) ([1e9b7ac](https://github.com/iamsaleeb/one-another/commit/1e9b7ac1b71a4397ca74a1fed60692fd296ec147))
+
 ## [0.18.0](https://github.com/iamsaleeb/one-another/compare/one-another-v0.17.0...one-another-v0.18.0) (2026-10-21)
 
 

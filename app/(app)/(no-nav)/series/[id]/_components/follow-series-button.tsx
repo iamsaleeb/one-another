@@ -1,6 +1,7 @@
 "use client";
 
 import { useOptimistic, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,15 +11,20 @@ import {
 
 interface FollowSeriesButtonProps {
   seriesId: string;
+  seriesName: string;
   isFollowing: boolean;
   followerCount: number;
+  isAuthenticated: boolean;
 }
 
 export function FollowSeriesButton({
   seriesId,
+  seriesName,
   isFollowing,
   followerCount,
+  isAuthenticated,
 }: FollowSeriesButtonProps) {
+  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [optimisticFollowing, setOptimisticFollowing] =
     useOptimistic(isFollowing);
@@ -31,6 +37,13 @@ export function FollowSeriesButton({
       : followerCount;
 
   function handleClick() {
+    // Signed out, saving starts at login and comes back here.
+    if (!isAuthenticated) {
+      router.push(
+        `/login?callbackUrl=/series/${seriesId}&intent=save&label=${encodeURIComponent(seriesName)}`
+      );
+      return;
+    }
     startTransition(async () => {
       setOptimisticFollowing(!optimisticFollowing);
       const result = optimisticFollowing

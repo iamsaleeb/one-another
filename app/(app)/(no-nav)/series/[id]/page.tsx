@@ -3,7 +3,6 @@ import { Badge } from "@/components/ui/badge";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Church, MapPin, Pencil, Plus, Tag, User } from "lucide-react";
-import { auth } from "@/auth";
 import {
   getSeriesById,
   getMySeriesFollow,
@@ -40,11 +39,10 @@ export async function generateMetadata({ params }: Props) {
 }
 
 export default async function SeriesDetailPage({ params }: Props) {
-  const [{ id }, ability, userId, session] = await Promise.all([
+  const [{ id }, ability, userId] = await Promise.all([
     params,
     getAbility(),
     getSessionUserId(),
-    auth(),
   ]);
 
   const [series, myFollow] = await Promise.all([
@@ -176,13 +174,13 @@ export default async function SeriesDetailPage({ params }: Props) {
         </section>
       </div>
 
-      {session?.user && (
-        <FollowSeriesButton
-          seriesId={series.id}
-          isFollowing={isFollowing}
-          followerCount={series._count.followers}
-        />
-      )}
+      <FollowSeriesButton
+        seriesId={series.id}
+        seriesName={series.name}
+        isFollowing={isFollowing}
+        followerCount={series._count.followers}
+        isAuthenticated={!!userId}
+      />
     </div>
   );
 }

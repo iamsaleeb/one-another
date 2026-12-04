@@ -5,31 +5,28 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { InfiniteEventList } from "./infinite-event-list";
 import type { EventCardItem, LoadMoreFn } from "@/lib/types/pagination";
 
-type ActiveFilter = "followed" | "other" | "saved";
+// Saved Events are listed in My Events, not here.
+type ActiveFilter = "followed" | "other";
 
 const isActiveFilter = (v: string): v is ActiveFilter =>
-  v === "followed" || v === "other" || v === "saved";
+  v === "followed" || v === "other";
 
 interface HomeEventTabsProps {
   defaultFilter: "followed" | "other";
   followedPage: { items: EventCardItem[]; nextCursor: string | null };
   otherPage: { items: EventCardItem[]; nextCursor: string | null };
-  savedPage: { items: EventCardItem[]; nextCursor: string | null };
   isAuthenticated: boolean;
   loadMoreFollowed: LoadMoreFn;
   loadMoreOther: LoadMoreFn;
-  loadMoreSaved: LoadMoreFn;
 }
 
 export function HomeEventTabs({
   defaultFilter,
   followedPage,
   otherPage,
-  savedPage,
   isAuthenticated,
   loadMoreFollowed,
   loadMoreOther,
-  loadMoreSaved,
 }: HomeEventTabsProps) {
   const [active, setActive] = useState<ActiveFilter>(defaultFilter);
 
@@ -68,12 +65,6 @@ export function HomeEventTabs({
           >
             All events
           </ToggleGroupItem>
-          <ToggleGroupItem
-            value="saved"
-            className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-          >
-            Saved
-          </ToggleGroupItem>
         </ToggleGroup>
       </div>
 
@@ -91,14 +82,6 @@ export function HomeEventTabs({
           initialCursor={otherPage.nextCursor}
           loadMore={loadMoreOther}
           emptyMessage="No upcoming events"
-        />
-      )}
-      {active === "saved" && (
-        <InfiniteEventList
-          initialItems={savedPage.items}
-          initialCursor={savedPage.nextCursor}
-          loadMore={loadMoreSaved}
-          emptyMessage="No saved events"
         />
       )}
     </div>

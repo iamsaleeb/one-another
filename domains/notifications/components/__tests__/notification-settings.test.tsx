@@ -83,7 +83,7 @@ describe("NotificationSettings", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Get notified when a new session is added to a series you follow"
+        "Get notified when a new session is added to a series you've saved"
       )
     ).toBeInTheDocument();
   });

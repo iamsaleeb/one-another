@@ -7,7 +7,7 @@ import {
 import { attendEvent, unattendEvent } from "../lifecycle";
 import type { ResponseInput } from "../questions/validations";
 
-export interface AttendEventState {
+export interface UnregisterEventState {
   error?: string;
 }
 
@@ -18,7 +18,7 @@ export interface RegisterEventState {
 
 export async function unattendEventAction(
   eventId: string
-): Promise<AttendEventState> {
+): Promise<UnregisterEventState> {
   const result = await unattendEvent(eventId);
   return "error" in result ? { error: result.error } : {};
 }

@@ -13,12 +13,10 @@ import { searchEventsAndChurches } from "@/domains/profile/actions/data";
 import {
   getFollowedChurchEventsPaged,
   getOtherChurchEventsPaged,
-  getMyEventsPaged,
 } from "@/domains/events/actions/data";
 import {
   loadMoreFollowedEventsAction,
   loadMoreOtherEventsAction,
-  loadMoreMyEventsAction,
 } from "@/domains/events/actions/pagination";
 import { PageHeader } from "@/components/page-header";
 import { WHEN_LABELS, TYPE_LABELS, type WhenFilter } from "@/lib/types/search";
@@ -51,28 +49,23 @@ export default async function Home({
     ? (await cookies()).get(TIME_ZONE_COOKIE)?.value
     : undefined;
 
-  const [searchResults, followedPage, otherPage, savedPage] = await Promise.all(
-    [
-      hasFilters
-        ? searchEventsAndChurches({
-            query,
-            type,
-            when: when as WhenFilter | undefined,
-            category: category ?? "",
-            timeZone,
-          })
-        : Promise.resolve(null),
-      !hasFilters && userId
-        ? getFollowedChurchEventsPaged(userId, null)
-        : Promise.resolve({ items: [], nextCursor: null }),
-      !hasFilters
-        ? getOtherChurchEventsPaged(userId, null)
-        : Promise.resolve({ items: [], nextCursor: null }),
-      !hasFilters && userId
-        ? getMyEventsPaged(userId, null)
-        : Promise.resolve({ items: [], nextCursor: null }),
-    ]
-  );
+  const [searchResults, followedPage, otherPage] = await Promise.all([
+    hasFilters
+      ? searchEventsAndChurches({
+          query,
+          type,
+          when: when as WhenFilter | undefined,
+          category: category ?? "",
+          timeZone,
+        })
+      : Promise.resolve(null),
+    !hasFilters && userId
+      ? getFollowedChurchEventsPaged(userId, null)
+      : Promise.resolve({ items: [], nextCursor: null }),
+    !hasFilters
+      ? getOtherChurchEventsPaged(userId, null)
+      : Promise.resolve({ items: [], nextCursor: null }),
+  ]);
 
   const filteredEvents = searchResults?.events ?? null;
   const filteredChurches = searchResults?.churches ?? null;
@@ -168,11 +161,9 @@ export default async function Home({
             defaultFilter={defaultFilter}
             followedPage={followedPage}
             otherPage={otherPage}
-            savedPage={savedPage}
             isAuthenticated={!!userId}
             loadMoreFollowed={loadMoreFollowedEventsAction}
             loadMoreOther={loadMoreOtherEventsAction}
-            loadMoreSaved={loadMoreMyEventsAction}
           />
         )}
       </div>

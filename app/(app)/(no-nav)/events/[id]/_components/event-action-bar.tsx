@@ -10,6 +10,9 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -25,6 +28,8 @@ import { AttendeesDrawer } from "./attendees-drawer";
 import type { getEventAttendees } from "@/domains/events/actions/data";
 import type { Question } from "@/domains/events/questions/validations";
 
+type SaveChoice = "none" | "one" | "all";
+
 interface EventActionBarProps {
   eventId: string;
   eventTitle: string;
@@ -33,7 +38,7 @@ interface EventActionBarProps {
   // Saved by the user themselves, not through registering or a Series follow.
   isSaved: boolean;
   // The Series this Event is a session of, if any, and whether the user
-  // follows it.
+  // follows it (shown as "saved all sessions").
   series: { id: string; name: string } | null;
   isFollowingSeries: boolean;
   userName: string;
@@ -86,8 +91,14 @@ export function EventActionBar({
   const [attendeesDrawerOpen, setAttendeesDrawerOpen] = useState(false);
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [saved, setSaved] = useOptimistic(isSaved);
-  const [following, setFollowing] = useOptimistic(isFollowingSeries);
+  // What the user has saved: nothing, this session, or every session of the
+  // Series (a Series follow). Registering counts as saving this session.
+  const actual: SaveChoice = isFollowingSeries
+    ? "all"
+    : isSaved || isRegistered
+      ? "one"
+      : "none";
+  const [choice, setChoice] = useOptimistic(actual);
 
   // The login banner names what is being joined: the Series for a follow.
   function requireSignIn(intent: string, label = eventTitle): boolean {
@@ -102,31 +113,35 @@ export function EventActionBar({
     if (requireSignIn("register")) setDrawerOpen(true);
   }
 
-  function toggleSaved() {
-    if (!requireSignIn("save")) return;
-    const next = !saved;
+  // Moves to the chosen save, keeping a user's saved row and Series follow
+  // from overlapping: "all" is the follow alone, "one" a save (or the
+  // registration) alone.
+  function choose(next: SaveChoice) {
+    if (next === choice) return;
+    const label = next === "all" && series ? series.name : eventTitle;
+    if (!requireSignIn("save", label)) return;
     startTransition(async () => {
-      setSaved(next);
-      const result = next
-        ? await saveEventAction(eventId)
-        : await unsaveEventAction(eventId);
-      if (result.error) toast.error(result.error);
+      setChoice(next);
+      const steps: Array<() => Promise<{ error?: string }>> = [];
+      // Save before unfollowing, so this session's reminder never lapses.
+      if (next === "one" && !isRegistered && !isSaved)
+        steps.push(() => saveEventAction(eventId));
+      if (next === "all" && series && !isFollowingSeries)
+        steps.push(() => followSeriesAction(series.id));
+      if (next !== "all" && series && isFollowingSeries)
+        steps.push(() => unfollowSeriesAction(series.id));
+      if (next !== "one" && isSaved)
+        steps.push(() => unsaveEventAction(eventId));
+      for (const step of steps) {
+        const result = await step();
+        if (result.error) {
+          toast.error(result.error);
+          break;
+        }
+      }
       // Within the transition, so the optimistic state holds until the
       // refreshed page arrives.
-      else startTransition(() => router.refresh());
-    });
-  }
-
-  function toggleFollowing() {
-    if (!series || !requireSignIn("follow", series.name)) return;
-    const next = !following;
-    startTransition(async () => {
-      setFollowing(next);
-      const result = next
-        ? await followSeriesAction(series.id)
-        : await unfollowSeriesAction(series.id);
-      if (result.error) toast.error(result.error);
-      else startTransition(() => router.refresh());
+      startTransition(() => router.refresh());
     });
   }
 
@@ -151,50 +166,116 @@ export function EventActionBar({
   const infoValueColor =
     showCapacity && isFull ? "text-destructive" : "text-foreground";
 
-  // Registering, or following the Series, already saves the Event, so saving
-  // it on its own is only offered when neither applies.
-  const savedViaFollow = following && !saved;
-  const canToggleSave = !isRegistered && !following;
   const canAct = !isCancelled && !isDraft && !isEnded;
-  // The main action has been taken: shown outlined with a tick.
-  const done = requiresRegistration ? isRegistered : saved || savedViaFollow;
+  const saveDone = choice !== "none";
+  const saveLabel =
+    choice === "all" ? "Saved all sessions" : saveDone ? "Saved" : "Save";
 
-  const mainButton = requiresRegistration ? (
+  // The save choices for a session of a Series. A registration is never
+  // removed from here: that is done in the registration drawer.
+  const seriesSaveItems = series && (
+    <>
+      <DropdownMenuRadioGroup
+        value={choice}
+        onValueChange={(v) => choose(v as SaveChoice)}
+      >
+        <DropdownMenuRadioItem value="one">This session</DropdownMenuRadioItem>
+        <DropdownMenuRadioItem value="all" className="items-start">
+          <span className="flex flex-col">
+            All sessions
+            <span className="text-muted-foreground text-xs">
+              Includes new ones as they&apos;re added
+            </span>
+          </span>
+        </DropdownMenuRadioItem>
+      </DropdownMenuRadioGroup>
+      {saveDone && !isRegistered && (
+        <>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            variant="destructive"
+            onSelect={() => choose("none")}
+          >
+            Remove from saved
+          </DropdownMenuItem>
+        </>
+      )}
+    </>
+  );
+
+  const saveButton = (
     <Button
-      onClick={handleRegisterClick}
-      variant={done ? "outline" : "default"}
-      className={done ? "gap-1.5" : ""}
-      disabled={isFull}
+      onClick={series ? undefined : () => choose(saveDone ? "none" : "one")}
+      variant={saveDone ? "outline" : "default"}
+      className={saveDone ? "gap-1.5" : ""}
+      disabled={isPending}
+      aria-pressed={series ? undefined : saveDone}
     >
-      {done && <Check className="size-4" />}
-      {done ? "Registered" : isFull ? "Fully booked" : "Register"}
-    </Button>
-  ) : (
-    <Button
-      onClick={toggleSaved}
-      variant={done ? "outline" : "default"}
-      className={done ? "gap-1.5" : ""}
-      // Saved through the Series: unfollowing is how to undo it.
-      disabled={isPending || savedViaFollow}
-      aria-pressed={done}
-    >
-      {done && <Check className="size-4" />}
-      {done ? "Saved" : "Save"}
+      {saveDone && <Check className="size-4" />}
+      {saveLabel}
+      {series && <ChevronDown className="size-4" />}
     </Button>
   );
 
-  const menuItems = [
-    requiresRegistration && canToggleSave && (
-      <DropdownMenuItem key="save" onSelect={toggleSaved}>
-        {saved ? "Unsave" : "Save"}
-      </DropdownMenuItem>
-    ),
-    series && (
-      <DropdownMenuItem key="follow" onSelect={toggleFollowing}>
-        {following ? "Unfollow series" : "Follow series"}
-      </DropdownMenuItem>
-    ),
-  ].filter(Boolean);
+  const registerButton = (
+    <Button
+      onClick={handleRegisterClick}
+      variant={isRegistered ? "outline" : "default"}
+      className={isRegistered ? "gap-1.5" : ""}
+      disabled={isFull}
+    >
+      {isRegistered && <Check className="size-4" />}
+      {isRegistered ? "Registered" : isFull ? "Fully booked" : "Register"}
+    </Button>
+  );
+
+  // With registration, saving lives in the chevron menu beside Register.
+  const registerMenu = series ? (
+    seriesSaveItems
+  ) : !isRegistered ? (
+    <DropdownMenuItem onSelect={() => choose(saveDone ? "none" : "one")}>
+      {saveDone ? "Remove from saved" : "Save"}
+    </DropdownMenuItem>
+  ) : null;
+
+  let action: React.ReactNode;
+  if (!requiresRegistration) {
+    action = series ? (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>{saveButton}</DropdownMenuTrigger>
+        <DropdownMenuContent align="end">{seriesSaveItems}</DropdownMenuContent>
+      </DropdownMenu>
+    ) : (
+      saveButton
+    );
+  } else if (!registerMenu) {
+    action = registerButton;
+  } else {
+    action = (
+      <ButtonGroup>
+        {registerButton}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant={isRegistered ? "outline" : "default"}
+              size="icon"
+              aria-label={
+                choice === "all"
+                  ? "Save options: all sessions saved"
+                  : saveDone && !isRegistered
+                    ? "Save options: saved"
+                    : "Save options"
+              }
+              disabled={isPending}
+            >
+              <ChevronDown className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">{registerMenu}</DropdownMenuContent>
+        </DropdownMenu>
+      </ButtonGroup>
+    );
+  }
 
   return (
     <>
@@ -229,29 +310,7 @@ export function EventActionBar({
               </Button>
             )}
 
-            {canAct &&
-              (menuItems.length === 0 ? (
-                mainButton
-              ) : (
-                <ButtonGroup>
-                  {mainButton}
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant={done ? "outline" : "default"}
-                        size="icon"
-                        aria-label="More options"
-                        disabled={isPending}
-                      >
-                        <ChevronDown className="size-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      {menuItems}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </ButtonGroup>
-              ))}
+            {canAct && action}
           </div>
         </div>
       </div>

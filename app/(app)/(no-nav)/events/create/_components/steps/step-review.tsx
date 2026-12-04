@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useFormContext, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -205,6 +206,7 @@ export function StepReview({
             onClick={onPublish}
             disabled={isDisabled}
           >
+            {isPublishing && <Spinner />}
             {isPublishing ? "Saving..." : "Save Changes"}
           </Button>
         ) : (
@@ -212,6 +214,7 @@ export function StepReview({
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button type="button" className="w-full" disabled={isDisabled}>
+                {isPublishing && <Spinner />}
                 {isPublishing ? "Publishing..." : "Publish Event"}
               </Button>
             </AlertDialogTrigger>
@@ -251,6 +254,7 @@ export function StepReview({
             onClick={onSaveDraft}
             disabled={isDisabled}
           >
+            {isSaving && <Spinner />}
             {isSaving ? "Saving..." : "Save Draft"}
           </Button>
         )}

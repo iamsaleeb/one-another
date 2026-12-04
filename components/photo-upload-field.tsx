@@ -6,6 +6,8 @@ import { upload } from "@vercel/blob/client";
 import { useSession } from "next-auth/react";
 import { ImageIcon, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/field";
+import { Spinner } from "@/components/ui/spinner";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { deleteUploadedFileAction } from "@/domains/upload/actions/upload";
@@ -138,10 +140,10 @@ export function PhotoUploadField({
           onClick={handleRemove}
           disabled={isDeleting}
         >
-          <X className="mr-2 size-4" />
+          {isDeleting ? <Spinner /> : <X />}
           {isDeleting ? "Removing..." : "Remove photo"}
         </Button>
-        {error && <p className="text-destructive text-sm">{error}</p>}
+        <FieldError>{error}</FieldError>
       </div>
     );
   }
@@ -209,7 +211,7 @@ export function PhotoUploadField({
           </>
         )}
       </div>
-      {error && <p className="text-destructive text-sm">{error}</p>}
+      <FieldError>{error}</FieldError>
     </div>
   );
 }

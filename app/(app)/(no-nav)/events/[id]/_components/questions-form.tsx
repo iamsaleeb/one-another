@@ -11,6 +11,7 @@ import { LIMITS } from "@/lib/validations/limits";
 import { Switch } from "@/components/ui/switch";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Item, ItemContent, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
@@ -281,7 +282,7 @@ export function QuestionsForm({
                           disabled={state?.uploading || disabled}
                           onClick={() => inputRefs.current[q.id]?.click()}
                         >
-                          <Paperclip />
+                          {state?.uploading ? <Spinner /> : <Paperclip />}
                           {state?.uploading ? "Uploading..." : "Attach file"}
                         </Button>
                       )}

@@ -5,6 +5,7 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { Card } from "@/components/ui/card";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -76,6 +77,7 @@ export function DeleteAccountForm() {
           className="w-full"
           disabled={isPending}
         >
+          {isPending && <Spinner />}
           {isPending ? "Deleting…" : "Delete My Account"}
         </Button>
       </form>

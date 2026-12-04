@@ -3,9 +3,10 @@
 import { useState, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Trash2 } from "lucide-react";
+import { Trash2, CircleAlert } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import {
   Item,
@@ -119,7 +120,10 @@ export function AdminChurchCard({ church }: AdminChurchCardProps) {
           </ItemGroup>
         )}
         {removeState.error && (
-          <p className="text-destructive text-xs">{removeState.error}</p>
+          <Alert variant="destructive">
+            <CircleAlert />
+            <AlertDescription>{removeState.error}</AlertDescription>
+          </Alert>
         )}
         {removeState.success && (
           <p className="text-success text-xs">{removeState.success}</p>

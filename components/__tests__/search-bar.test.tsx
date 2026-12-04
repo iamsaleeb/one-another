@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 jest.mock("next/navigation", () => ({
@@ -161,12 +161,27 @@ describe("SearchBar — dropdown", () => {
     expect(screen.queryByText("When")).not.toBeInTheDocument();
   });
 
-  it("closes when the backdrop is clicked", async () => {
+  it("closes when pressing outside", async () => {
     setup();
     await userEvent.click(screen.getByPlaceholderText(/search events/i));
     expect(screen.getByText("When")).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId("search-backdrop"));
+    await userEvent.click(document.body);
     expect(screen.queryByText("When")).not.toBeInTheDocument();
+  });
+
+  it("stays open when the input is pressed again", async () => {
+    setup();
+    const input = screen.getByPlaceholderText(/search events/i);
+    await userEvent.click(input);
+    await userEvent.click(input);
+    expect(screen.getByText("When")).toBeInTheDocument();
+  });
+
+  it("keeps focus in the input when it opens", async () => {
+    setup();
+    const input = screen.getByPlaceholderText(/search events/i);
+    await userEvent.click(input);
+    expect(input).toHaveFocus();
   });
 
   it("closes on submit", async () => {

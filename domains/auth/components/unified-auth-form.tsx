@@ -17,6 +17,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Field,
   FieldError,
@@ -183,6 +184,7 @@ export function UnifiedAuthForm({
                       className="w-full"
                       disabled={emailForm.formState.isSubmitting}
                     >
+                      {emailForm.formState.isSubmitting && <Spinner />}
                       {emailForm.formState.isSubmitting
                         ? "Sending code..."
                         : "Continue"}
@@ -268,6 +270,7 @@ export function UnifiedAuthForm({
                       className="w-full"
                       disabled={otpForm.formState.isSubmitting}
                     >
+                      {otpForm.formState.isSubmitting && <Spinner />}
                       {otpForm.formState.isSubmitting
                         ? "Verifying..."
                         : "Verify"}

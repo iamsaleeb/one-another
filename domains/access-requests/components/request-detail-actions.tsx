@@ -3,7 +3,10 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { AccessRequestStatus } from "@prisma/client";
+import { CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Spinner } from "@/components/ui/spinner";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -58,11 +61,17 @@ export function RequestDetailActions({ requestId, status, backHref }: Props) {
   if (status === "PENDING") {
     return (
       <div className="flex flex-col gap-3">
-        {error && <p className="text-destructive text-sm">{error}</p>}
+        {error && (
+          <Alert variant="destructive">
+            <CircleAlert />
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
         <div className="flex gap-2">
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button className="flex-1" disabled={isPending}>
+                {isPending && <Spinner />}
                 {isPending ? "Saving…" : "Approve"}
               </Button>
             </AlertDialogTrigger>
@@ -111,7 +120,12 @@ export function RequestDetailActions({ requestId, status, backHref }: Props) {
   if (status === "APPROVED") {
     return (
       <div className="flex flex-col gap-2">
-        {error && <p className="text-destructive text-sm">{error}</p>}
+        {error && (
+          <Alert variant="destructive">
+            <CircleAlert />
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button
@@ -119,6 +133,7 @@ export function RequestDetailActions({ requestId, status, backHref }: Props) {
               className="border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive"
               disabled={isPending}
             >
+              {isPending && <Spinner />}
               {isPending ? "Revoking…" : "Revoke access"}
             </Button>
           </AlertDialogTrigger>

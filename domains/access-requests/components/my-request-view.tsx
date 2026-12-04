@@ -3,7 +3,10 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { AccessRequestStatus, ResourceType } from "@prisma/client";
+import { CircleAlert, CircleCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Spinner } from "@/components/ui/spinner";
 import { Separator } from "@/components/ui/separator";
 import { cancelRequestAction } from "@/domains/access-requests/actions/requests";
 import { RequestTimeline } from "./request-timeline";
@@ -91,14 +94,18 @@ export function MyRequestView({
       )}
 
       {status === "APPROVED" && (
-        <div className="bg-success/10 rounded-lg p-3">
-          <p className="text-success text-sm font-medium">
-            You now have access
-          </p>
-        </div>
+        <Alert variant="success">
+          <CircleCheck />
+          <AlertTitle>You now have access</AlertTitle>
+        </Alert>
       )}
 
-      {error && <p className="text-destructive text-sm">{error}</p>}
+      {error && (
+        <Alert variant="destructive">
+          <CircleAlert />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
 
       {status === "PENDING" && (
         <Button
@@ -107,6 +114,7 @@ export function MyRequestView({
           onClick={handleCancel}
           disabled={isPending}
         >
+          {isPending && <Spinner />}
           {isPending ? "Cancelling…" : "Cancel request"}
         </Button>
       )}

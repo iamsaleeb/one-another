@@ -3,9 +3,11 @@
 import { useState, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Trash2 } from "lucide-react";
+import { Trash2, CircleAlert, CircleCheck } from "lucide-react";
+import { SectionLabel } from "@/components/section-label";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import {
   Item,
@@ -80,9 +82,7 @@ export function AdminChurchCard({ church }: AdminChurchCardProps) {
 
       {/* Organisers list */}
       <div className="flex flex-col gap-2">
-        <p className="text-muted-foreground text-xs font-bold tracking-widest uppercase">
-          Organisers
-        </p>
+        <SectionLabel>Organisers</SectionLabel>
         {church.organisers.length === 0 ? (
           <p className="text-muted-foreground text-sm">
             No organisers assigned yet.
@@ -119,10 +119,16 @@ export function AdminChurchCard({ church }: AdminChurchCardProps) {
           </ItemGroup>
         )}
         {removeState.error && (
-          <p className="text-destructive text-xs">{removeState.error}</p>
+          <Alert variant="destructive" className="px-3 py-2 text-xs">
+            <CircleAlert />
+            <AlertDescription>{removeState.error}</AlertDescription>
+          </Alert>
         )}
         {removeState.success && (
-          <p className="text-success text-xs">{removeState.success}</p>
+          <Alert variant="success" className="px-3 py-2 text-xs">
+            <CircleCheck />
+            <AlertDescription>{removeState.success}</AlertDescription>
+          </Alert>
         )}
       </div>
 

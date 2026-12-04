@@ -1,4 +1,5 @@
 import { Card } from "@/components/ui/card";
+import { SectionLabel } from "@/components/section-label";
 import type { CampAgendaItem } from "@/domains/events/validations/event";
 
 interface CampAgendaProps {
@@ -37,9 +38,9 @@ export function CampAgenda({ agenda }: CampAgendaProps) {
 
   return (
     <Card className="gap-4 p-5">
-      <p className="text-muted-foreground text-center text-sm font-bold tracking-widest uppercase">
-        | Schedule |
-      </p>
+      <SectionLabel variant="framed" className="text-sm">
+        Schedule
+      </SectionLabel>
 
       <div className="flex flex-col gap-5">
         {Array.from(grouped.entries()).map(([date, items]) => (

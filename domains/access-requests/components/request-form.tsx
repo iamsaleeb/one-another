@@ -7,7 +7,10 @@ import { z } from "zod";
 import type { ResourceType } from "@prisma/client";
 import { Field, FieldError } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
+import { CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Spinner } from "@/components/ui/spinner";
 import { submitRequestAction } from "@/domains/access-requests/actions/requests";
 
 const FormSchema = z.object({
@@ -74,11 +77,15 @@ export function RequestForm({ resourceType, resourceId, resourceName }: Props) {
             )}
           />
           {form.formState.errors.root?.serverError && (
-            <p className="text-destructive text-sm">
-              {form.formState.errors.root.serverError.message}
-            </p>
+            <Alert variant="destructive">
+              <CircleAlert />
+              <AlertDescription>
+                {form.formState.errors.root.serverError.message}
+              </AlertDescription>
+            </Alert>
           )}
           <Button type="submit" disabled={form.formState.isSubmitting}>
+            {form.formState.isSubmitting && <Spinner />}
             {form.formState.isSubmitting ? "Sending…" : "Send request"}
           </Button>
         </form>

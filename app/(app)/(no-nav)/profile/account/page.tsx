@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { TriangleAlert } from "lucide-react";
+import { Trash2, TriangleAlert } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { DeleteAccountForm } from "./_components/delete-account-form";
 
 export const metadata: Metadata = {
@@ -27,31 +28,29 @@ export default function DeleteAccountPage() {
         </div>
 
         {/* Consequence list */}
-        <div className="border-destructive/20 bg-destructive/5 flex flex-col gap-2 rounded-2xl border p-4">
-          <p className="text-destructive text-sm font-semibold">
-            What will be deleted:
-          </p>
-          <ul className="flex flex-col gap-1.5">
-            {[
-              "Event registrations",
-              "Church and series follows",
-              "Notification preferences",
-              "Your profile and account",
-            ].map((item) => (
-              <li
-                key={item}
-                className="text-muted-foreground flex items-start gap-2 text-sm"
-              >
-                <span className="text-destructive mt-0.5">•</span>
-                {item}
-              </li>
-            ))}
-          </ul>
-          <p className="text-muted-foreground mt-1 text-xs">
-            Events and series you created will remain but will no longer be
-            linked to you.
-          </p>
-        </div>
+        <Alert
+          variant="destructive"
+          className="border-destructive/20 bg-destructive/5 rounded-2xl"
+        >
+          <Trash2 />
+          <AlertTitle>What will be deleted:</AlertTitle>
+          <AlertDescription>
+            <ul className="text-muted-foreground marker:text-destructive list-inside list-disc">
+              {[
+                "Event registrations",
+                "Church and series follows",
+                "Notification preferences",
+                "Your profile and account",
+              ].map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+            <p className="text-muted-foreground text-xs">
+              Events and series you created will remain but will no longer be
+              linked to you.
+            </p>
+          </AlertDescription>
+        </Alert>
 
         {/* Inline confirmation form */}
         <DeleteAccountForm />

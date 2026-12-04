@@ -1,11 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { FieldLegend, FieldSet } from "@/components/ui/field";
+import {
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+} from "@/components/ui/popover";
 import {
   InputGroup,
   InputGroupAddon,
@@ -79,6 +85,7 @@ export function SearchBar({
 
   const [query, setQuery] = useState(initialQuery);
   const [open, setOpen] = useState(false);
+  const anchorRef = useRef<HTMLDivElement>(null);
   const [when, setWhen] = useState<WhenFilter | undefined>(initialWhen);
   const [category, setCategory] = useState(initialCategory);
   const [type, setType] = useState<TypeFilter>(initialType);
@@ -107,16 +114,6 @@ export function SearchBar({
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     document.cookie = `${TIME_ZONE_COOKIE}=${encodeURIComponent(zone)}; path=/; max-age=31536000; samesite=lax`;
   }, []);
-
-  // Close dropdown on Escape
-  useEffect(() => {
-    if (!open) return;
-    function handleKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpen(false);
-    }
-    document.addEventListener("keydown", handleKey);
-    return () => document.removeEventListener("keydown", handleKey);
-  }, [open]);
 
   function buildUrl(overrides: SearchOverrides) {
     const q = overrides.query ?? query;
@@ -174,171 +171,179 @@ export function SearchBar({
   const hasActiveFilters = !!when || !!category || (!!type && type !== "all");
 
   return (
-    <div className="relative w-full">
-      {/* Search input row — z-40 keeps it above the backdrop */}
-      <form onSubmit={handleSubmit} className="relative z-40">
-        <InputGroup className="bg-muted/60 h-10 rounded-full border-0 shadow-none has-[[data-slot=input-group-control]:focus-visible]:ring-0">
-          <InputGroupAddon>
-            <Search />
-          </InputGroupAddon>
-          <InputGroupInput
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onFocus={() => setOpen(true)}
-            placeholder="Search events & churches…"
-          />
-          <InputGroupAddon align="inline-end" className="pr-1">
-            {(query || hasActiveFilters) && (
-              <InputGroupButton
-                size="icon-xs"
-                onClick={handleClear}
-                className="rounded-full"
-                aria-label="Clear search"
-              >
-                <X />
-              </InputGroupButton>
-            )}
-            <InputGroupButton
-              type="submit"
-              variant="default"
-              size="icon-sm"
-              className="rounded-full"
-              aria-label="Search"
-            >
-              <Search />
-            </InputGroupButton>
-          </InputGroupAddon>
-        </InputGroup>
-      </form>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverAnchor asChild>
+        <div ref={anchorRef} className="w-full">
+          <form onSubmit={handleSubmit}>
+            <InputGroup className="bg-muted/60 h-10 rounded-full border-0 shadow-none has-[[data-slot=input-group-control]:focus-visible]:ring-0">
+              <InputGroupAddon>
+                <Search />
+              </InputGroupAddon>
+              <InputGroupInput
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onFocus={() => setOpen(true)}
+                placeholder="Search events & churches…"
+              />
+              <InputGroupAddon align="inline-end" className="pr-1">
+                {(query || hasActiveFilters) && (
+                  <InputGroupButton
+                    size="icon-xs"
+                    onClick={handleClear}
+                    className="rounded-full"
+                    aria-label="Clear search"
+                  >
+                    <X />
+                  </InputGroupButton>
+                )}
+                <InputGroupButton
+                  type="submit"
+                  variant="default"
+                  size="icon-sm"
+                  className="rounded-full"
+                  aria-label="Search"
+                >
+                  <Search />
+                </InputGroupButton>
+              </InputGroupAddon>
+            </InputGroup>
+          </form>
 
-      {/* Active filter pills */}
-      {hasActiveFilters && (
-        <div className="relative z-40 mt-2 flex flex-wrap gap-1.5 px-1">
-          {when && (
-            <ActivePill
-              label={WHEN_LABELS[when]}
-              onRemove={() => {
-                setWhen(undefined);
-                handleNavigate({ when: undefined });
-              }}
-            />
-          )}
-          {category &&
-            (() => {
-              const colors = TAG_COLORS[category as Category];
-              return (
+          {/* Active filter pills */}
+          {hasActiveFilters && (
+            <div className="mt-2 flex flex-wrap gap-1.5 px-1">
+              {when && (
                 <ActivePill
-                  label={category}
+                  label={WHEN_LABELS[when]}
                   onRemove={() => {
-                    setCategory("");
-                    handleNavigate({ category: "" });
+                    setWhen(undefined);
+                    handleNavigate({ when: undefined });
                   }}
-                  className={colors && `${colors.bg} ${colors.text}`}
                 />
-              );
-            })()}
-          {type && type !== "all" && (
-            <ActivePill
-              label={TYPE_LABELS[type]}
-              onRemove={() => {
-                setType("all");
-                handleNavigate({ type: "all" });
-              }}
-            />
+              )}
+              {category &&
+                (() => {
+                  const colors = TAG_COLORS[category as Category];
+                  return (
+                    <ActivePill
+                      label={category}
+                      onRemove={() => {
+                        setCategory("");
+                        handleNavigate({ category: "" });
+                      }}
+                      className={colors && `${colors.bg} ${colors.text}`}
+                    />
+                  );
+                })()}
+              {type && type !== "all" && (
+                <ActivePill
+                  label={TYPE_LABELS[type]}
+                  onRemove={() => {
+                    setType("all");
+                    handleNavigate({ type: "all" });
+                  }}
+                />
+              )}
+            </div>
           )}
         </div>
-      )}
+      </PopoverAnchor>
 
-      {/* Backdrop — intercepts clicks outside the dropdown so they don't trigger other elements */}
-      {open && (
-        <div
-          data-testid="search-backdrop"
-          className="fixed inset-0 z-30"
-          onClick={() => setOpen(false)}
-          aria-hidden="true"
-        />
-      )}
+      {/* Filters panel. Focus stays in the input, and pressing or focusing
+          the search row itself does not close it. */}
+      <PopoverContent
+        align="start"
+        className="flex w-(--radix-popover-trigger-width) flex-col gap-4 rounded-2xl p-4 shadow-lg"
+        onOpenAutoFocus={(e) => e.preventDefault()}
+        onInteractOutside={(e) => {
+          if (anchorRef.current?.contains(e.target as Node)) e.preventDefault();
+        }}
+      >
+        {/* When */}
+        <FieldSet className="gap-0">
+          <FieldLegend
+            variant="label"
+            className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase"
+          >
+            When
+          </FieldLegend>
+          <ToggleGroup
+            type="single"
+            value={when ?? ""}
+            onValueChange={handleWhenChange}
+            spacing={2}
+            className="w-full overflow-x-auto pb-0.5"
+          >
+            {WHEN_OPTIONS.map((opt) => (
+              <ToggleGroupItem
+                key={opt.value}
+                value={opt.value}
+                className={cn(
+                  chipClassName,
+                  "data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+                )}
+              >
+                {opt.label}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </FieldSet>
 
-      {/* Dropdown panel */}
-      {open && (
-        <div className="border-border bg-popover text-popover-foreground absolute top-full right-0 left-0 z-40 mt-1 flex flex-col gap-4 rounded-2xl border p-4 shadow-lg">
-          {/* When */}
-          <div>
-            <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">
-              When
-            </p>
-            <ToggleGroup
-              type="single"
-              value={when ?? ""}
-              onValueChange={handleWhenChange}
-              spacing={2}
-              className="w-full overflow-x-auto pb-0.5"
-            >
-              {WHEN_OPTIONS.map((opt) => (
-                <ToggleGroupItem
-                  key={opt.value}
-                  value={opt.value}
-                  className={cn(
-                    chipClassName,
-                    "data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-                  )}
-                >
-                  {opt.label}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-          </div>
+        {/* Category */}
+        <FieldSet className="gap-0">
+          <FieldLegend
+            variant="label"
+            className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase"
+          >
+            Category
+          </FieldLegend>
+          <ToggleGroup
+            type="single"
+            value={category}
+            onValueChange={handleCategoryChange}
+            spacing={2}
+            className="flex-wrap"
+          >
+            {CATEGORY_OPTIONS.map((cat) => (
+              <ToggleGroupItem
+                key={cat}
+                value={cat}
+                className={cn(chipClassName, TAG_COLORS[cat].on)}
+              >
+                {cat}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </FieldSet>
 
-          {/* Category */}
-          <div>
-            <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">
-              Category
-            </p>
-            <ToggleGroup
-              type="single"
-              value={category}
-              onValueChange={handleCategoryChange}
-              spacing={2}
-              className="flex-wrap"
-            >
-              {CATEGORY_OPTIONS.map((cat) => (
-                <ToggleGroupItem
-                  key={cat}
-                  value={cat}
-                  className={cn(chipClassName, TAG_COLORS[cat].on)}
-                >
-                  {cat}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-          </div>
-
-          {/* Type */}
-          <div>
-            <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">
-              Type
-            </p>
-            <ToggleGroup
-              type="single"
-              value={type}
-              onValueChange={handleTypeChange}
-              variant="outline"
-              spacing={0}
-              className="w-full"
-            >
-              {TYPE_OPTIONS.map((opt) => (
-                <ToggleGroupItem
-                  key={opt.value}
-                  value={opt.value}
-                  className="flex-1 text-xs"
-                >
-                  {opt.label}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-          </div>
-        </div>
-      )}
-    </div>
+        {/* Type */}
+        <FieldSet className="gap-0">
+          <FieldLegend
+            variant="label"
+            className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase"
+          >
+            Type
+          </FieldLegend>
+          <ToggleGroup
+            type="single"
+            value={type}
+            onValueChange={handleTypeChange}
+            variant="outline"
+            spacing={0}
+            className="w-full"
+          >
+            {TYPE_OPTIONS.map((opt) => (
+              <ToggleGroupItem
+                key={opt.value}
+                value={opt.value}
+                className="flex-1 text-xs"
+              >
+                {opt.label}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </FieldSet>
+      </PopoverContent>
+    </Popover>
   );
 }

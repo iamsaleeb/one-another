@@ -12,7 +12,7 @@ import {
 } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format, parse } from "date-fns";
-import { CalendarIcon } from "lucide-react";
+import { CalendarIcon, CircleAlert } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { safeRedirectPath } from "@/lib/app-path";
@@ -23,6 +23,8 @@ import {
 import { completeOnboardingAction } from "@/domains/profile/actions/onboarding";
 
 import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Spinner } from "@/components/ui/spinner";
 import { Calendar } from "@/components/ui/calendar";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -299,9 +301,12 @@ export function OnboardingWizard({ callbackUrl }: { callbackUrl?: string }) {
           <Card className="gap-0 p-5">{renderStep()}</Card>
 
           {form.formState.errors.root && (
-            <p className="text-destructive text-center text-sm">
-              {form.formState.errors.root.message}
-            </p>
+            <Alert variant="destructive">
+              <CircleAlert />
+              <AlertDescription>
+                {form.formState.errors.root.message}
+              </AlertDescription>
+            </Alert>
           )}
 
           <div className="flex gap-2">
@@ -322,6 +327,7 @@ export function OnboardingWizard({ callbackUrl }: { callbackUrl?: string }) {
                 disabled={isAdvancing}
                 className="flex-1"
               >
+                {isAdvancing && <Spinner />}
                 {isAdvancing ? "Checking..." : "Continue"}
               </Button>
             ) : (
@@ -331,6 +337,7 @@ export function OnboardingWizard({ callbackUrl }: { callbackUrl?: string }) {
                 disabled={isSubmitting}
                 className="flex-1"
               >
+                {isSubmitting && <Spinner />}
                 {isSubmitting ? "Saving..." : "Complete profile"}
               </Button>
             )}

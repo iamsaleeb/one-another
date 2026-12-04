@@ -7,7 +7,7 @@ import { useSession } from "next-auth/react";
 import { Controller, FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format, parse } from "date-fns";
-import { CalendarIcon } from "lucide-react";
+import { CalendarIcon, CircleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   onboardingSchema,
@@ -15,6 +15,8 @@ import {
 } from "@/domains/profile/validations/onboarding";
 import { updateProfileAction } from "@/domains/profile/actions/profile";
 import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Spinner } from "@/components/ui/spinner";
 import { Calendar } from "@/components/ui/calendar";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -198,12 +200,16 @@ export function EditProfileForm({ defaultValues }: EditProfileFormProps) {
         </Card>
 
         {form.formState.errors.root && (
-          <p className="text-destructive text-center text-sm">
-            {form.formState.errors.root.message}
-          </p>
+          <Alert variant="destructive">
+            <CircleAlert />
+            <AlertDescription>
+              {form.formState.errors.root.message}
+            </AlertDescription>
+          </Alert>
         )}
 
         <Button type="submit" className="w-full" disabled={isPending}>
+          {isPending && <Spinner />}
           {isPending ? "Saving…" : "Save changes"}
         </Button>
       </form>

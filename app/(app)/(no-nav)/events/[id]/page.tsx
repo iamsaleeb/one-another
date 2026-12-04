@@ -12,6 +12,7 @@ import {
   TableProperties,
   User,
 } from "lucide-react";
+import { SectionLabel } from "@/components/section-label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { auth } from "@/auth";
@@ -281,9 +282,7 @@ export default async function EventDetailPage({ params }: Props) {
         </Card>
 
         {/* Tag label */}
-        <p className="text-muted-foreground text-center text-xs font-bold tracking-widest uppercase">
-          | {event.tag} |
-        </p>
+        <SectionLabel variant="framed">{event.tag}</SectionLabel>
 
         {/* Description card */}
         <Card className="gap-0 p-5">

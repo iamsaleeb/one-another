@@ -3,11 +3,10 @@
 import { auth } from "@/auth";
 import type { EventCardItem } from "@/lib/types/pagination";
 import {
-  getUserAttendedEventsPaged,
+  getMyEventsPaged,
   getEventsNotByCreatorPaged,
   getFollowedChurchEventsPaged,
   getOtherChurchEventsPaged,
-  getMySavedEventsPaged,
 } from "./data";
 import { getManageableEventsPaged } from "../dal/manageable";
 
@@ -18,12 +17,12 @@ interface Page {
 
 const empty: Page = { items: [], nextCursor: null };
 
-export async function loadMoreMyUpcomingEventsAction(
+export async function loadMoreMyEventsAction(
   cursor: string | null
 ): Promise<Page> {
   const session = await auth();
   if (!session?.user?.id) return empty;
-  return getUserAttendedEventsPaged(session.user.id, cursor);
+  return getMyEventsPaged(session.user.id, cursor);
 }
 
 export async function loadMoreManageableEventsAction(
@@ -55,12 +54,4 @@ export async function loadMoreOtherEventsAction(
 ): Promise<Page> {
   const session = await auth();
   return getOtherChurchEventsPaged(session?.user?.id ?? null, cursor);
-}
-
-export async function loadMoreMySavedEventsAction(
-  cursor: string | null
-): Promise<Page> {
-  const session = await auth();
-  if (!session?.user?.id) return empty;
-  return getMySavedEventsPaged(session.user.id, cursor);
 }

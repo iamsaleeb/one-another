@@ -24,7 +24,7 @@ export function MySeriesTab({ series }: MySeriesTabProps) {
             <EmptyMedia variant="icon">
               <Repeat />
             </EmptyMedia>
-            <EmptyTitle>No followed series yet</EmptyTitle>
+            <EmptyTitle>No saved series yet</EmptyTitle>
           </EmptyHeader>
         </Empty>
       ) : (

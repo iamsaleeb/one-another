@@ -9,10 +9,6 @@ jest.mock("@/domains/events/components/event-card", () => ({
   ),
 }));
 
-jest.mock("@/domains/events/components/save-event-button", () => ({
-  SaveEventButton: () => null,
-}));
-
 // Mock Skeleton
 jest.mock("@/components/ui/skeleton", () => ({
   Skeleton: () => <div data-testid="skeleton" />,

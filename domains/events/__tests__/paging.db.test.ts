@@ -3,7 +3,7 @@ jest.mock("next/cache", () => ({ cacheTag: jest.fn(), cacheLife: jest.fn() }));
 import { prisma } from "@/lib/db";
 import { makeChurch, makeEvent, makeUser } from "@/test/db/factories";
 import {
-  getMySavedEventsPaged,
+  getMyEventsPaged,
   getOtherChurchEventsPaged,
 } from "../actions/data";
 
@@ -67,7 +67,7 @@ it("pages through Events saved at the same time without gaps or repeats", async 
     })),
   });
 
-  const seen = await collect((cursor) => getMySavedEventsPaged("u1", cursor));
+  const seen = await collect((cursor) => getMyEventsPaged("u1", cursor));
 
-  expect(seen).toEqual([...ids].reverse());
+  expect(seen).toEqual(ids);
 });

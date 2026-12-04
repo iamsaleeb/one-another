@@ -23,7 +23,7 @@ import {
   syncEventReminders,
 } from "@/domains/notifications/queue";
 import { hasEnded, hasHappened } from "./lib/timing";
-import { isPubliclyVisible } from "./lib/visibility";
+import { isPubliclyVisible, publishedEvent } from "./lib/visibility";
 import { lockedQuestionsError, syncEventQuestions } from "./questions/dal";
 import { checkAnswers, saveAnswers } from "./questions/responses";
 import type { ResponseInput } from "./questions/validations";
@@ -205,16 +205,43 @@ async function findForAction<S extends Prisma.EventSelect>(
 const seriesSessionKey = (seriesId: string, eventId: string) =>
   `${seriesId}:${eventId}`;
 
-async function attendeeIds(
+// Who hears about an Event (see Audience in GLOSSARY.md): its Attendees, those
+// who saved it, and the followers of its Series. With `userId`, just whether
+// that user does.
+async function audienceIds(
   db: Db,
   eventId: string,
   userId?: string
 ): Promise<string[]> {
+  const users = await db.user.findMany({
+    where: {
+      ...(userId ? { id: userId } : {}),
+      OR: [
+        { eventAttendances: { some: { eventId } } },
+        { savedEvents: { some: { eventId } } },
+        {
+          seriesFollows: {
+            some: { series: { events: { some: { id: eventId } } } },
+          },
+        },
+      ],
+    },
+    select: { id: true },
+  });
+  return users.map((u) => u.id);
+}
+
+async function registrationsBecomeSaves(db: Db, eventId: string) {
   const attendees = await db.eventAttendee.findMany({
-    where: { eventId, ...(userId ? { userId } : {}) },
+    where: { eventId },
     select: { userId: true },
   });
-  return attendees.map((a) => a.userId);
+  if (attendees.length === 0) return;
+  await db.savedEvent.createMany({
+    data: attendees.map(({ userId }) => ({ eventId, userId })),
+    skipDuplicates: true,
+  });
+  await db.eventAttendee.deleteMany({ where: { eventId } });
 }
 
 async function notifySeriesFollowers(
@@ -257,7 +284,7 @@ async function withdrawSeriesSession(
 // Reminders follow one rule rather than a fix per transition: after any change
 // the Event's reminders are made to match it (see syncEventReminders). A
 // deleted Event has none. With `only`, just that user's reminder is synced:
-// one attendee joining or leaving costs one row, not one per attendee.
+// one user joining or leaving the Audience costs one row, not one per member.
 async function syncReminders(
   db: Db,
   eventId: string,
@@ -267,7 +294,7 @@ async function syncReminders(
     where: { id: eventId },
     select: { title: true, datetime: true, isDraft: true, cancelledAt: true },
   });
-  const attendees = event ? await attendeeIds(db, eventId, only?.userId) : [];
+  const audience = event ? await audienceIds(db, eventId, only?.userId) : [];
   await syncEventReminders(
     {
       id: eventId,
@@ -275,7 +302,7 @@ async function syncReminders(
       datetime: event?.datetime ?? null,
       live: !!event && !event.isDraft && !event.cancelledAt,
     },
-    attendees,
+    audience,
     db,
     only
   );
@@ -283,13 +310,9 @@ async function syncReminders(
 
 const cancelledKey = (eventId: string) => `cancelled:${eventId}`;
 
-async function notifyAttendeesCancelled(
-  db: Db,
-  eventId: string,
-  title: string
-) {
+async function notifyAudienceCancelled(db: Db, eventId: string, title: string) {
   await queueNotificationForUsers(
-    await attendeeIds(db, eventId),
+    await audienceIds(db, eventId),
     {
       type: NotificationType.EVENT_CANCELLED,
       title: "Event Cancelled",
@@ -364,9 +387,11 @@ export async function createEvent(
       if (input.questions && input.questions.length > 0)
         await syncEventQuestions(id, input.questions, userId, tx);
       await grantCreator(tx, ability, userId, id, churchId);
-      // A new Event has no attendees yet, so no reminders to sync.
-      if (!isDraft && seriesId)
+      if (!isDraft && seriesId) {
         await notifySeriesFollowers(tx, seriesId, n.fields.title, id);
+        // Its Series' followers are its Audience from the start.
+        await syncReminders(tx, id);
+      }
       return { id, churchId, seriesId };
     },
     TRANSACTION
@@ -401,6 +426,7 @@ export async function saveEvent(
         seriesId: true,
         tag: true,
         datetime: true,
+        requiresRegistration: true,
       });
       if ("error" in existing) return existing;
 
@@ -461,6 +487,12 @@ export async function saveEvent(
       if (input.questions !== undefined)
         await syncEventQuestions(id, input.questions, userId, tx);
 
+      // With registration turned off the Event has no Attendees, and the
+      // update above holds its row, so no registration can slip in after.
+      // Each one keeps hearing about it as a user who saved it.
+      if (existing.requiresRegistration && !n.fields.requiresRegistration)
+        await registrationsBecomeSaves(tx, id);
+
       await syncReminders(tx, id);
 
       // A session that just became public is news to its Series' followers.
@@ -508,7 +540,7 @@ export async function cancelEvent(
       await syncReminders(tx, id);
       // Uncancelling does not send it again: "new session" would be stale.
       if (event.seriesId) await withdrawSeriesSession(tx, event.seriesId, id);
-      await notifyAttendeesCancelled(tx, id, event.title);
+      await notifyAudienceCancelled(tx, id, event.title);
 
       return { id, churchIds: [event.churchId], seriesIds: [event.seriesId] };
     },
@@ -585,13 +617,13 @@ export async function deleteEvent(
 }
 
 // ---------------------------------------------------------------------------
-// Attendance
+// Attendance and saving
 //
-// An Attendee joining or leaving is an Event change too: their reminder and
-// the Event's pages follow it. Each runs under a lock on the Event row, so it
-// sees the Event as a concurrent cancel or save leaves it, and capacity is
-// counted with no other join in flight. Attending a published Event needs no
-// Grant, only a signed-in user.
+// An Attendee joining or leaving, or a user saving or unsaving, is an Event
+// change too: their reminder and the Event's pages follow it. Each runs under
+// a lock on the Event row, so it sees the Event as a concurrent cancel or save
+// leaves it, and capacity is counted with no other join in flight. Neither
+// needs a Grant, only a signed-in user.
 
 export interface Registration {
   phone?: string;
@@ -604,6 +636,7 @@ const SIGNED_OUT = "You must be signed in.";
 const CANCELLED = "This event has been cancelled.";
 const ENDED = "This event has ended.";
 const FULLY_BOOKED = "Sorry, this event is fully booked.";
+const NO_REGISTRATION = "This event doesn't take registrations.";
 
 async function lockEvent(tx: Db, id: string) {
   await tx.$queryRaw`SELECT 1 FROM events WHERE id = ${id} FOR UPDATE`;
@@ -650,10 +683,17 @@ function invalidateAttendance(id: string, userId: string) {
   ].forEach((tag) => updateTag(tag));
 }
 
-// The Attend button and the registration form both end here, and the Event's
-// own rules decide: one that requires registration enforces its capacity,
-// camp days and required questions, so a bare attend cannot skip them.
-// Attending again updates the registration and never counts twice.
+// Only this user's own lists and their view of the Event changed.
+function invalidateSaved(id: string, userId: string) {
+  [`user-saved-${userId}-${id}`, `user-events-${userId}`].forEach((tag) =>
+    updateTag(tag)
+  );
+}
+
+// Only an Event that requires registration takes Attendees: registering
+// enforces its capacity, camp days and required questions. Registering again
+// updates the registration and never counts twice. An Event without
+// registration is saved instead (see saveEventForUser).
 export async function attendEvent(
   id: string,
   registration: Registration = {},
@@ -684,54 +724,49 @@ export async function attendEvent(
       if (event.cancelledAt) return { error: CANCELLED };
       // A Live Event can still be joined, an ended one cannot.
       if (hasEnded(event)) return { error: ENDED };
+      if (!event.requiresRegistration) return { error: NO_REGISTRATION };
 
       const existing = await tx.eventAttendee.findUnique({
         where: { eventId_userId: { eventId: id, userId } },
         select: { id: true },
       });
 
-      if (!event.requiresRegistration) {
-        if (!existing) {
-          await tx.eventAttendee.create({ data: { eventId: id, userId } });
-        }
-      } else {
-        const meta = parseEventMetadata(event.metadata);
-        const camp = campDays(event, meta.camp, registration.selectedDays);
-        if ("error" in camp) return camp;
-        const answers = await checkAnswers(
-          tx,
-          id,
-          userId,
-          registration.responses ?? []
-        );
-        if ("error" in answers) return answers;
+      const meta = parseEventMetadata(event.metadata);
+      const camp = campDays(event, meta.camp, registration.selectedDays);
+      if ("error" in camp) return camp;
+      const answers = await checkAnswers(
+        tx,
+        id,
+        userId,
+        registration.responses ?? []
+      );
+      if ("error" in answers) return answers;
 
-        const { capacity } = meta.registration;
-        if (
-          !existing &&
-          capacity != null &&
-          (await tx.eventAttendee.count({ where: { eventId: id } })) >= capacity
-        ) {
-          return { error: FULLY_BOOKED };
-        }
-
-        const details = {
-          phone: registration.phone,
-          notes: registration.notes,
-          ...(camp.days ? { metadata: { selectedDays: camp.days } } : {}),
-        };
-        const attendee = existing
-          ? await tx.eventAttendee.update({
-              where: { id: existing.id },
-              data: details,
-              select: { id: true },
-            })
-          : await tx.eventAttendee.create({
-              data: { eventId: id, userId, ...details },
-              select: { id: true },
-            });
-        await saveAnswers(tx, attendee.id, answers);
+      const { capacity } = meta.registration;
+      if (
+        !existing &&
+        capacity != null &&
+        (await tx.eventAttendee.count({ where: { eventId: id } })) >= capacity
+      ) {
+        return { error: FULLY_BOOKED };
       }
+
+      const details = {
+        phone: registration.phone,
+        notes: registration.notes,
+        ...(camp.days ? { metadata: { selectedDays: camp.days } } : {}),
+      };
+      const attendee = existing
+        ? await tx.eventAttendee.update({
+            where: { id: existing.id },
+            data: details,
+            select: { id: true },
+          })
+        : await tx.eventAttendee.create({
+            data: { eventId: id, userId, ...details },
+            select: { id: true },
+          });
+      await saveAnswers(tx, attendee.id, answers);
 
       await syncReminders(tx, id, { userId });
       return {};
@@ -762,6 +797,85 @@ export async function unattendEvent(
   return {};
 }
 
+// Any published Event can be saved, registration or not; saving it again
+// changes nothing. Saving puts the user in its Audience.
+export async function saveEventForUser(
+  id: string,
+  opts?: WriteOptions
+): Promise<{ error: string } | Done> {
+  const { userId } = await resolveWrite(opts);
+  if (!userId) return { error: SIGNED_OUT };
+
+  const result = await prisma.$transaction(
+    async (tx): Promise<{ error: string } | Done> => {
+      await lockEvent(tx, id);
+      const event = await tx.event.findUnique({
+        where: { id },
+        select: { isDraft: true },
+      });
+      if (!event || !isPubliclyVisible(event))
+        return { error: "Event not found." };
+
+      await tx.savedEvent.createMany({
+        data: [{ eventId: id, userId }],
+        skipDuplicates: true,
+      });
+      await syncReminders(tx, id, { userId });
+      return {};
+    }
+  );
+  if ("error" in result) return result;
+
+  invalidateSaved(id, userId);
+  return {};
+}
+
+// Unsaving is always allowed, and unsaving twice changes nothing. A user who
+// also registered, or follows the Event's Series, stays in its Audience.
+export async function unsaveEventForUser(
+  id: string,
+  opts?: WriteOptions
+): Promise<{ error: string } | Done> {
+  const { userId } = await resolveWrite(opts);
+  if (!userId) return { error: SIGNED_OUT };
+
+  await prisma.$transaction(async (tx) => {
+    await lockEvent(tx, id);
+    await tx.savedEvent.deleteMany({ where: { eventId: id, userId } });
+    await syncReminders(tx, id, { userId });
+  });
+
+  invalidateSaved(id, userId);
+  return {};
+}
+
+// ---------------------------------------------------------------------------
+// A user followed or unfollowed a Series
+//
+// Takes the Series lifecycle's transaction. Following puts the user in the
+// Audience of every session still to come, so each one's reminder is
+// re-synced for them; unfollowing takes them out of those they joined only by
+// following.
+
+export async function seriesFollowChanged(
+  tx: Db,
+  seriesId: string,
+  userId: string
+) {
+  const events = await tx.event.findMany({
+    where: { seriesId, datetime: { gt: new Date() }, ...publishedEvent },
+    select: { id: true },
+    // A stable order, so two follows of one Series never lock in a cycle.
+    orderBy: { id: "asc" },
+  });
+  // Each session is locked like any Audience change, so a concurrent cancel
+  // or save is seen as it leaves the Event.
+  for (const { id } of events) {
+    await lockEvent(tx, id);
+    await syncReminders(tx, id, { userId });
+  }
+}
+
 // ---------------------------------------------------------------------------
 // A user's reminder preference changed
 //
@@ -773,7 +887,11 @@ export async function unattendEvent(
 export async function reminderPreferenceChanged(tx: Db, userId: string) {
   const events = await tx.event.findMany({
     where: {
-      attendees: { some: { userId } },
+      OR: [
+        { attendees: { some: { userId } } },
+        { savedBy: { some: { userId } } },
+        { series: { followers: { some: { userId } } } },
+      ],
       datetime: { gt: new Date() },
       isDraft: false,
       cancelledAt: null,
@@ -814,6 +932,9 @@ export async function seriesDeleted(
       tx
     );
   await tx.event.updateMany({ where: { seriesId }, data: { seriesId: null } });
+  // Its followers leave the Audience of every session they had not saved or
+  // registered for.
+  for (const { id } of events) await syncReminders(tx, id);
 
   return () =>
     invalidate(

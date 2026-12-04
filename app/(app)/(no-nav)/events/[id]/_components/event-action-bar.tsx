@@ -1,20 +1,46 @@
 "use client";
 
-import { useState } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Users } from "lucide-react";
+import { Check, ChevronDown, Users } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { AttendButton } from "./attend-button";
+import { ButtonGroup } from "@/components/ui/button-group";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  saveEventAction,
+  unsaveEventAction,
+} from "@/domains/events/actions/save";
+import {
+  followSeriesAction,
+  unfollowSeriesAction,
+} from "@/domains/series/actions/series";
 import { RegistrationDrawer } from "./registration-drawer";
 import { AttendeesDrawer } from "./attendees-drawer";
 import type { getEventAttendees } from "@/domains/events/actions/data";
 import type { Question } from "@/domains/events/questions/validations";
 
+type SaveChoice = "none" | "one" | "all";
+
 interface EventActionBarProps {
   eventId: string;
   eventTitle: string;
   requiresRegistration: boolean;
-  isAttending: boolean;
+  isRegistered: boolean;
+  // Saved by the user themselves, not through registering or a Series follow.
+  isSaved: boolean;
+  // The Series this Event is a session of, if any, and whether the user
+  // follows it (shown as "saved all sessions").
+  series: { id: string; name: string } | null;
+  isFollowingSeries: boolean;
   userName: string;
   capacity?: number | null;
   spotsUsed: number;
@@ -41,7 +67,10 @@ export function EventActionBar({
   eventId,
   eventTitle,
   requiresRegistration,
-  isAttending,
+  isRegistered,
+  isSaved,
+  series,
+  isFollowingSeries,
   userName,
   capacity,
   spotsUsed,
@@ -61,18 +90,63 @@ export function EventActionBar({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [attendeesDrawerOpen, setAttendeesDrawerOpen] = useState(false);
   const router = useRouter();
-  const loginUrl = `/login?callbackUrl=/events/${eventId}&intent=${requiresRegistration ? "register" : "attend"}&label=${encodeURIComponent(eventTitle)}`;
+  const [isPending, startTransition] = useTransition();
+  // What the user has saved: nothing, this session, or every session of the
+  // Series (a Series follow). Registering counts as saving this session.
+  const actual: SaveChoice = isFollowingSeries
+    ? "all"
+    : isSaved || isRegistered
+      ? "one"
+      : "none";
+  const [choice, setChoice] = useOptimistic(actual);
+
+  // The login banner names what is being joined: the Series for a follow.
+  function requireSignIn(intent: string, label = eventTitle): boolean {
+    if (isAuthenticated) return true;
+    router.push(
+      `/login?callbackUrl=/events/${eventId}&intent=${intent}&label=${encodeURIComponent(label)}`
+    );
+    return false;
+  }
 
   function handleRegisterClick() {
-    if (isAuthenticated) {
-      setDrawerOpen(true);
-    } else {
-      router.push(loginUrl);
-    }
+    if (requireSignIn("register")) setDrawerOpen(true);
+  }
+
+  // Moves to the chosen save, keeping a user's saved row and Series follow
+  // from overlapping: "all" is the follow alone, "one" a save (or the
+  // registration) alone.
+  function choose(next: SaveChoice) {
+    if (next === choice) return;
+    const label = next === "all" && series ? series.name : eventTitle;
+    if (!requireSignIn("save", label)) return;
+    startTransition(async () => {
+      setChoice(next);
+      const steps: Array<() => Promise<{ error?: string }>> = [];
+      // Save before unfollowing, so this session's reminder never lapses.
+      if (next === "one" && !isRegistered && !isSaved)
+        steps.push(() => saveEventAction(eventId));
+      if (next === "all" && series && !isFollowingSeries)
+        steps.push(() => followSeriesAction(series.id));
+      if (next !== "all" && series && isFollowingSeries)
+        steps.push(() => unfollowSeriesAction(series.id));
+      if (next !== "one" && isSaved)
+        steps.push(() => unsaveEventAction(eventId));
+      for (const step of steps) {
+        const result = await step();
+        if (result.error) {
+          toast.error(result.error);
+          break;
+        }
+      }
+      // Within the transition, so the optimistic state holds until the
+      // refreshed page arrives.
+      startTransition(() => router.refresh());
+    });
   }
 
   const spotsLeft = capacity != null ? capacity - spotsUsed : null;
-  const isFull = spotsLeft != null && spotsLeft <= 0 && !isAttending;
+  const isFull = spotsLeft != null && spotsLeft <= 0 && !isRegistered;
 
   const formattedPrice = price
     ? new Intl.NumberFormat("en-AU", {
@@ -92,6 +166,117 @@ export function EventActionBar({
   const infoValueColor =
     showCapacity && isFull ? "text-destructive" : "text-foreground";
 
+  const canAct = !isCancelled && !isDraft && !isEnded;
+  const saveDone = choice !== "none";
+  const saveLabel =
+    choice === "all" ? "Saved all sessions" : saveDone ? "Saved" : "Save";
+
+  // The save choices for a session of a Series. A registration is never
+  // removed from here: that is done in the registration drawer.
+  const seriesSaveItems = series && (
+    <>
+      <DropdownMenuRadioGroup
+        value={choice}
+        onValueChange={(v) => choose(v as SaveChoice)}
+      >
+        <DropdownMenuRadioItem value="one">This session</DropdownMenuRadioItem>
+        <DropdownMenuRadioItem value="all" className="items-start">
+          <span className="flex flex-col">
+            All sessions
+            <span className="text-muted-foreground text-xs">
+              Includes new ones as they&apos;re added
+            </span>
+          </span>
+        </DropdownMenuRadioItem>
+      </DropdownMenuRadioGroup>
+      {saveDone && !isRegistered && (
+        <>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            variant="destructive"
+            onSelect={() => choose("none")}
+          >
+            Remove from saved
+          </DropdownMenuItem>
+        </>
+      )}
+    </>
+  );
+
+  const saveButton = (
+    <Button
+      onClick={series ? undefined : () => choose(saveDone ? "none" : "one")}
+      variant={saveDone ? "outline" : "default"}
+      className={saveDone ? "gap-1.5" : ""}
+      disabled={isPending}
+      aria-pressed={series ? undefined : saveDone}
+    >
+      {saveDone && <Check className="size-4" />}
+      {saveLabel}
+      {series && <ChevronDown className="size-4" />}
+    </Button>
+  );
+
+  const registerButton = (
+    <Button
+      onClick={handleRegisterClick}
+      variant={isRegistered ? "outline" : "default"}
+      className={isRegistered ? "gap-1.5" : ""}
+      disabled={isFull}
+    >
+      {isRegistered && <Check className="size-4" />}
+      {isRegistered ? "Registered" : isFull ? "Fully booked" : "Register"}
+    </Button>
+  );
+
+  // With registration, saving lives in the chevron menu beside Register.
+  const registerMenu = series ? (
+    seriesSaveItems
+  ) : !isRegistered ? (
+    <DropdownMenuItem onSelect={() => choose(saveDone ? "none" : "one")}>
+      {saveDone ? "Remove from saved" : "Save"}
+    </DropdownMenuItem>
+  ) : null;
+
+  let action: React.ReactNode;
+  if (!requiresRegistration) {
+    action = series ? (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>{saveButton}</DropdownMenuTrigger>
+        <DropdownMenuContent align="end">{seriesSaveItems}</DropdownMenuContent>
+      </DropdownMenu>
+    ) : (
+      saveButton
+    );
+  } else if (!registerMenu) {
+    action = registerButton;
+  } else {
+    action = (
+      <ButtonGroup>
+        {registerButton}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant={isRegistered ? "outline" : "default"}
+              size="icon"
+              aria-label={
+                choice === "all"
+                  ? "Save options: all sessions saved"
+                  : saveDone && !isRegistered
+                    ? "Save options: saved"
+                    : "Save options"
+              }
+              disabled={isPending}
+            >
+              <ChevronDown className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">{registerMenu}</DropdownMenuContent>
+        </DropdownMenu>
+      </ButtonGroup>
+    );
+  }
+
   return (
     <>
       <div className="pb-safe bg-card fixed right-0 bottom-0 left-0 z-10 shadow-[0px_-2px_31px_0px_#0000001A]">
@@ -107,7 +292,7 @@ export function EventActionBar({
           </div>
 
           <div className="flex items-center gap-2">
-            {attendees !== undefined && (
+            {attendees !== undefined && requiresRegistration && (
               <Button
                 variant="outline"
                 size="icon"
@@ -125,31 +310,7 @@ export function EventActionBar({
               </Button>
             )}
 
-            {!isCancelled &&
-              !isDraft &&
-              !isEnded &&
-              (requiresRegistration ? (
-                <Button
-                  onClick={handleRegisterClick}
-                  variant={isAttending ? "outline" : "default"}
-                  className={isAttending ? "gap-1.5" : ""}
-                  disabled={isFull}
-                >
-                  {isAttending && <Check className="size-4" />}
-                  {isAttending
-                    ? "Registered"
-                    : isFull
-                      ? "Fully booked"
-                      : "Register"}
-                </Button>
-              ) : (
-                <AttendButton
-                  eventId={eventId}
-                  isAttending={isAttending}
-                  isAuthenticated={isAuthenticated}
-                  loginUrl={loginUrl}
-                />
-              ))}
+            {canAct && action}
           </div>
         </div>
       </div>
@@ -158,7 +319,7 @@ export function EventActionBar({
         <RegistrationDrawer
           eventId={eventId}
           eventTitle={eventTitle}
-          isRegistered={isAttending}
+          isRegistered={isRegistered}
           userName={userName}
           collectPhone={collectPhone}
           collectNotes={collectNotes}
@@ -171,7 +332,7 @@ export function EventActionBar({
         />
       )}
 
-      {attendees !== undefined && (
+      {attendees !== undefined && requiresRegistration && (
         <AttendeesDrawer
           attendees={attendees}
           requiresRegistration={requiresRegistration}
@@ -179,7 +340,7 @@ export function EventActionBar({
           collectNotes={collectNotes}
           open={attendeesDrawerOpen}
           onOpenChange={setAttendeesDrawerOpen}
-          questionCount={requiresRegistration ? (questions?.length ?? 0) : 0}
+          questionCount={questions?.length ?? 0}
           campDays={campDays}
         />
       )}

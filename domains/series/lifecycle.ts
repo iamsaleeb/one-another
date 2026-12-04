@@ -14,7 +14,11 @@ import {
   scopedTo as scopedToType,
   type WriteOptions,
 } from "@/domains/roles/lib/scoped-writes";
-import { seriesDeleted, type LifecycleError } from "@/domains/events/lifecycle";
+import {
+  seriesDeleted,
+  seriesFollowChanged,
+  type LifecycleError,
+} from "@/domains/events/lifecycle";
 import type {
   CreateSeriesInput,
   UpdateSeriesInput,
@@ -28,6 +32,9 @@ import type {
 type Done = Record<string, never>;
 
 const SIGNED_OUT = "You must be signed in.";
+
+// A follow re-syncs a reminder for each session still to come.
+const TRANSACTION = { timeout: 15_000 };
 
 function failed<T extends object>(
   result: T | LifecycleError
@@ -83,6 +90,8 @@ function invalidateFollowing(seriesId: string, userId: string) {
   updateTag(`series-${seriesId}`);
   updateTag(`user-series-${userId}`);
   updateTag(`user-follow-series-${userId}-${seriesId}`);
+  // Following saves every session, so the user's Event list changes too.
+  updateTag(`user-events-${userId}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -175,10 +184,17 @@ export async function followSeries(
   if (!userId) return { error: SIGNED_OUT };
 
   try {
-    await prisma.seriesFollower.createMany({
-      data: [{ seriesId, userId }],
-      skipDuplicates: true,
-    });
+    // Following puts the user in the Audience of every session to come.
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.seriesFollower.createMany({
+          data: [{ seriesId, userId }],
+          skipDuplicates: true,
+        });
+        await seriesFollowChanged(tx, seriesId, userId);
+      },
+      TRANSACTION
+    );
   } catch (err) {
     if (
       err instanceof Prisma.PrismaClientKnownRequestError &&
@@ -200,7 +216,13 @@ export async function unfollowSeries(
   const { userId } = await resolveWrite(opts);
   if (!userId) return { error: SIGNED_OUT };
 
-  await prisma.seriesFollower.deleteMany({ where: { seriesId, userId } });
+  await prisma.$transaction(
+    async (tx) => {
+      await tx.seriesFollower.deleteMany({ where: { seriesId, userId } });
+      await seriesFollowChanged(tx, seriesId, userId);
+    },
+    TRANSACTION
+  );
 
   invalidateFollowing(seriesId, userId);
   return {};

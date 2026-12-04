@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { InfiniteEventList } from "@/domains/events/components/infinite-event-list";
-import { loadMoreMyUpcomingEventsAction } from "@/domains/events/actions/pagination";
+import { loadMoreMyEventsAction } from "@/domains/events/actions/pagination";
 import type { getUserFollowedSeries } from "@/domains/series/actions/data";
 import type { EventCardItem } from "@/lib/types/pagination";
 import { MySeriesTab } from "./my-series-tab";
@@ -57,9 +57,8 @@ export function MyEventsTabs({
         <InfiniteEventList
           initialItems={upcomingItems}
           initialCursor={upcomingCursor}
-          loadMore={loadMoreMyUpcomingEventsAction}
+          loadMore={loadMoreMyEventsAction}
           emptyMessage="No upcoming events"
-          isAuthenticated={true}
         />
       )}
       {active === "series" && <MySeriesTab series={followedSeries} />}

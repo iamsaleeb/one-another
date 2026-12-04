@@ -41,7 +41,7 @@ import { CancelEventButton } from "./_components/cancel-event-button";
 import { UncancelEventButton } from "./_components/uncancel-event-button";
 import { EventActionBar } from "./_components/event-action-bar";
 import { CampAgenda } from "./_components/camp-agenda";
-import { SaveEventButton } from "@/domains/events/components/save-event-button";
+import { getMySeriesFollow } from "@/domains/series/actions/data";
 import {
   getMyRequestForResource,
   getPendingRequestsForResource,
@@ -91,7 +91,11 @@ export default async function EventDetailPage({ params }: Props) {
 
   if (!event) notFound();
 
-  const isAttending = myAttendance !== null;
+  const isRegistered = myAttendance !== null;
+  const myFollow =
+    userId && event.series
+      ? await getMySeriesFollow(event.series.id, userId)
+      : null;
   const happened = hasHappened(event);
 
   const subject = eventSubject(event);
@@ -116,7 +120,7 @@ export default async function EventDetailPage({ params }: Props) {
 
   const [attendees, myResponses] = await Promise.all([
     canViewAttendees ? getEventAttendees(id) : Promise.resolve(undefined),
-    userId && questions.length > 0 && isAttending
+    userId && questions.length > 0 && isRegistered
       ? getMyResponses(id, userId)
       : Promise.resolve(
           {} as Record<
@@ -142,11 +146,6 @@ export default async function EventDetailPage({ params }: Props) {
       <HeroBanner size="md" photoUrl={event.photoUrl ?? undefined} />
 
       <div className="flex justify-end gap-2 px-4 pt-4">
-        <SaveEventButton
-          eventId={id}
-          initialSaved={isSaved}
-          isAuthenticated={!!userId}
-        />
         <AccessMenuTrigger
           resourceType="EVENT"
           resourceId={id}
@@ -292,7 +291,10 @@ export default async function EventDetailPage({ params }: Props) {
         eventId={event.id}
         eventTitle={event.title}
         requiresRegistration={event.requiresRegistration}
-        isAttending={isAttending}
+        isRegistered={isRegistered}
+        isSaved={isSaved}
+        series={event.series}
+        isFollowingSeries={myFollow !== null}
         isAuthenticated={!!userId}
         userName={session?.user?.name ?? ""}
         capacity={registration.capacity}

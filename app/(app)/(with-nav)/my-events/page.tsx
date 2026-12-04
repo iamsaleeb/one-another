@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { PageHeader } from "@/components/page-header";
-import { getUserAttendedEventsPaged } from "@/domains/events/actions/data";
+import { getMyEventsPaged } from "@/domains/events/actions/data";
 import { getUserFollowedSeries } from "@/domains/series/actions/data";
 import { MyEventsTabs } from "./_components/my-events-tabs";
 
@@ -11,7 +11,7 @@ export default async function MyEventsPage() {
   const userId = session.user.id;
 
   const [upcomingPage, followedSeries] = await Promise.all([
-    getUserAttendedEventsPaged(userId, null),
+    getMyEventsPaged(userId, null),
     getUserFollowedSeries(userId),
   ]);
 

@@ -6,7 +6,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { SaveEventButton } from "@/domains/events/components/save-event-button";
 import type { getChurchById } from "@/domains/churches/actions/data";
 
 type ChurchWithDetails = NonNullable<Awaited<ReturnType<typeof getChurchById>>>;
@@ -14,14 +13,9 @@ type ChurchWithDetails = NonNullable<Awaited<ReturnType<typeof getChurchById>>>;
 interface EventsTabProps {
   events: ChurchWithDetails["events"];
   churchName: string;
-  isAuthenticated: boolean;
 }
 
-export function EventsTab({
-  events,
-  churchName,
-  isAuthenticated,
-}: EventsTabProps) {
+export function EventsTab({ events, churchName }: EventsTabProps) {
   return (
     <div>
       <h2 className="mb-3 text-lg font-bold">Upcoming Events</h2>
@@ -41,13 +35,6 @@ export function EventsTab({
             <EventCard
               key={event.id}
               event={{ ...event, badge: event.tag, churchName }}
-              saveButton={
-                <SaveEventButton
-                  eventId={event.id}
-                  initialSaved={false}
-                  isAuthenticated={isAuthenticated}
-                />
-              }
             />
           ))}
         </div>

@@ -9,12 +9,25 @@ import { updateTag } from "next/cache";
 import { prisma } from "@/lib/db";
 import {
   as,
+  attend,
   makeChurch,
   makeEvent,
+  makeSeries,
   makeUser,
   pending,
 } from "@/test/db/factories";
-import { attendEvent, cancelEvent, unattendEvent } from "../lifecycle";
+import {
+  deleteSeries,
+  followSeries,
+  unfollowSeries,
+} from "@/domains/series/lifecycle";
+import {
+  attendEvent,
+  cancelEvent,
+  saveEventForUser,
+  unattendEvent,
+  unsaveEventForUser,
+} from "../lifecycle";
 
 const staleTags = () => (updateTag as jest.Mock).mock.calls.map((c) => c[0]);
 
@@ -71,7 +84,21 @@ beforeEach(async () => {
 
 describe("attendEvent", () => {
   beforeEach(async () => {
-    await makeEvent({ id: "e1", churchId: "c1", datetime: START });
+    await makeEvent({
+      id: "e1",
+      churchId: "c1",
+      datetime: START,
+      requiresRegistration: true,
+    });
+  });
+
+  it("refuses an Event without registration: it is saved instead", async () => {
+    await makeEvent({ id: "open", churchId: "c1", datetime: START });
+
+    expect(await attendEvent("open", {}, as("u1"))).toEqual({
+      error: "This event doesn't take registrations.",
+    });
+    expect(await attendees("open")).toEqual([]);
   });
 
   it("refuses a guest and writes nothing", async () => {
@@ -82,7 +109,12 @@ describe("attendEvent", () => {
   });
 
   it("refuses a missing Event and a draft", async () => {
-    await makeEvent({ id: "draft", churchId: "c1", isDraft: true });
+    await makeEvent({
+      id: "draft",
+      churchId: "c1",
+      isDraft: true,
+      requiresRegistration: true,
+    });
 
     expect(await attendEvent("nope", {}, as("u1"))).toEqual({
       error: "Event not found.",
@@ -177,6 +209,7 @@ describe("attendEvent", () => {
       id: "soon",
       churchId: "c1",
       datetime: new Date(Date.now() + 30 * 60_000),
+      requiresRegistration: true,
     });
 
     expect(await attendEvent("soon", {}, as("u1"))).toEqual({});
@@ -530,4 +563,131 @@ describe("unattendEvent", () => {
     });
     expect(await attendees()).toHaveLength(2);
   });
+});
+
+describe("saving an Event", () => {
+  const saved = (eventId = "e1") =>
+    prisma.savedEvent.findMany({ where: { eventId }, orderBy: { userId: "asc" } });
+
+  beforeEach(async () => {
+    await makeEvent({ id: "e1", churchId: "c1", datetime: START });
+  });
+
+  it("saves it with a reminder, and saving twice changes nothing", async () => {
+    expect(await saveEventForUser("e1", as("u1"))).toEqual({});
+    expect(await saveEventForUser("e1", as("u1"))).toEqual({});
+
+    expect(await saved()).toHaveLength(1);
+    expect(await pending("EVENT_REMINDER")).toEqual([
+      expect.objectContaining({ userId: "u1", scheduledFor: REMINDER_AT }),
+    ]);
+    expect(staleTags()).toEqual(
+      expect.arrayContaining(["user-saved-u1-e1", "user-events-u1"])
+    );
+  });
+
+  it("refuses a guest, a missing Event and a draft", async () => {
+    await makeEvent({ id: "draft", churchId: "c1", isDraft: true });
+
+    expect(await saveEventForUser("e1", as(null))).toEqual({
+      error: "You must be signed in.",
+    });
+    expect(await saveEventForUser("nope", as("u1"))).toEqual({
+      error: "Event not found.",
+    });
+    expect(await saveEventForUser("draft", as("u1"))).toEqual({
+      error: "Event not found.",
+    });
+    expect(await prisma.savedEvent.count()).toBe(0);
+  });
+
+  it("unsaving withdraws the reminder", async () => {
+    await saveEventForUser("e1", as("u1"));
+
+    expect(await unsaveEventForUser("e1", as("u1"))).toEqual({});
+    expect(await saved()).toEqual([]);
+    expect(await pending("EVENT_REMINDER")).toEqual([]);
+  });
+
+  it("unsaving keeps the reminder of an Attendee", async () => {
+    await prisma.event.update({
+      where: { id: "e1" },
+      data: { requiresRegistration: true },
+    });
+    await saveEventForUser("e1", as("u1"));
+    await attendEvent("e1", {}, as("u1"));
+
+    await unsaveEventForUser("e1", as("u1"));
+
+    expect(await pending("EVENT_REMINDER")).toEqual([
+      expect.objectContaining({ userId: "u1" }),
+    ]);
+  });
+
+  it("cancelling tells everyone who saved it, once each", async () => {
+    await prisma.event.update({
+      where: { id: "e1" },
+      data: { requiresRegistration: true },
+    });
+    await saveEventForUser("e1", as("u1"));
+    await attend("e1", "u1");
+    await saveEventForUser("e1", as("u2"));
+
+    await cancelEvent(
+      "e1",
+      "Rain",
+      as("admin", { church: [{ churchId: "c1", role: "CHURCH_ADMIN" }] })
+    );
+
+    expect(await pending("EVENT_CANCELLED")).toEqual([
+      expect.objectContaining({ userId: "u1" }),
+      expect.objectContaining({ userId: "u2" }),
+    ]);
+  });
+});
+
+describe("following a Series", () => {
+  beforeEach(async () => {
+    await makeSeries("s1", "c1");
+    await makeEvent({ id: "e1", churchId: "c1", seriesId: "s1", datetime: START });
+    await makeEvent({
+      id: "past",
+      churchId: "c1",
+      seriesId: "s1",
+      datetime: new Date("2020-01-01T10:00:00.000Z"),
+    });
+  });
+
+  it("puts the follower in the Audience of each session to come", async () => {
+    expect(await followSeries("s1", as("u1"))).toEqual({});
+
+    expect(await pending("EVENT_REMINDER")).toEqual([
+      expect.objectContaining({ userId: "u1", dedupeKey: "e1" }),
+    ]);
+    expect(staleTags()).toContain("user-events-u1");
+  });
+
+  it("unfollowing withdraws the reminders, except for sessions saved too", async () => {
+    await makeEvent({ id: "e2", churchId: "c1", seriesId: "s1", datetime: START });
+    await followSeries("s1", as("u1"));
+    await saveEventForUser("e2", as("u1"));
+
+    expect(await unfollowSeries("s1", as("u1"))).toEqual({});
+
+    expect(await pending("EVENT_REMINDER")).toEqual([
+      expect.objectContaining({ userId: "u1", dedupeKey: "e2" }),
+    ]);
+  });
+
+  it("deleting the Series takes its followers out of the Audience", async () => {
+    await followSeries("s1", as("u1"));
+
+    await deleteSeries(
+      "s1",
+      as("admin", { church: [{ churchId: "c1", role: "CHURCH_ADMIN" }] })
+    );
+
+    expect(await pending("EVENT_REMINDER")).toEqual([]);
+  });
+
 });

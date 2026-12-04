@@ -13,15 +13,14 @@ import { searchEventsAndChurches } from "@/domains/profile/actions/data";
 import {
   getFollowedChurchEventsPaged,
   getOtherChurchEventsPaged,
-  getMySavedEventsPaged,
+  getMyEventsPaged,
 } from "@/domains/events/actions/data";
 import {
   loadMoreFollowedEventsAction,
   loadMoreOtherEventsAction,
-  loadMoreMySavedEventsAction,
+  loadMoreMyEventsAction,
 } from "@/domains/events/actions/pagination";
 import { PageHeader } from "@/components/page-header";
-import { SaveEventButton } from "@/domains/events/components/save-event-button";
 import { WHEN_LABELS, TYPE_LABELS, type WhenFilter } from "@/lib/types/search";
 import { searchParamsSchema } from "@/lib/validations/search";
 import { HomeEventTabs } from "@/domains/events/components/home-event-tabs";
@@ -70,7 +69,7 @@ export default async function Home({
         ? getOtherChurchEventsPaged(userId, null)
         : Promise.resolve({ items: [], nextCursor: null }),
       !hasFilters && userId
-        ? getMySavedEventsPaged(userId, null)
+        ? getMyEventsPaged(userId, null)
         : Promise.resolve({ items: [], nextCursor: null }),
     ]
   );
@@ -130,15 +129,6 @@ export default async function Home({
                         badge: event.tag,
                         churchName: event.church?.name ?? "",
                       }}
-                      saveButton={
-                        userId ? (
-                          <SaveEventButton
-                            eventId={event.id}
-                            initialSaved={false}
-                            isAuthenticated={true}
-                          />
-                        ) : undefined
-                      }
                     />
                   ))}
                 </section>
@@ -182,7 +172,7 @@ export default async function Home({
             isAuthenticated={!!userId}
             loadMoreFollowed={loadMoreFollowedEventsAction}
             loadMoreOther={loadMoreOtherEventsAction}
-            loadMoreSaved={loadMoreMySavedEventsAction}
+            loadMoreSaved={loadMoreMyEventsAction}
           />
         )}
       </div>

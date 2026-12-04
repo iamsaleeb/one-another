@@ -1,8 +1,10 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { PageHeader } from "@/components/page-header";
-import { getMyEventsPaged } from "@/domains/events/actions/data";
-import { getUserFollowedSeries } from "@/domains/series/actions/data";
+import {
+  getMyEventsPaged,
+  getMyRegistrationsPaged,
+} from "@/domains/events/actions/data";
 import { MyEventsTabs } from "./_components/my-events-tabs";
 
 export default async function MyEventsPage() {
@@ -10,9 +12,9 @@ export default async function MyEventsPage() {
   if (!session?.user?.id) redirect("/");
   const userId = session.user.id;
 
-  const [upcomingPage, followedSeries] = await Promise.all([
+  const [upcomingPage, registeredPage] = await Promise.all([
     getMyEventsPaged(userId, null),
-    getUserFollowedSeries(userId),
+    getMyRegistrationsPaged(userId, null),
   ]);
 
   return (
@@ -22,9 +24,8 @@ export default async function MyEventsPage() {
         description={`${upcomingPage.items.length}${upcomingPage.nextCursor ? "+" : ""} upcoming`}
       />
       <MyEventsTabs
-        upcomingItems={upcomingPage.items}
-        upcomingCursor={upcomingPage.nextCursor}
-        followedSeries={followedSeries}
+        upcomingPage={upcomingPage}
+        registeredPage={registeredPage}
       />
     </div>
   );

@@ -9,6 +9,8 @@ export interface EventCardItem {
   isDraft?: boolean;
   photoUrl?: string | null;
   church: { name: string } | null;
+  // Only on the user's own lists: whether they registered for it.
+  isRegistered?: boolean;
 }
 
 export type LoadMoreFn = (

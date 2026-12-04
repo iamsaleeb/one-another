@@ -3,28 +3,34 @@
 import { useState } from "react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { InfiniteEventList } from "@/domains/events/components/infinite-event-list";
-import { loadMoreMyEventsAction } from "@/domains/events/actions/pagination";
-import type { getUserFollowedSeries } from "@/domains/series/actions/data";
+import {
+  loadMoreMyEventsAction,
+  loadMoreMyRegistrationsAction,
+} from "@/domains/events/actions/pagination";
 import type { EventCardItem } from "@/lib/types/pagination";
-import { MySeriesTab } from "./my-series-tab";
 
-type ActiveFilter = "events" | "series";
+type ActiveFilter = "upcoming" | "registered";
 
 const isActiveFilter = (v: string): v is ActiveFilter =>
-  v === "events" || v === "series";
+  v === "upcoming" || v === "registered";
 
-interface MyEventsTabsProps {
-  upcomingItems: EventCardItem[];
-  upcomingCursor: string | null;
-  followedSeries: Awaited<ReturnType<typeof getUserFollowedSeries>>;
+interface Page {
+  items: EventCardItem[];
+  nextCursor: string | null;
 }
 
+interface MyEventsTabsProps {
+  upcomingPage: Page;
+  registeredPage: Page;
+}
+
+// Upcoming is the user's calendar: everything they saved, registered for, or
+// get through a saved Series. Registered is where registrations are managed.
 export function MyEventsTabs({
-  upcomingItems,
-  upcomingCursor,
-  followedSeries,
+  upcomingPage,
+  registeredPage,
 }: MyEventsTabsProps) {
-  const [active, setActive] = useState<ActiveFilter>("events");
+  const [active, setActive] = useState<ActiveFilter>("upcoming");
 
   return (
     <div className="flex flex-col gap-5 px-4 pt-2">
@@ -39,29 +45,36 @@ export function MyEventsTabs({
           }}
         >
           <ToggleGroupItem
-            value="events"
+            value="upcoming"
             className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
           >
-            Events
+            Upcoming
           </ToggleGroupItem>
           <ToggleGroupItem
-            value="series"
+            value="registered"
             className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
           >
-            Series
+            Registered
           </ToggleGroupItem>
         </ToggleGroup>
       </div>
 
-      {active === "events" && (
+      {active === "upcoming" && (
         <InfiniteEventList
-          initialItems={upcomingItems}
-          initialCursor={upcomingCursor}
+          initialItems={upcomingPage.items}
+          initialCursor={upcomingPage.nextCursor}
           loadMore={loadMoreMyEventsAction}
-          emptyMessage="No upcoming events"
+          emptyMessage="Nothing saved yet"
         />
       )}
-      {active === "series" && <MySeriesTab series={followedSeries} />}
+      {active === "registered" && (
+        <InfiniteEventList
+          initialItems={registeredPage.items}
+          initialCursor={registeredPage.nextCursor}
+          loadMore={loadMoreMyRegistrationsAction}
+          emptyMessage="No registrations yet"
+        />
+      )}
     </div>
   );
 }

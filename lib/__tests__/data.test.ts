@@ -22,6 +22,7 @@ import {
   getMyEventAttendance,
   getEventAttendees,
   getMyEventsPaged,
+  getMyRegistrationsPaged,
   getEventsNotByCreatorPaged,
   getFollowedChurchEventsPaged,
   getOtherChurchEventsPaged,
@@ -38,7 +39,6 @@ import {
   getSeriesById,
   getMySeriesFollow,
   getSeriesNotByCreator,
-  getUserFollowedSeries,
   getSeriesForEvent,
 } from "@/domains/series/actions/data";
 import {
@@ -554,33 +554,6 @@ describe("getEventAttendees", () => {
   });
 });
 
-describe("getUserFollowedSeries", () => {
-  it("returns series followed by the given user with upcoming event count", async () => {
-    const seriesWithCount = { ...sampleSeries, _count: { events: 4 } };
-    mockSeriesFindMany.mockResolvedValue([seriesWithCount]);
-    const result = await getUserFollowedSeries("user-1");
-    expect(result).toEqual([seriesWithCount]);
-    expect(mockSeriesFindMany).toHaveBeenCalledWith({
-      where: { followers: { some: { userId: "user-1" } } },
-      orderBy: { createdAt: "desc" },
-      include: {
-        _count: {
-          select: {
-            events: {
-              where: { endDatetime: { gt: expect.any(Date) }, isDraft: false },
-            },
-          },
-        },
-      },
-    });
-  });
-
-  it("returns empty array when the user follows no series", async () => {
-    mockSeriesFindMany.mockResolvedValue([]);
-    expect(await getUserFollowedSeries("user-none")).toEqual([]);
-  });
-});
-
 describe("getProfileUser", () => {
   it("returns phone and dateOfBirth for the given user", async () => {
     const profileData = {
@@ -647,9 +620,9 @@ const pagedEvent = {
 
 describe("getMyEventsPaged", () => {
   it("lists Events the user registered for, saved, or follows the Series of", async () => {
-    mockEventFindMany.mockResolvedValue([pagedEvent]);
+    mockEventFindMany.mockResolvedValue([{ ...pagedEvent, attendees: [] }]);
     const result = await getMyEventsPaged("user-1", null);
-    expect(result.items).toEqual([pagedEvent]);
+    expect(result.items).toEqual([{ ...pagedEvent, isRegistered: false }]);
     expect(mockEventFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
@@ -663,16 +636,54 @@ describe("getMyEventsPaged", () => {
     );
   });
 
+  it("marks the Events the user registered for", async () => {
+    mockEventFindMany.mockResolvedValue([
+      { ...pagedEvent, attendees: [{ id: "a1" }] },
+    ]);
+    const result = await getMyEventsPaged("user-1", null);
+    expect(result.items[0].isRegistered).toBe(true);
+    expect(mockEventFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        include: expect.objectContaining({
+          attendees: {
+            where: { userId: "user-1" },
+            select: { id: true },
+            take: 1,
+          },
+        }),
+      })
+    );
+  });
+
   it("returns null nextCursor when at last page", async () => {
-    mockEventFindMany.mockResolvedValue([pagedEvent]);
+    mockEventFindMany.mockResolvedValue([{ ...pagedEvent, attendees: [] }]);
     const result = await getMyEventsPaged("user-1", null);
     expect(result.nextCursor).toBeNull();
   });
 
   it("goes stale with any Event it lists", async () => {
-    mockEventFindMany.mockResolvedValue([pagedEvent]);
+    mockEventFindMany.mockResolvedValue([{ ...pagedEvent, attendees: [] }]);
     await getMyEventsPaged("user-1", null);
     expect(cacheTag).toHaveBeenCalledWith(`event-${pagedEvent.id}`);
+  });
+});
+
+describe("getMyRegistrationsPaged", () => {
+  it("lists only the Events the user registered for", async () => {
+    mockEventFindMany.mockResolvedValue([
+      { ...pagedEvent, attendees: [{ id: "a1" }] },
+    ]);
+    const result = await getMyRegistrationsPaged("user-1", null);
+    expect(result.items).toEqual([{ ...pagedEvent, isRegistered: true }]);
+    const { where } = mockEventFindMany.mock.calls[0][0];
+    expect(where.attendees).toEqual({ some: { userId: "user-1" } });
+    expect(where.OR).toBeUndefined();
+  });
+
+  it("goes stale when the user's registrations change", async () => {
+    mockEventFindMany.mockResolvedValue([]);
+    await getMyRegistrationsPaged("user-1", null);
+    expect(cacheTag).toHaveBeenCalledWith("user-events-user-1");
   });
 });
 

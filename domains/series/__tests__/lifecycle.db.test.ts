@@ -204,7 +204,7 @@ describe("following a Series", () => {
       "u1",
     ]);
     expect(staleTags()).toEqual(
-      expect.arrayContaining(["series-s1", "user-series-admin"])
+      expect.arrayContaining(["series-s1", "user-events-admin"])
     );
   });
 

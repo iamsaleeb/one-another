@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { Check } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { EventDatetime } from "./event-datetime";
@@ -19,6 +20,8 @@ interface EventCardProps {
     cancelledAt?: Date | null;
     isDraft?: boolean;
     photoUrl?: string | null;
+    // Set on the user's own lists, where it marks a registration.
+    isRegistered?: boolean;
   };
   priority?: boolean;
 }
@@ -26,66 +29,74 @@ interface EventCardProps {
 export function EventCard({ event, priority = false }: EventCardProps) {
   return (
     <Link href={`/events/${event.id}`}>
-        <Card className="overflow-hidden py-0">
-          <div className="flex flex-col">
-            {event.photoUrl && (
-              <div className="relative h-44 w-full">
-                <Image
-                  src={event.photoUrl}
-                  alt=""
-                  fill
-                  className="object-cover"
-                  sizes="(max-width: 640px) 100vw, 50vw"
-                  priority={priority}
-                  placeholder="blur"
-                  blurDataURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mO8e+/+fwAI9AN2hc9PNgAAAABJRU5ErkJggg=="
-                />
-              </div>
-            )}
-            <CardContent className="flex flex-col gap-1 p-4">
-              <div className="flex items-center justify-between">
-                <p className="text-primary text-xs font-semibold tracking-wide uppercase">
-                  <EventDatetime datetime={event.datetime} />
-                </p>
-                {event.isDraft ? (
-                  <Badge variant="warning">Draft</Badge>
-                ) : event.cancelledAt ? (
-                  <Badge className="bg-destructive/10 text-destructive">
-                    Cancelled
-                  </Badge>
-                ) : (
-                  // A Live Event shows "Live" in place of its Category.
-                  <LiveBadge
-                    event={{
-                      isDraft: false,
-                      datetime: event.datetime,
-                      endDatetime: event.endDatetime,
-                    }}
-                  >
-                    {(() => {
-                      const colors = TAG_COLORS[event.tag as Category];
-                      return (
-                        <Badge
-                          variant="soft"
-                          className={colors && `${colors.bg} ${colors.text}`}
-                        >
-                          {event.badge}
-                        </Badge>
-                      );
-                    })()}
-                  </LiveBadge>
-                )}
-              </div>
-              <p className="text-lg leading-snug font-bold">{event.title}</p>
-              <p className="text-muted-foreground text-sm font-semibold">
-                {event.churchName}
+      <Card className="overflow-hidden py-0">
+        <div className="flex flex-col">
+          {event.photoUrl && (
+            <div className="relative h-44 w-full">
+              <Image
+                src={event.photoUrl}
+                alt=""
+                fill
+                className="object-cover"
+                sizes="(max-width: 640px) 100vw, 50vw"
+                priority={priority}
+                placeholder="blur"
+                blurDataURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mO8e+/+fwAI9AN2hc9PNgAAAABJRU5ErkJggg=="
+              />
+            </div>
+          )}
+          <CardContent className="flex flex-col gap-1 p-4">
+            <div className="flex items-center justify-between">
+              <p className="text-primary text-xs font-semibold tracking-wide uppercase">
+                <EventDatetime datetime={event.datetime} />
               </p>
+              {event.isDraft ? (
+                <Badge variant="warning">Draft</Badge>
+              ) : event.cancelledAt ? (
+                <Badge className="bg-destructive/10 text-destructive">
+                  Cancelled
+                </Badge>
+              ) : (
+                // A Live Event shows "Live" in place of its Category.
+                <LiveBadge
+                  event={{
+                    isDraft: false,
+                    datetime: event.datetime,
+                    endDatetime: event.endDatetime,
+                  }}
+                >
+                  {(() => {
+                    const colors = TAG_COLORS[event.tag as Category];
+                    return (
+                      <Badge
+                        variant="soft"
+                        className={colors && `${colors.bg} ${colors.text}`}
+                      >
+                        {event.badge}
+                      </Badge>
+                    );
+                  })()}
+                </LiveBadge>
+              )}
+            </div>
+            <p className="text-lg leading-snug font-bold">{event.title}</p>
+            <p className="text-muted-foreground text-sm font-semibold">
+              {event.churchName}
+            </p>
+            <div className="flex items-center justify-between gap-2">
               <p className="text-muted-foreground text-sm">
                 {event.host ?? "TBD"}
               </p>
-            </CardContent>
-          </div>
-        </Card>
+              {event.isRegistered && (
+                <Badge variant="outline" className="gap-1">
+                  <Check className="size-3" />
+                  Registered
+                </Badge>
+              )}
+            </div>
+          </CardContent>
+        </div>
+      </Card>
     </Link>
   );
 }

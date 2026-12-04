@@ -1,9 +1,10 @@
 jest.mock("next/cache", () => ({ cacheTag: jest.fn(), cacheLife: jest.fn() }));
 
 import { prisma } from "@/lib/db";
-import { makeChurch, makeEvent, makeUser } from "@/test/db/factories";
+import { attend, makeChurch, makeEvent, makeUser } from "@/test/db/factories";
 import {
   getMyEventsPaged,
+  getMyRegistrationsPaged,
   getOtherChurchEventsPaged,
 } from "../actions/data";
 
@@ -70,4 +71,23 @@ it("pages through Events saved at the same time without gaps or repeats", async 
   const seen = await collect((cursor) => getMyEventsPaged("u1", cursor));
 
   expect(seen).toEqual(ids);
+});
+
+it("lists registrations apart, and marks only the user's own", async () => {
+  await makeUser("u2");
+  await prisma.savedEvent.create({ data: { userId: "u1", eventId: "e00" } });
+  await attend("e01", "u1");
+  // Someone else's registration marks nothing for u1.
+  await attend("e00", "u2");
+
+  const mine = await getMyEventsPaged("u1", null);
+  expect(
+    mine.items.map(({ id, isRegistered }) => ({ id, isRegistered }))
+  ).toEqual([
+    { id: "e00", isRegistered: false },
+    { id: "e01", isRegistered: true },
+  ]);
+
+  const registered = await getMyRegistrationsPaged("u1", null);
+  expect(registered.items.map((e) => e.id)).toEqual(["e01"]);
 });

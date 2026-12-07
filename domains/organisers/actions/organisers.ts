@@ -44,14 +44,11 @@ export async function updateOrganiserAction(
 }
 
 // Back to its Church, which now hosts what the Organiser did.
-export async function deleteOrganiserAction(
-  id: string,
-  churchId: string
-): Promise<ActionResult> {
-  if (!(await getSessionUserId())) return { error: "Unauthorised." };
+export async function deleteOrganiserAction(id: string): Promise<void> {
+  if (!(await getSessionUserId())) redirect("/");
 
   const result = await deleteOrganiser(id);
-  if ("error" in result) return result;
+  if ("error" in result) redirect(`/organisers/${id}`);
 
-  redirect(`/churches/${churchId}`);
+  redirect(`/churches/${result.churchId}`);
 }

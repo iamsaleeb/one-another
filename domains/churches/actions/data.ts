@@ -57,6 +57,10 @@ export async function getChurchById(id: string) {
           },
         },
       },
+      organisers: {
+        select: { id: true, name: true, description: true, photoUrl: true },
+        orderBy: { name: "asc" },
+      },
       _count: { select: { followers: true } },
     },
   });

@@ -151,7 +151,7 @@ export async function saveOrganiser(
 export async function deleteOrganiser(
   id: string,
   opts?: WriteOptions
-): Promise<{ error: string } | Done> {
+): Promise<{ error: string } | { churchId: string }> {
   const { ability } = await resolveWrite(opts);
 
   const result = await prisma.$transaction(async (tx) => {
@@ -184,5 +184,5 @@ export async function deleteOrganiser(
     shownElsewhere: true,
     seriesIds: result.seriesIds,
   });
-  return {};
+  return { churchId: result.churchId };
 }

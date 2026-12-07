@@ -125,7 +125,7 @@ describe("deleting an Organiser", () => {
   });
 
   it("hands its Events and Series back to the Church", async () => {
-    expect(await deleteOrganiser("o1", admin())).toEqual({});
+    expect(await deleteOrganiser("o1", admin())).toEqual({ churchId: "c1" });
 
     expect(await prisma.organiser.count()).toBe(0);
     expect(await prisma.event.findMany({ orderBy: { id: "asc" } })).toEqual([

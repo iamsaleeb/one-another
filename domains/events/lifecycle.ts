@@ -386,7 +386,13 @@ export async function createEvent(
       const n = await normalise(tx, input, isDraft);
       if (failed(n)) return n;
       const { churchId, seriesId } = n;
-      if (!ability.can("create", eventSubject({ churchId, seriesId })))
+      // Hosted by the Church until the Event forms choose an Organiser.
+      if (
+        !ability.can(
+          "create",
+          eventSubject({ churchId, organiserId: null, seriesId })
+        )
+      )
         return { error: "Unauthorised." };
 
       const { id } = await tx.event.create({
@@ -431,6 +437,7 @@ export async function saveEvent(
     async (tx): Promise<LifecycleError | Stale> => {
       const existing = await findForAction(tx, ability, "update", id, {
         churchId: true,
+        organiserId: true,
         isDraft: true,
         seriesId: true,
         category: true,
@@ -475,7 +482,10 @@ export async function saveEvent(
       const moved = churchId !== existing.churchId;
       if (
         moved &&
-        !ability.can("create", eventSubject({ churchId, seriesId: null }))
+        !ability.can(
+          "create",
+          eventSubject({ churchId, organiserId: null, seriesId: null })
+        )
       )
         return { error: "Unauthorised." };
 
@@ -486,6 +496,7 @@ export async function saveEvent(
           eventSubject({
             id,
             churchId: existing.churchId,
+            organiserId: existing.organiserId,
             seriesId: existing.seriesId,
           })
         )

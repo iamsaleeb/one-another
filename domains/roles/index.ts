@@ -4,6 +4,7 @@ export {
   eventSubject,
   seriesSubject,
   churchSubject,
+  organiserSubject,
 } from "./lib/ability";
 export type { Action, AppAbility } from "./lib/ability";
 export { getAbility, getSessionUserId } from "./lib/get-ability";

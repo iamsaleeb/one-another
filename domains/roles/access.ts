@@ -88,14 +88,14 @@ async function subjectOf(db: Db, r: AccessResource) {
     case "EVENT": {
       const event = await db.event.findUnique({
         where: { id: r.id },
-        select: { id: true, churchId: true, seriesId: true },
+        select: { id: true, churchId: true, organiserId: true, seriesId: true },
       });
       return event && eventSubject(event);
     }
     case "SERIES": {
       const series = await db.series.findUnique({
         where: { id: r.id },
-        select: { id: true, churchId: true },
+        select: { id: true, churchId: true, organiserId: true },
       });
       return series && seriesSubject(series);
     }
@@ -740,7 +740,13 @@ export async function grantCreator(
   churchId: string
 ) {
   if (!userId) return;
-  if (ability.can("update", eventSubject({ churchId, seriesId: null }))) return;
+  if (
+    ability.can(
+      "update",
+      eventSubject({ churchId, organiserId: null, seriesId: null })
+    )
+  )
+    return;
   await raiseTo(
     tx,
     { type: "EVENT", id: eventId },

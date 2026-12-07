@@ -1,5 +1,5 @@
 import { subject } from "@casl/ability";
-import type { Church, Event, Series } from "@prisma/client";
+import type { Church, Event, Organiser, Series } from "@prisma/client";
 import { buildAbility, hasAnyGrant, type Action } from "../ability";
 import type { Grants } from "../grants";
 
@@ -8,10 +8,19 @@ import type { Grants } from "../grants";
 //      â”œâ”€ s2 â”€â”€ e3
 //      â””â”€ e1 (no series)
 const church = (id: string) => subject("Church", { id } as Church);
-const series = (id: string, churchId: string) =>
-  subject("Series", { id, churchId } as Series);
-const event = (id: string, churchId: string, seriesId: string | null = null) =>
-  subject("Event", { id, churchId, seriesId } as Event);
+const organiser = (id: string, churchId: string) =>
+  subject("Organiser", { id, churchId } as Organiser);
+const series = (
+  id: string,
+  churchId: string,
+  organiserId: string | null = null
+) => subject("Series", { id, churchId, organiserId } as Series);
+const event = (
+  id: string,
+  churchId: string,
+  seriesId: string | null = null,
+  organiserId: string | null = null
+) => subject("Event", { id, churchId, organiserId, seriesId } as Event);
 
 const C1 = church("c1");
 const C2 = church("c2");
@@ -22,6 +31,17 @@ const E1 = event("e1", "c1");
 const E2 = event("e2", "c1", "s1");
 const E3 = event("e3", "c1", "s2");
 const E4 = event("e4", "c2", "s3");
+
+// Organisers in c1, which also keeps hosting E1-E3 directly:
+//   o1 ── s4 ── e5        o2 ── e7
+//      └─ e6 (no series)
+const O1 = organiser("o1", "c1");
+const O2 = organiser("o2", "c1");
+const O3 = organiser("o3", "c2");
+const S4 = series("s4", "c1", "o1");
+const E5 = event("e5", "c1", "s4", "o1");
+const E6 = event("e6", "c1", null, "o1");
+const E7 = event("e7", "c1", null, "o2");
 
 const ALL_EVENT_ACTIONS: Action[] = [
   "create",
@@ -37,6 +57,7 @@ function grants(partial: Partial<Grants>): Grants {
   return {
     isPlatformAdmin: false,
     church: [],
+    organiser: [],
     series: [],
     event: [],
     ...partial,
@@ -295,14 +316,127 @@ describe("Grants are additive", () => {
   });
 });
 
+describe("Church Grants cover the Church's Organisers", () => {
+  it("CHURCH_ADMIN creates, edits, deletes and staffs Organisers", () => {
+    const ability = buildAbility(
+      grants({ church: [{ churchId: "c1", role: "CHURCH_ADMIN" }] })
+    );
+    for (const action of ["update", "delete", "manage_members"] as const)
+      expect(ability.can(action, O1)).toBe(true);
+    expect(
+      ability.can(
+        "create",
+        subject("Organiser", { churchId: "c1" } as Organiser)
+      )
+    ).toBe(true);
+    expect(ability.can("update", O3)).toBe(false);
+    for (const action of ALL_EVENT_ACTIONS) {
+      expect(ability.can(action, E5)).toBe(true);
+      expect(ability.can(action, E6)).toBe(true);
+    }
+  });
+
+  it("EVENT_MANAGER runs Organisers' Events and Series, not the Organisers", () => {
+    const ability = buildAbility(
+      grants({ church: [{ churchId: "c1", role: "EVENT_MANAGER" }] })
+    );
+    expect(ability.can("update", E6)).toBe(true);
+    expect(ability.can("update", S4)).toBe(true);
+    expect(ability.can("create_series", O1)).toBe(true);
+    expect(ability.can("update", O1)).toBe(false);
+    expect(ability.can("delete", O1)).toBe(false);
+    expect(ability.can("manage_members", O1)).toBe(false);
+  });
+
+  it("EVENT_CREATOR creates under any of its Organisers", () => {
+    const ability = buildAbility(
+      grants({ church: [{ churchId: "c1", role: "EVENT_CREATOR" }] })
+    );
+    expect(ability.can("create_event", O1)).toBe(true);
+    expect(ability.can("create", event("new", "c1", null, "o2"))).toBe(true);
+    expect(ability.can("create_series", O1)).toBe(false);
+  });
+});
+
+describe("Organiser ORGANISER_MANAGER on o1", () => {
+  const ability = buildAbility(
+    grants({ organiser: [{ organiserId: "o1", role: "ORGANISER_MANAGER" }] })
+  );
+
+  it("edits the Organiser and manages its Helpers, but can't delete it", () => {
+    expect(ability.can("update", O1)).toBe(true);
+    expect(ability.can("manage_members", O1)).toBe(true);
+    expect(ability.can("delete", O1)).toBe(false);
+  });
+
+  it("cascades to every Series and Event it hosts", () => {
+    for (const action of ALL_EVENT_ACTIONS) {
+      expect(ability.can(action, E5)).toBe(true);
+      expect(ability.can(action, E6)).toBe(true);
+    }
+    for (const action of ["update", "delete", "manage_staff"] as const)
+      expect(ability.can(action, S4)).toBe(true);
+    expect(ability.can("create", series("new", "c1", "o1"))).toBe(true);
+  });
+
+  it("can't host as the Church itself", () => {
+    expect(ability.can("create", event("new", "c1"))).toBe(false);
+    expect(ability.can("create", series("new", "c1"))).toBe(false);
+    expect(ability.can("create_event", C1)).toBe(false);
+    expect(ability.can("create_series", C1)).toBe(false);
+  });
+
+  it("has no reach into the Church's own or another Organiser's Events", () => {
+    expect(ability.can("update", E1)).toBe(false);
+    expect(ability.can("update", E2)).toBe(false);
+    expect(ability.can("update", E7)).toBe(false);
+    expect(ability.can("update", O2)).toBe(false);
+    expect(ability.can("update", C1)).toBe(false);
+  });
+
+  it("can reach the Manage pages", () => {
+    expect(hasAnyGrant(ability)).toBe(true);
+  });
+});
+
+describe("Organiser ORGANISER_EVENT_CREATOR on o1", () => {
+  const ability = buildAbility(
+    grants({
+      organiser: [{ organiserId: "o1", role: "ORGANISER_EVENT_CREATOR" }],
+    })
+  );
+
+  it("creates Events under the Organiser, sessions of its Series included", () => {
+    expect(ability.can("create", event("new", "c1", null, "o1"))).toBe(true);
+    expect(ability.can("create", event("new", "c1", "s4", "o1"))).toBe(true);
+    expect(ability.can("create_event", O1)).toBe(true);
+    expect(ability.can("create_event", S4)).toBe(true);
+  });
+
+  it("can't create elsewhere, edit Events, create Series or edit the Organiser", () => {
+    expect(ability.can("create", event("new", "c1"))).toBe(false);
+    expect(ability.can("create", event("new", "c1", null, "o2"))).toBe(false);
+    expect(ability.can("update", E6)).toBe(false);
+    expect(ability.can("create", series("new", "c1", "o1"))).toBe(false);
+    expect(ability.can("create_series", O1)).toBe(false);
+    expect(ability.can("update", O1)).toBe(false);
+  });
+});
+
 // The `create_event` picker rules must agree exactly with the Event `create`
 // rules, or a picker would offer a target the write path then rejects.
 describe("create_event agrees with Event create", () => {
   const churches = [{ id: "c1" }, { id: "c2" }];
+  const organisers = [
+    { id: "o1", churchId: "c1" },
+    { id: "o2", churchId: "c1" },
+    { id: "o3", churchId: "c2" },
+  ];
   const allSeries = [
-    { id: "s1", churchId: "c1" },
-    { id: "s2", churchId: "c1" },
-    { id: "s3", churchId: "c2" },
+    { id: "s1", churchId: "c1", organiserId: null },
+    { id: "s2", churchId: "c1", organiserId: null },
+    { id: "s3", churchId: "c2", organiserId: null },
+    { id: "s4", churchId: "c1", organiserId: "o1" },
   ];
 
   const cases: Array<[string, Grants]> = [
@@ -326,10 +460,17 @@ describe("create_event agrees with Event create", () => {
         grants({ event: [{ eventId: "e2", role }] }),
       ]
     ),
+    ...(["ORGANISER_MANAGER", "ORGANISER_EVENT_CREATOR"] as const).map(
+      (role): [string, Grants] => [
+        `Organiser ${role}`,
+        grants({ organiser: [{ organiserId: "o1", role }] }),
+      ]
+    ),
     [
       "mixed",
       grants({
         church: [{ churchId: "c2", role: "EVENT_CREATOR" }],
+        organiser: [{ organiserId: "o2", role: "ORGANISER_MANAGER" }],
         series: [{ seriesId: "s2", role: "SERIES_MANAGER" }],
       }),
     ],
@@ -339,7 +480,12 @@ describe("create_event agrees with Event create", () => {
     const ability = buildAbility(g);
     for (const c of churches) {
       expect(ability.can("create_series", church(c.id))).toBe(
-        ability.can("create", subject("Series", { churchId: c.id } as Series))
+        ability.can("create", series("new", c.id))
+      );
+    }
+    for (const o of organisers) {
+      expect(ability.can("create_series", organiser(o.id, o.churchId))).toBe(
+        ability.can("create", series("new", o.churchId, o.id))
       );
     }
   });
@@ -351,9 +497,16 @@ describe("create_event agrees with Event create", () => {
         ability.can("create", event("new", c.id, null))
       );
     }
+    for (const o of organisers) {
+      expect(ability.can("create_event", organiser(o.id, o.churchId))).toBe(
+        ability.can("create", event("new", o.churchId, null, o.id))
+      );
+    }
     for (const s of allSeries) {
-      expect(ability.can("create_event", series(s.id, s.churchId))).toBe(
-        ability.can("create", event("new", s.churchId, s.id))
+      expect(
+        ability.can("create_event", series(s.id, s.churchId, s.organiserId))
+      ).toBe(
+        ability.can("create", event("new", s.churchId, s.id, s.organiserId))
       );
     }
   });

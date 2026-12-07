@@ -35,7 +35,11 @@ export default async function CreateEventPage({ searchParams }: Props) {
       !series ||
       !ability.can(
         "create",
-        eventSubject({ churchId: series.church.id, seriesId: series.id })
+        eventSubject({
+          churchId: series.church.id,
+          organiserId: series.organiserId,
+          seriesId: series.id,
+        })
       )
     )
       redirect("/");

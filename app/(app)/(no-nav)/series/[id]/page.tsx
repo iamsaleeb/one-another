@@ -57,7 +57,11 @@ export default async function SeriesDetailPage({ params }: Props) {
   const canDelete = ability.can("delete", seriesSubject(series));
   const canAddSession = ability.can(
     "create",
-    eventSubject({ churchId: series.churchId, seriesId: series.id })
+    eventSubject({
+      churchId: series.churchId,
+      organiserId: series.organiserId,
+      seriesId: series.id,
+    })
   );
   const canManageHelpers = ability.can("manage_staff", seriesSubject(series));
   const isFollowing = myFollow !== null;

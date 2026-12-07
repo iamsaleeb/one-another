@@ -76,6 +76,7 @@ export async function getSeriesForEvent(seriesId: string) {
     select: {
       id: true,
       name: true,
+      organiserId: true,
       church: { select: { id: true, name: true } },
     },
   });

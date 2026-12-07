@@ -7,6 +7,7 @@ export function systemAbility(): AppAbility {
   return buildAbility({
     isPlatformAdmin: true,
     church: [],
+    organiser: [],
     series: [],
     event: [],
   });

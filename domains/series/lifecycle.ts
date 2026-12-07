@@ -118,7 +118,7 @@ export async function createSeries(
 ): Promise<LifecycleError | { id: string }> {
   const { ability, userId } = await resolveWrite(opts);
   const { churchId } = input;
-  if (!ability.can("create", seriesSubject({ churchId })))
+  if (!ability.can("create", seriesSubject({ churchId, organiserId: null })))
     return { error: "Unauthorised." };
   // A Category must be open to be chosen (see Season in GLOSSARY.md).
   const closed = categoryChoiceError(

@@ -169,6 +169,15 @@ model Event {
   photoUrl             String?                @map("photo_url")
   isDraft              Boolean                @default(false) @map("is_draft")
   requiresRegistration Boolean                @default(false) @map("requires_registration")
+  // Registration rules, enforced by the app and shared by every Category.
+  // Unset or off unless the Event requires registration. A capacity is
+  // positive (a CHECK constraint in the migration); null means no limit.
+  capacity             Int?
+  collectPhone         Boolean                @default(false) @map("collect_phone")
+  collectNotes         Boolean                @default(false) @map("collect_notes")
+  // Attendees choose which of the Event's days they come to. Only a Category
+  // that allows it may turn it on.
+  allowPartialDays     Boolean                @default(false) @map("allow_partial_days")
   metadata             Json                   @db.JsonB
   price                String?
   cancelledAt          DateTime?              @map("cancelled_at")
@@ -197,16 +206,18 @@ model Event {
 }
 
 model EventAttendee {
-  id        String                  @id @default(cuid())
-  eventId   String                  @map("event_id")
-  userId    String                  @map("user_id")
-  phone     String?
-  notes     String?
-  metadata  Json?                   @db.JsonB
-  createdAt DateTime                @default(now()) @map("created_at")
-  event     Event                   @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  user      User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  responses EventAttendeeResponse[]
+  id           String                  @id @default(cuid())
+  eventId      String                  @map("event_id")
+  userId       String                  @map("user_id")
+  phone        String?
+  notes        String?
+  // The days (YYYY-MM-DD, in the Event's timezone) this Attendee comes to,
+  // when the Event allows partial days; otherwise empty.
+  selectedDays String[]                @default([]) @map("selected_days")
+  createdAt    DateTime                @default(now()) @map("created_at")
+  event        Event                   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user         User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  responses    EventAttendeeResponse[]
 
   @@unique([eventId, userId])
   @@index([userId])

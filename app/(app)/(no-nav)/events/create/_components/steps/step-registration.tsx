@@ -23,13 +23,19 @@ export function StepRegistration() {
     name: "requiresRegistration",
   });
   const category = useWatch({ control: form.control, name: "category" });
-  // Some Categories always take registrations.
+  // Some Categories always take registrations, and only some let Attendees
+  // choose their days. The server applies the same rules whatever is sent.
   const registrationRequired =
     getCategory(category)?.registration === "required";
+  const partialDaysAllowed = !!getCategory(category)?.partialDays;
 
   useEffect(() => {
     if (registrationRequired) form.setValue("requiresRegistration", true);
   }, [registrationRequired, form]);
+
+  useEffect(() => {
+    if (!partialDaysAllowed) form.setValue("allowPartialDays", false);
+  }, [partialDaysAllowed, form]);
 
   return (
     <div className="flex flex-col gap-5">
@@ -159,6 +165,38 @@ export function StepRegistration() {
               </Field>
             )}
           />
+
+          {partialDaysAllowed && (
+            <Controller
+              control={form.control}
+              name="allowPartialDays"
+              render={({ field, fieldState }) => (
+                <Field
+                  data-invalid={fieldState.invalid}
+                  orientation="horizontal"
+                  className="items-center justify-between gap-3"
+                >
+                  <FieldContent className="gap-0.5">
+                    <FieldLabel
+                      htmlFor={field.name}
+                      className="text-muted-foreground font-normal"
+                    >
+                      Allow partial attendance
+                    </FieldLabel>
+                    <FieldDescription className="text-xs">
+                      Let attendees choose which days to attend
+                    </FieldDescription>
+                  </FieldContent>
+                  <Switch
+                    id={field.name}
+                    aria-invalid={fieldState.invalid}
+                    checked={field.value ?? false}
+                    onCheckedChange={field.onChange}
+                  />
+                </Field>
+              )}
+            />
+          )}
         </div>
       )}
     </div>

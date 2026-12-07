@@ -4,7 +4,7 @@ jest.mock("@/domains/roles/lib/get-ability", () => ({
   getSessionUserId: jest.fn(),
 }));
 
-import type { QuestionType } from "@prisma/client";
+import type { Prisma, QuestionType } from "@prisma/client";
 import { updateTag } from "next/cache";
 import { prisma } from "@/lib/db";
 import {
@@ -45,7 +45,7 @@ const attendees = (eventId = "e1") =>
 
 function makeRegistrationEvent(
   capacity: number | null = null,
-  extra: Record<string, unknown> = {}
+  extra: Partial<Prisma.EventUncheckedCreateInput> = {}
 ) {
   return makeEvent({
     id: "e1",
@@ -53,10 +53,10 @@ function makeRegistrationEvent(
     datetime: START,
     endDatetime: CAMP_END,
     requiresRegistration: true,
-    metadata: {
-      registration: { capacity, collectPhone: true, collectNotes: true },
-      ...extra,
-    },
+    capacity,
+    collectPhone: true,
+    collectNotes: true,
+    ...extra,
   });
 }
 
@@ -451,13 +451,8 @@ describe("attendEvent on an Event that requires registration", () => {
     ]);
   });
 
-  describe("camp with partial registration", () => {
-    const camp = {
-      camp: {
-        allowPartialRegistration: true,
-        agenda: [],
-      },
-    };
+  describe("an Event open to partial days", () => {
+    const camp = { allowPartialDays: true };
 
     it("keeps only the chosen days inside the camp", async () => {
       await makeRegistrationEvent(null, camp);
@@ -476,9 +471,7 @@ describe("attendEvent on an Event that requires registration", () => {
       );
 
       const [attendee] = await attendees();
-      expect(attendee.metadata).toEqual({
-        selectedDays: ["2030-06-01", "2030-06-03"],
-      });
+      expect(attendee.selectedDays).toEqual(["2030-06-01", "2030-06-03"]);
     });
 
     it("takes the camp's days in its timezone", async () => {
@@ -496,9 +489,7 @@ describe("attendEvent on an Event that requires registration", () => {
       );
 
       const [attendee] = await attendees();
-      expect(attendee.metadata).toEqual({
-        selectedDays: ["2030-06-01", "2030-06-04"],
-      });
+      expect(attendee.selectedDays).toEqual(["2030-06-01", "2030-06-04"]);
     });
 
     it("refuses when no chosen day is inside the camp", async () => {
@@ -509,6 +500,38 @@ describe("attendEvent on an Event that requires registration", () => {
       ).toEqual({ error: "Please select at least one valid day to attend." });
       expect(await attendees()).toEqual([]);
     });
+
+    it("drops the chosen days once partial days are turned off", async () => {
+      await makeRegistrationEvent(null, camp);
+      await attendEvent("e1", { selectedDays: ["2030-06-02"] }, as("u1"));
+      await prisma.event.update({
+        where: { id: "e1" },
+        data: { allowPartialDays: false },
+      });
+
+      expect(
+        await attendEvent("e1", { selectedDays: ["2030-06-02"] }, as("u1"))
+      ).toEqual({});
+
+      const [attendee] = await attendees();
+      expect(attendee.selectedDays).toEqual([]);
+    });
+  });
+
+  it("chooses no days on an Event not open to partial days", async () => {
+    await makeRegistrationEvent();
+    await attendEvent("e1", { selectedDays: ["2030-06-02"] }, as("u1"));
+
+    const [attendee] = await attendees();
+    expect(attendee.selectedDays).toEqual([]);
+  });
+
+  it("keeps only the details the Event collects", async () => {
+    await makeRegistrationEvent(null, { collectPhone: false });
+    await attendEvent("e1", { phone: "0400", notes: "Vegan" }, as("u1"));
+
+    const [attendee] = await attendees();
+    expect(attendee).toMatchObject({ phone: null, notes: "Vegan" });
   });
 });
 
@@ -567,7 +590,10 @@ describe("unattendEvent", () => {
 
 describe("saving an Event", () => {
   const saved = (eventId = "e1") =>
-    prisma.savedEvent.findMany({ where: { eventId }, orderBy: { userId: "asc" } });
+    prisma.savedEvent.findMany({
+      where: { eventId },
+      orderBy: { userId: "asc" },
+    });
 
   beforeEach(async () => {
     await makeEvent({ id: "e1", churchId: "c1", datetime: START });
@@ -649,7 +675,12 @@ describe("saving an Event", () => {
 describe("following a Series", () => {
   beforeEach(async () => {
     await makeSeries("s1", "c1");
-    await makeEvent({ id: "e1", churchId: "c1", seriesId: "s1", datetime: START });
+    await makeEvent({
+      id: "e1",
+      churchId: "c1",
+      seriesId: "s1",
+      datetime: START,
+    });
     await makeEvent({
       id: "past",
       churchId: "c1",
@@ -668,7 +699,12 @@ describe("following a Series", () => {
   });
 
   it("unfollowing withdraws the reminders, except for sessions saved too", async () => {
-    await makeEvent({ id: "e2", churchId: "c1", seriesId: "s1", datetime: START });
+    await makeEvent({
+      id: "e2",
+      churchId: "c1",
+      seriesId: "s1",
+      datetime: START,
+    });
     await followSeries("s1", as("u1"));
     await saveEventForUser("e2", as("u1"));
 
@@ -689,5 +725,4 @@ describe("following a Series", () => {
 
     expect(await pending("EVENT_REMINDER")).toEqual([]);
   });
-
 });

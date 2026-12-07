@@ -121,7 +121,7 @@ export function EventWizard({
           price: undefined,
           isDraft: false,
           photoUrl: undefined,
-          campAllowPartialRegistration: false,
+          allowPartialDays: false,
           campAgenda: [],
           questions: [],
         },
@@ -165,6 +165,7 @@ export function EventWizard({
         "capacity",
         "collectPhone",
         "collectNotes",
+        "allowPartialDays",
       ],
     },
     ...(requiresRegistration
@@ -181,9 +182,7 @@ export function EventWizard({
           {
             label: "Camp Details",
             key: "campDetails" as StepKey,
-            fields: ["campAllowPartialRegistration", "campAgenda"] as Array<
-              keyof CreateEventInput
-            >,
+            fields: ["campAgenda"] as Array<keyof CreateEventInput>,
           },
         ]
       : []),

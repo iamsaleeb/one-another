@@ -30,6 +30,9 @@ export const createEventSchema = z.object({
     .optional(),
   collectPhone: z.boolean().optional(),
   collectNotes: z.boolean().optional(),
+  // Attendees choose which of its days they come to; only where the Category
+  // allows it. An Event's days run from its start to its end.
+  allowPartialDays: z.boolean().optional(),
   price: z
     .string()
     .refine((v) => v === "" || /^\d+(\.\d{1,2})?$/.test(v), {
@@ -39,9 +42,7 @@ export const createEventSchema = z.object({
     .optional(),
   isDraft: z.boolean().optional(),
   photoUrl: z.url().optional(),
-  // Camp-specific fields (only used for the Camp Category). A camp's days run
-  // from its start to its end, like any Event's.
-  campAllowPartialRegistration: z.boolean().optional(),
+  // Camp-specific fields (only used for the Camp Category).
   campAgenda: z
     .array(
       z.object({
@@ -110,6 +111,10 @@ export const registrationFormSchema = z.object({
 export type RegistrationFormValues = z.infer<typeof registrationFormSchema>;
 
 // --- Event metadata types and parsing ---
+//
+// Metadata holds only content particular to a Category, such as a camp's
+// agenda; never a rule the app enforces (those are columns). It is shown, not
+// enforced, so a malformed value reads as no content.
 
 export interface CampAgendaItem {
   id: string;
@@ -120,39 +125,15 @@ export interface CampAgendaItem {
 }
 
 export interface EventMetadata {
-  registration: {
-    capacity: number | null;
-    collectPhone: boolean;
-    collectNotes: boolean;
-  };
   camp?: {
-    allowPartialRegistration: boolean;
     agenda: CampAgendaItem[];
   };
 }
 
-export interface EventAttendeeMetadata {
-  selectedDays?: string[];
-}
-
-const makeRegistrationDefault = () => ({
-  capacity: null as null,
-  collectPhone: false,
-  collectNotes: false,
-});
-
 const eventMetadataSchema = z
   .object({
-    registration: z
-      .object({
-        capacity: z.number().nullable().catch(null),
-        collectPhone: z.boolean().catch(false),
-        collectNotes: z.boolean().catch(false),
-      })
-      .catch(makeRegistrationDefault),
     camp: z
       .object({
-        allowPartialRegistration: z.boolean().default(false),
         agenda: z
           .array(
             z.object({
@@ -169,26 +150,8 @@ const eventMetadataSchema = z
       .optional()
       .catch(undefined),
   })
-  .catch(() => ({ registration: makeRegistrationDefault() }));
+  .catch(() => ({}));
 
 export function parseEventMetadata(raw: unknown): EventMetadata {
   return eventMetadataSchema.parse(raw);
-}
-
-const eventAttendeeMetadataSchema = z
-  .object({
-    selectedDays: z.preprocess(
-      (val) =>
-        Array.isArray(val)
-          ? val.filter((d): d is string => typeof d === "string")
-          : undefined,
-      z.array(z.string()).optional()
-    ),
-  })
-  .catch({});
-
-export function parseEventAttendeeMetadata(
-  raw: unknown
-): EventAttendeeMetadata {
-  return eventAttendeeMetadataSchema.parse(raw);
 }

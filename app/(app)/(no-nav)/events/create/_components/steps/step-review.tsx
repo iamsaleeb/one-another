@@ -19,7 +19,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import type { CreateEventInput } from "@/domains/events/validations/event";
-import { camp, categoryLabel } from "@/domains/events/categories";
+import { camp, categoryLabel, getCategory } from "@/domains/events/categories";
 
 interface StepReviewProps {
   onPublish: () => void;
@@ -56,7 +56,7 @@ export function StepReview({
     capacity,
     collectPhone,
     collectNotes,
-    campAllowPartialRegistration,
+    allowPartialDays,
     campAgenda,
   } = useWatch({ control });
 
@@ -162,6 +162,14 @@ export function StepReview({
                   {collectNotes ? "Yes" : "No"}
                 </span>
               </p>
+              {getCategory(category)?.partialDays && (
+                <p className="text-sm">
+                  Allow partial attendance:{" "}
+                  <span className="text-muted-foreground">
+                    {allowPartialDays ? "Yes" : "No"}
+                  </span>
+                </p>
+              )}
             </>
           )}
         </div>
@@ -173,12 +181,6 @@ export function StepReview({
           <div className="flex flex-col gap-2">
             <SectionLabel>Camp</SectionLabel>
             <div className="flex flex-col gap-1">
-              <p className="text-sm">
-                Allow partial attendance:{" "}
-                <span className="text-muted-foreground">
-                  {campAllowPartialRegistration ? "Yes" : "No"}
-                </span>
-              </p>
               <p className="text-sm">
                 Agenda items:{" "}
                 <span className="text-muted-foreground">

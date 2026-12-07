@@ -659,13 +659,84 @@ describe("an Event's end", () => {
     await makeEvent({ id: "e1", churchId: "c1", isDraft: true });
     await saveEvent(
       "e1",
-      input({ category: "CAMP", campAllowPartialRegistration: true }),
+      input({ category: "CAMP", allowPartialDays: true }),
       admin()
     );
-    expect((await stored()).metadata).toMatchObject({
-      camp: { allowPartialRegistration: true, agenda: [] },
+    expect(await stored()).toMatchObject({
+      allowPartialDays: true,
+      metadata: { camp: { agenda: [] } },
     });
     expect((await stored()).metadata).not.toHaveProperty("camp.endDate");
+  });
+});
+
+describe("registration rules", () => {
+  const stored = () => prisma.event.findUniqueOrThrow({ where: { id: "e1" } });
+  beforeEach(() => makeEvent({ id: "e1", churchId: "c1", isDraft: true }));
+
+  it("makes a Category that requires registration take it, whatever was sent", async () => {
+    await saveEvent(
+      "e1",
+      input({ category: "CAMP", requiresRegistration: false, capacity: 30 }),
+      admin()
+    );
+    expect(await stored()).toMatchObject({
+      requiresRegistration: true,
+      capacity: 30,
+    });
+  });
+
+  it("allows partial days only where the Category does", async () => {
+    await saveEvent(
+      "e1",
+      input({ requiresRegistration: true, allowPartialDays: true }),
+      admin()
+    );
+    expect(await stored()).toMatchObject({ allowPartialDays: false });
+  });
+
+  it("keeps no limit or details to collect without registration", async () => {
+    await saveEvent(
+      "e1",
+      input({
+        requiresRegistration: false,
+        capacity: 30,
+        collectPhone: true,
+        collectNotes: true,
+      }),
+      admin()
+    );
+    expect(await stored()).toMatchObject({
+      capacity: null,
+      collectPhone: false,
+      collectNotes: false,
+      allowPartialDays: false,
+    });
+  });
+
+  it("stores the rules as sent when registration is on", async () => {
+    await saveEvent(
+      "e1",
+      input({
+        requiresRegistration: true,
+        capacity: 30,
+        collectPhone: true,
+        collectNotes: false,
+      }),
+      admin()
+    );
+    expect(await stored()).toMatchObject({
+      requiresRegistration: true,
+      capacity: 30,
+      collectPhone: true,
+      collectNotes: false,
+    });
+  });
+
+  it("refuses a capacity that isn't positive, in the database itself", async () => {
+    await expect(
+      prisma.event.update({ where: { id: "e1" }, data: { capacity: 0 } })
+    ).rejects.toThrow(/events_capacity_positive/);
   });
 });
 

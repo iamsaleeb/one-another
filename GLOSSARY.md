@@ -33,7 +33,7 @@ Every change to a Series, and everything that must follow from it: its Events be
 _Avoid_: series DAL, series cache
 
 **Attendee**:
-A user registered for an Event. Only an Event that requires registration has Attendees: its capacity, camp days and required questions decide whether they may join. Registering again updates the registration; it never counts twice.
+A user registered for an Event. Only an Event that requires registration has Attendees: its capacity, the days it lets them choose and its required questions decide whether they may join. Registering again updates the registration; it never counts twice.
 _Avoid_: RSVP, registrant (as a separate concept), guest
 
 **Saved**:

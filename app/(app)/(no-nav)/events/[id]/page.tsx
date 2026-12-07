@@ -26,10 +26,7 @@ import {
   getEventQuestions,
   getMyResponses,
 } from "@/domains/events/questions/data";
-import {
-  parseEventMetadata,
-  parseEventAttendeeMetadata,
-} from "@/domains/events/validations/event";
+import { parseEventMetadata } from "@/domains/events/validations/event";
 import { categoryLabel } from "@/domains/events/categories";
 import { getAbility, getSessionUserId, eventSubject } from "@/domains/roles";
 import { EventDatetime } from "@/domains/events/components/event-datetime";
@@ -132,16 +129,13 @@ export default async function EventDetailPage({ params }: Props) {
         ),
   ]);
 
-  const { registration, camp } = parseEventMetadata(event.metadata);
-  // The days a camp open to partial attendance can be attended: its start to
-  // its end, like any Event's.
-  const campDays =
-    camp?.allowPartialRegistration && event.datetime && event.endDatetime
+  const { camp } = parseEventMetadata(event.metadata);
+  // The days an Event open to partial days can be attended: its start to its
+  // end.
+  const partialDays =
+    event.allowPartialDays && event.datetime && event.endDatetime
       ? getEventDays(event.datetime, event.endDatetime, event.timezone)
       : [];
-  const myAttendeeMeta = myAttendance
-    ? parseEventAttendeeMetadata(myAttendance.metadata)
-    : undefined;
 
   return (
     <div className="bg-background">
@@ -308,19 +302,24 @@ export default async function EventDetailPage({ params }: Props) {
         isFollowingSeries={myFollow !== null}
         isAuthenticated={!!userId}
         userName={session?.user?.name ?? ""}
-        capacity={registration.capacity}
+        capacity={event.capacity}
         spotsUsed={event._count.attendees}
-        collectPhone={registration.collectPhone}
-        collectNotes={registration.collectNotes}
+        collectPhone={event.collectPhone}
+        collectNotes={event.collectNotes}
         price={event.price}
         isCancelled={!!event.cancelledAt}
         isDraft={event.isDraft}
         isEnded={hasEnded(event)}
         attendees={attendees}
-        campDays={campDays}
+        partialDays={partialDays}
         questions={questions}
         existingResponses={myResponses}
-        existingSelectedDays={myAttendeeMeta?.selectedDays}
+        existingSelectedDays={
+          // None chosen yet (or chosen before days could be): offer them all.
+          myAttendance?.selectedDays.length
+            ? myAttendance.selectedDays
+            : undefined
+        }
       />
     </div>
   );

@@ -41,13 +41,7 @@ export function makeEvent(
       title: `Event ${data.id}`,
       category: "BIBLE_STUDY",
       description: "",
-      metadata: {
-        registration: {
-          capacity: null,
-          collectPhone: false,
-          collectNotes: false,
-        },
-      },
+      metadata: {},
       ...data,
     },
   });

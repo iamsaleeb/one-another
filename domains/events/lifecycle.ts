@@ -22,18 +22,13 @@ import {
   queueNotificationForUsers,
   syncEventReminders,
 } from "@/domains/notifications/queue";
-import { camp } from "./categories";
+import { camp, getCategory } from "./categories";
 import { hasEnded, hasHappened } from "./lib/timing";
 import { isPubliclyVisible, publishedEvent } from "./lib/visibility";
 import { lockedQuestionsError, syncEventQuestions } from "./questions/dal";
 import { checkAnswers, saveAnswers } from "./questions/responses";
 import type { ResponseInput } from "./questions/validations";
-import {
-  createEventSchema,
-  parseEventMetadata,
-  type SaveDraftInput,
-  type EventMetadata,
-} from "./validations/event";
+import { createEventSchema, type SaveDraftInput } from "./validations/event";
 
 // The Event lifecycle (see GLOSSARY.md): every change to an Event's state, and
 // everything that must follow from it. A change commits together with the
@@ -135,7 +130,15 @@ async function normalise(
 
   const isCamp = input.category === camp.id;
 
-  const registers = input.requiresRegistration ?? false;
+  // The Category's rules win over what was sent: one that requires
+  // registration always takes it, and only one that allows partial days may
+  // turn them on. Without registration there is nothing to limit or collect.
+  const category = getCategory(input.category);
+  const registers =
+    category?.registration === "required" ||
+    (input.requiresRegistration ?? false);
+  const partialDays =
+    registers && !!category?.partialDays && (input.allowPartialDays ?? false);
   return {
     churchId,
     seriesId,
@@ -154,22 +157,11 @@ async function normalise(
       category: input.category || "",
       description: input.description || "",
       requiresRegistration: registers,
-      metadata: {
-        registration: {
-          capacity: registers ? (input.capacity ?? null) : null,
-          collectPhone: registers ? (input.collectPhone ?? false) : false,
-          collectNotes: registers ? (input.collectNotes ?? false) : false,
-        },
-        ...(isCamp
-          ? {
-              camp: {
-                allowPartialRegistration:
-                  input.campAllowPartialRegistration ?? false,
-                agenda: input.campAgenda ?? [],
-              },
-            }
-          : {}),
-      },
+      capacity: registers ? (input.capacity ?? null) : null,
+      collectPhone: registers && (input.collectPhone ?? false),
+      collectNotes: registers && (input.collectNotes ?? false),
+      allowPartialDays: partialDays,
+      metadata: isCamp ? { camp: { agenda: input.campAgenda ?? [] } } : {},
       price: input.price ?? null,
       photoUrl: input.photoUrl ?? null,
     },
@@ -645,25 +637,28 @@ async function lockEvent(tx: Db, id: string) {
   await tx.$queryRaw`SELECT 1 FROM events WHERE id = ${id} FOR UPDATE`;
 }
 
-// A camp open to partial registration keeps only the chosen days inside it.
-function campDays(
+// The days an Attendee comes to. An Event open to partial days keeps only the
+// chosen days inside it, and needs at least one; otherwise there are none to
+// keep, so a registration from before partial days were turned off loses its.
+function chosenDays(
   {
     datetime,
     endDatetime,
     timezone,
+    allowPartialDays,
   }: {
     datetime: Date | null;
     endDatetime: Date | null;
     timezone: string | null;
+    allowPartialDays: boolean;
   },
-  camp: EventMetadata["camp"],
   selected: string[] = []
-): { error: string } | { days?: string[] } {
-  if (!camp?.allowPartialRegistration) return {};
+): { error: string } | { days: string[] } {
+  if (!allowPartialDays) return { days: [] };
   if (!datetime || !endDatetime) {
     return {
       error:
-        "This camp event is missing its dates, so partial registration is unavailable.",
+        "This event is missing its dates, so choosing days is unavailable.",
     };
   }
   const open = new Set(getEventDays(datetime, endDatetime, timezone));
@@ -694,7 +689,7 @@ function invalidateSaved(id: string, userId: string) {
 }
 
 // Only an Event that requires registration takes Attendees: registering
-// enforces its capacity, camp days and required questions. Registering again
+// enforces its capacity, chosen days and required questions. Registering again
 // updates the registration and never counts twice. An Event without
 // registration is saved instead (see saveEventForUser).
 export async function attendEvent(
@@ -718,7 +713,10 @@ export async function attendEvent(
           endDatetime: true,
           timezone: true,
           requiresRegistration: true,
-          metadata: true,
+          capacity: true,
+          collectPhone: true,
+          collectNotes: true,
+          allowPartialDays: true,
         },
       });
       if (!event || !isPubliclyVisible(event)) {
@@ -734,9 +732,8 @@ export async function attendEvent(
         select: { id: true },
       });
 
-      const meta = parseEventMetadata(event.metadata);
-      const camp = campDays(event, meta.camp, registration.selectedDays);
-      if ("error" in camp) return camp;
+      const chosen = chosenDays(event, registration.selectedDays);
+      if ("error" in chosen) return chosen;
       const answers = await checkAnswers(
         tx,
         id,
@@ -745,7 +742,7 @@ export async function attendEvent(
       );
       if ("error" in answers) return answers;
 
-      const { capacity } = meta.registration;
+      const { capacity } = event;
       if (
         !existing &&
         capacity != null &&
@@ -754,10 +751,11 @@ export async function attendEvent(
         return { error: FULLY_BOOKED };
       }
 
+      // Only what the Event collects is kept.
       const details = {
-        phone: registration.phone,
-        notes: registration.notes,
-        ...(camp.days ? { metadata: { selectedDays: camp.days } } : {}),
+        phone: event.collectPhone ? (registration.phone ?? null) : null,
+        notes: event.collectNotes ? (registration.notes ?? null) : null,
+        selectedDays: chosen.days,
       };
       const attendee = existing
         ? await tx.eventAttendee.update({

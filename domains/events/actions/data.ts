@@ -27,7 +27,7 @@ export async function getMyEventAttendance(eventId: string, userId: string) {
   cacheLife("seconds");
   return prisma.eventAttendee.findUnique({
     where: { eventId_userId: { eventId, userId } },
-    select: { userId: true, metadata: true },
+    select: { userId: true, selectedDays: true },
   });
 }
 
@@ -40,7 +40,7 @@ export async function getEventAttendees(eventId: string) {
       id: true,
       phone: true,
       notes: true,
-      metadata: true,
+      selectedDays: true,
       user: { select: { id: true, name: true, email: true } },
       _count: { select: { responses: true } },
     },

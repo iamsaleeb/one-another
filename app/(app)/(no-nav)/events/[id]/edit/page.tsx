@@ -51,7 +51,7 @@ export default async function EditEventPage({ params }: Props) {
       : targets;
 
   const datetimeISO = event.datetime?.toISOString() ?? "";
-  const { registration, camp } = parseEventMetadata(event.metadata);
+  const { camp } = parseEventMetadata(event.metadata);
 
   return (
     <div className="mx-auto max-w-lg">
@@ -85,14 +85,13 @@ export default async function EditEventPage({ params }: Props) {
             churchId: event.churchId ?? "",
             seriesId: event.seriesId ?? undefined,
             requiresRegistration: event.requiresRegistration,
-            capacity: registration.capacity ?? undefined,
-            collectPhone: registration.collectPhone,
-            collectNotes: registration.collectNotes,
+            capacity: event.capacity ?? undefined,
+            collectPhone: event.collectPhone,
+            collectNotes: event.collectNotes,
             price: event.price ?? undefined,
             isDraft: event.isDraft,
             photoUrl: event.photoUrl ?? undefined,
-            campAllowPartialRegistration:
-              camp?.allowPartialRegistration ?? false,
+            allowPartialDays: event.allowPartialDays,
             campAgenda: camp?.agenda ?? [],
             questions: questions.map((q) => ({
               ...q,

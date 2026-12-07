@@ -139,7 +139,7 @@ describe("getEventById", () => {
 
 describe("getMyEventAttendance", () => {
   it("queries eventAttendee with compound key", async () => {
-    const attendanceRecord = { userId: "user-1", metadata: null };
+    const attendanceRecord = { userId: "user-1", selectedDays: [] };
     mockEventAttendeeFindUnique.mockResolvedValue(attendanceRecord);
 
     const result = await getMyEventAttendance("evt-1", "user-1");
@@ -147,7 +147,7 @@ describe("getMyEventAttendance", () => {
     expect(result).toEqual(attendanceRecord);
     expect(mockEventAttendeeFindUnique).toHaveBeenCalledWith({
       where: { eventId_userId: { eventId: "evt-1", userId: "user-1" } },
-      select: { userId: true, metadata: true },
+      select: { userId: true, selectedDays: true },
     });
   });
 
@@ -529,14 +529,14 @@ describe("getEventAttendees", () => {
       id: "ea-1",
       phone: "+61400000000",
       notes: "Vegetarian",
-      metadata: null,
+      selectedDays: [],
       user: { id: "user-1", name: "Alice", email: "alice@example.com" },
     },
     {
       id: "ea-2",
       phone: null,
       notes: null,
-      metadata: null,
+      selectedDays: [],
       user: { id: "user-2", name: "Bob", email: "bob@example.com" },
     },
   ];
@@ -553,7 +553,7 @@ describe("getEventAttendees", () => {
         id: true,
         phone: true,
         notes: true,
-        metadata: true,
+        selectedDays: true,
         user: { select: { id: true, name: true, email: true } },
         _count: { select: { responses: true } },
       },
@@ -573,7 +573,7 @@ describe("getEventAttendees", () => {
         id: true,
         phone: true,
         notes: true,
-        metadata: true,
+        selectedDays: true,
         user: { select: { id: true, name: true, email: true } },
         _count: { select: { responses: true } },
       },

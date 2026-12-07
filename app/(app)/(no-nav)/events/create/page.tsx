@@ -11,11 +11,11 @@ import {
 } from "@/domains/roles";
 
 interface Props {
-  searchParams: Promise<{ seriesId?: string }>;
+  searchParams: Promise<{ seriesId?: string; organiserId?: string }>;
 }
 
 export default async function CreateEventPage({ searchParams }: Props) {
-  const [userId, ability, { seriesId }] = await Promise.all([
+  const [userId, ability, { seriesId, organiserId }] = await Promise.all([
     getSessionUserId(),
     getAbility(),
     searchParams,
@@ -47,6 +47,11 @@ export default async function CreateEventPage({ searchParams }: Props) {
     redirect("/");
   }
 
+  // From an Organiser's page: start there, if the user may host there.
+  const organiserChurch = organiserId
+    ? churches.find((c) => c.organisers.some((o) => o.id === organiserId))
+    : undefined;
+
   return (
     <div className="mx-auto max-w-lg">
       <PageHeader title={series ? "Add Session" : "Create Event"} />
@@ -65,6 +70,11 @@ export default async function CreateEventPage({ searchParams }: Props) {
               : undefined
           }
           libraryItems={libraryItems}
+          initialHost={
+            organiserChurch && organiserId
+              ? { churchId: organiserChurch.id, organiserId }
+              : undefined
+          }
         />
       </div>
     </div>

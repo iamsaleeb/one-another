@@ -120,7 +120,7 @@ export default async function OrganiserPage({ params }: Props) {
             <h2 className="text-base font-semibold">Upcoming Events</h2>
             {canCreateEvent && (
               <Button asChild size="sm" variant="outline" className="gap-1.5">
-                <Link href="/events/create">
+                <Link href={`/events/create?organiserId=${id}`}>
                   <Plus className="size-3.5" />
                   Create Event
                 </Link>

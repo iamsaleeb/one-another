@@ -63,6 +63,8 @@ interface EventWizardProps {
   eventId?: string;
   defaultValues?: Partial<CreateEventInput>;
   libraryItems?: LibraryItem[];
+  // Where a new Event starts, such as when created from an Organiser's page.
+  initialHost?: { churchId: string; organiserId: string };
   questionsLocked?: boolean;
 }
 
@@ -87,6 +89,7 @@ export function EventWizard({
   eventId,
   defaultValues,
   libraryItems,
+  initialHost,
   questionsLocked,
 }: EventWizardProps) {
   const router = useRouter();
@@ -119,7 +122,8 @@ export function EventWizard({
           location: "",
           category: undefined,
           description: "",
-          churchId: series?.churchId ?? "",
+          churchId: series?.churchId ?? initialHost?.churchId ?? "",
+          organiserId: initialHost?.organiserId,
           seriesId: series?.id ?? undefined,
           requiresRegistration: false,
           capacity: undefined,

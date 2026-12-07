@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import type { Season } from "./season";
 
 // A Category (see GLOSSARY.md) is defined once, here in code. An Event or
 // Series stores only its Category's id; everything else about a Category is
@@ -38,6 +39,13 @@ export interface CategoryDefinition<
   id: Id;
   label: string;
   colors: CategoryColors;
+  // When it may be chosen each year; any time if none. Outside it, it can't
+  // be given to a new Event, a draft or a first publish, and its filter is
+  // hidden, but its Events still show and can still be edited.
+  season?: Season;
+  // Closed for good: like being out of Season every day. Retire a Category
+  // rather than removing it while Events use it.
+  retired?: boolean;
   // "required": an Event in this Category always takes registrations.
   registration?: "required" | "optional";
   // Whether Attendees may choose which of the Event's days they attend.

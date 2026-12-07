@@ -4,8 +4,16 @@ import {
   categoryIdsMatching,
   categoryLabel,
   getCategory,
+  closedCategoryError,
+  camp,
+  isAlwaysOpen,
   isCategoryId,
+  openCategories,
+  whyClosed,
+  type CategoryDefinition,
 } from "@/domains/events/categories";
+import { isMonthDay } from "@/domains/events/categories/season";
+import { alterCategory, restoreCategories } from "@/test/categories";
 
 describe("Category registry", () => {
   it("gives every Category a unique, stable-looking id", () => {
@@ -48,5 +56,58 @@ describe("Category registry", () => {
     ]);
     expect(categoryIdsMatching("bible_study")).toEqual([]);
     expect(categoryIdsMatching("  ")).toEqual([]);
+  });
+});
+
+describe("which Categories are open", () => {
+  afterEach(restoreCategories);
+  const now = new Date("2026-12-07T12:00:00Z");
+
+  it("opens every current Category, as none has a Season yet", () => {
+    expect(openCategories(now).map((c) => c.id)).toEqual(CATEGORY_IDS);
+    expect(CATEGORIES.every(isAlwaysOpen)).toBe(true);
+  });
+
+  it("closes a Category out of its Season, on the given zone's calendar", () => {
+    alterCategory("CAMP", { season: { from: "12-08", to: "12-20" } });
+    expect(whyClosed("CAMP", now)).toBe(
+      "Camp can only be chosen 8 Dec – 20 Dec"
+    );
+    // Already 8 Dec in Auckland.
+    expect(whyClosed("CAMP", now, "Pacific/Auckland")).toBeNull();
+    expect(openCategories(now).map((c) => c.id)).not.toContain("CAMP");
+    expect(isAlwaysOpen(camp)).toBe(false);
+  });
+
+  it("closes a retired Category for good", () => {
+    alterCategory("BIBLE_STUDY", { retired: true });
+    expect(whyClosed("BIBLE_STUDY", now)).toBe(
+      "Bible Study is no longer offered"
+    );
+    expect(openCategories(now).map((c) => c.id)).not.toContain("BIBLE_STUDY");
+  });
+
+  it("says nothing of an open or unknown Category", () => {
+    expect(whyClosed("CAMP", now)).toBeNull();
+    expect(whyClosed("GONE", now)).toBeNull();
+    expect(closedCategoryError(undefined)).toBeNull();
+  });
+
+  it("gives a field error for a closed one", () => {
+    alterCategory("CAMP", { retired: true });
+    expect(closedCategoryError("CAMP")).toEqual({
+      fieldErrors: { category: ["Camp is no longer offered"] },
+    });
+  });
+
+  it("gives every Season real days", () => {
+    for (const { id, season } of CATEGORIES as readonly CategoryDefinition[]) {
+      if (!season) continue;
+      expect([id, isMonthDay(season.from), isMonthDay(season.to)]).toEqual([
+        id,
+        true,
+        true,
+      ]);
+    }
   });
 });

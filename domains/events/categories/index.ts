@@ -4,6 +4,7 @@ import { youthMeeting } from "./youth-meeting/definition";
 import { bibleStudy } from "./bible-study/definition";
 import { servantsMeeting } from "./servants-meeting/definition";
 import { camp } from "./camp/definition";
+import { isInSeason, seasonLabel } from "./season";
 
 export type { CategoryColors, CategoryDefinition } from "./define";
 export { camp };
@@ -74,4 +75,58 @@ export function categoryIdsMatching(text: string): CategoryId[] {
   return CATEGORIES.filter((c) => c.label.toLowerCase().includes(needle)).map(
     (c) => c.id
   );
+}
+
+// Whether a Category may be chosen now: not retired, and in its Season if it
+// has one. Taken on the calendar of `timeZone` (UTC if none).
+export function isOpen(
+  category: CategoryDefinition,
+  now: Date,
+  timeZone?: string | null
+): boolean {
+  if (category.retired) return false;
+  return !category.season || isInSeason(category.season, now, timeZone);
+}
+
+// Open every day of the year: not retired, and with no Season.
+export function isAlwaysOpen(category: CategoryDefinition): boolean {
+  return !category.retired && !category.season;
+}
+
+// The Categories that may be chosen now, for pickers and search filters.
+export function openCategories(
+  now: Date,
+  timeZone?: string | null
+): Array<CategoryDefinition<CategoryId>> {
+  return CATEGORIES.filter((c) => isOpen(c, now, timeZone));
+}
+
+// Why a Category can't be chosen now, or null if it can.
+export function whyClosed(
+  id: string,
+  now: Date,
+  timeZone?: string | null
+): string | null {
+  const category = getCategory(id);
+  if (!category || isOpen(category, now, timeZone)) return null;
+  return closedMessage(category);
+}
+
+// The field error for choosing a Category that is closed now, or null. A
+// Category is chosen when an Event or Series is created in it, when it is
+// changed to it, and when a draft Event is first published; each time it must
+// be open, on the calendar of the zone the form was filled in.
+export function closedCategoryError(
+  id: string | undefined,
+  timeZone?: string | null
+): { fieldErrors: { category: string[] } } | null {
+  const reason = id ? whyClosed(id, new Date(), timeZone) : null;
+  return reason ? { fieldErrors: { category: [reason] } } : null;
+}
+
+// What to tell someone holding a Category that is closed.
+export function closedMessage(category: CategoryDefinition): string {
+  if (category.retired || !category.season)
+    return `${category.label} is no longer offered`;
+  return `${category.label} can only be chosen ${seasonLabel(category.season)}`;
 }

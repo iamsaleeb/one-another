@@ -28,11 +28,8 @@ import {
   type TypeFilter,
 } from "@/lib/types/search";
 import { TIME_ZONE_COOKIE } from "@/lib/search-range";
-import {
-  CATEGORIES,
-  categoryLabel,
-  getCategory,
-} from "@/domains/events/categories";
+import { categoryLabel, getCategory } from "@/domains/events/categories";
+import { useOpenCategories } from "@/hooks/use-open-categories";
 
 interface SearchBarProps {
   initialQuery?: string;
@@ -90,6 +87,9 @@ export function SearchBar({
   const anchorRef = useRef<HTMLDivElement>(null);
   const [when, setWhen] = useState<WhenFilter | undefined>(initialWhen);
   const [category, setCategory] = useState(initialCategory);
+  // A seasonal Category's filter shows only in its Season (its Events show
+  // all year); one already filtered on stays.
+  const { categories } = useOpenCategories(category);
   const [type, setType] = useState<TypeFilter>(initialType);
 
   // Sync with URL changes (e.g. back/forward navigation). Adjusting state
@@ -306,7 +306,7 @@ export function SearchBar({
             spacing={2}
             className="flex-wrap"
           >
-            {CATEGORIES.map((cat) => (
+            {categories.map((cat) => (
               <ToggleGroupItem
                 key={cat.id}
                 value={cat.id}

@@ -9,6 +9,9 @@ export const createSeriesSchema = z.object({
   location: text(LIMITS.shortText).min(1, "Location is required"),
   host: text(LIMITS.shortText).min(1, "Host is required"),
   category: categoryIdSchema,
+  // The browser's IANA timezone, whose calendar decides whether the Category
+  // is in Season. Not stored.
+  timezone: z.string().max(64).optional(),
   churchId: z.string().min(1, "Church is required"),
   photoUrl: z.url().optional(),
 });

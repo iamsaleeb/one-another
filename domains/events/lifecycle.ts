@@ -22,7 +22,7 @@ import {
   queueNotificationForUsers,
   syncEventReminders,
 } from "@/domains/notifications/queue";
-import { getCategory } from "./categories";
+import { closedCategoryError, getCategory } from "./categories";
 import { checkDetails } from "./categories/details";
 import { hasEnded, hasHappened } from "./lib/timing";
 import { isPubliclyVisible, publishedEvent } from "./lib/visibility";
@@ -374,6 +374,9 @@ export async function createEvent(
 
   const result = await prisma.$transaction(
     async (tx): Promise<LifecycleError | ({ id: string } & Home)> => {
+      // A Category must be open to be chosen (see Season in GLOSSARY.md).
+      const closed = closedCategoryError(input.category, input.timezone);
+      if (closed) return closed;
       const n = await normalise(tx, input, isDraft);
       if (failed(n)) return n;
       const { churchId, seriesId } = n;
@@ -439,6 +442,15 @@ export async function saveEvent(
       // in GLOSSARY.md). A draft may still change Church: that places it
       // afresh, so it needs the authority to create an Event there.
       const isDraft = input.isDraft ?? existing.isDraft;
+      // A draft chooses its Category again when it changes it or is first
+      // published; a published Event keeps its own, open or not.
+      if (
+        existing.isDraft &&
+        (input.category !== existing.category || !isDraft)
+      ) {
+        const closed = closedCategoryError(input.category, input.timezone);
+        if (closed) return closed;
+      }
       const n = await normalise(
         tx,
         {

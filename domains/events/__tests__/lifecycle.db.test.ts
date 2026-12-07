@@ -27,6 +27,11 @@ import {
   makeUser,
   pending,
 } from "@/test/db/factories";
+import {
+  alterCategory,
+  restoreCategories,
+  seasonNotToday,
+} from "@/test/categories";
 import type { CreateEventInput } from "../validations/event";
 import {
   cancelEvent,
@@ -760,6 +765,67 @@ describe("Category", () => {
     await makeEvent({ id: "e1", churchId: "c1", isDraft: true });
     await saveEvent("e1", input({ category: "YOUTH_MEETING" }), admin());
     expect(await category()).toBe("YOUTH_MEETING");
+  });
+});
+
+describe("a closed Category (out of Season or retired)", () => {
+  afterEach(restoreCategories);
+  const refused = (label = "Camp") => ({
+    fieldErrors: { category: [`${label} is no longer offered`] },
+  });
+  const category = async () =>
+    (await prisma.event.findUniqueOrThrow({ where: { id: "e1" } })).category;
+
+  it("can't be given to a new Event, draft or not", async () => {
+    alterCategory("CAMP", { retired: true });
+    expect(await createEvent(input({ category: "CAMP" }), admin())).toEqual(
+      refused()
+    );
+    expect(
+      await createEvent(input({ category: "CAMP", isDraft: true }), admin())
+    ).toEqual(refused());
+    expect(await prisma.event.count()).toBe(0);
+  });
+
+  it("names its Season when out of it", async () => {
+    alterCategory("CAMP", { season: seasonNotToday() });
+    const result = await createEvent(input({ category: "CAMP" }), admin());
+    expect(result).toEqual({
+      fieldErrors: {
+        category: [expect.stringMatching(/^Camp can only be chosen /)],
+      },
+    });
+  });
+
+  it("can't be changed to on a draft", async () => {
+    await makeEvent({ id: "e1", churchId: "c1", isDraft: true });
+    alterCategory("CAMP", { retired: true });
+    expect(
+      await saveEvent("e1", input({ category: "CAMP", isDraft: true }), admin())
+    ).toEqual(refused());
+    expect(await category()).toBe("BIBLE_STUDY");
+  });
+
+  it("stays on a draft saved again, but stops it being published", async () => {
+    await makeEvent({ id: "e1", churchId: "c1", isDraft: true });
+    alterCategory("BIBLE_STUDY", { retired: true });
+    const draft = input({ category: "BIBLE_STUDY", isDraft: true });
+    expect(await saveEvent("e1", draft, admin())).toEqual({});
+    expect(
+      await saveEvent("e1", { ...draft, isDraft: false }, admin())
+    ).toEqual(refused("Bible Study"));
+    expect(
+      (await prisma.event.findUniqueOrThrow({ where: { id: "e1" } })).isDraft
+    ).toBe(true);
+  });
+
+  it("stays on a published Event, which can still be edited", async () => {
+    await makeEvent({ id: "e1", churchId: "c1", datetime: START });
+    alterCategory("BIBLE_STUDY", { retired: true });
+    expect(await saveEvent("e1", input({ title: "Renamed" }), admin())).toEqual(
+      {}
+    );
+    expect(await category()).toBe("BIBLE_STUDY");
   });
 });
 

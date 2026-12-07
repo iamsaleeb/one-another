@@ -21,7 +21,7 @@ import {
 } from "@/domains/series/validations/series";
 import { createSeriesAction } from "@/domains/series/actions/series";
 import { PhotoUploadField } from "@/components/photo-upload-field";
-import { CATEGORIES } from "@/domains/events/categories";
+import { CategorySelect } from "@/domains/events/components/category-select";
 
 const CADENCE_OPTIONS = [
   { value: "WEEKLY", label: "Weekly" },
@@ -53,7 +53,9 @@ export function CreateSeriesForm({ churches }: { churches: Church[] }) {
   const { isSubmitting } = form.formState;
 
   const onSubmit = form.handleSubmit(async (data) => {
-    const result = await createSeriesAction(data);
+    // The zone whose calendar decides whether its Category is in Season.
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const result = await createSeriesAction({ ...data, timezone });
     if (result?.error) {
       form.setError("root", { message: result.error });
     }
@@ -140,25 +142,14 @@ export function CreateSeriesForm({ churches }: { churches: Church[] }) {
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
               <FieldLabel htmlFor={field.name}>Category</FieldLabel>
-              <Select
-                onValueChange={field.onChange}
-                defaultValue={field.value}
+              <CategorySelect
+                id={field.name}
+                value={field.value}
+                onChange={field.onChange}
                 disabled={isSubmitting}
-              >
-                <SelectTrigger
-                  id={field.name}
-                  aria-invalid={fieldState.invalid}
-                >
-                  <SelectValue placeholder="Select a category" />
-                </SelectTrigger>
-                <SelectContent>
-                  {CATEGORIES.map((cat) => (
-                    <SelectItem key={cat.id} value={cat.id}>
-                      {cat.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                invalid={fieldState.invalid}
+                warnIfClosed={true}
+              />
               <FieldError errors={[fieldState.error]} />
             </Field>
           )}

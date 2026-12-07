@@ -19,6 +19,7 @@ import {
   seriesFollowChanged,
   type LifecycleError,
 } from "@/domains/events/lifecycle";
+import { closedCategoryError } from "@/domains/events/categories";
 import type {
   CreateSeriesInput,
   UpdateSeriesInput,
@@ -56,10 +57,10 @@ async function findForAction(
   ability: AppAbility,
   action: Action,
   id: string
-): Promise<{ churchId: string } | { error: string }> {
+): Promise<{ churchId: string; category: string } | { error: string }> {
   const series = await db.series.findFirst({
     where: scopedTo(ability, action, id),
-    select: { churchId: true },
+    select: { churchId: true, category: true },
   });
   if (series) return series;
   return missingOrForbidden(await db.series.count({ where: { id } }), "Series");
@@ -118,6 +119,9 @@ export async function createSeries(
   const { churchId } = input;
   if (!ability.can("create", seriesSubject({ churchId })))
     return { error: "Unauthorised." };
+  // A Category must be open to be chosen (see Season in GLOSSARY.md).
+  const closed = closedCategoryError(input.category, input.timezone);
+  if (closed) return closed;
 
   const { id } = await prisma.series.create({
     data: { ...fields(input), churchId, createdById: userId },
@@ -140,6 +144,11 @@ export async function saveSeries(
   const result = await prisma.$transaction(async (tx) => {
     const existing = await findForAction(tx, ability, "update", id);
     if ("error" in existing) return existing;
+    // Keeping its Category is always allowed; changing to one needs it open.
+    if (input.category !== existing.category) {
+      const closed = closedCategoryError(input.category, input.timezone);
+      if (closed) return closed;
+    }
 
     await tx.series.update({
       where: scopedTo(ability, "update", id),

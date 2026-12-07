@@ -21,7 +21,7 @@ The fields only one Category has, such as a Camp's agenda: content shown on the 
 _Avoid_: metadata, extra fields, custom fields
 
 **Season**:
-The part of every year a Category may be chosen in, such as 1 Nov to 26 Dec for Christmas Carols, both days included; most Categories have none and are open all year. Outside its Season a Category is closed: it can't be given to a new Event or Series, changed to, or chosen by a draft being first published, and its search filter is hidden. Its Events still show and can still be edited. The day is taken on the calendar of whoever fills in the form. A retired Category is closed every day.
+The part of every year a Category may be chosen in, such as 1 Dec to 26 Dec for Christmas Carols, both days included; most Categories have none and are open all year. Outside its Season a Category is closed: it can't be given to a new Event or Series, changed to, or chosen by a draft being first published, and its search filter is hidden. Its Events still show and can still be edited. The day is taken on the calendar of whoever fills in the form. A retired Category is closed every day.
 _Avoid_: window, availability period
 
 **Happened**:

@@ -111,14 +111,27 @@ describe("which Categories are open", () => {
   it("says nothing of an open or unknown Category", () => {
     expect(whyClosed("CAMP", now)).toBeNull();
     expect(whyClosed("GONE", now)).toBeNull();
-    expect(closedCategoryError(undefined)).toBeNull();
+    expect(closedCategoryError(undefined, now)).toBeNull();
   });
 
   it("gives a field error for a closed one", () => {
     alterCategory("CAMP", { retired: true });
-    expect(closedCategoryError("CAMP")).toEqual({
+    expect(closedCategoryError("CAMP", now)).toEqual({
       fieldErrors: { category: ["Camp is no longer offered"] },
     });
+  });
+
+  it("judges a Season on the day and zone it is given", () => {
+    const carols = (iso: string, zone?: string) =>
+      closedCategoryError("CHRISTMAS_CAROLS", new Date(iso), zone);
+    expect(carols("2026-12-10T12:00:00Z")).toBeNull();
+    expect(carols("2026-11-30T12:00:00Z")).toEqual({
+      fieldErrors: {
+        category: ["Christmas Carols can only be chosen 1 Dec – 26 Dec"],
+      },
+    });
+    // Already 1 Dec in Sydney.
+    expect(carols("2026-11-30T14:00:00Z", "Australia/Sydney")).toBeNull();
   });
 
   it("gives every Season real days", () => {

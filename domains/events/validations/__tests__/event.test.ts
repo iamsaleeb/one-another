@@ -99,6 +99,22 @@ describe("createEventSchema", () => {
     expect(result.success).toBe(false);
   });
 
+  it.each(["", "10", "10.5", "10.50", "0"])("accepts the price %p", (price) => {
+    expect(createEventSchema.safeParse({ ...validInput, price }).success).toBe(
+      true
+    );
+  });
+
+  it.each(["dd", "10.505", "1x5", "-1", "ten", "10."])(
+    "rejects the price %p",
+    (price) => {
+      const result = createEventSchema.safeParse({ ...validInput, price });
+      expect(result.success).toBe(false);
+      if (!result.success)
+        expect(z.flattenError(result.error).fieldErrors.price).toBeDefined();
+    }
+  );
+
   it("rejects an empty description", () => {
     const result = createEventSchema.safeParse({
       ...validInput,

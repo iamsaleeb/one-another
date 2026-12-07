@@ -117,12 +117,13 @@ export function whyClosed(
 // The field error for choosing a Category that is closed now, or null. A
 // Category is chosen when an Event or Series is created in it, when it is
 // changed to it, and when a draft Event is first published; each time it must
-// be open, on the calendar of the zone the form was filled in.
+// be open on `now`, on the calendar of the zone the form was filled in.
 export function closedCategoryError(
   id: string | undefined,
+  now: Date,
   timeZone?: string | null
 ): { fieldErrors: { category: string[] } } | null {
-  const reason = id ? whyClosed(id, new Date(), timeZone) : null;
+  const reason = id ? whyClosed(id, now, timeZone) : null;
   return reason ? { fieldErrors: { category: [reason] } } : null;
 }
 

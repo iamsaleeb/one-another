@@ -49,7 +49,7 @@ export function isInSeason(
     : today >= from || today <= to;
 }
 
-// "1 Nov – 26 Dec"
+// "1 Dec – 26 Dec"
 export function seasonLabel({ from, to }: Season): string {
   const label = (md: MonthDay) => {
     const [month, day] = md.split("-").map(Number);

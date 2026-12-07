@@ -924,14 +924,46 @@ describe("Category details", () => {
     const draft = { ...input({ category: "CAMP" }), isDraft: true };
     delete draft.details;
     expect(await saveEvent("e1", draft, admin())).toEqual({});
-    expect(
-      await saveEvent("e1", { ...draft, isDraft: false }, admin())
-    ).toEqual({});
     expect(await stored()).toEqual(unreadable);
     // A new Category starts its own details.
-    await prisma.event.update({ where: { id: "e1" }, data: { isDraft: true } });
     await saveEvent("e1", { ...draft, category: "BIBLE_STUDY" }, admin());
     expect(await stored()).toEqual({});
+  });
+
+  it("checks kept details as stored before publishing", async () => {
+    const spy = jest.spyOn(console, "error").mockImplementation(() => {});
+    const publish = { ...input({ category: "CAMP" }), isDraft: false };
+    delete publish.details;
+    const isDraft = async () =>
+      (await prisma.event.findUniqueOrThrow({ where: { id: "e1" } })).isDraft;
+
+    for (const unpublishable of [
+      { v: 99, agenda: [] }, // can't be read
+      { v: 1, agenda: [{ id: "a1", date: "", title: "" }] }, // half-filled
+    ]) {
+      await prisma.event.update({
+        where: { id: "e1" },
+        data: { category: "CAMP", categoryDetails: unpublishable },
+      });
+      expect(await saveEvent("e1", publish, admin())).toEqual({
+        fieldErrors: {
+          details: [
+            "This event's details are incomplete or couldn't be loaded, so it can't be published.",
+          ],
+        },
+      });
+      expect(await isDraft()).toBe(true);
+    }
+
+    const complete = { v: 1, agenda: [item] };
+    await prisma.event.update({
+      where: { id: "e1" },
+      data: { categoryDetails: complete },
+    });
+    expect(await saveEvent("e1", publish, admin())).toEqual({});
+    expect(await isDraft()).toBe(false);
+    expect(await stored()).toEqual(complete);
+    spy.mockRestore();
   });
 });
 

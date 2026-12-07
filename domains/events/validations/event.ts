@@ -39,7 +39,7 @@ const eventFields = z.object({
   allowPartialDays: z.boolean().optional(),
   price: z
     .string()
-    .refine((v) => v === "" || /^d+(.d{1,2})?$/.test(v), {
+    .refine((v) => v === "" || /^\d+(\.\d{1,2})?$/.test(v), {
       message: "Price must be a valid amount (e.g. 10 or 10.50)",
     })
     .transform((v) => (v === "" ? undefined : v))

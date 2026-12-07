@@ -120,7 +120,11 @@ export async function createSeries(
   if (!ability.can("create", seriesSubject({ churchId })))
     return { error: "Unauthorised." };
   // A Category must be open to be chosen (see Season in GLOSSARY.md).
-  const closed = closedCategoryError(input.category, input.timezone);
+  const closed = closedCategoryError(
+    input.category,
+    new Date(),
+    input.timezone
+  );
   if (closed) return closed;
 
   const { id } = await prisma.series.create({
@@ -146,7 +150,11 @@ export async function saveSeries(
     if ("error" in existing) return existing;
     // Keeping its Category is always allowed; changing to one needs it open.
     if (input.category !== existing.category) {
-      const closed = closedCategoryError(input.category, input.timezone);
+      const closed = closedCategoryError(
+        input.category,
+        new Date(),
+        input.timezone
+      );
       if (closed) return closed;
     }
 

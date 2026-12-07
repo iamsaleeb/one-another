@@ -282,7 +282,7 @@ export default async function EventDetailPage({ params }: Props) {
           </div>
         </Card>
 
-        {/* Tag label */}
+        {/* Category */}
         <SectionLabel variant="framed">
           {categoryLabel(event.category)}
         </SectionLabel>

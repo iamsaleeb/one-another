@@ -23,7 +23,7 @@ import {
   syncEventReminders,
 } from "@/domains/notifications/queue";
 import { closedCategoryError, getCategory } from "./categories";
-import { checkDetails } from "./categories/details";
+import { checkDetails, readDetails } from "./categories/details";
 import { hasEnded, hasHappened } from "./lib/timing";
 import { isPubliclyVisible, publishedEvent } from "./lib/visibility";
 import { lockedQuestionsError, syncEventQuestions } from "./questions/dal";
@@ -56,6 +56,8 @@ const END_BEFORE_START = "End must be after the start";
 const HAPPENED = "This event has already happened.";
 const PUBLISHED_DRAFT = "A published event cannot go back to draft.";
 const PUBLISHED_DELETE = "A published event cannot be deleted.";
+const UNREADABLE_DETAILS =
+  "This event's details are incomplete or couldn't be loaded, so it can't be published.";
 
 // ---------------------------------------------------------------------------
 // Input: one normaliser for create and save
@@ -375,7 +377,11 @@ export async function createEvent(
   const result = await prisma.$transaction(
     async (tx): Promise<LifecycleError | ({ id: string } & Home)> => {
       // A Category must be open to be chosen (see Season in GLOSSARY.md).
-      const closed = closedCategoryError(input.category, input.timezone);
+      const closed = closedCategoryError(
+        input.category,
+        new Date(),
+        input.timezone
+      );
       if (closed) return closed;
       const n = await normalise(tx, input, isDraft);
       if (failed(n)) return n;
@@ -428,6 +434,7 @@ export async function saveEvent(
         isDraft: true,
         seriesId: true,
         category: true,
+        categoryDetails: true,
         datetime: true,
         requiresRegistration: true,
       });
@@ -448,7 +455,11 @@ export async function saveEvent(
         existing.isDraft &&
         (input.category !== existing.category || !isDraft)
       ) {
-        const closed = closedCategoryError(input.category, input.timezone);
+        const closed = closedCategoryError(
+          input.category,
+          new Date(),
+          input.timezone
+        );
         if (closed) return closed;
       }
       const n = await normalise(
@@ -498,6 +509,18 @@ export async function saveEvent(
       const { categoryDetails, ...fields } = n.fields;
       const keepDetails =
         input.details === undefined && fields.category === existing.category;
+      // Kept details were never checked here, so publishing checks them as
+      // stored: what can't be read, or isn't complete, can't go public.
+      if (
+        keepDetails &&
+        publishing &&
+        getCategory(fields.category)?.details &&
+        !readDetails(fields.category, existing.categoryDetails, {
+          draft: false,
+          eventId: id,
+        })
+      )
+        return { fieldErrors: { details: [UNREADABLE_DETAILS] } };
       await tx.event.update({
         where: scopedTo(ability, "update", id),
         data: {

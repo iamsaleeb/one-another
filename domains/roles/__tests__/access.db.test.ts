@@ -13,6 +13,7 @@ import {
   as,
   makeChurch,
   makeEvent,
+  makeOrganiser,
   makeSeries,
   makeUser,
   pending,
@@ -556,5 +557,101 @@ describe("Access request notifications", () => {
     await requestAccess(E1, "Please", as("u1"));
 
     expect((await received()).map((n) => n.userId)).toEqual(["admin"]);
+  });
+});
+
+describe("Helpers on an Organiser", () => {
+  const O1: AccessResource = { type: "ORGANISER", id: "o1" };
+  const organiserRole = (userId: string) =>
+    prisma.organiserMembership
+      .findUnique({
+        where: { userId_organiserId: { userId, organiserId: "o1" } },
+      })
+      .then((r) => r?.role ?? null);
+  const organiserManager = () =>
+    as("u2", { organiser: [{ organiserId: "o1", role: "ORGANISER_MANAGER" }] });
+
+  beforeEach(async () => {
+    await makeOrganiser("o1", "c1");
+    await prisma.organiserMembership.create({
+      data: { userId: "u2", organiserId: "o1", role: "ORGANISER_MANAGER" },
+    });
+  });
+
+  it("asks to create Events under it", async () => {
+    await pendingRequest(O1);
+    expect(await requestOf("u1")).toEqual(
+      expect.objectContaining({
+        resourceType: "ORGANISER",
+        organiserId: "o1",
+        requestedRole: "ORGANISER_EVENT_CREATOR",
+      })
+    );
+  });
+
+  it("tells its managers and the Church's admins", async () => {
+    const id = await pendingRequest(O1);
+    expect(
+      (await pending("ROLE_REQUEST_RECEIVED")).map((n) => [n.userId, n.data])
+    ).toEqual([
+      [
+        "admin",
+        { type: "access_request", url: `/organisers/o1/helpers/${id}` },
+      ],
+      ["u2", { type: "access_request", url: `/organisers/o1/helpers/${id}` }],
+    ]);
+  });
+
+  it("is approved by its manager, and revoked again", async () => {
+    const id = await pendingRequest(O1);
+    expect(
+      await reviewAccessRequest(id, "APPROVED", organiserManager())
+    ).toEqual({});
+    expect(await organiserRole("u1")).toBe("ORGANISER_EVENT_CREATOR");
+
+    expect(await revokeHelper(id, organiserManager())).toEqual({});
+    expect(await organiserRole("u1")).toBeNull();
+  });
+
+  it("is approved by the Church's admin", async () => {
+    const id = await pendingRequest(O1);
+    expect(await reviewAccessRequest(id, "APPROVED", admin())).toEqual({});
+    expect(await organiserRole("u1")).toBe("ORGANISER_EVENT_CREATOR");
+  });
+
+  it("can't be reviewed by its event creators", async () => {
+    const id = await pendingRequest(O1);
+    const creator = as("u2", {
+      organiser: [{ organiserId: "o1", role: "ORGANISER_EVENT_CREATOR" }],
+    });
+    expect(await reviewAccessRequest(id, "APPROVED", creator)).toEqual({
+      error: "Unauthorised.",
+    });
+  });
+
+  it("goes with the Organiser", async () => {
+    await pendingRequest(O1);
+    await prisma.organiser.delete({ where: { id: "o1" } });
+    expect(await prisma.accessRequest.count()).toBe(0);
+  });
+
+  it("can be granted a manager directly", async () => {
+    expect(
+      await grant(O1, "u1", "ORGANISER_MANAGER", organiserManager())
+    ).toEqual({ granted: true });
+    expect(await organiserRole("u1")).toBe("ORGANISER_MANAGER");
+  });
+
+  it("refuses an Access request pointing at another resource", async () => {
+    await expect(
+      prisma.accessRequest.create({
+        data: {
+          requesterId: "u1",
+          resourceType: "ORGANISER",
+          churchId: "c1",
+          requestedRole: "ORGANISER_EVENT_CREATOR",
+        },
+      })
+    ).rejects.toThrow();
   });
 });

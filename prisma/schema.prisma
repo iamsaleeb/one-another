@@ -108,17 +108,18 @@ model Church {
 // A group inside one Church that hosts its own Events and Series, such as its
 // Youth. Optional: without one, the Church hosts directly (see ADR 0003).
 model Organiser {
-  id          String                @id @default(cuid())
-  churchId    String                @map("church_id")
-  name        String
-  description String
-  photoUrl    String?               @map("photo_url")
-  createdAt   DateTime              @default(now()) @map("created_at")
-  updatedAt   DateTime              @updatedAt @map("updated_at")
-  church      Church                @relation(fields: [churchId], references: [id], onDelete: Cascade)
-  events      Event[]
-  series      Series[]
-  memberships OrganiserMembership[]
+  id             String                @id @default(cuid())
+  churchId       String                @map("church_id")
+  name           String
+  description    String
+  photoUrl       String?               @map("photo_url")
+  createdAt      DateTime              @default(now()) @map("created_at")
+  updatedAt      DateTime              @updatedAt @map("updated_at")
+  church         Church                @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  events         Event[]
+  series         Series[]
+  memberships    OrganiserMembership[]
+  accessRequests AccessRequest[]
 
   @@unique([churchId, name])
   // Target of the Event and Series composite foreign keys, which keep an
@@ -565,6 +566,7 @@ enum ResourceType {
   EVENT
   SERIES
   CHURCH
+  ORGANISER
 
   @@map("resource_type")
 }
@@ -591,6 +593,7 @@ model AccessRequest {
   eventId       String?             @map("event_id")
   seriesId      String?             @map("series_id")
   churchId      String?             @map("church_id")
+  organiserId   String?             @map("organiser_id")
   requestedRole String              @map("requested_role")
   message       String?
   status        AccessRequestStatus @default(PENDING)
@@ -600,17 +603,20 @@ model AccessRequest {
   createdAt     DateTime            @default(now()) @map("created_at")
   updatedAt     DateTime            @updatedAt @map("updated_at")
 
-  requester User    @relation("AccessRequests", fields: [requesterId], references: [id], onDelete: Cascade)
-  reviewer  User?   @relation("AccessRequestReviews", fields: [reviewedBy], references: [id], onDelete: SetNull)
-  event     Event?  @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  series    Series? @relation(fields: [seriesId], references: [id], onDelete: Cascade)
-  church    Church? @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  requester User       @relation("AccessRequests", fields: [requesterId], references: [id], onDelete: Cascade)
+  reviewer  User?      @relation("AccessRequestReviews", fields: [reviewedBy], references: [id], onDelete: SetNull)
+  event     Event?     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  series    Series?    @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  church    Church?    @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  organiser Organiser? @relation(fields: [organiserId], references: [id], onDelete: Cascade)
 
   @@unique([requesterId, eventId])
   @@unique([requesterId, seriesId])
   @@unique([requesterId, churchId])
+  @@unique([requesterId, organiserId])
   @@index([eventId, status])
   @@index([seriesId, status])
   @@index([churchId, status])
+  @@index([organiserId, status])
   @@map("access_requests")
 }

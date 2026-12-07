@@ -71,12 +71,17 @@ function nameTaken(err: unknown): LifecycleError | null {
 interface Stale {
   id: string;
   churchId: string;
+  // Its name may have changed or gone, and Event lists and Series show it.
+  shownElsewhere?: boolean;
   seriesIds?: string[];
 }
 
-function invalidate({ id, churchId, seriesIds = [] }: Stale) {
+function invalidate({ id, churchId, shownElsewhere, seriesIds = [] }: Stale) {
   const tags = new Set(["organisers", `organiser-${id}`, `church-${churchId}`]);
-  if (seriesIds.length > 0) tags.add("series");
+  if (shownElsewhere) {
+    tags.add("events-list");
+    tags.add("series");
+  }
   seriesIds.forEach((s) => tags.add(`series-${s}`));
   tags.forEach((tag) => updateTag(tag));
 }
@@ -132,7 +137,7 @@ export async function saveOrganiser(
     });
     if ("error" in result) return result;
 
-    invalidate({ id, churchId: result.churchId });
+    invalidate({ id, churchId: result.churchId, shownElsewhere: true });
     return {};
   } catch (err) {
     const taken = nameTaken(err);
@@ -173,6 +178,11 @@ export async function deleteOrganiser(
   if ("error" in result) return result;
 
   result.afterCommit();
-  invalidate({ id, churchId: result.churchId, seriesIds: result.seriesIds });
+  invalidate({
+    id,
+    churchId: result.churchId,
+    shownElsewhere: true,
+    seriesIds: result.seriesIds,
+  });
   return {};
 }

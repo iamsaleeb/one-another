@@ -33,7 +33,6 @@ export default async function EditSeriesPage({ params }: Props) {
               description: series.description,
               cadence: series.cadence,
               location: series.location,
-              host: series.host,
               category: series.category,
               photoUrl: series.photoUrl,
             }}

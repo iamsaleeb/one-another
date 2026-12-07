@@ -7,7 +7,6 @@ const sampleEvent = {
   endDatetime: new Date("2026-03-16T11:00"),
   title: "Sunday Worship Service",
   churchName: "Grace Church",
-  host: "Pastor John",
   category: "YOUTH_MEETING",
 };
 
@@ -27,9 +26,11 @@ describe("EventCard", () => {
     expect(screen.getByText("Grace Church")).toBeInTheDocument();
   });
 
-  it("renders the event host", () => {
-    render(<EventCard event={sampleEvent} />);
-    expect(screen.getByText("Pastor John")).toBeInTheDocument();
+  it("shows the Organiser before the Church that hosts it", () => {
+    render(
+      <EventCard event={{ ...sampleEvent, organiser: { name: "Youth" } }} />
+    );
+    expect(screen.getByText("Youth · Grace Church")).toBeInTheDocument();
   });
 
   it("renders the event's Category label", () => {

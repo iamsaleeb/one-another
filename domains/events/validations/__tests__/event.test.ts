@@ -11,7 +11,6 @@ const validInput = {
   endDate: "2026-04-06",
   endTime: "11:00",
   location: "Main Hall",
-  host: "Pastor John",
   category: "YOUTH_MEETING",
   description: "Weekly Sunday service",
 };
@@ -78,11 +77,6 @@ describe("createEventSchema", () => {
 
   it("rejects an empty location", () => {
     const result = createEventSchema.safeParse({ ...validInput, location: "" });
-    expect(result.success).toBe(false);
-  });
-
-  it("rejects an empty host", () => {
-    const result = createEventSchema.safeParse({ ...validInput, host: "" });
     expect(result.success).toBe(false);
   });
 

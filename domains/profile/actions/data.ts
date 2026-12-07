@@ -53,7 +53,7 @@ export async function searchEventsAndChurches(filters: SearchFilters) {
     eventWhere.OR = [
       { title: { contains: query, mode: "insensitive" } },
       { location: { contains: query, mode: "insensitive" } },
-      { host: { contains: query, mode: "insensitive" } },
+      { organiser: { name: { contains: query, mode: "insensitive" } } },
       // Rows hold Category ids, so the text is matched against labels.
       { category: { in: categoryIdsMatching(query) } },
     ];
@@ -87,7 +87,10 @@ export async function searchEventsAndChurches(filters: SearchFilters) {
     shouldFetchEvents
       ? prisma.event.findMany({
           where: eventWhere,
-          include: { church: { select: { name: true } } },
+          include: {
+            church: { select: { name: true } },
+            organiser: { select: { name: true } },
+          },
           orderBy: { datetime: "asc" },
         })
       : Promise.resolve([]),

@@ -22,6 +22,7 @@ export async function getManageableEventsPaged(
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     include: {
       church: { select: { name: true } },
+      organiser: { select: { name: true } },
       createdBy: { select: { name: true } },
     },
   });

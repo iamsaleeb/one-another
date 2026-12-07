@@ -83,7 +83,6 @@ export default async function EditEventPage({ params }: Props) {
             datetimeISO,
             endDatetimeISO: event.endDatetime?.toISOString() ?? "",
             location: event.location ?? "",
-            host: event.host ?? "",
             category: isCategoryId(event.category) ? event.category : undefined,
             description: event.description,
             churchId: event.churchId ?? "",

@@ -11,14 +11,18 @@ const PAGE_SIZE = 10;
 export async function getEventById(id: string) {
   cacheTag(`event-${id}`);
   cacheLife("hours");
-  return prisma.event.findUnique({
+  const event = await prisma.event.findUnique({
     where: { id },
     include: {
       church: { select: { id: true, name: true } },
+      organiser: { select: { id: true, name: true } },
       series: { select: { id: true, name: true } },
       _count: { select: { attendees: true } },
     },
   });
+  // It shows its Organiser's name.
+  if (event?.organiserId) cacheTag(`organiser-${event.organiserId}`);
+  return event;
 }
 
 // Per-user attendance — short TTL, separate cache key space
@@ -68,6 +72,7 @@ async function myEventsPage(
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     include: {
       church: { select: { name: true } },
+      organiser: { select: { name: true } },
       attendees: { where: { userId }, select: { id: true }, take: 1 },
     },
   });
@@ -130,6 +135,7 @@ export async function getEventsNotByCreatorPaged(
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     include: {
       church: { select: { name: true } },
+      organiser: { select: { name: true } },
       createdBy: { select: { name: true } },
     },
   });
@@ -154,7 +160,10 @@ export async function getFollowedChurchEventsPaged(
     orderBy: [{ datetime: "asc" }, { id: "asc" }],
     take: PAGE_SIZE + 1,
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-    include: { church: { select: { name: true } } },
+    include: {
+      church: { select: { name: true } },
+      organiser: { select: { name: true } },
+    },
   });
   const hasMore = rows.length > PAGE_SIZE;
   return {
@@ -178,7 +187,10 @@ export async function getOtherChurchEventsPaged(
       orderBy: [{ datetime: "asc" }, { id: "asc" }],
       take: PAGE_SIZE + 1,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-      include: { church: { select: { name: true } } },
+      include: {
+        church: { select: { name: true } },
+        organiser: { select: { name: true } },
+      },
     });
     const hasMore = rows.length > PAGE_SIZE;
     return {
@@ -194,7 +206,10 @@ export async function getOtherChurchEventsPaged(
     orderBy: [{ datetime: "asc" }, { id: "asc" }],
     take: PAGE_SIZE + 1,
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-    include: { church: { select: { name: true } } },
+    include: {
+      church: { select: { name: true } },
+      organiser: { select: { name: true } },
+    },
   });
   const hasMore = rows.length > PAGE_SIZE;
   return {

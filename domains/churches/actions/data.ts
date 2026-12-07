@@ -43,6 +43,7 @@ export async function getChurchById(id: string) {
         where: upcomingPublicEvents(),
         orderBy: { datetime: "asc" },
         take: 20,
+        include: { organiser: { select: { name: true } } },
       },
       series: {
         orderBy: { createdAt: "desc" },

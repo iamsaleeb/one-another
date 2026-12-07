@@ -7,7 +7,6 @@ export const createSeriesSchema = z.object({
   description: text(LIMITS.description).min(1, "Description is required"),
   cadence: z.enum(["WEEKLY", "BIWEEKLY", "MONTHLY", "CUSTOM"]),
   location: text(LIMITS.shortText).min(1, "Location is required"),
-  host: text(LIMITS.shortText).min(1, "Host is required"),
   category: categoryIdSchema,
   // The browser's IANA timezone, whose calendar decides whether the Category
   // is in Season. Not stored.

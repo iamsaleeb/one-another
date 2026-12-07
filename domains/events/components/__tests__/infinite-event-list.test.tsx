@@ -23,7 +23,6 @@ const makeItem = (id: string): EventCardItem => ({
   datetime: null,
   endDatetime: null,
   category: "BIBLE_STUDY",
-  host: null,
   church: { name: "Test Church" },
 });
 

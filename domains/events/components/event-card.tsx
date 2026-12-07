@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { EventDatetime } from "./event-datetime";
 import { LiveBadge } from "./live-badge";
 import { categoryLabel, getCategory } from "../categories";
+import { hostedByLabel } from "@/domains/organisers";
 
 interface EventCardProps {
   event: {
@@ -14,7 +15,8 @@ interface EventCardProps {
     endDatetime: Date | null;
     title: string;
     churchName: string;
-    host: string | null;
+    // Who hosts it within its Church, if not the Church itself.
+    organiser?: { name: string } | null;
     // A Category id.
     category: string;
     cancelledAt?: Date | null;
@@ -81,19 +83,16 @@ export function EventCard({ event, priority = false }: EventCardProps) {
             </div>
             <p className="text-lg leading-snug font-bold">{event.title}</p>
             <p className="text-muted-foreground text-sm font-semibold">
-              {event.churchName}
+              {hostedByLabel(event.churchName, event.organiser?.name)}
             </p>
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-muted-foreground text-sm">
-                {event.host ?? "TBD"}
-              </p>
-              {event.isRegistered && (
+            {event.isRegistered && (
+              <div className="flex items-center justify-end gap-2">
                 <Badge variant="outline" className="gap-1">
                   <Check className="size-3" />
                   Registered
                 </Badge>
-              )}
-            </div>
+              </div>
+            )}
           </CardContent>
         </div>
       </Card>

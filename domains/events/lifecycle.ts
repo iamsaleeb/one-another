@@ -177,7 +177,6 @@ async function normalise(
           ? input.timezone
           : undefined,
       location: input.location || null,
-      host: input.host || null,
       category: input.category || "",
       description: input.description || "",
       requiresRegistration: registers,

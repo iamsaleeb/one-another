@@ -157,7 +157,6 @@ model Series {
   description    String
   cadence        Cadence
   location       String
-  host           String
   // A Category id from domains/events/categories, e.g. CAMP.
   category       String
   photoUrl       String?                 @map("photo_url")
@@ -192,7 +191,6 @@ model Event {
   timezone             String?
   title                String
   location             String?
-  host                 String?
   // A Category id from domains/events/categories, e.g. CAMP. Not a database
   // enum: Categories come and go in code (see docs/adr/0002).
   category             String

@@ -111,7 +111,6 @@ export function EventWizard({
           endDate: "",
           endTime: "",
           location: "",
-          host: "",
           category: undefined,
           description: "",
           churchId: series?.churchId ?? "",
@@ -171,7 +170,7 @@ export function EventWizard({
     {
       label: "When & Where",
       key: "whenWhere",
-      fields: ["date", "time", "endDate", "endTime", "location", "host"],
+      fields: ["date", "time", "endDate", "endTime", "location"],
     },
     {
       label: "Registration",

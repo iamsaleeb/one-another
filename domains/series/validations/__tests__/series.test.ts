@@ -6,7 +6,6 @@ const validInput = {
   description: "A weekly deep dive into scripture",
   cadence: "WEEKLY" as const,
   location: "Room 101",
-  host: "Pastor John",
   category: "BIBLE_STUDY",
   churchId: "ch-1",
 };
@@ -77,11 +76,6 @@ describe("createSeriesSchema", () => {
       ...validInput,
       location: "",
     });
-    expect(result.success).toBe(false);
-  });
-
-  it("rejects an empty host", () => {
-    const result = createSeriesSchema.safeParse({ ...validInput, host: "" });
     expect(result.success).toBe(false);
   });
 

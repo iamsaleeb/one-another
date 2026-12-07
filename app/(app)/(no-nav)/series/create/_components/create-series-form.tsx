@@ -44,7 +44,6 @@ export function CreateSeriesForm({ churches }: { churches: Church[] }) {
       description: "",
       cadence: undefined,
       location: "",
-      host: "",
       category: undefined,
       churchId: "",
       photoUrl: undefined,
@@ -218,25 +217,7 @@ export function CreateSeriesForm({ churches }: { churches: Church[] }) {
           )}
         />
 
-        {/* Who / Where */}
-        <Controller
-          control={form.control}
-          name="host"
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor={field.name}>Host</FieldLabel>
-              <Input
-                id={field.name}
-                aria-invalid={fieldState.invalid}
-                placeholder="e.g. Pastor Jane Doe"
-                disabled={isSubmitting}
-                {...field}
-              />
-              <FieldError errors={[fieldState.error]} />
-            </Field>
-          )}
-        />
-
+        {/* Where */}
         <Controller
           control={form.control}
           name="location"

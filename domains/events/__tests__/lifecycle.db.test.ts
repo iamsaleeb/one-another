@@ -60,7 +60,6 @@ function input(over: Partial<CreateEventInput> = {}): CreateEventInput {
     endTime: "12:00",
     endDatetimeISO: new Date(start.getTime() + 2 * 3_600_000).toISOString(),
     location: "Main Hall",
-    host: "Pastor John",
     category: "YOUTH_MEETING",
     description: "Weekly service",
     churchId: "c1",

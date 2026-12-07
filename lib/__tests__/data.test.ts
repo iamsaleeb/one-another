@@ -70,7 +70,6 @@ const sampleEvent = {
   title: "Sunday Service",
   datetime: "2026-03-16T09:00:00Z",
   location: "Main Hall",
-  host: "Pastor John",
   category: "YOUTH_MEETING",
   createdAt: new Date(),
   savedBy: [],
@@ -97,7 +96,6 @@ const sampleSeries = {
   description: "Weekly Bible study",
   cadence: "WEEKLY",
   location: "Room 101",
-  host: "Pastor John",
   category: "BIBLE_STUDY",
   churchId: "ch-1",
 };
@@ -115,6 +113,7 @@ describe("getEventById", () => {
       where: { id: "evt-1" },
       include: {
         church: { select: { id: true, name: true } },
+        organiser: { select: { id: true, name: true } },
         series: { select: { id: true, name: true } },
         _count: { select: { attendees: true } },
       },
@@ -212,6 +211,7 @@ describe("getChurchById", () => {
           where: { endDatetime: { gt: expect.any(Date) }, isDraft: false },
           orderBy: { datetime: "asc" },
           take: 20,
+          include: { organiser: { select: { name: true } } },
         },
         series: {
           orderBy: { createdAt: "desc" },
@@ -279,7 +279,7 @@ describe("searchEventsAndChurches", () => {
     expect(result).toEqual({ events: [sampleEvent], churches: [sampleChurch] });
   });
 
-  it("searches events across title, location, host, and Category label", async () => {
+  it("searches events across title, location, Organiser, and Category label", async () => {
     mockEventFindMany.mockResolvedValue([]);
     mockChurchFindMany.mockResolvedValue([]);
 
@@ -292,7 +292,11 @@ describe("searchEventsAndChurches", () => {
           OR: [
             { title: { contains: "worship", mode: "insensitive" } },
             { location: { contains: "worship", mode: "insensitive" } },
-            { host: { contains: "worship", mode: "insensitive" } },
+            {
+              organiser: {
+                name: { contains: "worship", mode: "insensitive" },
+              },
+            },
             { category: { in: [] } },
           ],
         }),
@@ -443,9 +447,11 @@ describe("getSeriesById", () => {
       where: { id: "ser-1" },
       include: {
         church: { select: { id: true, name: true } },
+        organiser: { select: { id: true, name: true } },
         events: {
           where: { endDatetime: { gt: expect.any(Date) }, isDraft: false },
           orderBy: { datetime: "asc" },
+          include: { organiser: { select: { name: true } } },
         },
         _count: { select: { followers: true } },
       },
@@ -639,7 +645,6 @@ const pagedEvent = {
   title: "Sunday Service",
   datetime: new Date("2026-06-01T09:00:00Z"),
   location: "Main Hall",
-  host: "Pastor John",
   category: "YOUTH_MEETING",
   cancelledAt: null,
   isDraft: false,

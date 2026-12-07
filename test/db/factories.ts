@@ -35,7 +35,6 @@ export function makeSeries(
       description: "",
       cadence: "WEEKLY",
       location: "",
-      host: "",
       category: "BIBLE_STUDY",
     },
   });

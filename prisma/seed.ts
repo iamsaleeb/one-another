@@ -47,6 +47,8 @@ async function main() {
   await prisma.eventStaffAssignment.deleteMany();
   await prisma.event.deleteMany();
   await prisma.series.deleteMany();
+  await prisma.organiserMembership.deleteMany();
+  await prisma.organiser.deleteMany();
   await prisma.churchMembership.deleteMany();
   await prisma.platformRoleAssignment.deleteMany();
   await prisma.serviceTime.deleteMany();
@@ -225,6 +227,28 @@ async function main() {
     },
   });
 
+  // ── Organisers ────────────────────────────────────────────────────────────────
+
+  // St. Mary is big enough to run its Events through Organisers; the other
+  // Churches host everything themselves.
+  const stMaryYouth = await prisma.organiser.create({
+    data: {
+      churchId: stMary.id,
+      name: "St. Mary Youth",
+      description:
+        "Youth meetings, Tasbeha nights and retreats for high-schoolers and university students at St. Mary & St. Athanasius.",
+    },
+  });
+
+  await prisma.organiser.create({
+    data: {
+      churchId: stMary.id,
+      name: "St. Mary Sunday School",
+      description:
+        "Sunday School classes and servant training for children and their teachers.",
+    },
+  });
+
   // ── Series ────────────────────────────────────────────────────────────────────
 
   const lentSeries = await prisma.series.create({
@@ -237,6 +261,7 @@ async function main() {
       host: "Fr. Bishoy Lamie",
       category: "YOUTH_MEETING",
       churchId: stMary.id,
+      organiserId: stMaryYouth.id,
     },
   });
 
@@ -1931,6 +1956,12 @@ async function main() {
     },
   });
 
+  // A Series' sessions have its Organiser.
+  await prisma.event.updateMany({
+    where: { seriesId: lentSeries.id },
+    data: { organiserId: stMaryYouth.id },
+  });
+
   // ── Users ─────────────────────────────────────────────────────────────────────
 
   // Church Admins — full control over their church and all its events/series
@@ -2078,6 +2109,44 @@ async function main() {
       role: "SERIES_SESSION_CREATOR",
       assignedBy: churchAdmin2.id,
     },
+  });
+
+  // Organiser Manager — runs St. Mary's Youth: edits its profile, Helpers,
+  // Events and Series. No Church Grant, so can't host as St. Mary itself.
+  const youthLeader = await prisma.user.create({
+    data: {
+      name: "Mariam Fahmy",
+      email: "youthleader@example.com",
+      emailVerified: new Date(),
+      onboardingCompleted: true,
+    },
+  });
+
+  // Organiser Event Creator — can create Events under St. Mary's Youth only.
+  const youthHelper = await prisma.user.create({
+    data: {
+      name: "Youssef Wahba",
+      email: "youthhelper@example.com",
+      emailVerified: new Date(),
+      onboardingCompleted: true,
+    },
+  });
+
+  await prisma.organiserMembership.createMany({
+    data: [
+      {
+        userId: youthLeader.id,
+        organiserId: stMaryYouth.id,
+        role: "ORGANISER_MANAGER",
+        assignedBy: churchAdmin1.id,
+      },
+      {
+        userId: youthHelper.id,
+        organiserId: stMaryYouth.id,
+        role: "ORGANISER_EVENT_CREATOR",
+        assignedBy: youthLeader.id,
+      },
+    ],
   });
 
   // Platform Admin — full access across all churches and events

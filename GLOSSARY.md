@@ -53,7 +53,7 @@ A user registered for an Event. Only an Event that requires registration has Att
 _Avoid_: RSVP, registrant (as a separate concept), guest
 
 **Saved**:
-A user's "keep me posted" on one published Event, registration or not. It takes no spot and tells the organiser nothing. Registering for an Event, or following its Series, counts as saving it, so those users are never asked to save it as well. In the app, following a Series reads as "Save series" or saving "All sessions"; "follow" there is kept for Churches, where following saves nothing.
+A user's "keep me posted" on one published Event, registration or not. It takes no spot and tells those running the Event nothing. Registering for an Event, or following its Series, counts as saving it, so those users are never asked to save it as well. In the app, following a Series reads as "Save series" or saving "All sessions"; "follow" there is kept for Churches, where following saves nothing.
 _Avoid_: bookmark, interested, going
 
 **Audience**:

@@ -165,7 +165,7 @@ export default async function EventDetailPage({ params }: Props) {
             <FileEdit className="size-4" />
             <AlertTitle>This event is a draft.</AlertTitle>
             <AlertDescription className="text-warning/80">
-              Only organisers can see this page.
+              Only those running this Event can see this page.
             </AlertDescription>
           </Alert>
         )}

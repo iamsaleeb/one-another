@@ -52,7 +52,7 @@ export function RequestForm({ resourceType, resourceId, resourceName }: Props) {
       <p className="text-muted-foreground text-sm">
         Request to help with{" "}
         <span className="text-foreground font-medium">{resourceName}</span>. The
-        organiser will review your request.
+        manager will review your request.
       </p>
       <FormProvider {...form}>
         <form

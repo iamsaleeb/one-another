@@ -71,9 +71,9 @@ export async function getMyChurchFollow(churchId: string, userId: string) {
   });
 }
 
-// Churches with their organisers, for the admin screen. Which Churches a user
+// Churches with their event managers, for the admin screen. Which Churches a user
 // may manage is decided by the caller via getChurchTargets("manage_members").
-export async function getChurchesWithOrganisers(churchIds: string[]) {
+export async function getChurchesWithEventManagers(churchIds: string[]) {
   if (churchIds.length === 0) return [];
   cacheTag("churches");
   cacheLife("hours");
@@ -93,6 +93,6 @@ export async function getChurchesWithOrganisers(churchIds: string[]) {
   return churches.map((c) => ({
     id: c.id,
     name: c.name,
-    organisers: c.memberships.map((mb) => mb.user),
+    eventManagers: c.memberships.map((mb) => mb.user),
   }));
 }

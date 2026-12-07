@@ -1934,56 +1934,56 @@ async function main() {
   // ── Users ─────────────────────────────────────────────────────────────────────
 
   // Church Admins — full control over their church and all its events/series
-  const organiser1 = await prisma.user.create({
+  const churchAdmin1 = await prisma.user.create({
     data: {
       name: "Fr. Bishoy Lamie",
-      email: "organiser1@example.com",
+      email: "churchadmin1@example.com",
       emailVerified: new Date(),
       onboardingCompleted: true,
     },
   });
 
-  const organiser2 = await prisma.user.create({
+  const churchAdmin2 = await prisma.user.create({
     data: {
       name: "Deacon Mina Nashed",
-      email: "organiser2@example.com",
+      email: "churchadmin2@example.com",
       emailVerified: new Date(),
       onboardingCompleted: true,
     },
   });
 
-  const organiser3 = await prisma.user.create({
+  const churchAdmin3 = await prisma.user.create({
     data: {
       name: "Fr. Antonious Farag",
-      email: "organiser3@example.com",
+      email: "churchadmin3@example.com",
       emailVerified: new Date(),
       onboardingCompleted: true,
     },
   });
 
-  const organiser4 = await prisma.user.create({
+  const churchAdmin4 = await prisma.user.create({
     data: {
       name: "Fr. Demetrius Botros",
-      email: "organiser4@example.com",
+      email: "churchadmin4@example.com",
       emailVerified: new Date(),
       onboardingCompleted: true,
     },
   });
 
-  const organiser5 = await prisma.user.create({
+  const churchAdmin5 = await prisma.user.create({
     data: {
       name: "Fr. Marcos Khalil",
-      email: "organiser5@example.com",
+      email: "churchadmin5@example.com",
       emailVerified: new Date(),
       onboardingCompleted: true,
     },
   });
 
   // Church Admin for Archangel Michael — manages the sixth church
-  const organiser6 = await prisma.user.create({
+  const churchAdmin6 = await prisma.user.create({
     data: {
       name: "Fr. Boulos Samir",
-      email: "organiser6@example.com",
+      email: "churchadmin6@example.com",
       emailVerified: new Date(),
       onboardingCompleted: true,
     },
@@ -1991,12 +1991,12 @@ async function main() {
 
   await prisma.churchMembership.createMany({
     data: [
-      { userId: organiser1.id, churchId: stMary.id, role: "CHURCH_ADMIN" },
-      { userId: organiser2.id, churchId: stMark.id, role: "CHURCH_ADMIN" },
-      { userId: organiser3.id, churchId: stGeorge.id, role: "CHURCH_ADMIN" },
-      { userId: organiser4.id, churchId: stPishoy.id, role: "CHURCH_ADMIN" },
-      { userId: organiser5.id, churchId: stAnthony.id, role: "CHURCH_ADMIN" },
-      { userId: organiser6.id, churchId: archangel.id, role: "CHURCH_ADMIN" },
+      { userId: churchAdmin1.id, churchId: stMary.id, role: "CHURCH_ADMIN" },
+      { userId: churchAdmin2.id, churchId: stMark.id, role: "CHURCH_ADMIN" },
+      { userId: churchAdmin3.id, churchId: stGeorge.id, role: "CHURCH_ADMIN" },
+      { userId: churchAdmin4.id, churchId: stPishoy.id, role: "CHURCH_ADMIN" },
+      { userId: churchAdmin5.id, churchId: stAnthony.id, role: "CHURCH_ADMIN" },
+      { userId: churchAdmin6.id, churchId: archangel.id, role: "CHURCH_ADMIN" },
     ],
   });
 
@@ -2016,7 +2016,7 @@ async function main() {
       userId: eventManager1.id,
       churchId: stMary.id,
       role: "EVENT_MANAGER",
-      assignedBy: organiser1.id,
+      assignedBy: churchAdmin1.id,
     },
   });
 
@@ -2036,7 +2036,7 @@ async function main() {
       userId: eventCreator1.id,
       churchId: stGeorge.id,
       role: "EVENT_CREATOR",
-      assignedBy: organiser3.id,
+      assignedBy: churchAdmin3.id,
     },
   });
 
@@ -2056,7 +2056,7 @@ async function main() {
       userId: seriesManager1.id,
       seriesId: lentSeries.id,
       role: "SERIES_MANAGER",
-      assignedBy: organiser1.id,
+      assignedBy: churchAdmin1.id,
     },
   });
 
@@ -2076,7 +2076,7 @@ async function main() {
       userId: seriesSessionCreator1.id,
       seriesId: youngAdults.id,
       role: "SERIES_SESSION_CREATOR",
-      assignedBy: organiser2.id,
+      assignedBy: churchAdmin2.id,
     },
   });
 
@@ -2096,11 +2096,11 @@ async function main() {
 
   // ── Question Library ──────────────────────────────────────────────────────────
 
-  // organiser1 (Fr. Bishoy) — camp / retreat / large event questions
+  // churchAdmin1 (Fr. Bishoy) — camp / retreat / large event questions
   const lib1 = await prisma.$transaction([
     prisma.questionLibraryItem.create({
       data: {
-        createdById: organiser1.id,
+        createdById: churchAdmin1.id,
         type: "MULTIPLE_CHOICE",
         label: "T-shirt size",
         options: ["XS", "S", "M", "L", "XL", "XXL"],
@@ -2108,7 +2108,7 @@ async function main() {
     }),
     prisma.questionLibraryItem.create({
       data: {
-        createdById: organiser1.id,
+        createdById: churchAdmin1.id,
         type: "MULTIPLE_CHOICE",
         label: "Age group",
         options: ["13–15", "16–18", "19–22", "23–30"],
@@ -2116,7 +2116,7 @@ async function main() {
     }),
     prisma.questionLibraryItem.create({
       data: {
-        createdById: organiser1.id,
+        createdById: churchAdmin1.id,
         type: "YES_NO",
         label: "Can you swim?",
         options: [],
@@ -2124,7 +2124,7 @@ async function main() {
     }),
     prisma.questionLibraryItem.create({
       data: {
-        createdById: organiser1.id,
+        createdById: churchAdmin1.id,
         type: "SHORT_TEXT",
         label: "Emergency contact name and phone number",
         options: [],
@@ -2132,7 +2132,7 @@ async function main() {
     }),
     prisma.questionLibraryItem.create({
       data: {
-        createdById: organiser1.id,
+        createdById: churchAdmin1.id,
         type: "MULTIPLE_CHOICE",
         label: "Dietary restrictions",
         options: [
@@ -2147,7 +2147,7 @@ async function main() {
     }),
     prisma.questionLibraryItem.create({
       data: {
-        createdById: organiser1.id,
+        createdById: churchAdmin1.id,
         type: "LONG_TEXT",
         label: "Medical conditions or allergies we should know about",
         options: [],
@@ -2155,7 +2155,7 @@ async function main() {
     }),
     prisma.questionLibraryItem.create({
       data: {
-        createdById: organiser1.id,
+        createdById: churchAdmin1.id,
         type: "YES_NO",
         label: "Is this your first time attending this camp?",
         options: [],
@@ -2163,7 +2163,7 @@ async function main() {
     }),
     prisma.questionLibraryItem.create({
       data: {
-        createdById: organiser1.id,
+        createdById: churchAdmin1.id,
         type: "SHORT_TEXT",
         label: "Church you attend",
         options: [],
@@ -2171,11 +2171,11 @@ async function main() {
     }),
   ]);
 
-  // organiser2 (Deacon Mina) — general / bible study / hike questions
+  // churchAdmin2 (Deacon Mina) — general / bible study / hike questions
   const lib2 = await prisma.$transaction([
     prisma.questionLibraryItem.create({
       data: {
-        createdById: organiser2.id,
+        createdById: churchAdmin2.id,
         type: "YES_NO",
         label: "Have you read the required material?",
         options: [],
@@ -2183,7 +2183,7 @@ async function main() {
     }),
     prisma.questionLibraryItem.create({
       data: {
-        createdById: organiser2.id,
+        createdById: churchAdmin2.id,
         type: "SHORT_TEXT",
         label: "What is your deacon name (if ordained)?",
         options: [],
@@ -2191,7 +2191,7 @@ async function main() {
     }),
     prisma.questionLibraryItem.create({
       data: {
-        createdById: organiser2.id,
+        createdById: churchAdmin2.id,
         type: "MULTIPLE_CHOICE",
         label: "Dietary restrictions",
         options: ["None", "Vegetarian", "Vegan", "Gluten-free", "Other"],
@@ -2199,7 +2199,7 @@ async function main() {
     }),
     prisma.questionLibraryItem.create({
       data: {
-        createdById: organiser2.id,
+        createdById: churchAdmin2.id,
         type: "LONG_TEXT",
         label: "Any questions you would like addressed?",
         options: [],
@@ -2207,7 +2207,7 @@ async function main() {
     }),
     prisma.questionLibraryItem.create({
       data: {
-        createdById: organiser2.id,
+        createdById: churchAdmin2.id,
         type: "MULTIPLE_CHOICE",
         label: "Fitness level for hike",
         options: ["Beginner", "Moderate", "Experienced"],
@@ -2215,7 +2215,7 @@ async function main() {
     }),
     prisma.questionLibraryItem.create({
       data: {
-        createdById: organiser2.id,
+        createdById: churchAdmin2.id,
         type: "YES_NO",
         label: "Do you have suitable footwear for a trail hike?",
         options: [],
@@ -2223,11 +2223,11 @@ async function main() {
     }),
   ]);
 
-  // organiser3 (Fr. Antonious) — servants / formation / retreat questions
+  // churchAdmin3 (Fr. Antonious) — servants / formation / retreat questions
   const lib3 = await prisma.$transaction([
     prisma.questionLibraryItem.create({
       data: {
-        createdById: organiser3.id,
+        createdById: churchAdmin3.id,
         type: "MULTIPLE_CHOICE",
         label: "Which ministry are you interested in serving?",
         options: [
@@ -2242,7 +2242,7 @@ async function main() {
     }),
     prisma.questionLibraryItem.create({
       data: {
-        createdById: organiser3.id,
+        createdById: churchAdmin3.id,
         type: "MULTIPLE_CHOICE",
         label: "How long have you been a member of St. George?",
         options: ["Less than 1 year", "1–3 years", "3–5 years", "5+ years"],
@@ -2250,7 +2250,7 @@ async function main() {
     }),
     prisma.questionLibraryItem.create({
       data: {
-        createdById: organiser3.id,
+        createdById: churchAdmin3.id,
         type: "YES_NO",
         label: "Do you currently serve in any ministry?",
         options: [],
@@ -2258,7 +2258,7 @@ async function main() {
     }),
     prisma.questionLibraryItem.create({
       data: {
-        createdById: organiser3.id,
+        createdById: churchAdmin3.id,
         type: "LONG_TEXT",
         label: "What do you hope to get out of this event?",
         options: [],
@@ -2266,7 +2266,7 @@ async function main() {
     }),
     prisma.questionLibraryItem.create({
       data: {
-        createdById: organiser3.id,
+        createdById: churchAdmin3.id,
         type: "SHORT_TEXT",
         label: "Emergency contact name and phone number",
         options: [],
@@ -2274,7 +2274,7 @@ async function main() {
     }),
     prisma.questionLibraryItem.create({
       data: {
-        createdById: organiser3.id,
+        createdById: churchAdmin3.id,
         type: "MULTIPLE_CHOICE",
         label: "Dietary restrictions",
         options: ["None", "Vegetarian", "Vegan", "Gluten-free", "Other"],
@@ -2282,7 +2282,7 @@ async function main() {
     }),
     prisma.questionLibraryItem.create({
       data: {
-        createdById: organiser3.id,
+        createdById: churchAdmin3.id,
         type: "YES_NO",
         label: "Will you be driving or need a carpool?",
         options: [],
@@ -2290,11 +2290,11 @@ async function main() {
     }),
   ]);
 
-  // organiser4 (Fr. Demetrius) — retreat / icon workshop questions
+  // churchAdmin4 (Fr. Demetrius) — retreat / icon workshop questions
   const lib4 = await prisma.$transaction([
     prisma.questionLibraryItem.create({
       data: {
-        createdById: organiser4.id,
+        createdById: churchAdmin4.id,
         type: "YES_NO",
         label: "Have you attended a retreat before?",
         options: [],
@@ -2302,7 +2302,7 @@ async function main() {
     }),
     prisma.questionLibraryItem.create({
       data: {
-        createdById: organiser4.id,
+        createdById: churchAdmin4.id,
         type: "MULTIPLE_CHOICE",
         label: "Age group",
         options: ["16–18", "19–22", "23–30", "30+"],
@@ -2310,7 +2310,7 @@ async function main() {
     }),
     prisma.questionLibraryItem.create({
       data: {
-        createdById: organiser4.id,
+        createdById: churchAdmin4.id,
         type: "MULTIPLE_CHOICE",
         label: "Dietary restrictions",
         options: ["None", "Vegetarian", "Vegan", "Gluten-free", "Other"],
@@ -2318,7 +2318,7 @@ async function main() {
     }),
     prisma.questionLibraryItem.create({
       data: {
-        createdById: organiser4.id,
+        createdById: churchAdmin4.id,
         type: "SHORT_TEXT",
         label: "Emergency contact name and phone number",
         options: [],
@@ -2326,7 +2326,7 @@ async function main() {
     }),
     prisma.questionLibraryItem.create({
       data: {
-        createdById: organiser4.id,
+        createdById: churchAdmin4.id,
         type: "LONG_TEXT",
         label:
           "Is there anything you are hoping God will speak to you about on this retreat?",
@@ -2335,7 +2335,7 @@ async function main() {
     }),
     prisma.questionLibraryItem.create({
       data: {
-        createdById: organiser4.id,
+        createdById: churchAdmin4.id,
         type: "YES_NO",
         label: "Do you have any prior experience with iconography?",
         options: [],
@@ -2343,7 +2343,7 @@ async function main() {
     }),
     prisma.questionLibraryItem.create({
       data: {
-        createdById: organiser4.id,
+        createdById: churchAdmin4.id,
         type: "SHORT_TEXT",
         label: "Church you attend",
         options: [],
@@ -2351,11 +2351,11 @@ async function main() {
     }),
   ]);
 
-  // organiser5 (Fr. Marcos) — women's day / general questions
+  // churchAdmin5 (Fr. Marcos) — women's day / general questions
   const lib5 = await prisma.$transaction([
     prisma.questionLibraryItem.create({
       data: {
-        createdById: organiser5.id,
+        createdById: churchAdmin5.id,
         type: "MULTIPLE_CHOICE",
         label: "Dietary restrictions",
         options: ["None", "Vegetarian", "Vegan", "Gluten-free", "Other"],
@@ -2363,7 +2363,7 @@ async function main() {
     }),
     prisma.questionLibraryItem.create({
       data: {
-        createdById: organiser5.id,
+        createdById: churchAdmin5.id,
         type: "SHORT_TEXT",
         label: "Emergency contact name and phone number",
         options: [],
@@ -2371,7 +2371,7 @@ async function main() {
     }),
     prisma.questionLibraryItem.create({
       data: {
-        createdById: organiser5.id,
+        createdById: churchAdmin5.id,
         type: "LONG_TEXT",
         label: "Any prayer requests you would like to share?",
         options: [],
@@ -2379,7 +2379,7 @@ async function main() {
     }),
     prisma.questionLibraryItem.create({
       data: {
-        createdById: organiser5.id,
+        createdById: churchAdmin5.id,
         type: "YES_NO",
         label: "Will you need childcare during the event?",
         options: [],

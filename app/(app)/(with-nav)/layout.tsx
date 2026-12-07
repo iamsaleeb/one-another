@@ -28,7 +28,7 @@ async function NavShell() {
   const [session, ability] = await Promise.all([auth(), getAbility()]);
   const isAuthenticated = !!session?.user;
   // Subject-type checks ask "somewhere": true if any rule could allow it.
-  const isOrganiser = hasAnyGrant(ability);
+  const canManage = hasAnyGrant(ability);
   const isAdmin = ability.can("manage_members", "Church");
   const canCreateSeries = ability.can("create", "Series");
   const unreadCount = session?.user?.id
@@ -39,12 +39,12 @@ async function NavShell() {
     <>
       <BottomNav
         isAuthenticated={isAuthenticated}
-        isOrganiser={isOrganiser}
+        canManage={canManage}
         isAdmin={isAdmin}
         unreadCount={unreadCount}
       />
       <CreateEventFAB
-        isOrganiser={isOrganiser || isAdmin}
+        canManage={canManage || isAdmin}
         canCreateSeries={canCreateSeries}
       />
     </>

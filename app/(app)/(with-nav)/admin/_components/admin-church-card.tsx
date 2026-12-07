@@ -20,16 +20,16 @@ import {
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import {
-  addOrganiserToChurchAction,
-  removeOrganiserFromChurchAction,
+  addEventManagerToChurchAction,
+  removeEventManagerFromChurchAction,
   type AdminActionState,
 } from "@/domains/admin/actions/admin";
 import {
-  addOrganiserSchema,
-  type AddOrganiserInput,
+  addEventManagerSchema,
+  type AddEventManagerInput,
 } from "@/domains/churches/validations/churches";
 
-interface Organiser {
+interface EventManager {
   id: string;
   name: string | null;
   email: string;
@@ -39,13 +39,13 @@ interface AdminChurchCardProps {
   church: {
     id: string;
     name: string;
-    organisers: Organiser[];
+    eventManagers: EventManager[];
   };
 }
 
 export function AdminChurchCard({ church }: AdminChurchCardProps) {
-  const form = useForm<AddOrganiserInput>({
-    resolver: zodResolver(addOrganiserSchema),
+  const form = useForm<AddEventManagerInput>({
+    resolver: zodResolver(addEventManagerSchema),
     defaultValues: { churchId: church.id, email: "" },
   });
   const { isSubmitting } = form.formState;
@@ -56,7 +56,7 @@ export function AdminChurchCard({ church }: AdminChurchCardProps) {
 
   const onAdd = form.handleSubmit(async (data) => {
     setAddSuccess(undefined);
-    const result = await addOrganiserToChurchAction(data);
+    const result = await addEventManagerToChurchAction(data);
     if (result.error) {
       form.setError("email", { message: result.error });
       return;
@@ -68,7 +68,7 @@ export function AdminChurchCard({ church }: AdminChurchCardProps) {
   function handleRemove(targetUserId: string) {
     startRemove(async () => {
       setRemoveState(
-        await removeOrganiserFromChurchAction({
+        await removeEventManagerFromChurchAction({
           churchId: church.id,
           targetUserId,
         })
@@ -80,24 +80,24 @@ export function AdminChurchCard({ church }: AdminChurchCardProps) {
     <Card className="gap-5 p-5">
       <h2 className="text-base font-semibold">{church.name}</h2>
 
-      {/* Organisers list */}
+      {/* Event managers list */}
       <div className="flex flex-col gap-2">
-        <SectionLabel>Organisers</SectionLabel>
-        {church.organisers.length === 0 ? (
+        <SectionLabel>Event managers</SectionLabel>
+        {church.eventManagers.length === 0 ? (
           <p className="text-muted-foreground text-sm">
-            No organisers assigned yet.
+            No event managers assigned yet.
           </p>
         ) : (
           <ItemGroup className="gap-2">
-            {church.organisers.map((organiser) => (
-              <Item key={organiser.id} role="listitem" className="gap-2 p-0">
+            {church.eventManagers.map((manager) => (
+              <Item key={manager.id} role="listitem" className="gap-2 p-0">
                 <ItemContent className="min-w-0 gap-0">
                   <ItemTitle className="w-full truncate">
-                    {organiser.name ?? organiser.email}
+                    {manager.name ?? manager.email}
                   </ItemTitle>
-                  {organiser.name && (
+                  {manager.name && (
                     <ItemDescription className="truncate text-xs">
-                      {organiser.email}
+                      {manager.email}
                     </ItemDescription>
                   )}
                 </ItemContent>
@@ -108,8 +108,8 @@ export function AdminChurchCard({ church }: AdminChurchCardProps) {
                     size="icon"
                     className="text-destructive hover:text-destructive size-8 shrink-0"
                     disabled={removePending}
-                    onClick={() => handleRemove(organiser.id)}
-                    aria-label={`Remove ${organiser.name ?? organiser.email}`}
+                    onClick={() => handleRemove(manager.id)}
+                    aria-label={`Remove ${manager.name ?? manager.email}`}
                   >
                     <Trash2 className="size-4" />
                   </Button>
@@ -132,7 +132,7 @@ export function AdminChurchCard({ church }: AdminChurchCardProps) {
         )}
       </div>
 
-      {/* Add organiser form */}
+      {/* Add event manager form */}
       <form onSubmit={onAdd} noValidate className="flex flex-col gap-3">
         <Controller
           control={form.control}
@@ -140,13 +140,13 @@ export function AdminChurchCard({ church }: AdminChurchCardProps) {
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
               <FieldLabel htmlFor={`email-${church.id}`}>
-                Add organiser by email
+                Add event manager by email
               </FieldLabel>
               <ButtonGroup className="w-full">
                 <Input
                   id={`email-${church.id}`}
                   type="email"
-                  placeholder="organiser@example.com"
+                  placeholder="manager@example.com"
                   disabled={isSubmitting}
                   aria-invalid={fieldState.invalid}
                   {...field}

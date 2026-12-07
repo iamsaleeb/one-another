@@ -55,7 +55,7 @@ describe("POST /api/upload", () => {
       expect(json.error).toBe("Unauthorized");
     });
 
-    it("returns 403 when a non-organiser requests a cover token", async () => {
+    it("returns 403 when a user with no Grant requests a cover token", async () => {
       mockAuth.mockResolvedValue({
         user: { id: "user-1" },
       });
@@ -70,7 +70,7 @@ describe("POST /api/upload", () => {
       expect(json.error).toBe("Forbidden");
     });
 
-    it("allows ORGANISER to request a cover token", async () => {
+    it("allows a Grant holder to request a cover token", async () => {
       mockAuth.mockResolvedValue({ user: { id: "user-2" } });
       signInAs(
         "user-2",

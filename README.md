@@ -106,7 +106,7 @@ app/
     churches/     # Church browsing & profiles
     events/       # Event detail pages
     my-events/    # Attended & created events
-    organiser/    # Organiser dashboard
+    manage/       # Manage dashboard (anyone holding a Grant)
     series/       # Event series
     admin/        # Admin panel
     profile/

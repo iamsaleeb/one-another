@@ -221,7 +221,7 @@ describe("Series SERIES_SESSION_CREATOR on s1", () => {
     expect(ability.can("manage_staff", S1)).toBe(false);
   });
 
-  it("counts as an organiser", () => {
+  it("can reach the Manage pages", () => {
     expect(hasAnyGrant(ability)).toBe(true);
   });
 });

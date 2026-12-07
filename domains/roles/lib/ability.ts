@@ -138,7 +138,7 @@ export function churchSubject(church: Pick<Church, "id">) {
   return subject("Church", church as Church);
 }
 
-// True when the user holds any Grant at all (organiser gate).
+// True when the user holds any Grant at all (the Manage gate).
 export function hasAnyGrant(ability: AppAbility): boolean {
   return ability.rules.length > 0;
 }

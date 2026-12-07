@@ -5,16 +5,16 @@ import { getEventsNotByCreatorPaged } from "@/domains/events/actions/data";
 import { getManageableEventsPaged } from "@/domains/events/dal/manageable";
 import { getSeriesNotByCreator } from "@/domains/series/actions/data";
 import { getManageableSeries } from "@/domains/series/dal/manageable";
-import { OrganiserTabs } from "./_components/organiser-tabs";
+import { ManageTabs } from "./_components/manage-tabs";
 
-export default async function OrganiserPage() {
+export default async function ManagePage() {
   const [userId, ability] = await Promise.all([
     getSessionUserId(),
     getAbility(),
   ]);
   if (!userId) redirect("/");
 
-  // Organisers: anyone holding a Grant at any level (Church, Series, Event).
+  // Anyone holding a Grant at any level (Church, Series, Event).
   if (!hasAnyGrant(ability)) redirect("/");
 
   const [myEventsPage, mySeries, communityEventsPage, communitySeries] =
@@ -27,8 +27,8 @@ export default async function OrganiserPage() {
 
   return (
     <div className="flex flex-col">
-      <PageHeader title="Organiser Tools" />
-      <OrganiserTabs
+      <PageHeader title="Manage" />
+      <ManageTabs
         myItems={myEventsPage.items}
         myCursor={myEventsPage.nextCursor}
         mySeries={mySeries}

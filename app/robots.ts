@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { isIndexable, siteUrl } from "@/lib/site-url";
 
-// Signed-in and organiser pages are useless to a crawler (they redirect to
+// Signed-in and manage pages are useless to a crawler (they redirect to
 // sign-in), so only the public browsing pages are offered.
 const PRIVATE = [
   "/api/",
@@ -10,7 +10,7 @@ const PRIVATE = [
   "/profile",
   "/inbox",
   "/my-events",
-  "/organiser",
+  "/manage",
   "/admin",
   "/events/create",
   "/series/create",

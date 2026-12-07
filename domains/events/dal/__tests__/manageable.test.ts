@@ -28,7 +28,7 @@ import { grants, platformAdmin, signInAs } from "@/domains/roles/testing";
 
 const ids = (rows: Array<{ id: string }>) => rows.map((r) => r.id).sort();
 
-describe("Organiser 'Manage' lists", () => {
+describe("'Manage' lists", () => {
   it("Church manager manages every Event and Series in their Church", async () => {
     signInAs(
       "u1",

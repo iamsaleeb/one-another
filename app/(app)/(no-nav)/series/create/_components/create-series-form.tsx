@@ -78,7 +78,7 @@ export function CreateSeriesForm({ churches }: { churches: Church[] }) {
           </Alert>
         )}
 
-        {/* Cover photo — top so organisers set the visual identity first */}
+        {/* Cover photo — top so the visual identity is set first */}
         <Controller
           control={form.control}
           name="photoUrl"

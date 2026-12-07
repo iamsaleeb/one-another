@@ -37,6 +37,7 @@ import type { LibraryItem } from "@/domains/events/questions/validations";
 import { getCategory } from "@/domains/events/categories";
 import { detailsDefaults } from "@/domains/events/categories/details";
 import { getCategoryUi } from "@/domains/events/categories/ui";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface Church {
   id: string;
@@ -147,6 +148,10 @@ export function EventWizard({
   });
 
   const CategoryFormStep = getCategoryUi(category)?.FormStep;
+  // The edit page leaves out details it couldn't read; they stay as stored
+  // and can't be edited here.
+  const details = useWatch({ control: form.control, name: "details" });
+  const detailsUnreadable = !!CategoryFormStep && details === undefined;
 
   // A draft that changes Category starts that Category's details afresh: the
   // old one's mean nothing to it (the server drops them too).
@@ -332,6 +337,15 @@ export function EventWizard({
           />
         );
       case "categoryDetails":
+        if (detailsUnreadable)
+          return (
+            <Alert>
+              <AlertDescription>
+                These details couldn&apos;t be loaded, so they can&apos;t be
+                edited. They are kept as they are when you save.
+              </AlertDescription>
+            </Alert>
+          );
         return CategoryFormStep ? <CategoryFormStep /> : null;
       case "review":
         return (
@@ -342,6 +356,7 @@ export function EventWizard({
             isSaving={isSaving}
             published={published}
             churches={churches}
+            detailsUnreadable={detailsUnreadable}
           />
         );
       default:

@@ -29,6 +29,8 @@ interface StepReviewProps {
   isSaving: boolean;
   published?: boolean;
   churches: Array<{ id: string; name: string }>;
+  // The Category's details couldn't be loaded, so there is nothing to sum up.
+  detailsUnreadable?: boolean;
 }
 
 export function StepReview({
@@ -38,6 +40,7 @@ export function StepReview({
   isSaving,
   published,
   churches,
+  detailsUnreadable,
 }: StepReviewProps) {
   const { control } = useFormContext<CreateEventInput>();
   const {
@@ -60,7 +63,9 @@ export function StepReview({
     allowPartialDays,
   } = useWatch({ control });
 
-  const CategoryReviewSummary = getCategoryUi(category)?.ReviewSummary;
+  const CategoryReviewSummary = detailsUnreadable
+    ? undefined
+    : getCategoryUi(category)?.ReviewSummary;
   const isDisabled = isPublishing || isSaving;
 
   const formatDatetime = (day?: string, at?: string) => {

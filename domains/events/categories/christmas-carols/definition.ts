@@ -23,11 +23,11 @@ const stopDraft = z.object({
 
 const details = z.object({
   route: z.array(stop).max(LIMITS.routeStops).default([]),
-  bring: text(LIMITS.message).optional().default(""),
+  bring: text(LIMITS.bring).optional().default(""),
 });
 const draftDetails = z.object({
   route: z.array(stopDraft).max(LIMITS.routeStops).default([]),
-  bring: z.string().max(LIMITS.message).optional().default(""),
+  bring: z.string().max(LIMITS.bring).optional().default(""),
 });
 
 export const christmasCarols = defineCategory({

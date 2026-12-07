@@ -17,6 +17,7 @@ export const LIMITS = {
   options: 20,
   agendaItems: 100,
   routeStops: 50,
+  bring: 500, // what to bring to a carols Event
   capacity: 10000,
 } as const;
 

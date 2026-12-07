@@ -492,9 +492,21 @@ export async function saveEvent(
         if (locked) return { error: locked };
       }
 
+      // A save that sends no details, in the Category the Event already has,
+      // keeps the stored ones: the edit page sends none when it couldn't
+      // read them, so they are never replaced by defaults.
+      const { categoryDetails, ...fields } = n.fields;
+      const keepDetails =
+        input.details === undefined && fields.category === existing.category;
       await tx.event.update({
         where: scopedTo(ability, "update", id),
-        data: { ...n.fields, isDraft, churchId, seriesId },
+        data: {
+          ...fields,
+          ...(keepDetails ? {} : { categoryDetails }),
+          isDraft,
+          churchId,
+          seriesId,
+        },
       });
       // As if created there: the mover keeps editing it.
       if (moved) await grantCreator(tx, ability, userId, id, churchId);

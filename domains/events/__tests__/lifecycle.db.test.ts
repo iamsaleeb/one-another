@@ -914,6 +914,25 @@ describe("Category details", () => {
     );
     expect(await stored()).toEqual({});
   });
+
+  it("keeps details it can't read when a save sends none", async () => {
+    const unreadable = { v: 99, agenda: "?" };
+    await prisma.event.update({
+      where: { id: "e1" },
+      data: { category: "CAMP", categoryDetails: unreadable },
+    });
+    const draft = { ...input({ category: "CAMP" }), isDraft: true };
+    delete draft.details;
+    expect(await saveEvent("e1", draft, admin())).toEqual({});
+    expect(
+      await saveEvent("e1", { ...draft, isDraft: false }, admin())
+    ).toEqual({});
+    expect(await stored()).toEqual(unreadable);
+    // A new Category starts its own details.
+    await prisma.event.update({ where: { id: "e1" }, data: { isDraft: true } });
+    await saveEvent("e1", { ...draft, category: "BIBLE_STUDY" }, admin());
+    expect(await stored()).toEqual({});
+  });
 });
 
 describe("Christmas Carols", () => {

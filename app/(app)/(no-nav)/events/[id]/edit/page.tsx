@@ -11,11 +11,8 @@ import {
   getChurchTargets,
   getSessionUserId,
 } from "@/domains/roles";
-import { isCategoryId } from "@/domains/events/categories";
-import {
-  detailsDefaults,
-  readDetails,
-} from "@/domains/events/categories/details";
+import { getCategory, isCategoryId } from "@/domains/events/categories";
+import { readDetails } from "@/domains/events/categories/details";
 import { hasHappened } from "@/domains/events/lib/timing";
 import { PageHeader } from "@/components/page-header";
 import { EventWizard } from "@/app/(app)/(no-nav)/events/create/_components/event-wizard";
@@ -54,12 +51,13 @@ export default async function EditEventPage({ params }: Props) {
       : targets;
 
   const datetimeISO = event.datetime?.toISOString() ?? "";
-  // Details that can't be read start again from the Category's defaults.
+  // Details that can't be read are left out of the form (undefined), so its
+  // saves keep the stored value rather than replacing it with defaults.
   const details =
     readDetails(event.category, event.categoryDetails, {
       draft: event.isDraft,
       eventId: event.id,
-    }) ?? detailsDefaults(event.category);
+    }) ?? (getCategory(event.category)?.details ? undefined : {});
 
   return (
     <div className="mx-auto max-w-lg">

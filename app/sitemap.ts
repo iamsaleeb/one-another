@@ -5,13 +5,14 @@ import { prisma } from "@/lib/db";
 import { upcomingPublicEvents } from "@/domains/events/lib/visibility";
 import { siteUrl } from "@/lib/site-url";
 
-// Public pages only: the browse pages, every Church and Series, and the
+// Public pages only: the browse pages, every Church, Organiser and Series, and the
 // Events still to come (or Live). Rebuilt at most hourly.
 async function publicPages() {
   "use cache";
   cacheLife("hours");
   return Promise.all([
     prisma.church.findMany({ select: { id: true, updatedAt: true } }),
+    prisma.organiser.findMany({ select: { id: true, updatedAt: true } }),
     prisma.series.findMany({ select: { id: true, updatedAt: true } }),
     prisma.event.findMany({
       where: upcomingPublicEvents(),
@@ -25,7 +26,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();
   const base = siteUrl();
   const url = (path: string) => new URL(path, base).toString();
-  const [churches, series, events] = await publicPages();
+  const [churches, organisers, series, events] = await publicPages();
 
   return [
     { url: url("/"), changeFrequency: "daily", priority: 1 },
@@ -34,6 +35,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...churches.map((c) => ({
       url: url(`/churches/${c.id}`),
       lastModified: c.updatedAt,
+    })),
+    ...organisers.map((o) => ({
+      url: url(`/organisers/${o.id}`),
+      lastModified: o.updatedAt,
     })),
     ...series.map((s) => ({
       url: url(`/series/${s.id}`),

@@ -2,12 +2,12 @@ import { Card } from "@/components/ui/card";
 import { redirect } from "next/navigation";
 import { CreateSeriesForm } from "./_components/create-series-form";
 import { PageHeader } from "@/components/page-header";
-import { getChurchTargets, getSessionUserId } from "@/domains/roles";
+import { getHostTargets, getSessionUserId } from "@/domains/roles";
 
 export default async function CreateSeriesPage() {
   if (!(await getSessionUserId())) redirect("/");
 
-  const churches = await getChurchTargets("create_series");
+  const churches = await getHostTargets("create_series");
   if (churches.length === 0) redirect("/");
 
   return (

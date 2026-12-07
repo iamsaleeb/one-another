@@ -6,7 +6,7 @@ import { getQuestionLibraryForUser } from "@/domains/events/questions/dal";
 import {
   eventSubject,
   getAbility,
-  getChurchTargets,
+  getHostTargets,
   getSessionUserId,
 } from "@/domains/roles";
 
@@ -23,7 +23,7 @@ export default async function CreateEventPage({ searchParams }: Props) {
   if (!userId) redirect("/");
 
   const [churches, series, libraryItems] = await Promise.all([
-    getChurchTargets("create_event", ability),
+    getHostTargets("create_event", ability),
     seriesId ? getSeriesForEvent(seriesId) : null,
     getQuestionLibraryForUser(userId),
   ]);
@@ -60,6 +60,7 @@ export default async function CreateEventPage({ searchParams }: Props) {
                   name: series.name,
                   churchId: series.church.id,
                   churchName: series.church.name,
+                  organiser: series.organiser,
                 }
               : undefined
           }

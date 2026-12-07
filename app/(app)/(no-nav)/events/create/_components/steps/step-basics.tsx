@@ -1,6 +1,7 @@
 "use client";
 
-import { Controller, useFormContext } from "react-hook-form";
+import { useCallback } from "react";
+import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { Repeat } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -15,17 +16,22 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { PhotoUploadField } from "@/components/photo-upload-field";
 import { CategorySelect } from "@/domains/events/components/category-select";
 import type { CreateEventInput } from "@/domains/events/validations/event";
+import { HostedByField } from "@/domains/organisers";
+import type { HostTarget } from "@/domains/roles/lib/scopes";
 
 interface StepBasicsProps {
-  churches: Array<{ id: string; name: string }>;
+  churches: HostTarget[];
   series?: {
     id: string;
     name: string;
     churchId: string;
     churchName: string;
+    organiser: { id: string; name: string } | null;
   } | null;
-  // A published Event stays in its Church, so the Church is shown, not edited.
+  // A published Event stays in its Church and with its Organiser, so they
+  // are shown, not edited.
   fixedChurch?: { id: string; name: string } | null;
+  fixedOrganiser?: { id: string; name: string } | null;
   // A published Event keeps its Category.
   categoryLocked?: boolean;
 }
@@ -34,13 +40,23 @@ export function StepBasics({
   churches,
   series,
   fixedChurch,
+  fixedOrganiser,
   categoryLocked,
 }: StepBasicsProps) {
   const form = useFormContext<CreateEventInput>();
-  // A session lives in its Series' Church.
+  // A session lives in its Series' Church, with its Series' Organiser.
   const shownChurch = series
     ? { id: series.churchId, name: series.churchName }
     : fixedChurch;
+  const shownOrganiser = series ? series.organiser : fixedOrganiser;
+  const churchId = useWatch({ control: form.control, name: "churchId" });
+  const target = churches.find((c) => c.id === churchId);
+  // The form must hold a host on offer, but correcting it isn't an edit.
+  const settleOrganiser = useCallback(
+    (organiserId: string | null) =>
+      form.setValue("organiserId", organiserId, { shouldDirty: false }),
+    [form]
+  );
 
   return (
     <div className="flex flex-col gap-5">
@@ -161,6 +177,39 @@ export function StepBasics({
               </Select>
               <FieldError errors={[fieldState.error]} />
             </Field>
+          )}
+        />
+      )}
+
+      {shownChurch ? (
+        shownOrganiser && (
+          <Field data-disabled>
+            <FieldLabel htmlFor="organiser">Hosted by</FieldLabel>
+            <Select value={shownOrganiser.id} disabled>
+              <SelectTrigger id="organiser">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={shownOrganiser.id}>
+                  {shownOrganiser.name}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+        )
+      ) : (
+        <Controller
+          control={form.control}
+          name="organiserId"
+          render={({ field, fieldState }) => (
+            <HostedByField
+              target={target}
+              value={field.value}
+              onChange={field.onChange}
+              onSettle={settleOrganiser}
+              invalid={fieldState.invalid}
+              error={fieldState.error}
+            />
           )}
         />
       )}

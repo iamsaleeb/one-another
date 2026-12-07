@@ -8,6 +8,11 @@ jest.mock("@/lib/db", () => {
         { id: "c2", name: "Beta" },
         { id: "c3", name: "Empty church" },
       ]),
+      organiser: fakeTable([
+        { id: "o1", name: "Youth", churchId: "c1" },
+        { id: "o2", name: "Choir", churchId: "c1" },
+        { id: "o3", name: "Youth", churchId: "c2" },
+      ]),
     },
   };
 });
@@ -17,7 +22,7 @@ jest.mock("@/domains/roles/lib/get-ability", () => ({
 }));
 
 import { buildAbility } from "../ability";
-import { getChurchTargets } from "../scopes";
+import { getChurchTargets, getHostTargets } from "../scopes";
 import { grants, platformAdmin, signInAs } from "@/domains/roles/testing";
 
 const ids = (rows: Array<{ id: string }>) => rows.map((r) => r.id).sort();
@@ -69,6 +74,55 @@ describe("getChurchTargets", () => {
     );
     expect(ids(await getChurchTargets("create_series", ability))).toEqual([
       "c3",
+    ]);
+  });
+});
+
+describe("getHostTargets", () => {
+  it("a Church admin may host as the Church or under any of its Organisers", async () => {
+    signInAs(
+      "u1",
+      grants({ church: [{ churchId: "c1", role: "CHURCH_ADMIN" }] })
+    );
+    expect(await getHostTargets("create_event")).toEqual([
+      {
+        id: "c1",
+        name: "Alpha",
+        hostsDirectly: true,
+        organisers: [
+          { id: "o1", name: "Youth" },
+          { id: "o2", name: "Choir" },
+        ],
+      },
+    ]);
+  });
+
+  it("an Organiser's event creator finds its Church, but can't host as it", async () => {
+    signInAs(
+      "u1",
+      grants({
+        organiser: [{ organiserId: "o3", role: "ORGANISER_EVENT_CREATOR" }],
+      })
+    );
+    expect(await getHostTargets("create_event")).toEqual([
+      {
+        id: "c2",
+        name: "Beta",
+        hostsDirectly: false,
+        organisers: [{ id: "o3", name: "Youth" }],
+      },
+    ]);
+    // It may not create Series.
+    expect(await getHostTargets("create_series")).toEqual([]);
+  });
+
+  it("a small Church with no Organisers offers only itself", async () => {
+    signInAs(
+      "u1",
+      grants({ church: [{ churchId: "c3", role: "EVENT_CREATOR" }] })
+    );
+    expect(await getHostTargets("create_event")).toEqual([
+      { id: "c3", name: "Empty church", hostsDirectly: true, organisers: [] },
     ]);
   });
 });

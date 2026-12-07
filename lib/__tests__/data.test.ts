@@ -629,6 +629,7 @@ describe("getSeriesForEvent", () => {
         id: true,
         name: true,
         organiserId: true,
+        organiser: { select: { id: true, name: true } },
         church: { select: { id: true, name: true } },
       },
     });

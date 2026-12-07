@@ -38,6 +38,7 @@ import { getCategory } from "@/domains/events/categories";
 import { detailsDefaults } from "@/domains/events/categories/details";
 import { getCategoryUi } from "@/domains/events/categories/ui";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import type { HostTarget } from "@/domains/roles/lib/scopes";
 
 interface Church {
   id: string;
@@ -49,12 +50,16 @@ interface Series {
   name: string;
   churchId: string;
   churchName: string;
+  organiser: { id: string; name: string } | null;
 }
 
 interface EventWizardProps {
-  churches: Church[];
+  // Where the Event may be hosted, and by whom.
+  churches: HostTarget[];
   series?: Series | null;
   fixedChurch?: Church | null;
+  // A published Event keeps its Organiser.
+  fixedOrganiser?: { id: string; name: string } | null;
   eventId?: string;
   defaultValues?: Partial<CreateEventInput>;
   libraryItems?: LibraryItem[];
@@ -78,6 +83,7 @@ export function EventWizard({
   churches,
   series,
   fixedChurch,
+  fixedOrganiser,
   eventId,
   defaultValues,
   libraryItems,
@@ -165,7 +171,14 @@ export function EventWizard({
     {
       label: "Basics",
       key: "basics",
-      fields: ["title", "description", "category", "churchId", "photoUrl"],
+      fields: [
+        "title",
+        "description",
+        "category",
+        "churchId",
+        "organiserId",
+        "photoUrl",
+      ],
     },
     {
       label: "When & Where",
@@ -321,6 +334,7 @@ export function EventWizard({
             churches={churches}
             series={series}
             fixedChurch={fixedChurch}
+            fixedOrganiser={fixedOrganiser}
             categoryLocked={published}
           />
         );

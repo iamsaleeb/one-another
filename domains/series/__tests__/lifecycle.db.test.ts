@@ -33,7 +33,7 @@ const seriesInput = (churchId: string) => ({
   cadence: "WEEKLY" as const,
   location: "Hall",
   host: "Sam",
-  tag: "Youth",
+  category: "YOUTH_MEETING" as const,
   churchId,
 });
 

@@ -235,7 +235,7 @@ async function main() {
       cadence: "WEEKLY",
       location: "Main Hall",
       host: "Fr. Bishoy Lamie",
-      tag: "Youth Meeting",
+      category: "YOUTH_MEETING",
       churchId: stMary.id,
     },
   });
@@ -248,7 +248,7 @@ async function main() {
       cadence: "BIWEEKLY",
       location: "Youth Hall",
       host: "Deacon Mina Nashed",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       churchId: stMark.id,
     },
   });
@@ -261,7 +261,7 @@ async function main() {
       cadence: "MONTHLY",
       location: "Conference Room",
       host: "Fr. Antonious Farag",
-      tag: "Servants Meeting",
+      category: "SERVANTS_MEETING",
       churchId: stGeorge.id,
     },
   });
@@ -274,7 +274,7 @@ async function main() {
       cadence: "MONTHLY",
       location: "Education Wing",
       host: "Maryam Iskander",
-      tag: "Servants Meeting",
+      category: "SERVANTS_MEETING",
       churchId: stMary.id,
     },
   });
@@ -287,7 +287,7 @@ async function main() {
       cadence: "BIWEEKLY",
       location: "Conference Room",
       host: "Fr. Antonious Farag & Dr. Nadia Habib",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       churchId: stGeorge.id,
     },
   });
@@ -300,7 +300,7 @@ async function main() {
       cadence: "MONTHLY",
       location: "Library Room",
       host: "Fr. Demetrius Botros",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       churchId: stPishoy.id,
     },
   });
@@ -313,7 +313,7 @@ async function main() {
       cadence: "WEEKLY",
       location: "Classroom B",
       host: "Cantor George Mikhail",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       churchId: stPishoy.id,
     },
   });
@@ -326,7 +326,7 @@ async function main() {
       cadence: "BIWEEKLY",
       location: "Fellowship Hall",
       host: "Deacon Mina Nashed",
-      tag: "Youth Meeting",
+      category: "YOUTH_MEETING",
       churchId: stMark.id,
     },
   });
@@ -339,7 +339,7 @@ async function main() {
       cadence: "MONTHLY",
       location: "Main Hall",
       host: "Fr. Marcos Khalil",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       churchId: stAnthony.id,
     },
   });
@@ -353,7 +353,7 @@ async function main() {
       title: "Lenten Tasbeha — Week 1: Repentance",
       location: "Main Hall",
       host: "Fr. Bishoy Lamie",
-      tag: "Youth Meeting",
+      category: "YOUTH_MEETING",
       description:
         "The first Tasbeha of Great Lent, focused on the theme of repentance. We chanted the midnight praises in Coptic and Arabic, and Fr. Bishoy reflected on the parable of the Prodigal Son.",
       metadata: {
@@ -375,7 +375,7 @@ async function main() {
       title: "Lenten Tasbeha — Week 2: The Cross",
       location: "Main Hall",
       host: "Fr. Bishoy Lamie",
-      tag: "Youth Meeting",
+      category: "YOUTH_MEETING",
       description:
         "Week two of our Lenten Tasbeha journey. Fr. Bishoy meditated on the mystery of the Cross and what it means to bear our own cross daily as followers of Christ.",
       metadata: {
@@ -397,7 +397,7 @@ async function main() {
       title: "Lenten Tasbeha — Week 3: The Resurrection",
       location: "Main Hall",
       host: "Fr. Bishoy Lamie",
-      tag: "Youth Meeting",
+      category: "YOUTH_MEETING",
       description:
         "This week Fr. Bishoy Lamie will guide us through the praises of the Resurrection — Christos Anesti. Come experience the triumphant hope of the risen Christ through the ancient melodies of the Coptic Church.",
       metadata: {
@@ -419,7 +419,7 @@ async function main() {
       title: "Lenten Tasbeha — Week 4: The Ascension",
       location: "Main Hall",
       host: "Fr. Bishoy Lamie",
-      tag: "Youth Meeting",
+      category: "YOUTH_MEETING",
       description:
         "The fourth and final Tasbeha of our Lenten series. Fr. Bishoy will lead us in the praises of the Ascension and close with a reflection on waiting for the coming of the Holy Spirit.",
       metadata: {
@@ -443,7 +443,7 @@ async function main() {
       title: "Book of Acts — Session 1: Pentecost & the Birth of the Church",
       location: "Youth Hall",
       host: "Deacon Mina Nashed",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "We opened our series with the outpouring of the Holy Spirit at Pentecost. Deacon Mina walked through Acts 1–2, discussing the apostles' transformation and the Church's first days in Jerusalem.",
       metadata: {
@@ -465,7 +465,7 @@ async function main() {
       title: "Book of Acts — Session 2: Stephen, the First Martyr",
       location: "Youth Hall",
       host: "Deacon Mina Nashed",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "Session 2 covers Acts 6–7 and the witness of St. Stephen, the protomartyr. We will explore how his boldness and forgiveness echo the spirit of the Coptic martyrs throughout history.",
       metadata: {
@@ -487,7 +487,7 @@ async function main() {
       title: "Book of Acts — Session 3: Philip & the Ethiopian Eunuch",
       location: "Youth Hall",
       host: "Deacon Mina Nashed",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "Acts 8 brings us to one of the most celebrated passages in Coptic history — the baptism of the Ethiopian eunuch, marking the early spread of Christianity to Africa. We will discuss what this means for our own evangelism today.",
       metadata: {
@@ -509,7 +509,7 @@ async function main() {
       title: "Book of Acts — Session 4: St. Paul's First Missionary Journey",
       location: "Youth Hall",
       host: "Deacon Mina Nashed",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "We trace St. Paul's first missionary journey through Acts 13–14, examining how the early Church spread the Gospel across the Roman Empire and what we can learn about cross-cultural ministry today.",
       metadata: {
@@ -531,7 +531,7 @@ async function main() {
       title: "Book of Acts — Session 5: The Jerusalem Council",
       location: "Youth Hall",
       host: "Deacon Mina Nashed",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "Acts 15 and the first church council. We examine how the early Church resolved doctrinal conflict, the role of tradition and Scripture in discernment, and what this means for the Coptic Church's conciliar identity.",
       metadata: {
@@ -555,7 +555,7 @@ async function main() {
       title: "Servants Formation — Month 1: The Theology of Service",
       location: "Conference Room",
       host: "Fr. Antonious Farag",
-      tag: "Servants Meeting",
+      category: "SERVANTS_MEETING",
       description:
         "The inaugural session of the Servants Formation Program. Fr. Antonious opened with a theological framework for diakonia — what it means to serve in the Church, rooted in the example of Christ the Servant-King.",
       metadata: {
@@ -577,7 +577,7 @@ async function main() {
       title: "Servants Formation — Month 2: Confession & Spiritual Direction",
       location: "Conference Room",
       host: "Fr. Antonious Farag",
-      tag: "Servants Meeting",
+      category: "SERVANTS_MEETING",
       description:
         "This month Fr. Antonious addresses the sacrament of confession from the servant's perspective — how to guide those in your ministry to their confession father, and how a servant's own spiritual life is the foundation of their service.",
       metadata: {
@@ -599,7 +599,7 @@ async function main() {
       title: "Servants Formation — Month 3: Leading Bible Studies",
       location: "Conference Room",
       host: "Fr. Antonious Farag",
-      tag: "Servants Meeting",
+      category: "SERVANTS_MEETING",
       description:
         "Session three focuses on practical skills: how to prepare and lead an engaging Bible study, adapt content for different age groups, and handle difficult questions with grace. Includes a hands-on workshop component.",
       metadata: {
@@ -621,7 +621,7 @@ async function main() {
       title: "Servants Formation — Month 4: Youth Ministry in Practice",
       location: "Conference Room",
       host: "Fr. Antonious Farag",
-      tag: "Servants Meeting",
+      category: "SERVANTS_MEETING",
       description:
         "A practical session on youth ministry — understanding the developmental stages of teenagers, building trust, handling crises, and creating safe spaces for young people to encounter Christ. Includes case study discussions.",
       metadata: {
@@ -646,7 +646,7 @@ async function main() {
         "Sunday School Training — Session 1: Foundations of Coptic Pedagogy",
       location: "Education Wing",
       host: "Maryam Iskander",
-      tag: "Servants Meeting",
+      category: "SERVANTS_MEETING",
       description:
         "The opening session of our teacher training year. Maryam Iskander introduced the principles of Coptic Christian pedagogy — how our faith tradition understands childhood, formation, and the role of the Sunday School servant as a spiritual parent.",
       metadata: {
@@ -669,7 +669,7 @@ async function main() {
         "Sunday School Training — Session 2: Age-Appropriate Lesson Planning",
       location: "Education Wing",
       host: "Maryam Iskander",
-      tag: "Servants Meeting",
+      category: "SERVANTS_MEETING",
       description:
         "Practical session on adapting theological content for different age groups — from kindergarteners to teenagers. Teachers worked in small groups to redesign a sample lesson on the Eucharist for their specific age bracket.",
       metadata: {
@@ -692,7 +692,7 @@ async function main() {
         "Sunday School Training — Session 3: Classroom Management & Discipline",
       location: "Education Wing",
       host: "Maryam Iskander",
-      tag: "Servants Meeting",
+      category: "SERVANTS_MEETING",
       description:
         "How to maintain a prayerful, focused classroom environment while remaining compassionate and patient. Topics include setting expectations, de-escalation techniques, and engaging restless learners. Guest speaker: Dr. Christine Soliman, educational psychologist.",
       metadata: {
@@ -715,7 +715,7 @@ async function main() {
         "Sunday School Training — Session 4: Storytelling & the Church Fathers",
       location: "Education Wing",
       host: "Maryam Iskander",
-      tag: "Servants Meeting",
+      category: "SERVANTS_MEETING",
       description:
         "Exploring the power of narrative in faith formation. We examine how the early Church used storytelling — saints' lives, scripture narratives, and parables — and practice bringing these stories alive for children today.",
       metadata: {
@@ -738,7 +738,7 @@ async function main() {
         "Sunday School Training — Session 5: Parent Engagement & Communication",
       location: "Education Wing",
       host: "Maryam Iskander",
-      tag: "Servants Meeting",
+      category: "SERVANTS_MEETING",
       description:
         "The final session of the year covers building strong partnerships with parents, navigating sensitive conversations, and aligning home and church formation. Includes a panel of parents sharing what they most need from Sunday School servants.",
       metadata: {
@@ -762,7 +762,7 @@ async function main() {
       title: "Marriage Prep — Session 1: The Theology of Coptic Marriage",
       location: "Conference Room",
       host: "Fr. Antonious Farag",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "The first session established the theological foundation — marriage as a sacrament, the roles of husband and wife in the Coptic tradition, and the eschatological dimension of Christian matrimony. Fr. Antonious walked through the wedding liturgy and its hidden depths.",
       metadata: {
@@ -784,7 +784,7 @@ async function main() {
       title: "Marriage Prep — Session 2: Communication & Conflict",
       location: "Conference Room",
       host: "Dr. Nadia Habib",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "Dr. Nadia Habib leads this session on the dynamics of healthy communication in marriage — listening deeply, expressing needs clearly, and navigating conflict without contempt. Includes practical exercises for couples to try at home.",
       metadata: {
@@ -806,7 +806,7 @@ async function main() {
       title: "Marriage Prep — Session 3: Finances & Shared Life",
       location: "Conference Room",
       host: "Fr. Antonious Farag & Dr. Nadia Habib",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "A joint session on the practical side of shared life — budgeting, debt, financial goals, and how to make decisions together. Fr. Antonious opens with a reflection on stewardship and generosity as spiritual disciplines for married couples.",
       metadata: {
@@ -829,7 +829,7 @@ async function main() {
         "Marriage Prep — Session 4: Family Planning & Raising Children in Faith",
       location: "Conference Room",
       host: "Fr. Antonious Farag",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "An open discussion on family planning from a Coptic perspective, followed by a panel of parents from St. George sharing how they raise children in the faith — from baptism and chrismation through teenage years.",
       metadata: {
@@ -851,7 +851,7 @@ async function main() {
       title: "Marriage Prep — Session 5: The Sacramental Life of the Home",
       location: "Conference Room",
       host: "Fr. Antonious Farag",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "The closing session brings everything together — confession, communion, fasting, prayer, and how the rhythms of the Coptic calendar shape a Christian home. Culminates in a blessing prayer for all the couples completing the course.",
       metadata: {
@@ -875,7 +875,7 @@ async function main() {
       title: "Desert Fathers — Month 1: The Sayings of Abba Anthony",
       location: "Library Room",
       host: "Fr. Demetrius Botros",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "We began our journey with the most celebrated of the Desert Fathers — St. Anthony the Great. Fr. Demetrius guided us through selected sayings from the Apophthegmata, focusing on Anthony's teachings on discernment, solitude, and the warfare of thoughts.",
       metadata: {
@@ -897,7 +897,7 @@ async function main() {
       title: "Desert Fathers — Month 2: Abba Macarius & the Life of Scetis",
       location: "Library Room",
       host: "Fr. Demetrius Botros",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "This session explored the Scetis desert community through the life and sayings of Abba Macarius the Great. We read selections from the Macarian homilies and discussed how his vision of the heart as a battlefield applies to modern spiritual life.",
       metadata: {
@@ -919,7 +919,7 @@ async function main() {
       title: "Desert Fathers — Month 3: Abba Pishoy & the Monastic Ideal",
       location: "Library Room",
       host: "Fr. Demetrius Botros",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "A fitting session for our community — we turn to Abba Pishoy himself, our patron saint. Fr. Demetrius will lead a reading of the Doxology of St. Pishoy alongside selections from his monastic rule, exploring what radical surrender to God looks like in any age.",
       metadata: {
@@ -941,7 +941,7 @@ async function main() {
       title: "Desert Fathers — Month 4: The Sayings of the Mothers (Ammas)",
       location: "Library Room",
       host: "Fr. Demetrius Botros",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "Often overlooked, the Desert Mothers — Amma Syncletica, Amma Theodora, Amma Sarah — offer profound wisdom on humility, perseverance, and the interior life. This session recovers their voices as essential guides for contemporary Christians.",
       metadata: {
@@ -965,7 +965,7 @@ async function main() {
       title: "Coptic Language — Class 1: The Alphabet & Phonology",
       location: "Classroom B",
       host: "Cantor George Mikhail",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "Our first class introduced the Coptic alphabet (Bohairic dialect) — its 32 letters, their Coptic and Greek origins, and the unique sounds of the language. Students learned to read their names in Coptic script.",
       metadata: {
@@ -987,7 +987,7 @@ async function main() {
       title: "Coptic Language — Class 2: Liturgical Responses",
       location: "Classroom B",
       host: "Cantor George Mikhail",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "Students began learning the most common liturgical responses — Pi-epnevma, Axios, Kyrie Eleison — their meaning, pronunciation, and context in the Divine Liturgy. We also covered basic grammar patterns.",
       metadata: {
@@ -1009,7 +1009,7 @@ async function main() {
       title: "Coptic Language — Class 3: The Lord's Prayer in Coptic",
       location: "Classroom B",
       host: "Cantor George Mikhail",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "This class centered on the Lord's Prayer (Ti-eprosevkhi) — learning it word by word, parsing its vocabulary, and memorizing it as a living prayer. Students also practiced the Coptic numbers 1–20.",
       metadata: {
@@ -1031,7 +1031,7 @@ async function main() {
       title: "Coptic Language — Class 4: Hymn Study — Pi-Oik",
       location: "Classroom B",
       host: "Cantor George Mikhail",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "A deep dive into the hymn Pi-Oik Ente Pivot — Bread of the Father. Students will parse each line, learn the vocabulary, and practice singing it in Bohairic. Cantor George will explain the hymn's theological content and its place in the liturgy.",
       metadata: {
@@ -1053,7 +1053,7 @@ async function main() {
       title: "Coptic Language — Class 5: Verbs & Tenses",
       location: "Classroom B",
       host: "Cantor George Mikhail",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "An introduction to Coptic verb structure — the present, future, and imperative tenses. We focus on verbs that appear frequently in liturgy and scripture, giving students a grammatical foundation for reading simple Coptic texts.",
       metadata: {
@@ -1075,7 +1075,7 @@ async function main() {
       title: "Coptic Language — Class 6: Reading the Agpeya",
       location: "Classroom B",
       host: "Cantor George Mikhail",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "Students will read the Third Hour prayer of the Agpeya directly from the Coptic text, supported by an interlinear translation. The goal is to experience the Agpeya in its original language for the first time.",
       metadata: {
@@ -1097,7 +1097,7 @@ async function main() {
       title: "Coptic Language — Class 7: Doxologies of the Saints",
       location: "Classroom B",
       host: "Cantor George Mikhail",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "We explore the structure of Coptic doxologies — the poetic hymns that honor each saint. Students will learn the doxology of St. Mary (Epchois ari-epinivi) and the doxology of our patron St. Pishoy, then compare their literary structures.",
       metadata: {
@@ -1121,7 +1121,7 @@ async function main() {
       title: "Young Adults — Session 1: What Does It Mean to Be Coptic?",
       location: "Fellowship Hall",
       host: "Deacon Mina Nashed",
-      tag: "Youth Meeting",
+      category: "YOUTH_MEETING",
       description:
         "Our inaugural Young Adults gathering opened with a shared meal and an honest conversation: what does it actually mean to be Coptic Orthodox in Austin today? A wide-ranging discussion on identity, belonging, and faith.",
       metadata: {
@@ -1143,7 +1143,7 @@ async function main() {
       title: "Young Adults — Session 2: Vocation — Work, Faith & Purpose",
       location: "Fellowship Hall",
       host: "Deacon Mina Nashed",
-      tag: "Youth Meeting",
+      category: "YOUTH_MEETING",
       description:
         "How do we integrate our faith with our careers, ambitions, and sense of calling? Deacon Mina led a discussion drawing on St. Paul's theology of vocation and a panel of young professionals sharing their own journeys.",
       metadata: {
@@ -1165,7 +1165,7 @@ async function main() {
       title: "Young Adults — Session 3: Relationships, Dating & the Church",
       location: "Fellowship Hall",
       host: "Deacon Mina Nashed",
-      tag: "Youth Meeting",
+      category: "YOUTH_MEETING",
       description:
         "An open and honest conversation about relationships, dating as a Coptic Christian, the pressure of marriage expectations, and what the Church actually teaches — and doesn't teach — on these questions.",
       metadata: {
@@ -1187,7 +1187,7 @@ async function main() {
       title: "Young Adults — Session 4: Doubt, Faith & Intellectual Honesty",
       location: "Fellowship Hall",
       host: "Deacon Mina Nashed",
-      tag: "Youth Meeting",
+      category: "YOUTH_MEETING",
       description:
         "A session for those wrestling with questions about faith — can doubt be part of the spiritual life? We look at the tradition of apophatic theology, the role of the intellect in Orthodox Christianity, and how to hold faith and reason together.",
       metadata: {
@@ -1210,7 +1210,7 @@ async function main() {
         "Young Adults — Session 5: Service — Finding Your Place in the Church",
       location: "Fellowship Hall",
       host: "Deacon Mina Nashed",
-      tag: "Youth Meeting",
+      category: "YOUTH_MEETING",
       description:
         "How do young adults get connected to serving in the Church? Deacon Mina maps out the different ministries at St. Mark, shares how to discern your gifts, and facilitates small group conversations about barriers to involvement.",
       metadata: {
@@ -1234,7 +1234,7 @@ async function main() {
       title: "Pastoral Talk — Month 1: The Sacrament of Confession",
       location: "Main Hall",
       host: "Fr. Marcos Khalil",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "Fr. Marcos opened the series with a deep exploration of confession — not as a transaction, but as a sacramental encounter with the healing Christ. He addressed common fears, misconceptions, and the gift of having a spiritual father.",
       metadata: {
@@ -1256,7 +1256,7 @@ async function main() {
       title: "Pastoral Talk — Month 2: The Fasting Life",
       location: "Main Hall",
       host: "Fr. Marcos Khalil",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "An exploration of the Coptic fasting tradition — the seven fasts, the theology of bodily discipline, and how fasting unites body and soul in the praise of God. Fr. Marcos addresses practical questions about fasting for working adults and families.",
       metadata: {
@@ -1278,7 +1278,7 @@ async function main() {
       title: "Pastoral Talk — Month 3: Raising Children in the Faith",
       location: "Main Hall",
       host: "Fr. Marcos Khalil",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "A talk for the whole parish — parents, grandparents, singles — on the community's shared responsibility for raising the next generation. Fr. Marcos draws on the Church Fathers and takes questions from the congregation.",
       metadata: {
@@ -1300,7 +1300,7 @@ async function main() {
       title: "Pastoral Talk — Month 4: Preparing for Death & Eternal Life",
       location: "Main Hall",
       host: "Fr. Marcos Khalil",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "A talk on the Coptic Church's vision of death, resurrection, and eternal life. Fr. Marcos addresses grief, caring for the dying, the rites of burial, and how the hope of resurrection shapes the way we live now.",
       metadata: {
@@ -1325,7 +1325,7 @@ async function main() {
       title: "Feast of the Annunciation — Divine Liturgy",
       location: "Sanctuary",
       host: "Fr. Bishoy Lamie",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "Come celebrate the Feast of the Annunciation with a solemn Divine Liturgy in honor of the Virgin St. Mary. The service will be conducted in Coptic, Arabic, and English. All are welcome.",
       metadata: {
@@ -1346,7 +1346,7 @@ async function main() {
       title: 'Women of the Church — Monthly Meeting: "Prayer in the Home"',
       location: "Fellowship Hall",
       host: "Tasoni Mariam Lamie",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "The monthly women's meeting at St. Mary, led by Tasoni Mariam. This month's topic is building a culture of prayer in the family home — morning prayers, evening prayers, and the Agpeya as a family practice. Light refreshments provided.",
       metadata: {
@@ -1367,7 +1367,7 @@ async function main() {
       title: 'Youth Talent Night — "Glory in the Making"',
       location: "Main Hall",
       host: "Maryam Iskander",
-      tag: "Youth Meeting",
+      category: "YOUTH_MEETING",
       description:
         "An evening showcasing the creative gifts of our youth — music, spoken word, art, drama, and dance. All performances are rooted in faith themes. Family and friends welcome. Light dinner from 5 PM, show starts at 6 PM.",
       metadata: {
@@ -1389,7 +1389,7 @@ async function main() {
       title: "New Servants Orientation Evening",
       location: "Main Hall",
       host: "Fr. Antonious Farag",
-      tag: "Servants Meeting",
+      category: "SERVANTS_MEETING",
       description:
         "An evening dedicated to welcoming new servants to St. George Church. We will walk through the church's ministry structure, servant responsibilities, and how to get connected. Light dinner provided. All new and prospective servants welcome.",
       requiresRegistration: true,
@@ -1407,7 +1407,7 @@ async function main() {
       title: "Deacons Training Day — Liturgical Rites & Responses",
       location: "Sanctuary",
       host: "Fr. Antonious Farag",
-      tag: "Servants Meeting",
+      category: "SERVANTS_MEETING",
       description:
         "A full-day training for the deaconate of St. George — covering proper liturgical responses, the order of deacons' roles in the Divine Liturgy, vestment care, and the spirituality of the diaconate vocation. Breakfast and lunch included.",
       requiresRegistration: true,
@@ -1425,7 +1425,7 @@ async function main() {
       title: "Annual Vestry Meeting — St. George Church",
       location: "Conference Room",
       host: "Fr. Antonious Farag",
-      tag: "Servants Meeting",
+      category: "SERVANTS_MEETING",
       description:
         "The annual vestry meeting reviewed the church's financial report for the year, approved the 2026 budget, elected two new board members, and received updates on the fellowship hall renovation project.",
       metadata: {
@@ -1446,7 +1446,7 @@ async function main() {
       title: 'Parish Day Retreat — "Stillness & the City"',
       location: "Holy Cross Retreat Center, Cedar Hill, TX",
       host: "Fr. Antonious Farag",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "A full Saturday of silence, prayer, and spiritual renewal at the Holy Cross Retreat Center. The day includes Agpeya prayers, a morning talk by Fr. Antonious on the interior life, a silent lunch, and small group confession opportunities. No phones — just presence.",
       requiresRegistration: true,
@@ -1465,7 +1465,7 @@ async function main() {
       title: 'Youth Halaqa: "Who Is the Holy Spirit?"',
       location: "Youth Hall",
       host: "Deacon Mina Nashed",
-      tag: "Youth Meeting",
+      category: "YOUTH_MEETING",
       description:
         "A standalone youth halaqa on the Person and work of the Holy Spirit in the life of a Coptic Christian. The session included group discussion, clips from Pope Shenouda III's lectures, and an open Q&A.",
       metadata: {
@@ -1486,7 +1486,7 @@ async function main() {
       title: "Annual Vestry Meeting — St. Mark Church",
       location: "Main Hall",
       host: "Fr. Cyril Mikhail",
-      tag: "Servants Meeting",
+      category: "SERVANTS_MEETING",
       description:
         "The annual vestry meeting reviewed the church's financial report, elected new board members, and discussed the renovation project for the baptistry. Minutes are available from the church office.",
       metadata: {
@@ -1507,7 +1507,7 @@ async function main() {
       title: "Youth Sunrise Hike — Barton Creek Greenbelt",
       location: "Barton Creek Greenbelt, Austin, TX",
       host: "Deacon Mina Nashed",
-      tag: "Youth Meeting",
+      category: "YOUTH_MEETING",
       description:
         "An early morning hike through the Barton Creek Greenbelt for youth and young adults. We will begin with morning prayers at the trailhead, hike the Spyglass-Gus Fruh loop (4.5 miles), and close with a reflection on creation and the spiritual life. Breakfast tacos afterward.",
       requiresRegistration: true,
@@ -1525,7 +1525,7 @@ async function main() {
       title: "Friday Midnight Praise — Feast of St. Mark",
       location: "Sanctuary",
       host: "Fr. Cyril Mikhail",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "A special Midnight Praise (Tasbeha) celebrating the Feast of St. Mark the Evangelist, founder of the Coptic Church. The praises will be led by the church choir in Coptic and Arabic, with a short homily on the witness of St. Mark.",
       metadata: {
@@ -1546,7 +1546,7 @@ async function main() {
       title: "Annual Church Family Picnic",
       location: "Zilker Park, Austin, TX",
       host: "St. Mark Parish Committee",
-      tag: "Youth Meeting",
+      category: "YOUTH_MEETING",
       description:
         "Our beloved annual picnic at Zilker Park — a day for the whole St. Mark family to enjoy food, games, fellowship, and the outdoors. Bring your family, your appetite, and a side dish to share. Kids' games, volleyball, and prizes.",
       metadata: {
@@ -1568,7 +1568,7 @@ async function main() {
       title: '"The Life of St. Moses the Black" — Evening Lecture',
       location: "Main Hall",
       host: "Dr. Hany Takla",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "Dr. Hany Takla of the St. Shenouda Coptic Society delivered a compelling lecture on the life and legacy of St. Moses the Black — from bandit to monk to martyr. His story is a testament to the transforming grace of God and the ascetic tradition of the Desert Fathers.",
       metadata: {
@@ -1589,7 +1589,7 @@ async function main() {
       title: "Feast of St. Anthony the Great — Divine Liturgy",
       location: "Sanctuary",
       host: "Fr. Boulos Samir",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "A solemn Divine Liturgy commemorating St. Anthony the Great, father of monasticism, on his feast day. Fr. Boulos will preach on the radical witness of Anthony's life and its meaning for Christians in the modern world. All are welcome.",
       metadata: {
@@ -1610,7 +1610,7 @@ async function main() {
       title: "Parish Community Dinner — Spring Gathering",
       location: "Fellowship Hall",
       host: "Archangel Michael Parish Committee",
-      tag: "Youth Meeting",
+      category: "YOUTH_MEETING",
       description:
         "The quarterly community dinner for the parish family of Archangel Michael Church. Each family is invited to bring a dish representing their heritage. An evening of food, fellowship, and gratitude for our diverse community.",
       metadata: {
@@ -1631,7 +1631,7 @@ async function main() {
       title: "Summer Fundraiser Dinner — CANCELLED",
       location: "Fellowship Hall",
       host: "Fr. Boulos Samir",
-      tag: "Youth Meeting",
+      category: "YOUTH_MEETING",
       description:
         "Our annual summer fundraiser dinner to support the church's building fund. Unfortunately this event was cancelled due to a scheduling conflict with the diocese retreat. A new date will be announced soon.",
       cancelledAt: past(10),
@@ -1656,7 +1656,7 @@ async function main() {
       title: "Divine Liturgy — Feast of St. Pishoy",
       location: "Sanctuary",
       host: "Fr. Demetrius Botros",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "Our patronal feast — the Feast of Abba Pishoy the Great. The Divine Liturgy was celebrated in Bohairic Coptic and English, followed by a parish luncheon. The day marked the 14th anniversary of our church's founding.",
       metadata: {
@@ -1677,7 +1677,7 @@ async function main() {
       title: 'Icon Writing Workshop — "The Theotokos Hodegetria"',
       location: "Fellowship Hall",
       host: "Iconographer Bishoy Ayad",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "A full-day introduction to Coptic iconography. Iconographer Bishoy Ayad will guide participants through the theology of icons and the step-by-step process of creating a small icon of the Hodegetria — the Virgin Mary pointing to Christ. All materials provided.",
       requiresRegistration: true,
@@ -1696,7 +1696,7 @@ async function main() {
       title: "Youth Soccer Tournament — St. Pishoy Cup",
       location: "Northgate Sports Complex, The Woodlands, TX",
       host: "St. Pishoy Youth Committee",
-      tag: "Youth Meeting",
+      category: "YOUTH_MEETING",
       description:
         "The inaugural St. Pishoy Cup — a friendly soccer tournament for youth (ages 12–22) from Coptic churches across the Houston area. Teams of 7 compete in a round-robin format. Trophy for the winners, participation medals for all. Registration required to form teams.",
       requiresRegistration: true,
@@ -1715,7 +1715,7 @@ async function main() {
       title: "Feast of St. Anthony — Divine Liturgy & Breakfast",
       location: "Sanctuary",
       host: "Fr. Marcos Khalil",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "Celebrating the feast of our patron St. Anthony the Great with a solemn Divine Liturgy followed by a parish breakfast. Fr. Marcos will preach on Anthony's encounter with God in the desert and its meaning for our own spiritual journey.",
       metadata: {
@@ -1736,7 +1736,7 @@ async function main() {
       title: 'Marriage Enrichment Evening — "The Art of Forgiveness"',
       location: "Fellowship Hall",
       host: "Fr. Marcos Khalil & Dr. Nadia Habib",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "A one-evening marriage enrichment event for married couples of all ages. Fr. Marcos leads with a reflection on forgiveness in the sacramental life of a Christian marriage, followed by a workshop session facilitated by Dr. Nadia Habib. Light dinner at 6:30 PM.",
       metadata: {
@@ -1757,7 +1757,7 @@ async function main() {
       title: 'Women\'s Day of Reflection — "Mary at the Foot of the Cross"',
       location: "St. Anthony Church",
       host: "Tasoni Irene Khalil",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         "A Saturday day of reflection for the women of St. Anthony Church and invited guests. Tasoni Irene leads the morning with Agpeya prayers, a meditation on the Virgin Mary's witness at Golgotha, and small group discussions. Lunch provided.",
       requiresRegistration: true,
@@ -1777,7 +1777,7 @@ async function main() {
       title: "Midweek Bible Study — The Gospel of St. John",
       location: "Fellowship Hall",
       host: "Fr. Bishoy Lamie",
-      tag: "Bible Study",
+      category: "BIBLE_STUDY",
       description:
         'Our weekly study through the Gospel of St. John. Tonight: "I am the Bread of Life" (John 6). Come as you are, bring a Bible, and stay for tea afterwards. All are welcome.',
       metadata: {
@@ -1799,7 +1799,7 @@ async function main() {
       title: "Texas Coptic Youth Conference 2026",
       location: "St. Mary Church, Houston, TX",
       host: "Diocese of the Southern USA Youth Committee",
-      tag: "Youth Meeting",
+      category: "YOUTH_MEETING",
       description:
         "The annual gathering of Coptic youth from across Texas and the Southern USA — hosted this year by St. Mary Church, Houston. Two days of talks, workshops, praise, and community for ages 15–30. Speakers from across the Diocese and beyond. Registration opens soon.",
       requiresRegistration: true,
@@ -1826,7 +1826,7 @@ async function main() {
       title: 'St. Mary Summer Camp 2026 — "Called by Name"',
       location: "Lakeview Christian Retreat Center, Waco, TX",
       host: "Fr. Bishoy Lamie",
-      tag: "Camp",
+      category: "CAMP",
       description:
         "Join us for St. Mary's annual summer camp for youth and young adults (ages 13–22). This year's theme is \"Called by Name\" — exploring our identity in Christ, our vocation, and what it means to be Coptic Orthodox in today's world. Five days of liturgies, talks, workshops, swimming, hiking, and deep community. Registration required. Cost covers lodging and all meals.",
       requiresRegistration: true,
@@ -2014,7 +2014,7 @@ async function main() {
       title: 'St. Pishoy Youth Retreat 2026 — "The Desert Within"',
       location: "Camp Eagle, Marble Falls, TX",
       host: "Fr. Demetrius Botros",
-      tag: "Camp",
+      category: "CAMP",
       description:
         'A three-day youth retreat for ages 16–30 at Camp Eagle on Lake Travis. The theme "The Desert Within" draws from the monastic tradition of our patron saints, inviting participants to encounter God through silence, prayer, and community. Includes liturgies, desert spirituality talks, kayaking, and a night-time campfire vigil. Cost covers lodging and meals.',
       requiresRegistration: true,

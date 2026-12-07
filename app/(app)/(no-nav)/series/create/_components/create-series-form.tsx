@@ -21,7 +21,7 @@ import {
 } from "@/domains/series/validations/series";
 import { createSeriesAction } from "@/domains/series/actions/series";
 import { PhotoUploadField } from "@/components/photo-upload-field";
-import { CATEGORY_OPTIONS } from "@/lib/types/search";
+import { CATEGORIES } from "@/domains/events/categories";
 
 const CADENCE_OPTIONS = [
   { value: "WEEKLY", label: "Weekly" },
@@ -44,7 +44,7 @@ export function CreateSeriesForm({ churches }: { churches: Church[] }) {
       cadence: undefined,
       location: "",
       host: "",
-      tag: "",
+      category: undefined,
       churchId: "",
       photoUrl: undefined,
     },
@@ -136,7 +136,7 @@ export function CreateSeriesForm({ churches }: { churches: Church[] }) {
 
         <Controller
           control={form.control}
-          name="tag"
+          name="category"
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
               <FieldLabel htmlFor={field.name}>Category</FieldLabel>
@@ -152,9 +152,9 @@ export function CreateSeriesForm({ churches }: { churches: Church[] }) {
                   <SelectValue placeholder="Select a category" />
                 </SelectTrigger>
                 <SelectContent>
-                  {CATEGORY_OPTIONS.map((cat) => (
-                    <SelectItem key={cat} value={cat}>
-                      {cat}
+                  {CATEGORIES.map((cat) => (
+                    <SelectItem key={cat.id} value={cat.id}>
+                      {cat.label}
                     </SelectItem>
                   ))}
                 </SelectContent>

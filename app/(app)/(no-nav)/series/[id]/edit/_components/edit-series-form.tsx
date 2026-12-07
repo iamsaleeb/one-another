@@ -21,7 +21,7 @@ import {
 } from "@/domains/series/validations/series";
 import { updateSeriesAction } from "@/domains/series/actions/series";
 import { PhotoUploadField } from "@/components/photo-upload-field";
-import { CATEGORY_OPTIONS } from "@/lib/types/search";
+import { CATEGORIES, isCategoryId } from "@/domains/events/categories";
 
 const CADENCE_OPTIONS = [
   { value: "WEEKLY", label: "Weekly" },
@@ -42,7 +42,7 @@ interface SeriesData {
   cadence: string;
   location: string;
   host: string;
-  tag: string;
+  category: string;
   photoUrl?: string | null;
 }
 
@@ -63,7 +63,7 @@ export function EditSeriesForm({
       cadence: series.cadence as UpdateSeriesInput["cadence"],
       location: series.location,
       host: series.host,
-      tag: series.tag,
+      category: isCategoryId(series.category) ? series.category : undefined,
       photoUrl: series.photoUrl ?? undefined,
     },
   });
@@ -154,7 +154,7 @@ export function EditSeriesForm({
 
         <Controller
           control={form.control}
-          name="tag"
+          name="category"
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
               <FieldLabel htmlFor={field.name}>Category</FieldLabel>
@@ -170,9 +170,9 @@ export function EditSeriesForm({
                   <SelectValue placeholder="Select a category" />
                 </SelectTrigger>
                 <SelectContent>
-                  {CATEGORY_OPTIONS.map((cat) => (
-                    <SelectItem key={cat} value={cat}>
-                      {cat}
+                  {CATEGORIES.map((cat) => (
+                    <SelectItem key={cat.id} value={cat.id}>
+                      {cat.label}
                     </SelectItem>
                   ))}
                 </SelectContent>

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { LIMITS, text } from "@/lib/validations/limits";
+import { categoryIdSchema } from "@/domains/events/categories";
 
 export const createSeriesSchema = z.object({
   name: text(LIMITS.title).min(1, "Name is required"),
@@ -7,7 +8,7 @@ export const createSeriesSchema = z.object({
   cadence: z.enum(["WEEKLY", "BIWEEKLY", "MONTHLY", "CUSTOM"]),
   location: text(LIMITS.shortText).min(1, "Location is required"),
   host: text(LIMITS.shortText).min(1, "Host is required"),
-  tag: text(LIMITS.category).min(1, "Category is required"),
+  category: categoryIdSchema,
   churchId: z.string().min(1, "Church is required"),
   photoUrl: z.url().optional(),
 });

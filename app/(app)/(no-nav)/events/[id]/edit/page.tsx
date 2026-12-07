@@ -12,6 +12,7 @@ import {
   getSessionUserId,
 } from "@/domains/roles";
 import { parseEventMetadata } from "@/domains/events/validations/event";
+import { isCategoryId } from "@/domains/events/categories";
 import { hasHappened } from "@/domains/events/lib/timing";
 import { PageHeader } from "@/components/page-header";
 import { EventWizard } from "@/app/(app)/(no-nav)/events/create/_components/event-wizard";
@@ -79,7 +80,7 @@ export default async function EditEventPage({ params }: Props) {
             endDatetimeISO: event.endDatetime?.toISOString() ?? "",
             location: event.location ?? "",
             host: event.host ?? "",
-            tag: event.tag,
+            category: isCategoryId(event.category) ? event.category : undefined,
             description: event.description,
             churchId: event.churchId ?? "",
             seriesId: event.seriesId ?? undefined,

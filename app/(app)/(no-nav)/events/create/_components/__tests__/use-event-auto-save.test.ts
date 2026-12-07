@@ -27,7 +27,7 @@ function renderWithForm(
       defaultValues: {
         title: "",
         description: "",
-        tag: "",
+        category: "",
         isDraft: false,
         ...opts.formDefaults,
       },

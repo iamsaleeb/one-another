@@ -35,6 +35,7 @@ import { StepCampDetails } from "./steps/step-camp-details";
 import { StepReview } from "./steps/step-review";
 import { StepQuestions } from "./steps/step-questions";
 import type { LibraryItem } from "@/domains/events/questions/validations";
+import { camp } from "@/domains/events/categories";
 
 interface Church {
   id: string;
@@ -109,7 +110,7 @@ export function EventWizard({
           endTime: "",
           location: "",
           host: "",
-          tag: "",
+          category: undefined,
           description: "",
           churchId: series?.churchId ?? "",
           seriesId: series?.id ?? undefined,
@@ -138,7 +139,7 @@ export function EventWizard({
       isBusy: isSaving || isPublishing,
     });
   const hasUnsavedEdits = form.formState.isDirty;
-  const tag = useWatch({ control: form.control, name: "tag" });
+  const category = useWatch({ control: form.control, name: "category" });
   const requiresRegistration = useWatch({
     control: form.control,
     name: "requiresRegistration",
@@ -148,7 +149,7 @@ export function EventWizard({
     {
       label: "Basics",
       key: "basics",
-      fields: ["title", "description", "tag", "churchId", "photoUrl"],
+      fields: ["title", "description", "category", "churchId", "photoUrl"],
     },
     {
       label: "When & Where",
@@ -175,7 +176,7 @@ export function EventWizard({
           },
         ]
       : []),
-    ...(tag === "Camp"
+    ...(category === camp.id
       ? [
           {
             label: "Camp Details",

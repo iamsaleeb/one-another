@@ -97,14 +97,15 @@ function invalidateFollowing(seriesId: string, userId: string) {
 // Transitions
 
 function fields(input: UpdateSeriesInput) {
-  const { name, description, cadence, location, host, tag, photoUrl } = input;
+  const { name, description, cadence, location, host, category, photoUrl } =
+    input;
   return {
     name,
     description,
     cadence,
     location,
     host,
-    tag,
+    category,
     photoUrl: photoUrl ?? null,
   };
 }

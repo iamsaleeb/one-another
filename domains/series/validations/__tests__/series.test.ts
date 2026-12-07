@@ -7,7 +7,7 @@ const validInput = {
   cadence: "WEEKLY" as const,
   location: "Room 101",
   host: "Pastor John",
-  tag: "Bible Study",
+  category: "BIBLE_STUDY",
   churchId: "ch-1",
 };
 
@@ -85,8 +85,19 @@ describe("createSeriesSchema", () => {
     expect(result.success).toBe(false);
   });
 
-  it("rejects an empty tag", () => {
-    const result = createSeriesSchema.safeParse({ ...validInput, tag: "" });
+  it("rejects an empty category", () => {
+    const result = createSeriesSchema.safeParse({
+      ...validInput,
+      category: "",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects a Category label in place of its id", () => {
+    const result = createSeriesSchema.safeParse({
+      ...validInput,
+      category: "Camp",
+    });
     expect(result.success).toBe(false);
   });
 });

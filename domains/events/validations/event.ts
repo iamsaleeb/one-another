@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { LIMITS, text } from "@/lib/validations/limits";
 import { questionSchema, responseValueSchema } from "../questions/validations";
+import { categoryIdSchema } from "../categories";
 
 // --- Event form schemas ---
 
@@ -16,7 +17,7 @@ export const createEventSchema = z.object({
   timezone: z.string().max(64).optional(),
   location: text(LIMITS.shortText).min(1, "Location is required"),
   host: text(LIMITS.shortText).min(1, "Host is required"),
-  tag: text(LIMITS.category).min(1, "Category is required"),
+  category: categoryIdSchema,
   description: text(LIMITS.description).min(1, "Description is required"),
   churchId: z.string().optional(),
   seriesId: z.string().optional(),
@@ -38,7 +39,7 @@ export const createEventSchema = z.object({
     .optional(),
   isDraft: z.boolean().optional(),
   photoUrl: z.url().optional(),
-  // Camp-specific fields (only used when tag === "Camp"). A camp's days run
+  // Camp-specific fields (only used for the Camp Category). A camp's days run
   // from its start to its end, like any Event's.
   campAllowPartialRegistration: z.boolean().optional(),
   campAgenda: z
@@ -72,7 +73,8 @@ export const saveDraftSchema = createEventSchema.extend({
   location: z.string().max(LIMITS.shortText).optional().default(""),
   host: z.string().max(LIMITS.shortText).optional().default(""),
   description: z.string().max(LIMITS.description).optional().default(""),
-  tag: z.string().max(LIMITS.category).optional().default(""),
+  // A draft may have no Category yet, but never an unknown one.
+  category: categoryIdSchema.or(z.literal("")).optional().default(""),
   title: z.string().max(LIMITS.title).optional().default(""),
   campAgenda: z
     .array(

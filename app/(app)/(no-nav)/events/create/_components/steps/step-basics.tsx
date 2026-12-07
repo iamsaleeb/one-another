@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/select";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { PhotoUploadField } from "@/components/photo-upload-field";
-import { CATEGORY_OPTIONS } from "@/lib/types/search";
+import { CATEGORIES } from "@/domains/events/categories";
 import type { CreateEventInput } from "@/domains/events/validations/event";
 
 interface StepBasicsProps {
@@ -108,7 +108,7 @@ export function StepBasics({
 
       <Controller
         control={form.control}
-        name="tag"
+        name="category"
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid}>
             <FieldLabel htmlFor={field.name}>Category</FieldLabel>
@@ -121,9 +121,9 @@ export function StepBasics({
                 <SelectValue placeholder="Select a category" />
               </SelectTrigger>
               <SelectContent>
-                {CATEGORY_OPTIONS.map((cat) => (
-                  <SelectItem key={cat} value={cat}>
-                    {cat}
+                {CATEGORIES.map((cat) => (
+                  <SelectItem key={cat.id} value={cat.id}>
+                    {cat.label}
                   </SelectItem>
                 ))}
               </SelectContent>

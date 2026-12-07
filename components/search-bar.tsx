@@ -20,17 +20,19 @@ import {
 } from "@/components/ui/input-group";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
-  CATEGORY_OPTIONS,
   WHEN_LABELS,
   WHEN_OPTIONS,
   TYPE_LABELS,
   TYPE_OPTIONS,
-  TAG_COLORS,
   type WhenFilter,
   type TypeFilter,
-  type Category,
 } from "@/lib/types/search";
 import { TIME_ZONE_COOKIE } from "@/lib/search-range";
+import {
+  CATEGORIES,
+  categoryLabel,
+  getCategory,
+} from "@/domains/events/categories";
 
 interface SearchBarProps {
   initialQuery?: string;
@@ -223,10 +225,10 @@ export function SearchBar({
               )}
               {category &&
                 (() => {
-                  const colors = TAG_COLORS[category as Category];
+                  const colors = getCategory(category)?.colors;
                   return (
                     <ActivePill
-                      label={category}
+                      label={categoryLabel(category)}
                       onRemove={() => {
                         setCategory("");
                         handleNavigate({ category: "" });
@@ -304,13 +306,13 @@ export function SearchBar({
             spacing={2}
             className="flex-wrap"
           >
-            {CATEGORY_OPTIONS.map((cat) => (
+            {CATEGORIES.map((cat) => (
               <ToggleGroupItem
-                key={cat}
-                value={cat}
-                className={cn(chipClassName, TAG_COLORS[cat].on)}
+                key={cat.id}
+                value={cat.id}
+                className={cn(chipClassName, cat.colors.on)}
               >
-                {cat}
+                {cat.label}
               </ToggleGroupItem>
             ))}
           </ToggleGroup>

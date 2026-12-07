@@ -19,6 +19,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import type { CreateEventInput } from "@/domains/events/validations/event";
+import { camp, categoryLabel } from "@/domains/events/categories";
 
 interface StepReviewProps {
   onPublish: () => void;
@@ -41,7 +42,7 @@ export function StepReview({
   const {
     title,
     description,
-    tag,
+    category,
     date,
     time,
     endDate,
@@ -59,7 +60,7 @@ export function StepReview({
     campAgenda,
   } = useWatch({ control });
 
-  const isCamp = tag === "Camp";
+  const isCamp = category === camp.id;
   const isDisabled = isPublishing || isSaving;
 
   const formatDatetime = (day?: string, at?: string) => {
@@ -81,9 +82,9 @@ export function StepReview({
               {description}
             </p>
           ) : null}
-          {tag ? (
+          {category ? (
             <Badge variant="secondary" className="w-fit">
-              {tag}
+              {categoryLabel(category)}
             </Badge>
           ) : null}
         </div>

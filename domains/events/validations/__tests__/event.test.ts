@@ -13,7 +13,7 @@ const validInput = {
   endTime: "11:00",
   location: "Main Hall",
   host: "Pastor John",
-  tag: "Youth Meeting",
+  category: "YOUTH_MEETING",
   description: "Weekly Sunday service",
 };
 
@@ -87,8 +87,16 @@ describe("createEventSchema", () => {
     expect(result.success).toBe(false);
   });
 
-  it("rejects an empty tag", () => {
-    const result = createEventSchema.safeParse({ ...validInput, tag: "" });
+  it("rejects an empty category", () => {
+    const result = createEventSchema.safeParse({ ...validInput, category: "" });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects a Category label in place of its id", () => {
+    const result = createEventSchema.safeParse({
+      ...validInput,
+      category: "Camp",
+    });
     expect(result.success).toBe(false);
   });
 

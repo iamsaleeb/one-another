@@ -146,7 +146,12 @@ export function useEventAutoSave({
       if (!isDirtyRef.current) return;
 
       const data = form.getValues();
-      if (!draftIdRef.current && !data.title && !data.description && !data.tag)
+      if (
+        !draftIdRef.current &&
+        !data.title &&
+        !data.description &&
+        !data.category
+      )
         return;
 
       hasPendingRef.current = false;

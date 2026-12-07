@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { DeleteSeriesButton } from "./_components/delete-series-button";
 import { FollowSeriesButton } from "./_components/follow-series-button";
 import { CADENCE_LABELS } from "@/lib/types/search";
+import { categoryLabel } from "@/domains/events/categories";
 import {
   getMyRequestForResource,
   getPendingRequestsForResource,
@@ -130,7 +131,7 @@ export default async function SeriesDetailPage({ params }: Props) {
               {series.host}
             </InfoField>
             <InfoField icon={Tag} label="Category">
-              {series.tag}
+              {categoryLabel(series.category)}
             </InfoField>
           </div>
         </Card>
@@ -165,7 +166,6 @@ export default async function SeriesDetailPage({ params }: Props) {
                 key={event.id}
                 event={{
                   ...event,
-                  badge: event.tag,
                   churchName: series.church?.name ?? "",
                 }}
               />

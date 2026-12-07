@@ -13,7 +13,7 @@ The Church an Event or Series belongs to; every one has exactly one. A Series' O
 _Avoid_: placement, moving an Event
 
 **Category**:
-The kind of Event, such as Worship or Camp; stored as its `tag`. Fixed once the Event is first published, since what a Camp collects at registration depends on it. A draft may still change Category.
+The kind of Event, such as Bible Study or Camp. Each is defined in code (`domains/events/categories`); an Event or Series stores only its Category's id, such as `CAMP`. Fixed once the Event is first published, since what a Camp collects at registration depends on it. A draft may still change Category.
 _Avoid_: type, tag (outside code)
 
 **Happened**:

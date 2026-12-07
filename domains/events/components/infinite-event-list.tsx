@@ -97,7 +97,6 @@ export function InfiniteEventList({
           priority={index === 0}
           event={{
             ...item,
-            badge: item.tag,
             churchName: item.church?.name ?? "",
           }}
         />

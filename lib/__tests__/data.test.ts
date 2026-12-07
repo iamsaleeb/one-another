@@ -71,7 +71,7 @@ const sampleEvent = {
   datetime: "2026-03-16T09:00:00Z",
   location: "Main Hall",
   host: "Pastor John",
-  tag: "Youth Meeting",
+  category: "YOUTH_MEETING",
   createdAt: new Date(),
   savedBy: [],
 };
@@ -98,7 +98,7 @@ const sampleSeries = {
   cadence: "WEEKLY",
   location: "Room 101",
   host: "Pastor John",
-  tag: "Bible Study",
+  category: "BIBLE_STUDY",
   churchId: "ch-1",
 };
 
@@ -279,7 +279,7 @@ describe("searchEventsAndChurches", () => {
     expect(result).toEqual({ events: [sampleEvent], churches: [sampleChurch] });
   });
 
-  it("searches events across title, location, host, and tag fields", async () => {
+  it("searches events across title, location, host, and Category label", async () => {
     mockEventFindMany.mockResolvedValue([]);
     mockChurchFindMany.mockResolvedValue([]);
 
@@ -293,9 +293,37 @@ describe("searchEventsAndChurches", () => {
             { title: { contains: "worship", mode: "insensitive" } },
             { location: { contains: "worship", mode: "insensitive" } },
             { host: { contains: "worship", mode: "insensitive" } },
-            { tag: { contains: "worship", mode: "insensitive" } },
+            { category: { in: [] } },
           ],
         }),
+      })
+    );
+  });
+
+  it("matches search text against Category labels, as ids", async () => {
+    mockEventFindMany.mockResolvedValue([]);
+    mockChurchFindMany.mockResolvedValue([]);
+
+    await searchEventsAndChurches({ query: "Camp" });
+
+    expect(mockEventFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          OR: expect.arrayContaining([{ category: { in: ["CAMP"] } }]),
+        }),
+      })
+    );
+  });
+
+  it("filters events by Category id", async () => {
+    mockEventFindMany.mockResolvedValue([]);
+    mockChurchFindMany.mockResolvedValue([]);
+
+    await searchEventsAndChurches({ query: "", category: "CAMP" });
+
+    expect(mockEventFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ category: "CAMP" }),
       })
     );
   });
@@ -611,7 +639,7 @@ const pagedEvent = {
   datetime: new Date("2026-06-01T09:00:00Z"),
   location: "Main Hall",
   host: "Pastor John",
-  tag: "Youth Meeting",
+  category: "YOUTH_MEETING",
   cancelledAt: null,
   isDraft: false,
   photoUrl: null,

@@ -30,6 +30,7 @@ import {
   parseEventMetadata,
   parseEventAttendeeMetadata,
 } from "@/domains/events/validations/event";
+import { categoryLabel } from "@/domains/events/categories";
 import { getAbility, getSessionUserId, eventSubject } from "@/domains/roles";
 import { EventDatetime } from "@/domains/events/components/event-datetime";
 import { hasEnded, hasHappened } from "@/domains/events/lib/timing";
@@ -282,7 +283,9 @@ export default async function EventDetailPage({ params }: Props) {
         </Card>
 
         {/* Tag label */}
-        <SectionLabel variant="framed">{event.tag}</SectionLabel>
+        <SectionLabel variant="framed">
+          {categoryLabel(event.category)}
+        </SectionLabel>
 
         {/* Description card */}
         <Card className="gap-0 p-5">

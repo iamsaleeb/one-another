@@ -6,6 +6,7 @@ import { upcomingPublicEvents } from "@/domains/events/lib/visibility";
 import type { Prisma } from "@prisma/client";
 import type { WhenFilter, TypeFilter } from "@/lib/types/search";
 import { whenRange } from "@/lib/search-range";
+import { categoryIdsMatching } from "@/domains/events/categories";
 
 export interface SearchFilters {
   query: string;
@@ -53,11 +54,13 @@ export async function searchEventsAndChurches(filters: SearchFilters) {
       { title: { contains: query, mode: "insensitive" } },
       { location: { contains: query, mode: "insensitive" } },
       { host: { contains: query, mode: "insensitive" } },
-      { tag: { contains: query, mode: "insensitive" } },
+      // Rows hold Category ids, so the text is matched against labels.
+      { category: { in: categoryIdsMatching(query) } },
     ];
   }
   if (category) {
-    eventWhere.tag = { equals: category, mode: "insensitive" };
+    // A Category id; one no Category has matches nothing.
+    eventWhere.category = category;
   }
   if (when) {
     eventWhere.datetime = whenRange(when, filters.timeZone);

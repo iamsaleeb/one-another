@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { EventDatetime } from "./event-datetime";
 import { LiveBadge } from "./live-badge";
-import { TAG_COLORS, type Category } from "@/lib/types/search";
+import { categoryLabel, getCategory } from "../categories";
 
 interface EventCardProps {
   event: {
@@ -15,8 +15,8 @@ interface EventCardProps {
     title: string;
     churchName: string;
     host: string | null;
-    tag: string;
-    badge: string;
+    // A Category id.
+    category: string;
     cancelledAt?: Date | null;
     isDraft?: boolean;
     photoUrl?: string | null;
@@ -66,13 +66,13 @@ export function EventCard({ event, priority = false }: EventCardProps) {
                   }}
                 >
                   {(() => {
-                    const colors = TAG_COLORS[event.tag as Category];
+                    const colors = getCategory(event.category)?.colors;
                     return (
                       <Badge
                         variant="soft"
                         className={colors && `${colors.bg} ${colors.text}`}
                       >
-                        {event.badge}
+                        {categoryLabel(event.category)}
                       </Badge>
                     );
                   })()}

@@ -133,7 +133,8 @@ model Series {
   cadence        Cadence
   location       String
   host           String
-  tag            String
+  // A Category id from domains/events/categories, e.g. CAMP.
+  category       String
   photoUrl       String?                 @map("photo_url")
   churchId       String                  @map("church_id")
   createdById    String?                 @map("created_by_id")
@@ -161,7 +162,9 @@ model Event {
   title                String
   location             String?
   host                 String?
-  tag                  String
+  // A Category id from domains/events/categories, e.g. CAMP. Not a database
+  // enum: Categories come and go in code (see docs/adr/0002).
+  category             String
   description          String
   photoUrl             String?                @map("photo_url")
   isDraft              Boolean                @default(false) @map("is_draft")
@@ -189,6 +192,7 @@ model Event {
   @@index([churchId])
   @@index([seriesId])
   @@index([createdById])
+  @@index([category])
   @@map("events")
 }
 

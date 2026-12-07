@@ -22,6 +22,7 @@ import {
   queueNotificationForUsers,
   syncEventReminders,
 } from "@/domains/notifications/queue";
+import { camp } from "./categories";
 import { hasEnded, hasHappened } from "./lib/timing";
 import { isPubliclyVisible, publishedEvent } from "./lib/visibility";
 import { lockedQuestionsError, syncEventQuestions } from "./questions/dal";
@@ -30,7 +31,7 @@ import type { ResponseInput } from "./questions/validations";
 import {
   createEventSchema,
   parseEventMetadata,
-  type CreateEventInput,
+  type SaveDraftInput,
   type EventMetadata,
 } from "./validations/event";
 
@@ -94,7 +95,7 @@ function parseDatetime(
 // auto-save sends whatever the form holds.
 async function normalise(
   db: Db,
-  input: CreateEventInput,
+  input: SaveDraftInput,
   isDraft: boolean
 ): Promise<Normalised | LifecycleError> {
   const datetime = parseDatetime(input.datetimeISO, input.date, input.time);
@@ -132,7 +133,7 @@ async function normalise(
       return { fieldErrors: { endDate: [END_BEFORE_START] } };
   }
 
-  const isCamp = input.tag === "Camp";
+  const isCamp = input.category === camp.id;
 
   const registers = input.requiresRegistration ?? false;
   return {
@@ -150,7 +151,7 @@ async function normalise(
           : undefined,
       location: input.location || null,
       host: input.host || null,
-      tag: input.tag || "",
+      category: input.category || "",
       description: input.description || "",
       requiresRegistration: registers,
       metadata: {
@@ -366,7 +367,7 @@ function invalidate(...events: Stale[]) {
 // Transitions
 
 export async function createEvent(
-  input: CreateEventInput,
+  input: SaveDraftInput,
   opts?: WriteOptions
 ): Promise<LifecycleError | { id: string }> {
   const { ability, userId } = await resolveWrite(opts);
@@ -413,7 +414,7 @@ export async function createEvent(
 // Event never goes back to draft. An omitted isDraft keeps the current state.
 export async function saveEvent(
   id: string,
-  input: CreateEventInput,
+  input: SaveDraftInput,
   opts?: WriteOptions
 ): Promise<LifecycleError | Done> {
   const { ability, userId } = await resolveWrite(opts);
@@ -424,7 +425,7 @@ export async function saveEvent(
         churchId: true,
         isDraft: true,
         seriesId: true,
-        tag: true,
+        category: true,
         datetime: true,
         requiresRegistration: true,
       });
@@ -445,7 +446,9 @@ export async function saveEvent(
           ...input,
           seriesId: existing.seriesId ?? undefined,
           churchId: existing.isDraft ? input.churchId : existing.churchId,
-          tag: existing.isDraft ? input.tag : existing.tag,
+          category: existing.isDraft
+            ? input.category
+            : (existing.category as SaveDraftInput["category"]),
         },
         isDraft
       );

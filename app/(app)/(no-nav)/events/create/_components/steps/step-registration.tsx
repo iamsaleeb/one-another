@@ -13,6 +13,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import type { CreateEventInput } from "@/domains/events/validations/event";
+import { getCategory } from "@/domains/events/categories";
 
 export function StepRegistration() {
   const form = useFormContext<CreateEventInput>();
@@ -21,12 +22,14 @@ export function StepRegistration() {
     control: form.control,
     name: "requiresRegistration",
   });
-  const tag = useWatch({ control: form.control, name: "tag" });
-  const isCamp = tag === "Camp";
+  const category = useWatch({ control: form.control, name: "category" });
+  // Some Categories always take registrations.
+  const registrationRequired =
+    getCategory(category)?.registration === "required";
 
   useEffect(() => {
-    if (isCamp) form.setValue("requiresRegistration", true);
-  }, [isCamp, form]);
+    if (registrationRequired) form.setValue("requiresRegistration", true);
+  }, [registrationRequired, form]);
 
   return (
     <div className="flex flex-col gap-5">
@@ -60,8 +63,8 @@ export function StepRegistration() {
                 Requires Registration
               </FieldLabel>
               <FieldDescription className="text-xs">
-                {isCamp
-                  ? "Required for camps"
+                {registrationRequired
+                  ? "Required for this category"
                   : "Attendees must fill in a registration form"}
               </FieldDescription>
             </FieldContent>
@@ -70,7 +73,7 @@ export function StepRegistration() {
               aria-invalid={fieldState.invalid}
               checked={field.value ?? false}
               onCheckedChange={field.onChange}
-              disabled={isCamp}
+              disabled={registrationRequired}
             />
           </Field>
         )}

@@ -55,7 +55,7 @@ function input(over: Partial<CreateEventInput> = {}): CreateEventInput {
     endDatetimeISO: new Date(start.getTime() + 2 * 3_600_000).toISOString(),
     location: "Main Hall",
     host: "Pastor John",
-    tag: "Worship",
+    category: "YOUTH_MEETING",
     description: "Weekly service",
     churchId: "c1",
     questions: [],
@@ -659,7 +659,7 @@ describe("an Event's end", () => {
     await makeEvent({ id: "e1", churchId: "c1", isDraft: true });
     await saveEvent(
       "e1",
-      input({ tag: "Camp", campAllowPartialRegistration: true }),
+      input({ category: "CAMP", campAllowPartialRegistration: true }),
       admin()
     );
     expect((await stored()).metadata).toMatchObject({
@@ -671,12 +671,14 @@ describe("an Event's end", () => {
 
 describe("Category", () => {
   const category = async () =>
-    (await prisma.event.findUniqueOrThrow({ where: { id: "e1" } })).tag;
+    (await prisma.event.findUniqueOrThrow({ where: { id: "e1" } })).category;
 
   it("is fixed once published, whatever Category was sent", async () => {
     await makeEvent({ id: "e1", churchId: "c1", datetime: START });
-    expect(await saveEvent("e1", input({ tag: "Camp" }), admin())).toEqual({});
-    expect(await category()).toBe("Worship");
+    expect(await saveEvent("e1", input({ category: "CAMP" }), admin())).toEqual(
+      {}
+    );
+    expect(await category()).toBe("BIBLE_STUDY");
     expect(
       await prisma.event.findUniqueOrThrow({ where: { id: "e1" } })
     ).not.toHaveProperty("metadata.camp");
@@ -684,8 +686,8 @@ describe("Category", () => {
 
   it("may still change on a draft", async () => {
     await makeEvent({ id: "e1", churchId: "c1", isDraft: true });
-    await saveEvent("e1", input({ tag: "Youth" }), admin());
-    expect(await category()).toBe("Youth");
+    await saveEvent("e1", input({ category: "YOUTH_MEETING" }), admin());
+    expect(await category()).toBe("YOUTH_MEETING");
   });
 });
 

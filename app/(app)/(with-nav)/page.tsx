@@ -21,6 +21,7 @@ import {
 import { PageHeader } from "@/components/page-header";
 import { WHEN_LABELS, TYPE_LABELS, type WhenFilter } from "@/lib/types/search";
 import { searchParamsSchema } from "@/lib/validations/search";
+import { categoryLabel } from "@/domains/events/categories";
 import { HomeEventTabs } from "@/domains/events/components/home-event-tabs";
 import { formatLocality } from "@/lib/address";
 import { cookies } from "next/headers";
@@ -75,7 +76,7 @@ export default async function Home({
 
   const filterParts = [
     query ? `"${query}"` : null,
-    category || null,
+    category ? categoryLabel(category) : null,
     when ? WHEN_LABELS[when as WhenFilter] : null,
     type && type !== "all" ? TYPE_LABELS[type] : null,
   ].filter(Boolean);
@@ -119,7 +120,6 @@ export default async function Home({
                       priority={index === 0}
                       event={{
                         ...event,
-                        badge: event.tag,
                         churchName: event.church?.name ?? "",
                       }}
                     />

@@ -10,57 +10,33 @@ import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-} from "@/components/ui/field";
-import type { CreateEventInput } from "@/domains/events/validations/event";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { newItemId, OptionalTimeField } from "../form-parts";
+import type { CampDetailsInput } from "./definition";
 
-export function StepCampDetails() {
-  const form = useFormContext<CreateEventInput>();
+// The part of the Event form this step works on: a camp's details, and its
+// dates, which bound the agenda.
+interface CampForm {
+  date: string;
+  endDate: string;
+  details: CampDetailsInput;
+}
+
+// The wizard step for a camp's details: its agenda.
+export function CampFormStep() {
+  const form = useFormContext<CampForm>();
   // A camp's days run from the Event's start to its end.
   const startDate = useWatch({ control: form.control, name: "date" });
   const endDate = useWatch({ control: form.control, name: "endDate" });
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
-    name: "campAgenda",
+    name: "details.agenda",
   });
 
   return (
     <div className="border-primary/20 bg-primary/5 flex flex-col gap-4 rounded-2xl border-2 px-4 py-4">
       <p className="text-primary text-sm font-semibold">Camp Details</p>
-
-      <Controller
-        control={form.control}
-        name="campAllowPartialRegistration"
-        render={({ field, fieldState }) => (
-          <Field
-            data-invalid={fieldState.invalid}
-            orientation="horizontal"
-            className="bg-card items-center justify-between gap-3 rounded-xl border px-4 py-3"
-          >
-            <FieldContent className="gap-0.5">
-              <FieldLabel htmlFor={field.name}>
-                Allow Partial Attendance
-              </FieldLabel>
-              <FieldDescription className="text-xs">
-                Let attendees choose which days to attend
-              </FieldDescription>
-            </FieldContent>
-            <Switch
-              id={field.name}
-              aria-invalid={fieldState.invalid}
-              checked={field.value ?? false}
-              onCheckedChange={field.onChange}
-            />
-          </Field>
-        )}
-      />
 
       {/* Agenda builder */}
       <div className="flex flex-col gap-3">
@@ -97,7 +73,7 @@ export function StepCampDetails() {
             <div className="grid grid-cols-2 gap-2">
               <Controller
                 control={form.control}
-                name={`campAgenda.${index}.date`}
+                name={`details.agenda.${index}.date`}
                 render={({ field: f, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
                     <FieldLabel htmlFor={f.name} className="text-xs">
@@ -116,30 +92,12 @@ export function StepCampDetails() {
                   </Field>
                 )}
               />
-              <Controller
-                control={form.control}
-                name={`campAgenda.${index}.time`}
-                render={({ field: f, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor={f.name} className="text-xs">
-                      Time (optional)
-                    </FieldLabel>
-                    <Input
-                      id={f.name}
-                      aria-invalid={fieldState.invalid}
-                      type="time"
-                      {...f}
-                      value={f.value ?? ""}
-                    />
-                    <FieldError errors={[fieldState.error]} />
-                  </Field>
-                )}
-              />
+              <OptionalTimeField name={`details.agenda.${index}.time`} />
             </div>
 
             <Controller
               control={form.control}
-              name={`campAgenda.${index}.title`}
+              name={`details.agenda.${index}.title`}
               render={({ field: f, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor={f.name} className="text-xs">
@@ -158,7 +116,7 @@ export function StepCampDetails() {
 
             <Controller
               control={form.control}
-              name={`campAgenda.${index}.description`}
+              name={`details.agenda.${index}.description`}
               render={({ field: f, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor={f.name} className="text-xs">
@@ -185,9 +143,7 @@ export function StepCampDetails() {
           className="w-full"
           onClick={() =>
             append({
-              id:
-                crypto.randomUUID?.() ??
-                `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`,
+              id: newItemId(),
               date: startDate ?? "",
               time: undefined,
               title: "",

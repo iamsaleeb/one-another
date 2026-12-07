@@ -6,7 +6,6 @@ export const LIMITS = {
   personName: 80,
   title: 120,
   shortText: 200, // location, host, question labels and options, agenda titles
-  category: 50,
   description: 5000,
   agendaDescription: 1000,
   message: 500, // cancellation reasons
@@ -17,6 +16,8 @@ export const LIMITS = {
   questions: 30,
   options: 20,
   agendaItems: 100,
+  routeStops: 50,
+  bring: 500, // what to bring to a carols Event
   capacity: 10000,
 } as const;
 

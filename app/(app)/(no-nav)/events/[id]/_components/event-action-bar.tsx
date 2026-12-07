@@ -53,8 +53,8 @@ interface EventActionBarProps {
   isEnded?: boolean;
   isAuthenticated: boolean;
   attendees?: Awaited<ReturnType<typeof getEventAttendees>>;
-  // The days a camp open to partial attendance can be attended; empty otherwise.
-  campDays: string[];
+  // The days an Event open to partial days can be attended; empty otherwise.
+  partialDays: string[];
   questions?: Question[];
   existingResponses?: Record<
     string,
@@ -82,7 +82,7 @@ export function EventActionBar({
   isEnded,
   isAuthenticated,
   attendees,
-  campDays,
+  partialDays,
   questions,
   existingResponses,
   existingSelectedDays,
@@ -325,7 +325,7 @@ export function EventActionBar({
           collectNotes={collectNotes}
           open={drawerOpen}
           onOpenChange={setDrawerOpen}
-          campDays={campDays}
+          partialDays={partialDays}
           questions={questions}
           existingResponses={existingResponses}
           existingSelectedDays={existingSelectedDays}
@@ -341,7 +341,7 @@ export function EventActionBar({
           open={attendeesDrawerOpen}
           onOpenChange={setAttendeesDrawerOpen}
           questionCount={questions?.length ?? 0}
-          campDays={campDays}
+          partialDays={partialDays}
         />
       )}
     </>

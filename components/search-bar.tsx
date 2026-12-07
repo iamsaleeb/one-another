@@ -20,17 +20,17 @@ import {
 } from "@/components/ui/input-group";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
-  CATEGORY_OPTIONS,
   WHEN_LABELS,
   WHEN_OPTIONS,
   TYPE_LABELS,
   TYPE_OPTIONS,
-  TAG_COLORS,
   type WhenFilter,
   type TypeFilter,
-  type Category,
 } from "@/lib/types/search";
 import { TIME_ZONE_COOKIE } from "@/lib/search-range";
+import { categoryLabel, getCategory } from "@/domains/events/categories";
+import { useOpenCategories } from "@/hooks/use-open-categories";
+import { browserTimeZone } from "@/lib/datetime";
 
 interface SearchBarProps {
   initialQuery?: string;
@@ -88,6 +88,9 @@ export function SearchBar({
   const anchorRef = useRef<HTMLDivElement>(null);
   const [when, setWhen] = useState<WhenFilter | undefined>(initialWhen);
   const [category, setCategory] = useState(initialCategory);
+  // A seasonal Category's filter shows only in its Season (its Events show
+  // all year); one already filtered on stays.
+  const { categories } = useOpenCategories(category);
   const [type, setType] = useState<TypeFilter>(initialType);
 
   // Sync with URL changes (e.g. back/forward navigation). Adjusting state
@@ -111,7 +114,7 @@ export function SearchBar({
   // Tell the server this browser's timezone, so "Today" and "This Weekend"
   // are the searcher's days.
   useEffect(() => {
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const zone = browserTimeZone();
     document.cookie = `${TIME_ZONE_COOKIE}=${encodeURIComponent(zone)}; path=/; max-age=31536000; samesite=lax`;
   }, []);
 
@@ -223,10 +226,10 @@ export function SearchBar({
               )}
               {category &&
                 (() => {
-                  const colors = TAG_COLORS[category as Category];
+                  const colors = getCategory(category)?.colors;
                   return (
                     <ActivePill
-                      label={category}
+                      label={categoryLabel(category)}
                       onRemove={() => {
                         setCategory("");
                         handleNavigate({ category: "" });
@@ -304,13 +307,13 @@ export function SearchBar({
             spacing={2}
             className="flex-wrap"
           >
-            {CATEGORY_OPTIONS.map((cat) => (
+            {categories.map((cat) => (
               <ToggleGroupItem
-                key={cat}
-                value={cat}
-                className={cn(chipClassName, TAG_COLORS[cat].on)}
+                key={cat.id}
+                value={cat.id}
+                className={cn(chipClassName, cat.colors.on)}
               >
-                {cat}
+                {cat.label}
               </ToggleGroupItem>
             ))}
           </ToggleGroup>

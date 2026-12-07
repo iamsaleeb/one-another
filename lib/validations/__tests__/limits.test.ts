@@ -23,7 +23,7 @@ const event = {
   endTime: "11:00",
   location: "Main Hall",
   host: "Pastor John",
-  tag: "Worship",
+  category: "BIBLE_STUDY",
   description: "Weekly Sunday service",
 };
 
@@ -33,7 +33,7 @@ const series = {
   cadence: "WEEKLY" as const,
   location: "Room 101",
   host: "Pastor John",
-  tag: "Bible Study",
+  category: "BIBLE_STUDY",
   churchId: "ch-1",
 };
 
@@ -48,7 +48,6 @@ describe("text limits", () => {
     ["title", LIMITS.title],
     ["location", LIMITS.shortText],
     ["host", LIMITS.shortText],
-    ["tag", LIMITS.category],
     ["description", LIMITS.description],
   ])("caps an Event's %s at %i characters", (field, max) => {
     const at = { ...event, [field]: "a".repeat(max) };

@@ -78,8 +78,8 @@ describe("SearchBar — active filter pills", () => {
   });
 
   it("shows a category pill for initialCategory", () => {
-    setup({ initialCategory: "Worship" });
-    expect(screen.getByText("Worship")).toBeInTheDocument();
+    setup({ initialCategory: "BIBLE_STUDY" });
+    expect(screen.getByText("Bible Study")).toBeInTheDocument();
   });
 
   it('shows a type pill for initialType when not "all"', () => {
@@ -101,9 +101,9 @@ describe("SearchBar — active filter pills", () => {
   });
 
   it("removes the category pill and navigates on its X button click", async () => {
-    setup({ initialCategory: "Outreach" });
+    setup({ initialCategory: "CAMP" });
     await userEvent.click(
-      screen.getByRole("button", { name: /remove outreach filter/i })
+      screen.getByRole("button", { name: /remove camp filter/i })
     );
     expect(mockPush).toHaveBeenCalledWith("/");
   });
@@ -229,7 +229,7 @@ describe("SearchBar — clear", () => {
     setup({
       initialQuery: "grace",
       initialWhen: "today",
-      initialCategory: "Worship",
+      initialCategory: "BIBLE_STUDY",
     });
     await userEvent.click(
       screen.getByRole("button", { name: /clear search/i })
@@ -294,11 +294,11 @@ describe("SearchBar — category filter", () => {
     setup();
     await userEvent.click(screen.getByPlaceholderText(/search events/i));
     await userEvent.click(screen.getByRole("radio", { name: "Youth Meeting" }));
-    expect(mockPush).toHaveBeenCalledWith("/?category=Youth+Meeting");
+    expect(mockPush).toHaveBeenCalledWith("/?category=YOUTH_MEETING");
   });
 
   it("deselects the active category when clicking it again", async () => {
-    setup({ initialCategory: "Servants Meeting" });
+    setup({ initialCategory: "SERVANTS_MEETING" });
     await userEvent.click(screen.getByPlaceholderText(/search events/i));
     await userEvent.click(
       screen.getByRole("radio", { name: "Servants Meeting" })
@@ -307,7 +307,7 @@ describe("SearchBar — category filter", () => {
   });
 
   it("marks the selected category chip as on, in its Category colour", async () => {
-    setup({ initialCategory: "Youth Meeting" });
+    setup({ initialCategory: "YOUTH_MEETING" });
     await userEvent.click(screen.getByPlaceholderText(/search events/i));
     const chip = screen.getByRole("radio", { name: "Youth Meeting" });
     expect(chip).toHaveAttribute("data-state", "on");
@@ -322,10 +322,10 @@ describe("SearchBar — combined filters", () => {
     setup({
       initialQuery: "grace",
       initialWhen: "today",
-      initialCategory: "Camp",
+      initialCategory: "CAMP",
     });
     await userEvent.click(screen.getByRole("button", { name: /^search$/i }));
-    expect(mockPush).toHaveBeenCalledWith("/?q=grace&category=Camp&when=today");
+    expect(mockPush).toHaveBeenCalledWith("/?q=grace&category=CAMP&when=today");
   });
 
   it("builds URL with query + type", async () => {

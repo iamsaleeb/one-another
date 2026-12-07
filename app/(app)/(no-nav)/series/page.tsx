@@ -5,6 +5,7 @@ import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CADENCE_LABELS } from "@/lib/types/search";
+import { categoryLabel } from "@/domains/events/categories";
 
 export default async function SeriesPage() {
   const allSeries = await getSeries();
@@ -34,7 +35,9 @@ export default async function SeriesPage() {
                     </span>
                   </div>
                   <p className="text-base leading-snug font-bold">{s.name}</p>
-                  <p className="text-muted-foreground text-sm">{s.tag}</p>
+                  <p className="text-muted-foreground text-sm">
+                    {categoryLabel(s.category)}
+                  </p>
                   <p className="text-muted-foreground text-sm">{s.location}</p>
                 </CardContent>
               </Card>

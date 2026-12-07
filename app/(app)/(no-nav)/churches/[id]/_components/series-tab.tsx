@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/empty";
 import type { getChurchById } from "@/domains/churches/actions/data";
 import { CADENCE_LABELS } from "@/lib/types/search";
+import { categoryLabel } from "@/domains/events/categories";
 
 type ChurchWithDetails = NonNullable<Awaited<ReturnType<typeof getChurchById>>>;
 
@@ -46,7 +47,9 @@ export function SeriesTab({ series }: SeriesTabProps) {
                     </span>
                   </div>
                   <p className="text-base leading-snug font-bold">{s.name}</p>
-                  <p className="text-muted-foreground text-sm">{s.tag}</p>
+                  <p className="text-muted-foreground text-sm">
+                    {categoryLabel(s.category)}
+                  </p>
                   <p className="text-muted-foreground text-sm">{s.location}</p>
                 </CardContent>
               </Card>

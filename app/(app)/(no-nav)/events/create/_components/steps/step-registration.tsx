@@ -13,6 +13,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import type { CreateEventInput } from "@/domains/events/validations/event";
+import { getCategory } from "@/domains/events/categories";
 
 export function StepRegistration() {
   const form = useFormContext<CreateEventInput>();
@@ -21,12 +22,20 @@ export function StepRegistration() {
     control: form.control,
     name: "requiresRegistration",
   });
-  const tag = useWatch({ control: form.control, name: "tag" });
-  const isCamp = tag === "Camp";
+  const category = useWatch({ control: form.control, name: "category" });
+  // Some Categories always take registrations, and only some let Attendees
+  // choose their days. The server applies the same rules whatever is sent.
+  const rules = getCategory(category);
+  const registrationRequired = rules?.registration === "required";
+  const partialDaysAllowed = !!rules?.partialDays;
 
   useEffect(() => {
-    if (isCamp) form.setValue("requiresRegistration", true);
-  }, [isCamp, form]);
+    if (registrationRequired) form.setValue("requiresRegistration", true);
+  }, [registrationRequired, form]);
+
+  useEffect(() => {
+    if (!partialDaysAllowed) form.setValue("allowPartialDays", false);
+  }, [partialDaysAllowed, form]);
 
   return (
     <div className="flex flex-col gap-5">
@@ -60,8 +69,8 @@ export function StepRegistration() {
                 Requires Registration
               </FieldLabel>
               <FieldDescription className="text-xs">
-                {isCamp
-                  ? "Required for camps"
+                {registrationRequired
+                  ? "Required for this category"
                   : "Attendees must fill in a registration form"}
               </FieldDescription>
             </FieldContent>
@@ -70,7 +79,7 @@ export function StepRegistration() {
               aria-invalid={fieldState.invalid}
               checked={field.value ?? false}
               onCheckedChange={field.onChange}
-              disabled={isCamp}
+              disabled={registrationRequired}
             />
           </Field>
         )}
@@ -156,6 +165,38 @@ export function StepRegistration() {
               </Field>
             )}
           />
+
+          {partialDaysAllowed && (
+            <Controller
+              control={form.control}
+              name="allowPartialDays"
+              render={({ field, fieldState }) => (
+                <Field
+                  data-invalid={fieldState.invalid}
+                  orientation="horizontal"
+                  className="items-center justify-between gap-3"
+                >
+                  <FieldContent className="gap-0.5">
+                    <FieldLabel
+                      htmlFor={field.name}
+                      className="text-muted-foreground font-normal"
+                    >
+                      Allow partial attendance
+                    </FieldLabel>
+                    <FieldDescription className="text-xs">
+                      Let attendees choose which days to attend
+                    </FieldDescription>
+                  </FieldContent>
+                  <Switch
+                    id={field.name}
+                    aria-invalid={fieldState.invalid}
+                    checked={field.value ?? false}
+                    onCheckedChange={field.onChange}
+                  />
+                </Field>
+              )}
+            />
+          )}
         </div>
       )}
     </div>

@@ -71,7 +71,7 @@ const sampleEvent = {
   datetime: "2026-03-16T09:00:00Z",
   location: "Main Hall",
   host: "Pastor John",
-  tag: "Youth Meeting",
+  category: "YOUTH_MEETING",
   createdAt: new Date(),
   savedBy: [],
 };
@@ -98,7 +98,7 @@ const sampleSeries = {
   cadence: "WEEKLY",
   location: "Room 101",
   host: "Pastor John",
-  tag: "Bible Study",
+  category: "BIBLE_STUDY",
   churchId: "ch-1",
 };
 
@@ -139,7 +139,7 @@ describe("getEventById", () => {
 
 describe("getMyEventAttendance", () => {
   it("queries eventAttendee with compound key", async () => {
-    const attendanceRecord = { userId: "user-1", metadata: null };
+    const attendanceRecord = { userId: "user-1", selectedDays: [] };
     mockEventAttendeeFindUnique.mockResolvedValue(attendanceRecord);
 
     const result = await getMyEventAttendance("evt-1", "user-1");
@@ -147,7 +147,7 @@ describe("getMyEventAttendance", () => {
     expect(result).toEqual(attendanceRecord);
     expect(mockEventAttendeeFindUnique).toHaveBeenCalledWith({
       where: { eventId_userId: { eventId: "evt-1", userId: "user-1" } },
-      select: { userId: true, metadata: true },
+      select: { userId: true, selectedDays: true },
     });
   });
 
@@ -279,7 +279,7 @@ describe("searchEventsAndChurches", () => {
     expect(result).toEqual({ events: [sampleEvent], churches: [sampleChurch] });
   });
 
-  it("searches events across title, location, host, and tag fields", async () => {
+  it("searches events across title, location, host, and Category label", async () => {
     mockEventFindMany.mockResolvedValue([]);
     mockChurchFindMany.mockResolvedValue([]);
 
@@ -293,9 +293,37 @@ describe("searchEventsAndChurches", () => {
             { title: { contains: "worship", mode: "insensitive" } },
             { location: { contains: "worship", mode: "insensitive" } },
             { host: { contains: "worship", mode: "insensitive" } },
-            { tag: { contains: "worship", mode: "insensitive" } },
+            { category: { in: [] } },
           ],
         }),
+      })
+    );
+  });
+
+  it("matches search text against Category labels, as ids", async () => {
+    mockEventFindMany.mockResolvedValue([]);
+    mockChurchFindMany.mockResolvedValue([]);
+
+    await searchEventsAndChurches({ query: "Camp" });
+
+    expect(mockEventFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          OR: expect.arrayContaining([{ category: { in: ["CAMP"] } }]),
+        }),
+      })
+    );
+  });
+
+  it("filters events by Category id", async () => {
+    mockEventFindMany.mockResolvedValue([]);
+    mockChurchFindMany.mockResolvedValue([]);
+
+    await searchEventsAndChurches({ query: "", category: "CAMP" });
+
+    expect(mockEventFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ category: "CAMP" }),
       })
     );
   });
@@ -501,14 +529,14 @@ describe("getEventAttendees", () => {
       id: "ea-1",
       phone: "+61400000000",
       notes: "Vegetarian",
-      metadata: null,
+      selectedDays: [],
       user: { id: "user-1", name: "Alice", email: "alice@example.com" },
     },
     {
       id: "ea-2",
       phone: null,
       notes: null,
-      metadata: null,
+      selectedDays: [],
       user: { id: "user-2", name: "Bob", email: "bob@example.com" },
     },
   ];
@@ -525,7 +553,7 @@ describe("getEventAttendees", () => {
         id: true,
         phone: true,
         notes: true,
-        metadata: true,
+        selectedDays: true,
         user: { select: { id: true, name: true, email: true } },
         _count: { select: { responses: true } },
       },
@@ -545,7 +573,7 @@ describe("getEventAttendees", () => {
         id: true,
         phone: true,
         notes: true,
-        metadata: true,
+        selectedDays: true,
         user: { select: { id: true, name: true, email: true } },
         _count: { select: { responses: true } },
       },
@@ -611,7 +639,7 @@ const pagedEvent = {
   datetime: new Date("2026-06-01T09:00:00Z"),
   location: "Main Hall",
   host: "Pastor John",
-  tag: "Youth Meeting",
+  category: "YOUTH_MEETING",
   cancelledAt: null,
   isDraft: false,
   photoUrl: null,

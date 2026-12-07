@@ -11,7 +11,8 @@ import {
   getChurchTargets,
   getSessionUserId,
 } from "@/domains/roles";
-import { parseEventMetadata } from "@/domains/events/validations/event";
+import { getCategory, isCategoryId } from "@/domains/events/categories";
+import { readDetails } from "@/domains/events/categories/details";
 import { hasHappened } from "@/domains/events/lib/timing";
 import { PageHeader } from "@/components/page-header";
 import { EventWizard } from "@/app/(app)/(no-nav)/events/create/_components/event-wizard";
@@ -50,7 +51,11 @@ export default async function EditEventPage({ params }: Props) {
       : targets;
 
   const datetimeISO = event.datetime?.toISOString() ?? "";
-  const { registration, camp } = parseEventMetadata(event.metadata);
+  // Details that can't be read are left out of the form (undefined), so its
+  // saves keep the stored value rather than replacing it with defaults.
+  const details =
+    readDetails(event) ??
+    (getCategory(event.category)?.details ? undefined : {});
 
   return (
     <div className="mx-auto max-w-lg">
@@ -79,20 +84,19 @@ export default async function EditEventPage({ params }: Props) {
             endDatetimeISO: event.endDatetime?.toISOString() ?? "",
             location: event.location ?? "",
             host: event.host ?? "",
-            tag: event.tag,
+            category: isCategoryId(event.category) ? event.category : undefined,
             description: event.description,
             churchId: event.churchId ?? "",
             seriesId: event.seriesId ?? undefined,
             requiresRegistration: event.requiresRegistration,
-            capacity: registration.capacity ?? undefined,
-            collectPhone: registration.collectPhone,
-            collectNotes: registration.collectNotes,
+            capacity: event.capacity ?? undefined,
+            collectPhone: event.collectPhone,
+            collectNotes: event.collectNotes,
             price: event.price ?? undefined,
             isDraft: event.isDraft,
             photoUrl: event.photoUrl ?? undefined,
-            campAllowPartialRegistration:
-              camp?.allowPartialRegistration ?? false,
-            campAgenda: camp?.agenda ?? [],
+            allowPartialDays: event.allowPartialDays,
+            details,
             questions: questions.map((q) => ({
               ...q,
               libraryItemId: q.libraryItemId ?? undefined,

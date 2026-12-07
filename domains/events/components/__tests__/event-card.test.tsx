@@ -8,8 +8,7 @@ const sampleEvent = {
   title: "Sunday Worship Service",
   churchName: "Grace Church",
   host: "Pastor John",
-  tag: "Youth Meeting",
-  badge: "Youth Meeting",
+  category: "YOUTH_MEETING",
 };
 
 describe("EventCard", () => {
@@ -33,7 +32,7 @@ describe("EventCard", () => {
     expect(screen.getByText("Pastor John")).toBeInTheDocument();
   });
 
-  it("renders the event tag badge", () => {
+  it("renders the event's Category label", () => {
     render(<EventCard event={sampleEvent} />);
     expect(screen.getByText("Youth Meeting")).toBeInTheDocument();
   });
@@ -75,14 +74,14 @@ describe("EventCard", () => {
     expect(container.querySelector("img")).not.toBeInTheDocument();
   });
 
-  it("shows a Cancelled badge instead of the tag when cancelledAt is set", () => {
+  it("shows a Cancelled badge instead of the Category when cancelledAt is set", () => {
     const cancelledEvent = { ...sampleEvent, cancelledAt: new Date() };
     render(<EventCard event={cancelledEvent} />);
     expect(screen.getByText("Cancelled")).toBeInTheDocument();
     expect(screen.queryByText("Youth Meeting")).not.toBeInTheDocument();
   });
 
-  it("shows the tag badge when cancelledAt is null", () => {
+  it("shows the Category badge when cancelledAt is null", () => {
     const activeEvent = { ...sampleEvent, cancelledAt: null };
     render(<EventCard event={activeEvent} />);
     expect(screen.getByText("Youth Meeting")).toBeInTheDocument();

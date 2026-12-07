@@ -27,6 +27,11 @@ import {
   makeUser,
   pending,
 } from "@/test/db/factories";
+import {
+  alterCategory,
+  restoreCategories,
+  seasonNotToday,
+} from "@/test/categories";
 import type { CreateEventInput } from "../validations/event";
 import {
   cancelEvent,
@@ -55,7 +60,7 @@ function input(over: Partial<CreateEventInput> = {}): CreateEventInput {
     endDatetimeISO: new Date(start.getTime() + 2 * 3_600_000).toISOString(),
     location: "Main Hall",
     host: "Pastor John",
-    tag: "Worship",
+    category: "YOUTH_MEETING",
     description: "Weekly service",
     churchId: "c1",
     questions: [],
@@ -659,33 +664,346 @@ describe("an Event's end", () => {
     await makeEvent({ id: "e1", churchId: "c1", isDraft: true });
     await saveEvent(
       "e1",
-      input({ tag: "Camp", campAllowPartialRegistration: true }),
+      input({ category: "CAMP", allowPartialDays: true }),
       admin()
     );
-    expect((await stored()).metadata).toMatchObject({
-      camp: { allowPartialRegistration: true, agenda: [] },
+    expect(await stored()).toMatchObject({
+      allowPartialDays: true,
+      categoryDetails: { v: 1, agenda: [] },
     });
-    expect((await stored()).metadata).not.toHaveProperty("camp.endDate");
+    expect((await stored()).categoryDetails).not.toHaveProperty("endDate");
+  });
+});
+
+describe("registration rules", () => {
+  const stored = () => prisma.event.findUniqueOrThrow({ where: { id: "e1" } });
+  beforeEach(() => makeEvent({ id: "e1", churchId: "c1", isDraft: true }));
+
+  it("makes a Category that requires registration take it, whatever was sent", async () => {
+    await saveEvent(
+      "e1",
+      input({ category: "CAMP", requiresRegistration: false, capacity: 30 }),
+      admin()
+    );
+    expect(await stored()).toMatchObject({
+      requiresRegistration: true,
+      capacity: 30,
+    });
+  });
+
+  it("allows partial days only where the Category does", async () => {
+    await saveEvent(
+      "e1",
+      input({ requiresRegistration: true, allowPartialDays: true }),
+      admin()
+    );
+    expect(await stored()).toMatchObject({ allowPartialDays: false });
+  });
+
+  it("keeps no limit or details to collect without registration", async () => {
+    await saveEvent(
+      "e1",
+      input({
+        requiresRegistration: false,
+        capacity: 30,
+        collectPhone: true,
+        collectNotes: true,
+      }),
+      admin()
+    );
+    expect(await stored()).toMatchObject({
+      capacity: null,
+      collectPhone: false,
+      collectNotes: false,
+      allowPartialDays: false,
+    });
+  });
+
+  it("stores the rules as sent when registration is on", async () => {
+    await saveEvent(
+      "e1",
+      input({
+        requiresRegistration: true,
+        capacity: 30,
+        collectPhone: true,
+        collectNotes: false,
+      }),
+      admin()
+    );
+    expect(await stored()).toMatchObject({
+      requiresRegistration: true,
+      capacity: 30,
+      collectPhone: true,
+      collectNotes: false,
+    });
+  });
+
+  it("refuses a capacity that isn't positive, in the database itself", async () => {
+    await expect(
+      prisma.event.update({ where: { id: "e1" }, data: { capacity: 0 } })
+    ).rejects.toThrow(/events_capacity_positive/);
   });
 });
 
 describe("Category", () => {
   const category = async () =>
-    (await prisma.event.findUniqueOrThrow({ where: { id: "e1" } })).tag;
+    (await prisma.event.findUniqueOrThrow({ where: { id: "e1" } })).category;
 
   it("is fixed once published, whatever Category was sent", async () => {
     await makeEvent({ id: "e1", churchId: "c1", datetime: START });
-    expect(await saveEvent("e1", input({ tag: "Camp" }), admin())).toEqual({});
-    expect(await category()).toBe("Worship");
+    expect(await saveEvent("e1", input({ category: "CAMP" }), admin())).toEqual(
+      {}
+    );
+    expect(await category()).toBe("BIBLE_STUDY");
     expect(
-      await prisma.event.findUniqueOrThrow({ where: { id: "e1" } })
-    ).not.toHaveProperty("metadata.camp");
+      (await prisma.event.findUniqueOrThrow({ where: { id: "e1" } }))
+        .categoryDetails
+    ).toEqual({});
   });
 
   it("may still change on a draft", async () => {
     await makeEvent({ id: "e1", churchId: "c1", isDraft: true });
-    await saveEvent("e1", input({ tag: "Youth" }), admin());
-    expect(await category()).toBe("Youth");
+    await saveEvent("e1", input({ category: "YOUTH_MEETING" }), admin());
+    expect(await category()).toBe("YOUTH_MEETING");
+  });
+});
+
+describe("a closed Category (out of Season or retired)", () => {
+  afterEach(restoreCategories);
+  const refused = (label = "Camp") => ({
+    fieldErrors: { category: [`${label} is no longer offered`] },
+  });
+  const category = async () =>
+    (await prisma.event.findUniqueOrThrow({ where: { id: "e1" } })).category;
+
+  it("can't be given to a new Event, draft or not", async () => {
+    alterCategory("CAMP", { retired: true });
+    expect(await createEvent(input({ category: "CAMP" }), admin())).toEqual(
+      refused()
+    );
+    expect(
+      await createEvent(input({ category: "CAMP", isDraft: true }), admin())
+    ).toEqual(refused());
+    expect(await prisma.event.count()).toBe(0);
+  });
+
+  it("names its Season when out of it", async () => {
+    alterCategory("CAMP", { season: seasonNotToday() });
+    const result = await createEvent(input({ category: "CAMP" }), admin());
+    expect(result).toEqual({
+      fieldErrors: {
+        category: [expect.stringMatching(/^Camp can only be chosen /)],
+      },
+    });
+  });
+
+  it("can't be changed to on a draft", async () => {
+    await makeEvent({ id: "e1", churchId: "c1", isDraft: true });
+    alterCategory("CAMP", { retired: true });
+    expect(
+      await saveEvent("e1", input({ category: "CAMP", isDraft: true }), admin())
+    ).toEqual(refused());
+    expect(await category()).toBe("BIBLE_STUDY");
+  });
+
+  it("stays on a draft saved again, but stops it being published", async () => {
+    await makeEvent({ id: "e1", churchId: "c1", isDraft: true });
+    alterCategory("BIBLE_STUDY", { retired: true });
+    const draft = input({ category: "BIBLE_STUDY", isDraft: true });
+    expect(await saveEvent("e1", draft, admin())).toEqual({});
+    expect(
+      await saveEvent("e1", { ...draft, isDraft: false }, admin())
+    ).toEqual(refused("Bible Study"));
+    expect(
+      (await prisma.event.findUniqueOrThrow({ where: { id: "e1" } })).isDraft
+    ).toBe(true);
+  });
+
+  it("stays on a published Event, which can still be edited", async () => {
+    await makeEvent({ id: "e1", churchId: "c1", datetime: START });
+    alterCategory("BIBLE_STUDY", { retired: true });
+    expect(await saveEvent("e1", input({ title: "Renamed" }), admin())).toEqual(
+      {}
+    );
+    expect(await category()).toBe("BIBLE_STUDY");
+  });
+});
+
+describe("Category details", () => {
+  const stored = async () =>
+    (await prisma.event.findUniqueOrThrow({ where: { id: "e1" } }))
+      .categoryDetails;
+  const item = { id: "a1", date: "2030-06-01", title: "  Worship  " };
+  beforeEach(() => makeEvent({ id: "e1", churchId: "c1", isDraft: true }));
+
+  it("stores a camp's details with their version, as publishing checks them", async () => {
+    expect(
+      await saveEvent(
+        "e1",
+        input({
+          category: "CAMP",
+          isDraft: false,
+          details: { agenda: [item] },
+        }),
+        admin()
+      )
+    ).toEqual({});
+    expect(await stored()).toEqual({
+      v: 1,
+      agenda: [{ id: "a1", date: "2030-06-01", title: "Worship" }],
+    });
+  });
+
+  it("refuses to publish details that fail their Category's rules", async () => {
+    const result = await saveEvent(
+      "e1",
+      input({
+        category: "CAMP",
+        isDraft: false,
+        details: { agenda: [{ ...item, title: " " }] },
+      }),
+      admin()
+    );
+    expect(result).toEqual({
+      fieldErrors: expect.objectContaining({ details: expect.anything() }),
+    });
+    expect(await stored()).toEqual({});
+  });
+
+  it("lets a draft keep half-filled details", async () => {
+    await saveEvent(
+      "e1",
+      {
+        ...input({ category: "CAMP" }),
+        isDraft: true,
+        details: { agenda: [{ id: "a1" }] },
+      },
+      admin()
+    );
+    expect(await stored()).toEqual({
+      v: 1,
+      agenda: [{ id: "a1", date: "", title: "" }],
+    });
+  });
+
+  it("keeps only the fields the Category defines", async () => {
+    await saveEvent(
+      "e1",
+      input({ category: "CAMP", details: { agenda: [], stray: true } }),
+      admin()
+    );
+    expect(await stored()).toEqual({ v: 1, agenda: [] });
+  });
+
+  it("drops a draft's details when it changes to a Category without any", async () => {
+    await saveEvent(
+      "e1",
+      {
+        ...input({ category: "CAMP", details: { agenda: [item] } }),
+        isDraft: true,
+      },
+      admin()
+    );
+    await saveEvent(
+      "e1",
+      {
+        ...input({ category: "BIBLE_STUDY", details: { agenda: [item] } }),
+        isDraft: true,
+      },
+      admin()
+    );
+    expect(await stored()).toEqual({});
+  });
+
+  it("keeps details it can't read when a save sends none", async () => {
+    const unreadable = { v: 99, agenda: "?" };
+    await prisma.event.update({
+      where: { id: "e1" },
+      data: { category: "CAMP", categoryDetails: unreadable },
+    });
+    const draft = { ...input({ category: "CAMP" }), isDraft: true };
+    delete draft.details;
+    expect(await saveEvent("e1", draft, admin())).toEqual({});
+    expect(await stored()).toEqual(unreadable);
+    // A new Category starts its own details.
+    await saveEvent("e1", { ...draft, category: "BIBLE_STUDY" }, admin());
+    expect(await stored()).toEqual({});
+  });
+
+  it("checks kept details as stored before publishing", async () => {
+    const spy = jest.spyOn(console, "error").mockImplementation(() => {});
+    const publish = { ...input({ category: "CAMP" }), isDraft: false };
+    delete publish.details;
+    const isDraft = async () =>
+      (await prisma.event.findUniqueOrThrow({ where: { id: "e1" } })).isDraft;
+
+    for (const unpublishable of [
+      { v: 99, agenda: [] }, // can't be read
+      { v: 1, agenda: [{ id: "a1", date: "", title: "" }] }, // half-filled
+    ]) {
+      await prisma.event.update({
+        where: { id: "e1" },
+        data: { category: "CAMP", categoryDetails: unpublishable },
+      });
+      expect(await saveEvent("e1", publish, admin())).toEqual({
+        fieldErrors: {
+          details: [
+            "This event's details are incomplete or couldn't be loaded, so it can't be published.",
+          ],
+        },
+      });
+      expect(await isDraft()).toBe(true);
+    }
+
+    const complete = { v: 1, agenda: [item] };
+    await prisma.event.update({
+      where: { id: "e1" },
+      data: { categoryDetails: complete },
+    });
+    expect(await saveEvent("e1", publish, admin())).toEqual({});
+    expect(await isDraft()).toBe(false);
+    expect(await stored()).toEqual(complete);
+    spy.mockRestore();
+  });
+});
+
+describe("Christmas Carols", () => {
+  afterEach(restoreCategories);
+
+  it("can be published with its route in Season", async () => {
+    // Whatever today is, as if in Season.
+    alterCategory("CHRISTMAS_CAROLS", { season: undefined });
+    const result = await createEvent(
+      input({
+        category: "CHRISTMAS_CAROLS",
+        isDraft: false,
+        details: {
+          route: [{ id: "s1", place: "Elm Park", time: "19:00" }],
+          bring: "A torch",
+        },
+      }),
+      admin()
+    );
+    if (!("id" in result)) throw new Error(JSON.stringify(result));
+    expect(
+      await prisma.event.findUniqueOrThrow({ where: { id: result.id } })
+    ).toEqual(
+      expect.objectContaining({
+        requiresRegistration: false,
+        categoryDetails: {
+          v: 1,
+          route: [{ id: "s1", place: "Elm Park", time: "19:00" }],
+          bring: "A torch",
+        },
+      })
+    );
+  });
+
+  it("can't be chosen out of Season", async () => {
+    alterCategory("CHRISTMAS_CAROLS", { season: seasonNotToday() });
+    expect(
+      await createEvent(input({ category: "CHRISTMAS_CAROLS" }), admin())
+    ).toHaveProperty("fieldErrors.category");
   });
 });
 

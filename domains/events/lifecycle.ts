@@ -22,17 +22,15 @@ import {
   queueNotificationForUsers,
   syncEventReminders,
 } from "@/domains/notifications/queue";
+import { categoryChoiceError, getCategory } from "./categories";
+import { monthDayIn } from "./categories/season";
+import { checkDetails, readDetails } from "./categories/details";
 import { hasEnded, hasHappened } from "./lib/timing";
 import { isPubliclyVisible, publishedEvent } from "./lib/visibility";
 import { lockedQuestionsError, syncEventQuestions } from "./questions/dal";
 import { checkAnswers, saveAnswers } from "./questions/responses";
 import type { ResponseInput } from "./questions/validations";
-import {
-  createEventSchema,
-  parseEventMetadata,
-  type CreateEventInput,
-  type EventMetadata,
-} from "./validations/event";
+import { createEventSchema, type SaveDraftInput } from "./validations/event";
 
 // The Event lifecycle (see GLOSSARY.md): every change to an Event's state, and
 // everything that must follow from it. A change commits together with the
@@ -59,6 +57,8 @@ const END_BEFORE_START = "End must be after the start";
 const HAPPENED = "This event has already happened.";
 const PUBLISHED_DRAFT = "A published event cannot go back to draft.";
 const PUBLISHED_DELETE = "A published event cannot be deleted.";
+const UNREADABLE_DETAILS =
+  "This event's details are incomplete or couldn't be loaded, so it can't be published.";
 
 // ---------------------------------------------------------------------------
 // Input: one normaliser for create and save
@@ -94,7 +94,7 @@ function parseDatetime(
 // auto-save sends whatever the form holds.
 async function normalise(
   db: Db,
-  input: CreateEventInput,
+  input: SaveDraftInput,
   isDraft: boolean
 ): Promise<Normalised | LifecycleError> {
   const datetime = parseDatetime(input.datetimeISO, input.date, input.time);
@@ -132,9 +132,23 @@ async function normalise(
       return { fieldErrors: { endDate: [END_BEFORE_START] } };
   }
 
-  const isCamp = input.tag === "Camp";
+  // Category details are checked against the Category being saved, so a
+  // draft that changes Category keeps none of its old one's.
+  const details = checkDetails(input.category, input.details, {
+    draft: isDraft,
+  });
+  if ("issues" in details)
+    return { fieldErrors: { details: details.issues.map((i) => i.message) } };
 
-  const registers = input.requiresRegistration ?? false;
+  // The Category's rules win over what was sent: one that requires
+  // registration always takes it, and only one that allows partial days may
+  // turn them on. Without registration there is nothing to limit or collect.
+  const category = getCategory(input.category);
+  const registers =
+    category?.registration === "required" ||
+    (input.requiresRegistration ?? false);
+  const partialDays =
+    registers && !!category?.partialDays && (input.allowPartialDays ?? false);
   return {
     churchId,
     seriesId,
@@ -150,25 +164,14 @@ async function normalise(
           : undefined,
       location: input.location || null,
       host: input.host || null,
-      tag: input.tag || "",
+      category: input.category || "",
       description: input.description || "",
       requiresRegistration: registers,
-      metadata: {
-        registration: {
-          capacity: registers ? (input.capacity ?? null) : null,
-          collectPhone: registers ? (input.collectPhone ?? false) : false,
-          collectNotes: registers ? (input.collectNotes ?? false) : false,
-        },
-        ...(isCamp
-          ? {
-              camp: {
-                allowPartialRegistration:
-                  input.campAllowPartialRegistration ?? false,
-                agenda: input.campAgenda ?? [],
-              },
-            }
-          : {}),
-      },
+      capacity: registers ? (input.capacity ?? null) : null,
+      collectPhone: registers && (input.collectPhone ?? false),
+      collectNotes: registers && (input.collectNotes ?? false),
+      allowPartialDays: partialDays,
+      categoryDetails: details.value as Prisma.InputJsonObject,
       price: input.price ?? null,
       photoUrl: input.photoUrl ?? null,
     },
@@ -366,7 +369,7 @@ function invalidate(...events: Stale[]) {
 // Transitions
 
 export async function createEvent(
-  input: CreateEventInput,
+  input: SaveDraftInput,
   opts?: WriteOptions
 ): Promise<LifecycleError | { id: string }> {
   const { ability, userId } = await resolveWrite(opts);
@@ -374,6 +377,12 @@ export async function createEvent(
 
   const result = await prisma.$transaction(
     async (tx): Promise<LifecycleError | ({ id: string } & Home)> => {
+      // A Category must be open to be chosen (see Season in GLOSSARY.md).
+      const closed = categoryChoiceError(
+        { category: input.category },
+        monthDayIn(new Date(), input.timezone)
+      );
+      if (closed) return closed;
       const n = await normalise(tx, input, isDraft);
       if (failed(n)) return n;
       const { churchId, seriesId } = n;
@@ -413,7 +422,7 @@ export async function createEvent(
 // Event never goes back to draft. An omitted isDraft keeps the current state.
 export async function saveEvent(
   id: string,
-  input: CreateEventInput,
+  input: SaveDraftInput,
   opts?: WriteOptions
 ): Promise<LifecycleError | Done> {
   const { ability, userId } = await resolveWrite(opts);
@@ -424,7 +433,8 @@ export async function saveEvent(
         churchId: true,
         isDraft: true,
         seriesId: true,
-        tag: true,
+        category: true,
+        categoryDetails: true,
         datetime: true,
         requiresRegistration: true,
       });
@@ -439,13 +449,23 @@ export async function saveEvent(
       // in GLOSSARY.md). A draft may still change Church: that places it
       // afresh, so it needs the authority to create an Event there.
       const isDraft = input.isDraft ?? existing.isDraft;
+      const publishing = existing.isDraft && !isDraft;
+      // A published Event keeps its Category, open or not, whatever was sent.
+      const category = existing.isDraft
+        ? input.category
+        : (existing.category as SaveDraftInput["category"]);
+      const closed = categoryChoiceError(
+        { category, previous: existing.category, publishing },
+        monthDayIn(new Date(), input.timezone)
+      );
+      if (closed) return closed;
       const n = await normalise(
         tx,
         {
           ...input,
           seriesId: existing.seriesId ?? undefined,
           churchId: existing.isDraft ? input.churchId : existing.churchId,
-          tag: existing.isDraft ? input.tag : existing.tag,
+          category,
         },
         isDraft
       );
@@ -459,7 +479,6 @@ export async function saveEvent(
       )
         return { error: "Unauthorised." };
 
-      const publishing = existing.isDraft && !isDraft;
       if (
         publishing &&
         !ability.can(
@@ -478,9 +497,31 @@ export async function saveEvent(
         if (locked) return { error: locked };
       }
 
+      // A save that sends no details, in the Category the Event already has,
+      // keeps the stored ones: the edit page sends none when it couldn't
+      // read them, so they are never replaced by defaults.
+      const { categoryDetails, ...fields } = n.fields;
+      const keepDetails =
+        input.details === undefined && fields.category === existing.category;
+      // Kept details were never checked here, so publishing checks them as
+      // stored: what can't be read, or isn't complete, can't go public.
+      if (
+        keepDetails &&
+        publishing &&
+        getCategory(fields.category)?.details &&
+        // Read as the published Event it would become.
+        !readDetails({ ...existing, id, isDraft: false })
+      )
+        return { fieldErrors: { details: [UNREADABLE_DETAILS] } };
       await tx.event.update({
         where: scopedTo(ability, "update", id),
-        data: { ...n.fields, isDraft, churchId, seriesId },
+        data: {
+          ...fields,
+          ...(keepDetails ? {} : { categoryDetails }),
+          isDraft,
+          churchId,
+          seriesId,
+        },
       });
       // As if created there: the mover keeps editing it.
       if (moved) await grantCreator(tx, ability, userId, id, churchId);
@@ -642,25 +683,28 @@ async function lockEvent(tx: Db, id: string) {
   await tx.$queryRaw`SELECT 1 FROM events WHERE id = ${id} FOR UPDATE`;
 }
 
-// A camp open to partial registration keeps only the chosen days inside it.
-function campDays(
+// The days an Attendee comes to. An Event open to partial days keeps only the
+// chosen days inside it, and needs at least one; otherwise there are none to
+// keep, so a registration from before partial days were turned off loses its.
+function chosenDays(
   {
     datetime,
     endDatetime,
     timezone,
+    allowPartialDays,
   }: {
     datetime: Date | null;
     endDatetime: Date | null;
     timezone: string | null;
+    allowPartialDays: boolean;
   },
-  camp: EventMetadata["camp"],
   selected: string[] = []
-): { error: string } | { days?: string[] } {
-  if (!camp?.allowPartialRegistration) return {};
+): { error: string } | { days: string[] } {
+  if (!allowPartialDays) return { days: [] };
   if (!datetime || !endDatetime) {
     return {
       error:
-        "This camp event is missing its dates, so partial registration is unavailable.",
+        "This event is missing its dates, so choosing days is unavailable.",
     };
   }
   const open = new Set(getEventDays(datetime, endDatetime, timezone));
@@ -691,7 +735,7 @@ function invalidateSaved(id: string, userId: string) {
 }
 
 // Only an Event that requires registration takes Attendees: registering
-// enforces its capacity, camp days and required questions. Registering again
+// enforces its capacity, chosen days and required questions. Registering again
 // updates the registration and never counts twice. An Event without
 // registration is saved instead (see saveEventForUser).
 export async function attendEvent(
@@ -715,7 +759,10 @@ export async function attendEvent(
           endDatetime: true,
           timezone: true,
           requiresRegistration: true,
-          metadata: true,
+          capacity: true,
+          collectPhone: true,
+          collectNotes: true,
+          allowPartialDays: true,
         },
       });
       if (!event || !isPubliclyVisible(event)) {
@@ -731,9 +778,8 @@ export async function attendEvent(
         select: { id: true },
       });
 
-      const meta = parseEventMetadata(event.metadata);
-      const camp = campDays(event, meta.camp, registration.selectedDays);
-      if ("error" in camp) return camp;
+      const chosen = chosenDays(event, registration.selectedDays);
+      if ("error" in chosen) return chosen;
       const answers = await checkAnswers(
         tx,
         id,
@@ -742,7 +788,7 @@ export async function attendEvent(
       );
       if ("error" in answers) return answers;
 
-      const { capacity } = meta.registration;
+      const { capacity } = event;
       if (
         !existing &&
         capacity != null &&
@@ -751,10 +797,11 @@ export async function attendEvent(
         return { error: FULLY_BOOKED };
       }
 
+      // Only what the Event collects is kept.
       const details = {
-        phone: registration.phone,
-        notes: registration.notes,
-        ...(camp.days ? { metadata: { selectedDays: camp.days } } : {}),
+        phone: event.collectPhone ? (registration.phone ?? null) : null,
+        notes: event.collectNotes ? (registration.notes ?? null) : null,
+        selectedDays: chosen.days,
       };
       const attendee = existing
         ? await tx.eventAttendee.update({

@@ -1,7 +1,7 @@
 "use client";
 
 import { Card } from "@/components/ui/card";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   FormProvider,
   useForm,
@@ -31,10 +31,13 @@ import { WizardProgress } from "./wizard-progress";
 import { StepBasics } from "./steps/step-basics";
 import { StepWhenWhere } from "./steps/step-when-where";
 import { StepRegistration } from "./steps/step-registration";
-import { StepCampDetails } from "./steps/step-camp-details";
 import { StepReview } from "./steps/step-review";
 import { StepQuestions } from "./steps/step-questions";
 import type { LibraryItem } from "@/domains/events/questions/validations";
+import { getCategory } from "@/domains/events/categories";
+import { detailsDefaults } from "@/domains/events/categories/details";
+import { getCategoryUi } from "@/domains/events/categories/ui";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface Church {
   id: string;
@@ -63,7 +66,7 @@ type StepKey =
   | "whenWhere"
   | "registration"
   | "questions"
-  | "campDetails"
+  | "categoryDetails"
   | "review";
 interface WizardStep {
   label: string;
@@ -109,7 +112,7 @@ export function EventWizard({
           endTime: "",
           location: "",
           host: "",
-          tag: "",
+          category: undefined,
           description: "",
           churchId: series?.churchId ?? "",
           seriesId: series?.id ?? undefined,
@@ -120,8 +123,8 @@ export function EventWizard({
           price: undefined,
           isDraft: false,
           photoUrl: undefined,
-          campAllowPartialRegistration: false,
-          campAgenda: [],
+          allowPartialDays: false,
+          details: {},
           questions: [],
         },
   });
@@ -138,17 +141,32 @@ export function EventWizard({
       isBusy: isSaving || isPublishing,
     });
   const hasUnsavedEdits = form.formState.isDirty;
-  const tag = useWatch({ control: form.control, name: "tag" });
+  const category = useWatch({ control: form.control, name: "category" });
   const requiresRegistration = useWatch({
     control: form.control,
     name: "requiresRegistration",
   });
 
+  const CategoryFormStep = getCategoryUi(category)?.FormStep;
+  // The edit page leaves out details it couldn't read; they stay as stored
+  // and can't be edited here.
+  const details = useWatch({ control: form.control, name: "details" });
+  const detailsUnreadable = !!CategoryFormStep && details === undefined;
+
+  // A draft that changes Category starts that Category's details afresh: the
+  // old one's mean nothing to it (the server drops them too).
+  const shownCategory = useRef(category);
+  useEffect(() => {
+    if (shownCategory.current === category) return;
+    shownCategory.current = category;
+    form.setValue("details", detailsDefaults(category), { shouldDirty: true });
+  }, [category, form]);
+
   const activeSteps: WizardStep[] = [
     {
       label: "Basics",
       key: "basics",
-      fields: ["title", "description", "tag", "churchId", "photoUrl"],
+      fields: ["title", "description", "category", "churchId", "photoUrl"],
     },
     {
       label: "When & Where",
@@ -164,6 +182,7 @@ export function EventWizard({
         "capacity",
         "collectPhone",
         "collectNotes",
+        "allowPartialDays",
       ],
     },
     ...(requiresRegistration
@@ -175,14 +194,13 @@ export function EventWizard({
           },
         ]
       : []),
-    ...(tag === "Camp"
+    // A Category with details of its own gets a step for them.
+    ...(CategoryFormStep
       ? [
           {
-            label: "Camp Details",
-            key: "campDetails" as StepKey,
-            fields: ["campAllowPartialRegistration", "campAgenda"] as Array<
-              keyof CreateEventInput
-            >,
+            label: `${getCategory(category)?.label} Details`,
+            key: "categoryDetails" as StepKey,
+            fields: ["details"] as Array<keyof CreateEventInput>,
           },
         ]
       : []),
@@ -318,8 +336,17 @@ export function EventWizard({
             locked={questionsLocked}
           />
         );
-      case "campDetails":
-        return <StepCampDetails />;
+      case "categoryDetails":
+        if (detailsUnreadable)
+          return (
+            <Alert>
+              <AlertDescription>
+                These details couldn&apos;t be loaded, so they can&apos;t be
+                edited. They are kept as they are when you save.
+              </AlertDescription>
+            </Alert>
+          );
+        return CategoryFormStep ? <CategoryFormStep /> : null;
       case "review":
         return (
           <StepReview
@@ -329,6 +356,7 @@ export function EventWizard({
             isSaving={isSaving}
             published={published}
             churches={churches}
+            detailsUnreadable={detailsUnreadable}
           />
         );
       default:

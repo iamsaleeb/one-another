@@ -3,7 +3,8 @@ export interface EventCardItem {
   datetime: Date | null;
   endDatetime: Date | null;
   title: string;
-  tag: string;
+  // A Category id.
+  category: string;
   host: string | null;
   cancelledAt?: Date | null;
   isDraft?: boolean;

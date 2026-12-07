@@ -19,6 +19,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import type { CreateEventInput } from "@/domains/events/validations/event";
+import { categoryLabel, getCategory } from "@/domains/events/categories";
+import { getCategoryUi } from "@/domains/events/categories/ui";
 
 interface StepReviewProps {
   onPublish: () => void;
@@ -27,6 +29,8 @@ interface StepReviewProps {
   isSaving: boolean;
   published?: boolean;
   churches: Array<{ id: string; name: string }>;
+  // The Category's details couldn't be loaded, so there is nothing to sum up.
+  detailsUnreadable?: boolean;
 }
 
 export function StepReview({
@@ -36,12 +40,13 @@ export function StepReview({
   isSaving,
   published,
   churches,
+  detailsUnreadable,
 }: StepReviewProps) {
   const { control } = useFormContext<CreateEventInput>();
   const {
     title,
     description,
-    tag,
+    category,
     date,
     time,
     endDate,
@@ -55,11 +60,12 @@ export function StepReview({
     capacity,
     collectPhone,
     collectNotes,
-    campAllowPartialRegistration,
-    campAgenda,
+    allowPartialDays,
   } = useWatch({ control });
 
-  const isCamp = tag === "Camp";
+  const CategoryReviewSummary = detailsUnreadable
+    ? undefined
+    : getCategoryUi(category)?.ReviewSummary;
   const isDisabled = isPublishing || isSaving;
 
   const formatDatetime = (day?: string, at?: string) => {
@@ -81,9 +87,9 @@ export function StepReview({
               {description}
             </p>
           ) : null}
-          {tag ? (
+          {category ? (
             <Badge variant="secondary" className="w-fit">
-              {tag}
+              {categoryLabel(category)}
             </Badge>
           ) : null}
         </div>
@@ -161,29 +167,26 @@ export function StepReview({
                   {collectNotes ? "Yes" : "No"}
                 </span>
               </p>
+              {getCategory(category)?.partialDays && (
+                <p className="text-sm">
+                  Allow partial attendance:{" "}
+                  <span className="text-muted-foreground">
+                    {allowPartialDays ? "Yes" : "No"}
+                  </span>
+                </p>
+              )}
             </>
           )}
         </div>
       </div>
 
-      {isCamp && (
+      {CategoryReviewSummary && (
         <>
           <Separator />
           <div className="flex flex-col gap-2">
-            <SectionLabel>Camp</SectionLabel>
+            <SectionLabel>{categoryLabel(category)}</SectionLabel>
             <div className="flex flex-col gap-1">
-              <p className="text-sm">
-                Allow partial attendance:{" "}
-                <span className="text-muted-foreground">
-                  {campAllowPartialRegistration ? "Yes" : "No"}
-                </span>
-              </p>
-              <p className="text-sm">
-                Agenda items:{" "}
-                <span className="text-muted-foreground">
-                  {campAgenda?.length ?? 0}
-                </span>
-              </p>
+              <CategoryReviewSummary />
             </div>
           </div>
         </>

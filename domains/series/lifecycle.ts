@@ -19,6 +19,8 @@ import {
   seriesFollowChanged,
   type LifecycleError,
 } from "@/domains/events/lifecycle";
+import { categoryChoiceError } from "@/domains/events/categories";
+import { monthDayIn } from "@/domains/events/categories/season";
 import type {
   CreateSeriesInput,
   UpdateSeriesInput,
@@ -56,10 +58,10 @@ async function findForAction(
   ability: AppAbility,
   action: Action,
   id: string
-): Promise<{ churchId: string } | { error: string }> {
+): Promise<{ churchId: string; category: string } | { error: string }> {
   const series = await db.series.findFirst({
     where: scopedTo(ability, action, id),
-    select: { churchId: true },
+    select: { churchId: true, category: true },
   });
   if (series) return series;
   return missingOrForbidden(await db.series.count({ where: { id } }), "Series");
@@ -97,14 +99,15 @@ function invalidateFollowing(seriesId: string, userId: string) {
 // Transitions
 
 function fields(input: UpdateSeriesInput) {
-  const { name, description, cadence, location, host, tag, photoUrl } = input;
+  const { name, description, cadence, location, host, category, photoUrl } =
+    input;
   return {
     name,
     description,
     cadence,
     location,
     host,
-    tag,
+    category,
     photoUrl: photoUrl ?? null,
   };
 }
@@ -117,6 +120,12 @@ export async function createSeries(
   const { churchId } = input;
   if (!ability.can("create", seriesSubject({ churchId })))
     return { error: "Unauthorised." };
+  // A Category must be open to be chosen (see Season in GLOSSARY.md).
+  const closed = categoryChoiceError(
+    { category: input.category },
+    monthDayIn(new Date(), input.timezone)
+  );
+  if (closed) return closed;
 
   const { id } = await prisma.series.create({
     data: { ...fields(input), churchId, createdById: userId },
@@ -139,6 +148,12 @@ export async function saveSeries(
   const result = await prisma.$transaction(async (tx) => {
     const existing = await findForAction(tx, ability, "update", id);
     if ("error" in existing) return existing;
+    // Keeping its Category is always allowed; changing to one needs it open.
+    const closed = categoryChoiceError(
+      { category: input.category, previous: existing.category },
+      monthDayIn(new Date(), input.timezone)
+    );
+    if (closed) return closed;
 
     await tx.series.update({
       where: scopedTo(ability, "update", id),

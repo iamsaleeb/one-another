@@ -13,8 +13,16 @@ The Church an Event or Series belongs to; every one has exactly one. A Series' O
 _Avoid_: placement, moving an Event
 
 **Category**:
-The kind of Event, such as Worship or Camp; stored as its `tag`. Fixed once the Event is first published, since what a Camp collects at registration depends on it. A draft may still change Category.
+The kind of Event, such as Bible Study or Camp. Each is defined in code (`domains/events/categories`); an Event or Series stores only its Category's id, such as `CAMP`. A Category may switch on registration rules (always taking registrations, letting Attendees choose their days), have Category details, and have a Season. Fixed once the Event is first published, since what a Camp collects at registration depends on it. A draft may still change Category.
 _Avoid_: type, tag (outside code)
+
+**Category details**:
+The fields only one Category has, such as a Camp's agenda: content shown on the Event, never a rule the app enforces (rules are columns every Event has). Checked in full when the Event is published and loosely while it is a draft. Details that can no longer be read are left off the Event page and reported, never replaced with defaults.
+_Avoid_: metadata, extra fields, custom fields
+
+**Season**:
+The part of every year a Category may be chosen in, such as 1 Dec to 26 Dec for Christmas Carols, both days included; most Categories have none and are open all year. Outside its Season a Category is closed: it can't be given to a new Event or Series, changed to, or chosen by a draft being first published, and its search filter is hidden. Its Events still show and can still be edited. The day is taken on the calendar of whoever fills in the form. A retired Category is closed every day.
+_Avoid_: window, availability period
 
 **Happened**:
 A published Event has happened once its start time has passed. It is then read-only: it can no longer be edited, cancelled or un-cancelled.
@@ -33,7 +41,7 @@ Every change to a Series, and everything that must follow from it: its Events be
 _Avoid_: series DAL, series cache
 
 **Attendee**:
-A user registered for an Event. Only an Event that requires registration has Attendees: its capacity, camp days and required questions decide whether they may join. Registering again updates the registration; it never counts twice.
+A user registered for an Event. Only an Event that requires registration has Attendees: its capacity, the days it lets them choose and its required questions decide whether they may join. Registering again updates the registration; it never counts twice.
 _Avoid_: RSVP, registrant (as a separate concept), guest
 
 **Saved**:

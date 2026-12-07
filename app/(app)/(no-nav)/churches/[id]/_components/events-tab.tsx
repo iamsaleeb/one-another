@@ -32,10 +32,7 @@ export function EventsTab({ events, churchName }: EventsTabProps) {
       ) : (
         <div className="flex flex-col gap-3">
           {events.map((event) => (
-            <EventCard
-              key={event.id}
-              event={{ ...event, badge: event.tag, churchName }}
-            />
+            <EventCard key={event.id} event={{ ...event, churchName }} />
           ))}
         </div>
       )}

@@ -25,7 +25,7 @@ export function makeSeries(id: string, churchId: string) {
       cadence: "WEEKLY",
       location: "",
       host: "",
-      tag: "",
+      category: "BIBLE_STUDY",
     },
   });
 }
@@ -39,15 +39,8 @@ export function makeEvent(
   return prisma.event.create({
     data: {
       title: `Event ${data.id}`,
-      tag: "Worship",
+      category: "BIBLE_STUDY",
       description: "",
-      metadata: {
-        registration: {
-          capacity: null,
-          collectPhone: false,
-          collectNotes: false,
-        },
-      },
       ...data,
     },
   });

@@ -23,7 +23,6 @@ import {
   ItemDescription,
   ItemTitle,
 } from "@/components/ui/item";
-import { parseEventAttendeeMetadata } from "@/domains/events/validations/event";
 import type { getEventAttendees } from "@/domains/events/actions/data";
 import { formatDayShort } from "@/lib/datetime";
 
@@ -35,8 +34,8 @@ interface AttendeesDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   questionCount?: number;
-  // The days a camp open to partial attendance can be attended; empty otherwise.
-  campDays: string[];
+  // The days an Event open to partial days can be attended; empty otherwise.
+  partialDays: string[];
 }
 
 export function AttendeesDrawer({
@@ -47,7 +46,7 @@ export function AttendeesDrawer({
   open,
   onOpenChange,
   questionCount,
-  campDays,
+  partialDays,
 }: AttendeesDrawerProps) {
   const count = attendees.length;
   const noun = requiresRegistration
@@ -58,7 +57,7 @@ export function AttendeesDrawer({
       ? "attendee"
       : "attendees";
 
-  const showDays = campDays.length > 0;
+  const showDays = partialDays.length > 0;
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange} direction="bottom">
@@ -81,8 +80,7 @@ export function AttendeesDrawer({
             </Empty>
           ) : (
             attendees.map((a) => {
-              const attendeeMeta = parseEventAttendeeMetadata(a.metadata);
-              const selectedDays = attendeeMeta.selectedDays ?? [];
+              const selectedDays = [...a.selectedDays].sort();
 
               return (
                 <Item
@@ -127,7 +125,7 @@ export function AttendeesDrawer({
                         </p>
                         {selectedDays.length > 0 ? (
                           <div className="flex flex-wrap gap-1">
-                            {selectedDays.sort().map((day) => (
+                            {selectedDays.map((day) => (
                               <Badge
                                 key={day}
                                 variant="soft"
@@ -139,7 +137,7 @@ export function AttendeesDrawer({
                           </div>
                         ) : (
                           <p className="text-muted-foreground text-xs italic">
-                            Full camp
+                            All days
                           </p>
                         )}
                       </div>

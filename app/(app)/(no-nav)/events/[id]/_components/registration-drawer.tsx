@@ -51,8 +51,8 @@ interface RegistrationDrawerProps {
   collectNotes: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  // The days a camp open to partial attendance can be attended; empty otherwise.
-  campDays: string[];
+  // The days an Event open to partial days can be attended; empty otherwise.
+  partialDays: string[];
   questions?: Question[];
   existingResponses?: Record<
     string,
@@ -124,15 +124,15 @@ export function RegistrationDrawer({
   collectNotes,
   open,
   onOpenChange,
-  campDays,
+  partialDays,
   questions,
   existingResponses,
   existingSelectedDays,
 }: RegistrationDrawerProps) {
   const safeQuestions = questions ?? [];
 
-  const showPartialDays = campDays.length > 0;
-  const allDays = campDays;
+  const showPartialDays = partialDays.length > 0;
+  const allDays = partialDays;
 
   const hasQuestions = safeQuestions.length > 0;
   const hasOptionalFields = collectPhone || collectNotes || showPartialDays;

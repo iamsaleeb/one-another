@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { newItemId, OptionalTimeField } from "../form-parts";
 import type { CampDetailsInput } from "./definition";
 
 // The part of the Event form this step works on: a camp's details, and its
@@ -91,25 +92,7 @@ export function CampFormStep() {
                   </Field>
                 )}
               />
-              <Controller
-                control={form.control}
-                name={`details.agenda.${index}.time`}
-                render={({ field: f, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor={f.name} className="text-xs">
-                      Time (optional)
-                    </FieldLabel>
-                    <Input
-                      id={f.name}
-                      aria-invalid={fieldState.invalid}
-                      type="time"
-                      {...f}
-                      value={f.value ?? ""}
-                    />
-                    <FieldError errors={[fieldState.error]} />
-                  </Field>
-                )}
-              />
+              <OptionalTimeField name={`details.agenda.${index}.time`} />
             </div>
 
             <Controller
@@ -160,9 +143,7 @@ export function CampFormStep() {
           className="w-full"
           onClick={() =>
             append({
-              id:
-                crypto.randomUUID?.() ??
-                `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`,
+              id: newItemId(),
               date: startDate ?? "",
               time: undefined,
               title: "",

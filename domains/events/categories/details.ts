@@ -30,10 +30,16 @@ export function checkDetails(
   return { value: { v: details.v, ...parsed.data } };
 }
 
-// A Zod refinement for an Event form: checks `details` against its
-// Category's, reporting each issue at its place under `details`. It runs even
-// when other fields have failed, so the details step shows its own errors.
-export function refineDetails(draft: boolean) {
+// Zod refinements for an Event form, as `.superRefine(...refineDetailsTo.publish)`:
+// each checks `details` against its Category's, reporting each issue at its
+// place under `details`. They run even when other fields have failed, so the
+// details step shows its own errors.
+export const refineDetailsTo = {
+  publish: detailsRefinement({ draft: false }),
+  saveDraft: detailsRefinement({ draft: true }),
+};
+
+function detailsRefinement({ draft }: Options) {
   return [
     (
       input: { category?: string; details?: unknown },
@@ -62,20 +68,27 @@ export function detailsDefaults(
   return details ? details.draft.parse(details.defaults) : {};
 }
 
-// Reads stored details, bringing an older version up to date. Null when the
-// Category has none, or when they can't be read: that is reported, and the
-// page shows the Event without them.
-export function readDetails(
-  categoryId: string | null | undefined,
-  raw: unknown,
-  { draft, eventId }: Options & { eventId: string }
-): StoredDetails | null {
-  const details = getCategory(categoryId)?.details;
+// An Event as stored, with what reading its Category details needs. A draft's
+// are read as auto-save accepts them; a published Event's as publishing
+// requires.
+export interface EventWithDetails {
+  id: string;
+  category: string;
+  categoryDetails: unknown;
+  isDraft: boolean;
+}
+
+// Reads an Event's stored details, bringing an older version up to date.
+// Null when its Category has none, or when they can't be read: that is
+// reported, and the page shows the Event without them.
+export function readDetails(event: EventWithDetails): StoredDetails | null {
+  const details = getCategory(event.category)?.details;
   if (!details) return null;
+  const { categoryDetails: raw, isDraft: draft } = event;
 
   const fail = (reason: string, extra?: unknown) => {
     console.error(
-      `[category-details] Event ${eventId} (${categoryId}): ${reason}`,
+      `[category-details] Event ${event.id} (${event.category}): ${reason}`,
       extra ?? ""
     );
     return null;

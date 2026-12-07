@@ -25,9 +25,9 @@ export function StepRegistration() {
   const category = useWatch({ control: form.control, name: "category" });
   // Some Categories always take registrations, and only some let Attendees
   // choose their days. The server applies the same rules whatever is sent.
-  const registrationRequired =
-    getCategory(category)?.registration === "required";
-  const partialDaysAllowed = !!getCategory(category)?.partialDays;
+  const rules = getCategory(category);
+  const registrationRequired = rules?.registration === "required";
+  const partialDaysAllowed = !!rules?.partialDays;
 
   useEffect(() => {
     if (registrationRequired) form.setValue("requiresRegistration", true);

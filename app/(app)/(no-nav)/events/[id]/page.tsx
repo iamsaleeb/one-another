@@ -131,10 +131,7 @@ export default async function EventDetailPage({ params }: Props) {
 
   // Its Category details, and the section that shows them. Details that
   // can't be read are reported and left out.
-  const details = readDetails(event.category, event.categoryDetails, {
-    draft: event.isDraft,
-    eventId: event.id,
-  });
+  const details = readDetails(event);
   const DetailsSection = getCategoryUi(event.category)?.DetailsSection;
   // The days an Event open to partial days can be attended: its start to its
   // end.

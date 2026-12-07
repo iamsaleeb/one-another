@@ -19,7 +19,8 @@ import {
   seriesFollowChanged,
   type LifecycleError,
 } from "@/domains/events/lifecycle";
-import { closedCategoryError } from "@/domains/events/categories";
+import { categoryChoiceError } from "@/domains/events/categories";
+import { monthDayIn } from "@/domains/events/categories/season";
 import type {
   CreateSeriesInput,
   UpdateSeriesInput,
@@ -120,10 +121,9 @@ export async function createSeries(
   if (!ability.can("create", seriesSubject({ churchId })))
     return { error: "Unauthorised." };
   // A Category must be open to be chosen (see Season in GLOSSARY.md).
-  const closed = closedCategoryError(
-    input.category,
-    new Date(),
-    input.timezone
+  const closed = categoryChoiceError(
+    { category: input.category },
+    monthDayIn(new Date(), input.timezone)
   );
   if (closed) return closed;
 
@@ -149,14 +149,11 @@ export async function saveSeries(
     const existing = await findForAction(tx, ability, "update", id);
     if ("error" in existing) return existing;
     // Keeping its Category is always allowed; changing to one needs it open.
-    if (input.category !== existing.category) {
-      const closed = closedCategoryError(
-        input.category,
-        new Date(),
-        input.timezone
-      );
-      if (closed) return closed;
-    }
+    const closed = categoryChoiceError(
+      { category: input.category, previous: existing.category },
+      monthDayIn(new Date(), input.timezone)
+    );
+    if (closed) return closed;
 
     await tx.series.update({
       where: scopedTo(ability, "update", id),

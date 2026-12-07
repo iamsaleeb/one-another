@@ -1,4 +1,4 @@
-import { localInputsToUtcDate } from "@/lib/datetime";
+import { localInputsToUtcDate, browserTimeZone } from "@/lib/datetime";
 
 interface DateTimeInputs {
   date?: string;
@@ -16,7 +16,7 @@ export function withInstants<T extends DateTimeInputs>(
 ): T & { datetimeISO?: string; endDatetimeISO?: string; timezone?: string } {
   return {
     ...data,
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    timezone: browserTimeZone(),
     ...(data.date && data.time
       ? {
           datetimeISO: localInputsToUtcDate(data.date, data.time).toISOString(),

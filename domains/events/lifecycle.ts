@@ -22,7 +22,8 @@ import {
   queueNotificationForUsers,
   syncEventReminders,
 } from "@/domains/notifications/queue";
-import { closedCategoryError, getCategory } from "./categories";
+import { categoryChoiceError, getCategory } from "./categories";
+import { monthDayIn } from "./categories/season";
 import { checkDetails, readDetails } from "./categories/details";
 import { hasEnded, hasHappened } from "./lib/timing";
 import { isPubliclyVisible, publishedEvent } from "./lib/visibility";
@@ -377,10 +378,9 @@ export async function createEvent(
   const result = await prisma.$transaction(
     async (tx): Promise<LifecycleError | ({ id: string } & Home)> => {
       // A Category must be open to be chosen (see Season in GLOSSARY.md).
-      const closed = closedCategoryError(
-        input.category,
-        new Date(),
-        input.timezone
+      const closed = categoryChoiceError(
+        { category: input.category },
+        monthDayIn(new Date(), input.timezone)
       );
       if (closed) return closed;
       const n = await normalise(tx, input, isDraft);
@@ -449,28 +449,23 @@ export async function saveEvent(
       // in GLOSSARY.md). A draft may still change Church: that places it
       // afresh, so it needs the authority to create an Event there.
       const isDraft = input.isDraft ?? existing.isDraft;
-      // A draft chooses its Category again when it changes it or is first
-      // published; a published Event keeps its own, open or not.
-      if (
-        existing.isDraft &&
-        (input.category !== existing.category || !isDraft)
-      ) {
-        const closed = closedCategoryError(
-          input.category,
-          new Date(),
-          input.timezone
-        );
-        if (closed) return closed;
-      }
+      const publishing = existing.isDraft && !isDraft;
+      // A published Event keeps its Category, open or not, whatever was sent.
+      const category = existing.isDraft
+        ? input.category
+        : (existing.category as SaveDraftInput["category"]);
+      const closed = categoryChoiceError(
+        { category, previous: existing.category, publishing },
+        monthDayIn(new Date(), input.timezone)
+      );
+      if (closed) return closed;
       const n = await normalise(
         tx,
         {
           ...input,
           seriesId: existing.seriesId ?? undefined,
           churchId: existing.isDraft ? input.churchId : existing.churchId,
-          category: existing.isDraft
-            ? input.category
-            : (existing.category as SaveDraftInput["category"]),
+          category,
         },
         isDraft
       );
@@ -484,7 +479,6 @@ export async function saveEvent(
       )
         return { error: "Unauthorised." };
 
-      const publishing = existing.isDraft && !isDraft;
       if (
         publishing &&
         !ability.can(
@@ -515,10 +509,8 @@ export async function saveEvent(
         keepDetails &&
         publishing &&
         getCategory(fields.category)?.details &&
-        !readDetails(fields.category, existing.categoryDetails, {
-          draft: false,
-          eventId: id,
-        })
+        // Read as the published Event it would become.
+        !readDetails({ ...existing, id, isDraft: false })
       )
         return { fieldErrors: { details: [UNREADABLE_DETAILS] } };
       await tx.event.update({

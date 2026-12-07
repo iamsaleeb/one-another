@@ -1,18 +1,21 @@
 import {
   CATEGORIES,
   CATEGORY_IDS,
+  categoryChoiceError,
   categoryIdsMatching,
   categoryLabel,
   getCategory,
-  closedCategoryError,
-  camp,
   isAlwaysOpen,
   isCategoryId,
   openCategories,
-  whyClosed,
   type CategoryDefinition,
 } from "@/domains/events/categories";
-import { isMonthDay } from "@/domains/events/categories/season";
+import {
+  isMonthDay,
+  monthDayIn,
+  type MonthDay,
+} from "@/domains/events/categories/season";
+import { camp } from "@/domains/events/categories/camp/definition";
 import { alterCategory, restoreCategories } from "@/test/categories";
 
 describe("Category registry", () => {
@@ -61,27 +64,23 @@ describe("Category registry", () => {
 
 describe("which Categories are open", () => {
   afterEach(restoreCategories);
-  const now = new Date("2026-12-07T12:00:00Z");
+  const day = (iso: string, zone?: string) => monthDayIn(new Date(iso), zone);
+  const today = day("2026-12-07T12:00:00Z");
+  const openIds = (on: MonthDay) => openCategories(on).map((c) => c.id);
 
   it("opens Christmas Carols only from 1 to 26 December", () => {
     const open = (iso: string, zone?: string) =>
-      openCategories(new Date(iso), zone).some(
-        (c) => c.id === "CHRISTMAS_CAROLS"
-      );
+      openIds(day(iso, zone)).includes("CHRISTMAS_CAROLS");
     expect(open("2026-11-30T12:00:00Z")).toBe(false);
     expect(open("2026-12-01T00:00:00Z")).toBe(true);
     expect(open("2026-12-26T12:00:00Z")).toBe(true);
     expect(open("2026-12-27T12:00:00Z")).toBe(false);
     // Already 1 Dec in Sydney.
     expect(open("2026-11-30T14:00:00Z", "Australia/Sydney")).toBe(true);
-    expect(whyClosed("CHRISTMAS_CAROLS", new Date("2026-07-01"))).toBe(
-      "Christmas Carols can only be chosen 1 Dec – 26 Dec"
-    );
   });
 
   it("keeps every other Category open all year", () => {
-    const july = new Date("2026-07-01T12:00:00Z");
-    expect(openCategories(july).map((c) => c.id)).toEqual(
+    expect(openIds("07-01")).toEqual(
       CATEGORY_IDS.filter((id) => id !== "CHRISTMAS_CAROLS")
     );
     expect(CATEGORIES.filter((c) => !isAlwaysOpen(c)).map((c) => c.id)).toEqual(
@@ -89,51 +88,65 @@ describe("which Categories are open", () => {
     );
   });
 
-  it("closes a Category out of its Season, on the given zone's calendar", () => {
+  it("closes a Category out of its Season", () => {
     alterCategory("CAMP", { season: { from: "12-08", to: "12-20" } });
-    expect(whyClosed("CAMP", now)).toBe(
-      "Camp can only be chosen 8 Dec – 20 Dec"
-    );
-    // Already 8 Dec in Auckland.
-    expect(whyClosed("CAMP", now, "Pacific/Auckland")).toBeNull();
-    expect(openCategories(now).map((c) => c.id)).not.toContain("CAMP");
+    expect(openIds(today)).not.toContain("CAMP");
+    expect(openIds("12-08")).toContain("CAMP");
     expect(isAlwaysOpen(camp)).toBe(false);
   });
 
   it("closes a retired Category for good", () => {
     alterCategory("BIBLE_STUDY", { retired: true });
-    expect(whyClosed("BIBLE_STUDY", now)).toBe(
-      "Bible Study is no longer offered"
+    expect(openIds(today)).not.toContain("BIBLE_STUDY");
+  });
+});
+
+describe("choosing a Category", () => {
+  afterEach(restoreCategories);
+  const closed = (message: string) => ({
+    fieldErrors: { category: [message] },
+  });
+  const today = monthDayIn(new Date("2026-12-07T12:00:00Z"));
+
+  it("needs an open one when an Event or Series is created in it", () => {
+    alterCategory("CAMP", { season: { from: "12-08", to: "12-20" } });
+    expect(categoryChoiceError({ category: "CAMP" }, today)).toEqual(
+      closed("Camp can only be chosen 8 Dec – 20 Dec")
     );
-    expect(openCategories(now).map((c) => c.id)).not.toContain("BIBLE_STUDY");
+    expect(categoryChoiceError({ category: "CAMP" }, "12-08")).toBeNull();
   });
 
-  it("says nothing of an open or unknown Category", () => {
-    expect(whyClosed("CAMP", now)).toBeNull();
-    expect(whyClosed("GONE", now)).toBeNull();
-    expect(closedCategoryError(undefined, now)).toBeNull();
+  it("needs an open one when changed to it, or on first publishing", () => {
+    alterCategory("BIBLE_STUDY", { retired: true });
+    const refused = closed("Bible Study is no longer offered");
+    const choose = (previous: string, publishing?: boolean) =>
+      categoryChoiceError(
+        { category: "BIBLE_STUDY", previous, publishing },
+        today
+      );
+    expect(choose("CAMP")).toEqual(refused);
+    expect(choose("BIBLE_STUDY", true)).toEqual(refused);
+    // Keeping a closed Category is always allowed.
+    expect(choose("BIBLE_STUDY")).toBeNull();
   });
 
-  it("gives a field error for a closed one", () => {
-    alterCategory("CAMP", { retired: true });
-    expect(closedCategoryError("CAMP", now)).toEqual({
-      fieldErrors: { category: ["Camp is no longer offered"] },
-    });
+  it("says nothing of an open, unknown or missing Category", () => {
+    expect(categoryChoiceError({ category: "CAMP" }, today)).toBeNull();
+    expect(categoryChoiceError({ category: "GONE" }, today)).toBeNull();
+    expect(categoryChoiceError({ category: undefined }, today)).toBeNull();
   });
 
-  it("judges a Season on the day and zone it is given", () => {
-    const carols = (iso: string, zone?: string) =>
-      closedCategoryError("CHRISTMAS_CAROLS", new Date(iso), zone);
-    expect(carols("2026-12-10T12:00:00Z")).toBeNull();
-    expect(carols("2026-11-30T12:00:00Z")).toEqual({
-      fieldErrors: {
-        category: ["Christmas Carols can only be chosen 1 Dec – 26 Dec"],
-      },
-    });
-    // Already 1 Dec in Sydney.
-    expect(carols("2026-11-30T14:00:00Z", "Australia/Sydney")).toBeNull();
+  it("judges a Season on the day it is given", () => {
+    const carols = (on: MonthDay) =>
+      categoryChoiceError({ category: "CHRISTMAS_CAROLS" }, on);
+    expect(carols("12-10")).toBeNull();
+    expect(carols("11-30")).toEqual(
+      closed("Christmas Carols can only be chosen 1 Dec – 26 Dec")
+    );
   });
+});
 
+describe("Seasons", () => {
   it("gives every Season real days", () => {
     for (const { id, season } of CATEGORIES as readonly CategoryDefinition[]) {
       if (!season) continue;

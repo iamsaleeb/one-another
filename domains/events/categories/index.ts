@@ -5,10 +5,9 @@ import { bibleStudy } from "./bible-study/definition";
 import { servantsMeeting } from "./servants-meeting/definition";
 import { camp } from "./camp/definition";
 import { christmasCarols } from "./christmas-carols/definition";
-import { isInSeason, seasonLabel } from "./season";
+import { isInSeason, seasonLabel, type MonthDay } from "./season";
 
 export type { CategoryColors, CategoryDefinition } from "./define";
-export { camp };
 
 // Every Category, in the order pickers and filters show them. A Category is
 // never removed while Events use it (see docs/adr/0002).
@@ -79,15 +78,11 @@ export function categoryIdsMatching(text: string): CategoryId[] {
   );
 }
 
-// Whether a Category may be chosen now: not retired, and in its Season if it
-// has one. Taken on the calendar of `timeZone` (UTC if none).
-export function isOpen(
-  category: CategoryDefinition,
-  now: Date,
-  timeZone?: string | null
-): boolean {
+// Whether a Category may be chosen on the day `today` (see monthDayIn): not
+// retired, and in its Season if it has one.
+export function isOpen(category: CategoryDefinition, today: MonthDay): boolean {
   if (category.retired) return false;
-  return !category.season || isInSeason(category.season, now, timeZone);
+  return !category.season || isInSeason(category.season, today);
 }
 
 // Open every day of the year: not retired, and with no Season.
@@ -95,36 +90,33 @@ export function isAlwaysOpen(category: CategoryDefinition): boolean {
   return !category.retired && !category.season;
 }
 
-// The Categories that may be chosen now, for pickers and search filters.
+// The Categories that may be chosen on `today`, for pickers and search
+// filters.
 export function openCategories(
-  now: Date,
-  timeZone?: string | null
+  today: MonthDay
 ): Array<CategoryDefinition<CategoryId>> {
-  return CATEGORIES.filter((c) => isOpen(c, now, timeZone));
+  return CATEGORIES.filter((c) => isOpen(c, today));
 }
 
-// Why a Category can't be chosen now, or null if it can.
-export function whyClosed(
-  id: string,
-  now: Date,
-  timeZone?: string | null
-): string | null {
-  const category = getCategory(id);
-  if (!category || isOpen(category, now, timeZone)) return null;
-  return closedMessage(category);
+// A Category being saved on an Event or Series. It is chosen, and so must be
+// open, when the Event or Series is created (no `previous`), when it changes
+// Category, and when a draft Event is first published.
+export interface CategoryChoice {
+  category: string | undefined;
+  previous?: string;
+  publishing?: boolean;
 }
 
-// The field error for choosing a Category that is closed now, or null. A
-// Category is chosen when an Event or Series is created in it, when it is
-// changed to it, and when a draft Event is first published; each time it must
-// be open on `now`, on the calendar of the zone the form was filled in.
-export function closedCategoryError(
-  id: string | undefined,
-  now: Date,
-  timeZone?: string | null
+// The field error for a choice of a Category closed on `today`, or null.
+// `today` is taken on the calendar of the zone the form was filled in.
+export function categoryChoiceError(
+  { category: id, previous, publishing = false }: CategoryChoice,
+  today: MonthDay
 ): { fieldErrors: { category: string[] } } | null {
-  const reason = id ? whyClosed(id, now, timeZone) : null;
-  return reason ? { fieldErrors: { category: [reason] } } : null;
+  const chosen = previous === undefined || id !== previous || publishing;
+  const category = chosen ? getCategory(id) : undefined;
+  if (!category || isOpen(category, today)) return null;
+  return { fieldErrors: { category: [closedMessage(category)] } };
 }
 
 // What to tell someone holding a Category that is closed.

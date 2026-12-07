@@ -1,11 +1,14 @@
 import {
   isInSeason,
   isMonthDay,
+  monthDayIn,
   seasonLabel,
   type Season,
 } from "@/domains/events/categories/season";
 
 const at = (iso: string) => new Date(iso);
+const inSeason = (season: Season, now: Date, zone?: string | null) =>
+  isInSeason(season, monthDayIn(now, zone));
 const christmas: Season = { from: "11-01", to: "12-26" };
 const newYear: Season = { from: "12-01", to: "01-06" };
 
@@ -16,7 +19,7 @@ describe("isInSeason", () => {
     ["2026-12-26T23:59:59Z", true],
     ["2026-12-27T00:00:00Z", false],
   ])("includes both ends: %s → %s", (iso, expected) => {
-    expect(isInSeason(christmas, at(iso))).toBe(expected);
+    expect(inSeason(christmas, at(iso))).toBe(expected);
   });
 
   it.each([
@@ -27,30 +30,30 @@ describe("isInSeason", () => {
     ["2027-01-07T12:00:00Z", false],
     ["2027-06-15T12:00:00Z", false],
   ])("runs over the new year: %s → %s", (iso, expected) => {
-    expect(isInSeason(newYear, at(iso))).toBe(expected);
+    expect(inSeason(newYear, at(iso))).toBe(expected);
   });
 
   it("takes the day on the given zone's calendar", () => {
     // 31 Oct 14:00 UTC is already 1 Nov in Sydney, still 31 Oct in New York.
     const now = at("2026-10-31T14:00:00Z");
-    expect(isInSeason(christmas, now, "Australia/Sydney")).toBe(true);
-    expect(isInSeason(christmas, now, "America/New_York")).toBe(false);
+    expect(inSeason(christmas, now, "Australia/Sydney")).toBe(true);
+    expect(inSeason(christmas, now, "America/New_York")).toBe(false);
     // 27 Dec 02:00 UTC is still 26 Dec in Los Angeles.
     const late = at("2026-12-27T02:00:00Z");
-    expect(isInSeason(christmas, late, "America/Los_Angeles")).toBe(true);
-    expect(isInSeason(christmas, late, "UTC")).toBe(false);
+    expect(inSeason(christmas, late, "America/Los_Angeles")).toBe(true);
+    expect(inSeason(christmas, late, "UTC")).toBe(false);
   });
 
   it("uses UTC for no zone or an unknown one", () => {
     const now = at("2026-10-31T14:00:00Z");
-    expect(isInSeason(christmas, now, null)).toBe(false);
-    expect(isInSeason(christmas, now, "Mars/Olympus")).toBe(false);
+    expect(inSeason(christmas, now, null)).toBe(false);
+    expect(inSeason(christmas, now, "Mars/Olympus")).toBe(false);
   });
 
   it("takes in a leap day only if the Season names it", () => {
     const leapDay = at("2028-02-29T12:00:00Z");
-    expect(isInSeason({ from: "02-01", to: "02-28" }, leapDay)).toBe(false);
-    expect(isInSeason({ from: "02-01", to: "02-29" }, leapDay)).toBe(true);
+    expect(inSeason({ from: "02-01", to: "02-28" }, leapDay)).toBe(false);
+    expect(inSeason({ from: "02-01", to: "02-29" }, leapDay)).toBe(true);
   });
 });
 

@@ -4,11 +4,12 @@ import {
   detailsDefaults,
   readDetails,
 } from "@/domains/events/categories/details";
-import { CATEGORIES, camp } from "@/domains/events/categories";
+import { CATEGORIES } from "@/domains/events/categories";
+import { camp } from "@/domains/events/categories/camp/definition";
 
 const agenda = [{ id: "a1", date: "2030-06-01", title: "Worship" }];
-const read = (raw: unknown, draft = false) =>
-  readDetails("CAMP", raw, { draft, eventId: "e1" });
+const read = (raw: unknown, isDraft = false) =>
+  readDetails({ id: "e1", category: "CAMP", categoryDetails: raw, isDraft });
 
 let errors: jest.SpyInstance;
 beforeEach(() => {
@@ -80,7 +81,12 @@ describe("readDetails", () => {
 
   it("is null for a Category without details, without reporting", () => {
     expect(
-      readDetails("BIBLE_STUDY", {}, { draft: false, eventId: "e1" })
+      readDetails({
+        id: "e1",
+        category: "BIBLE_STUDY",
+        categoryDetails: {},
+        isDraft: false,
+      })
     ).toBeNull();
     expect(errors).not.toHaveBeenCalled();
   });

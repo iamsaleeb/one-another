@@ -54,10 +54,8 @@ export default async function EditEventPage({ params }: Props) {
   // Details that can't be read are left out of the form (undefined), so its
   // saves keep the stored value rather than replacing it with defaults.
   const details =
-    readDetails(event.category, event.categoryDetails, {
-      draft: event.isDraft,
-      eventId: event.id,
-    }) ?? (getCategory(event.category)?.details ? undefined : {});
+    readDetails(event) ??
+    (getCategory(event.category)?.details ? undefined : {});
 
   return (
     <div className="mx-auto max-w-lg">

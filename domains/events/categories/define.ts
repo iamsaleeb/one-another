@@ -46,8 +46,9 @@ export interface CategoryDefinition<
   // Closed for good: like being out of Season every day. Retire a Category
   // rather than removing it while Events use it.
   retired?: boolean;
-  // "required": an Event in this Category always takes registrations.
-  registration?: "required" | "optional";
+  // "required": an Event in this Category always takes registrations. Left
+  // out, each Event's organiser chooses.
+  registration?: "required";
   // Whether Attendees may choose which of the Event's days they attend.
   partialDays?: boolean;
   details?: CategoryDetailsDefinition<S>;

@@ -8,6 +8,8 @@ import {
   type CategoryDefinition,
   type CategoryId,
 } from "@/domains/events/categories";
+import { monthDayIn } from "@/domains/events/categories/season";
+import { browserTimeZone } from "@/lib/datetime";
 
 // Never changes while a page is open; a Season opening at midnight shows on
 // the next visit.
@@ -20,8 +22,7 @@ const ALWAYS_OPEN = CATEGORIES.filter(isAlwaysOpen)
   .join(",");
 
 function openNow(): string {
-  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  return openCategories(new Date(), zone)
+  return openCategories(monthDayIn(new Date(), browserTimeZone()))
     .map((c) => c.id)
     .join(",");
 }

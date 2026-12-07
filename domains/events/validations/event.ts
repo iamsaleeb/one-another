@@ -2,12 +2,12 @@ import { z } from "zod";
 import { LIMITS, text } from "@/lib/validations/limits";
 import { questionSchema, responseValueSchema } from "../questions/validations";
 import { categoryIdSchema } from "../categories";
-import { refineDetails } from "../categories/details";
+import { refineDetailsTo } from "../categories/details";
 
 // --- Event form schemas ---
 
 // The fields of an Event form. Its Category details are checked against the
-// Category it names (see refineDetails), so neither schema below is extended
+// Category it names (see refineDetailsTo), so neither schema below is extended
 // further: Zod refuses to extend a refined object.
 const eventFields = z.object({
   title: text(LIMITS.title).min(1, "Title is required"),
@@ -56,7 +56,7 @@ const eventFields = z.object({
 });
 
 export const createEventSchema = eventFields.superRefine(
-  ...refineDetails(false)
+  ...refineDetailsTo.publish
 );
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
@@ -76,7 +76,7 @@ export const saveDraftSchema = eventFields
     category: categoryIdSchema.or(z.literal("")).optional().default(""),
     title: z.string().max(LIMITS.title).optional().default(""),
   })
-  .superRefine(...refineDetails(true));
+  .superRefine(...refineDetailsTo.saveDraft);
 export type SaveDraftInput = z.infer<typeof saveDraftSchema>;
 
 export const cancelEventSchema = z.object({

@@ -82,6 +82,11 @@ export function parseDateOfBirth(dateStr: string): Date {
 /** Subtract hours from a Date — replaces raw getTime() arithmetic. */
 export { subHours };
 
+/** The IANA zone this runtime is set to: in the browser, the user's own. */
+export function browserTimeZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
 /** True when `timeZone` is an IANA zone this runtime knows, e.g. "Australia/Sydney". */
 export function isValidTimeZone(timeZone: string): boolean {
   try {

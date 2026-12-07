@@ -23,6 +23,7 @@ import { updateSeriesAction } from "@/domains/series/actions/series";
 import { PhotoUploadField } from "@/components/photo-upload-field";
 import { isCategoryId } from "@/domains/events/categories";
 import { CategorySelect } from "@/domains/events/components/category-select";
+import { browserTimeZone } from "@/lib/datetime";
 
 const CADENCE_OPTIONS = [
   { value: "WEEKLY", label: "Weekly" },
@@ -73,7 +74,7 @@ export function EditSeriesForm({
 
   const onSubmit = form.handleSubmit(async (data) => {
     // The zone whose calendar decides whether its Category is in Season.
-    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const timezone = browserTimeZone();
     const result = await updateSeriesAction(series.id, { ...data, timezone });
     if (result?.error) {
       form.setError("root", { message: result.error });

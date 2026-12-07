@@ -11,6 +11,7 @@ import {
   FieldError,
   FieldLabel,
 } from "@/components/ui/field";
+import { newItemId, OptionalTimeField } from "../form-parts";
 import type { CarolsDetailsInput } from "./definition";
 
 // The wizard step for a carols Event's details: its route and what to bring.
@@ -101,25 +102,7 @@ export function CarolsFormStep() {
                   </Field>
                 )}
               />
-              <Controller
-                control={form.control}
-                name={`details.route.${index}.time`}
-                render={({ field: f, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor={f.name} className="text-xs">
-                      Time (optional)
-                    </FieldLabel>
-                    <Input
-                      id={f.name}
-                      aria-invalid={fieldState.invalid}
-                      type="time"
-                      {...f}
-                      value={f.value ?? ""}
-                    />
-                    <FieldError errors={[fieldState.error]} />
-                  </Field>
-                )}
-              />
+              <OptionalTimeField name={`details.route.${index}.time`} />
             </div>
           </div>
         ))}
@@ -131,9 +114,7 @@ export function CarolsFormStep() {
           className="w-full"
           onClick={() =>
             append({
-              id:
-                crypto.randomUUID?.() ??
-                `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`,
+              id: newItemId(),
               place: "",
               time: "",
             })

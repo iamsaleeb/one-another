@@ -34,15 +34,15 @@ export function isMonthDay(value: string): value is MonthDay {
   return month >= 1 && month <= 12 && day >= 1 && day <= days[month - 1];
 }
 
-// Whether `now` falls in the Season, on the calendar of `timeZone` (UTC when
-// none is given, or one this runtime doesn't know).
-export function isInSeason(
-  season: Season,
-  now: Date,
-  timeZone?: string | null
-): boolean {
+// The month-day `now` falls on, on the calendar of `timeZone` (UTC when none
+// is given, or one this runtime doesn't know): the day a Season is judged on.
+export function monthDayIn(now: Date, timeZone?: string | null): MonthDay {
   const zone = timeZone && isValidTimeZone(timeZone) ? timeZone : "UTC";
-  const today = dayInTimeZone(now, zone).slice(5); // MM-DD
+  return dayInTimeZone(now, zone).slice(5) as MonthDay; // MM-DD
+}
+
+// Whether the day `today` falls in the Season.
+export function isInSeason(season: Season, today: MonthDay): boolean {
   const { from, to } = season;
   return from <= to
     ? today >= from && today <= to

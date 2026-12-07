@@ -19,7 +19,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import type { CreateEventInput } from "@/domains/events/validations/event";
-import { camp, categoryLabel, getCategory } from "@/domains/events/categories";
+import { categoryLabel, getCategory } from "@/domains/events/categories";
+import { getCategoryUi } from "@/domains/events/categories/ui";
 
 interface StepReviewProps {
   onPublish: () => void;
@@ -57,10 +58,9 @@ export function StepReview({
     collectPhone,
     collectNotes,
     allowPartialDays,
-    campAgenda,
   } = useWatch({ control });
 
-  const isCamp = category === camp.id;
+  const CategoryReviewSummary = getCategoryUi(category)?.ReviewSummary;
   const isDisabled = isPublishing || isSaving;
 
   const formatDatetime = (day?: string, at?: string) => {
@@ -175,18 +175,13 @@ export function StepReview({
         </div>
       </div>
 
-      {isCamp && (
+      {CategoryReviewSummary && (
         <>
           <Separator />
           <div className="flex flex-col gap-2">
-            <SectionLabel>Camp</SectionLabel>
+            <SectionLabel>{categoryLabel(category)}</SectionLabel>
             <div className="flex flex-col gap-1">
-              <p className="text-sm">
-                Agenda items:{" "}
-                <span className="text-muted-foreground">
-                  {campAgenda?.length ?? 0}
-                </span>
-              </p>
+              <CategoryReviewSummary />
             </div>
           </div>
         </>

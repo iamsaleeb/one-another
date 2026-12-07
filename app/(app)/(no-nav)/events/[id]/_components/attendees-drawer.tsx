@@ -137,7 +137,7 @@ export function AttendeesDrawer({
                           </div>
                         ) : (
                           <p className="text-muted-foreground text-xs italic">
-                            Full camp
+                            All days
                           </p>
                         )}
                       </div>

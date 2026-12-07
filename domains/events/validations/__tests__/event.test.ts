@@ -1,7 +1,7 @@
 import { z } from "zod";
 import {
   createEventSchema,
-  parseEventMetadata,
+  saveDraftSchema,
 } from "@/domains/events/validations/event";
 
 const validInput = {
@@ -108,38 +108,46 @@ describe("createEventSchema", () => {
   });
 });
 
-describe("parseEventMetadata", () => {
-  const agenda = [{ id: "1", date: "2026-08-09", title: "Morning session" }];
+describe("Category details in the Event form", () => {
+  const agendaItem = { id: "a1", date: "2030-06-01", title: "Worship" };
 
-  it("parses a camp's agenda", () => {
-    expect(parseEventMetadata({ camp: { agenda } })).toEqual({
-      camp: { agenda },
+  it("checks details against the Category the form names", () => {
+    const result = createEventSchema.safeParse({
+      ...validInput,
+      category: "CAMP",
+      details: { agenda: [{ ...agendaItem, title: "" }] },
     });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues).toContainEqual(
+      expect.objectContaining({ path: ["details", "agenda", 0, "title"] })
+    );
   });
 
-  it.each([null, undefined, {}, 42, "invalid"])(
-    "reads %p as no content",
-    (raw) => {
-      expect(parseEventMetadata(raw)).toEqual({});
-    }
-  );
+  it("reports details issues even when other fields fail too", () => {
+    const result = createEventSchema.safeParse({
+      ...validInput,
+      title: undefined,
+      category: "CAMP",
+      details: { agenda: [{ ...agendaItem, date: "soon" }] },
+    });
+    expect(result.error?.issues.map((i) => i.path[0])).toEqual(
+      expect.arrayContaining(["title", "details"])
+    );
+  });
 
-  it("ignores keys it no longer holds, such as registration rules", () => {
+  it("lets a draft hold half-filled details", () => {
     expect(
-      parseEventMetadata({
-        registration: { capacity: 5 },
-        camp: { allowPartialRegistration: true, agenda },
-      })
-    ).toEqual({ camp: { agenda } });
+      saveDraftSchema.safeParse({
+        category: "CAMP",
+        details: { agenda: [{ id: "a1" }] },
+      }).success
+    ).toBe(true);
   });
 
-  it("drops camp entirely when camp is not an object", () => {
-    expect(parseEventMetadata({ camp: "invalid" }).camp).toBeUndefined();
-  });
-
-  it("returns an empty agenda when the agenda is malformed", () => {
-    expect(parseEventMetadata({ camp: { agenda: "nope" } }).camp).toEqual({
-      agenda: [],
-    });
+  it("ignores details for a Category without any", () => {
+    expect(
+      createEventSchema.safeParse({ ...validInput, details: { agenda: 1 } })
+        .success
+    ).toBe(true);
   });
 });

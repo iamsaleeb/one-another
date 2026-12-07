@@ -26,8 +26,9 @@ import {
   getEventQuestions,
   getMyResponses,
 } from "@/domains/events/questions/data";
-import { parseEventMetadata } from "@/domains/events/validations/event";
 import { categoryLabel } from "@/domains/events/categories";
+import { readDetails } from "@/domains/events/categories/details";
+import { getCategoryUi } from "@/domains/events/categories/ui";
 import { getAbility, getSessionUserId, eventSubject } from "@/domains/roles";
 import { EventDatetime } from "@/domains/events/components/event-datetime";
 import { hasEnded, hasHappened } from "@/domains/events/lib/timing";
@@ -39,7 +40,6 @@ import { DeleteEventButton } from "./_components/delete-event-button";
 import { CancelEventButton } from "./_components/cancel-event-button";
 import { UncancelEventButton } from "./_components/uncancel-event-button";
 import { EventActionBar } from "./_components/event-action-bar";
-import { CampAgenda } from "./_components/camp-agenda";
 import { getMySeriesFollow } from "@/domains/series/actions/data";
 import {
   getMyRequestForResource,
@@ -129,7 +129,13 @@ export default async function EventDetailPage({ params }: Props) {
         ),
   ]);
 
-  const { camp } = parseEventMetadata(event.metadata);
+  // Its Category details, and the section that shows them. Details that
+  // can't be read are reported and left out.
+  const details = readDetails(event.category, event.categoryDetails, {
+    draft: event.isDraft,
+    eventId: event.id,
+  });
+  const DetailsSection = getCategoryUi(event.category)?.DetailsSection;
   // The days an Event open to partial days can be attended: its start to its
   // end.
   const partialDays =
@@ -288,8 +294,8 @@ export default async function EventDetailPage({ params }: Props) {
           </p>
         </Card>
 
-        {/* Camp agenda */}
-        {camp && camp.agenda.length > 0 && <CampAgenda agenda={camp.agenda} />}
+        {/* Category details */}
+        {DetailsSection && details && <DetailsSection details={details} />}
       </div>
 
       <EventActionBar

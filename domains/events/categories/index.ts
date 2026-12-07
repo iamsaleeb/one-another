@@ -17,7 +17,17 @@ export const CATEGORIES = [
   camp,
 ] as const;
 
-export type CategoryId = (typeof CATEGORIES)[number]["id"];
+type AnyCategory = (typeof CATEGORIES)[number];
+export type CategoryId = AnyCategory["id"];
+export type CategoryById<Id extends CategoryId> = Extract<
+  AnyCategory,
+  { id: Id }
+>;
+// The Categories that declare Category details.
+export type CategoryIdWithDetails = Extract<
+  AnyCategory,
+  { details: object }
+>["id"];
 
 export const CATEGORY_IDS = CATEGORIES.map((c) => c.id) as [
   CategoryId,

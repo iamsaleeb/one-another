@@ -1,7 +1,7 @@
 "use client";
 
 import { Card } from "@/components/ui/card";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   FormProvider,
   useForm,
@@ -31,11 +31,12 @@ import { WizardProgress } from "./wizard-progress";
 import { StepBasics } from "./steps/step-basics";
 import { StepWhenWhere } from "./steps/step-when-where";
 import { StepRegistration } from "./steps/step-registration";
-import { StepCampDetails } from "./steps/step-camp-details";
 import { StepReview } from "./steps/step-review";
 import { StepQuestions } from "./steps/step-questions";
 import type { LibraryItem } from "@/domains/events/questions/validations";
-import { camp } from "@/domains/events/categories";
+import { getCategory } from "@/domains/events/categories";
+import { detailsDefaults } from "@/domains/events/categories/details";
+import { getCategoryUi } from "@/domains/events/categories/ui";
 
 interface Church {
   id: string;
@@ -64,7 +65,7 @@ type StepKey =
   | "whenWhere"
   | "registration"
   | "questions"
-  | "campDetails"
+  | "categoryDetails"
   | "review";
 interface WizardStep {
   label: string;
@@ -122,7 +123,7 @@ export function EventWizard({
           isDraft: false,
           photoUrl: undefined,
           allowPartialDays: false,
-          campAgenda: [],
+          details: {},
           questions: [],
         },
   });
@@ -144,6 +145,17 @@ export function EventWizard({
     control: form.control,
     name: "requiresRegistration",
   });
+
+  const CategoryFormStep = getCategoryUi(category)?.FormStep;
+
+  // A draft that changes Category starts that Category's details afresh: the
+  // old one's mean nothing to it (the server drops them too).
+  const shownCategory = useRef(category);
+  useEffect(() => {
+    if (shownCategory.current === category) return;
+    shownCategory.current = category;
+    form.setValue("details", detailsDefaults(category), { shouldDirty: true });
+  }, [category, form]);
 
   const activeSteps: WizardStep[] = [
     {
@@ -177,12 +189,13 @@ export function EventWizard({
           },
         ]
       : []),
-    ...(category === camp.id
+    // A Category with details of its own gets a step for them.
+    ...(CategoryFormStep
       ? [
           {
-            label: "Camp Details",
-            key: "campDetails" as StepKey,
-            fields: ["campAgenda"] as Array<keyof CreateEventInput>,
+            label: `${getCategory(category)?.label} Details`,
+            key: "categoryDetails" as StepKey,
+            fields: ["details"] as Array<keyof CreateEventInput>,
           },
         ]
       : []),
@@ -318,8 +331,8 @@ export function EventWizard({
             locked={questionsLocked}
           />
         );
-      case "campDetails":
-        return <StepCampDetails />;
+      case "categoryDetails":
+        return CategoryFormStep ? <CategoryFormStep /> : null;
       case "review":
         return (
           <StepReview

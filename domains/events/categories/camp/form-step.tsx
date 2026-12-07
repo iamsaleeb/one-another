@@ -11,17 +11,26 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import type { CreateEventInput } from "@/domains/events/validations/event";
+import type { CampDetailsInput } from "./definition";
 
-export function StepCampDetails() {
-  const form = useFormContext<CreateEventInput>();
+// The part of the Event form this step works on: a camp's details, and its
+// dates, which bound the agenda.
+interface CampForm {
+  date: string;
+  endDate: string;
+  details: CampDetailsInput;
+}
+
+// The wizard step for a camp's details: its agenda.
+export function CampFormStep() {
+  const form = useFormContext<CampForm>();
   // A camp's days run from the Event's start to its end.
   const startDate = useWatch({ control: form.control, name: "date" });
   const endDate = useWatch({ control: form.control, name: "endDate" });
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
-    name: "campAgenda",
+    name: "details.agenda",
   });
 
   return (
@@ -63,7 +72,7 @@ export function StepCampDetails() {
             <div className="grid grid-cols-2 gap-2">
               <Controller
                 control={form.control}
-                name={`campAgenda.${index}.date`}
+                name={`details.agenda.${index}.date`}
                 render={({ field: f, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
                     <FieldLabel htmlFor={f.name} className="text-xs">
@@ -84,7 +93,7 @@ export function StepCampDetails() {
               />
               <Controller
                 control={form.control}
-                name={`campAgenda.${index}.time`}
+                name={`details.agenda.${index}.time`}
                 render={({ field: f, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
                     <FieldLabel htmlFor={f.name} className="text-xs">
@@ -105,7 +114,7 @@ export function StepCampDetails() {
 
             <Controller
               control={form.control}
-              name={`campAgenda.${index}.title`}
+              name={`details.agenda.${index}.title`}
               render={({ field: f, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor={f.name} className="text-xs">
@@ -124,7 +133,7 @@ export function StepCampDetails() {
 
             <Controller
               control={form.control}
-              name={`campAgenda.${index}.description`}
+              name={`details.agenda.${index}.description`}
               render={({ field: f, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor={f.name} className="text-xs">

@@ -664,9 +664,9 @@ describe("an Event's end", () => {
     );
     expect(await stored()).toMatchObject({
       allowPartialDays: true,
-      metadata: { camp: { agenda: [] } },
+      categoryDetails: { v: 1, agenda: [] },
     });
-    expect((await stored()).metadata).not.toHaveProperty("camp.endDate");
+    expect((await stored()).categoryDetails).not.toHaveProperty("endDate");
   });
 });
 
@@ -751,14 +751,102 @@ describe("Category", () => {
     );
     expect(await category()).toBe("BIBLE_STUDY");
     expect(
-      await prisma.event.findUniqueOrThrow({ where: { id: "e1" } })
-    ).not.toHaveProperty("metadata.camp");
+      (await prisma.event.findUniqueOrThrow({ where: { id: "e1" } }))
+        .categoryDetails
+    ).toEqual({});
   });
 
   it("may still change on a draft", async () => {
     await makeEvent({ id: "e1", churchId: "c1", isDraft: true });
     await saveEvent("e1", input({ category: "YOUTH_MEETING" }), admin());
     expect(await category()).toBe("YOUTH_MEETING");
+  });
+});
+
+describe("Category details", () => {
+  const stored = async () =>
+    (await prisma.event.findUniqueOrThrow({ where: { id: "e1" } }))
+      .categoryDetails;
+  const item = { id: "a1", date: "2030-06-01", title: "  Worship  " };
+  beforeEach(() => makeEvent({ id: "e1", churchId: "c1", isDraft: true }));
+
+  it("stores a camp's details with their version, as publishing checks them", async () => {
+    expect(
+      await saveEvent(
+        "e1",
+        input({
+          category: "CAMP",
+          isDraft: false,
+          details: { agenda: [item] },
+        }),
+        admin()
+      )
+    ).toEqual({});
+    expect(await stored()).toEqual({
+      v: 1,
+      agenda: [{ id: "a1", date: "2030-06-01", title: "Worship" }],
+    });
+  });
+
+  it("refuses to publish details that fail their Category's rules", async () => {
+    const result = await saveEvent(
+      "e1",
+      input({
+        category: "CAMP",
+        isDraft: false,
+        details: { agenda: [{ ...item, title: " " }] },
+      }),
+      admin()
+    );
+    expect(result).toEqual({
+      fieldErrors: expect.objectContaining({ details: expect.anything() }),
+    });
+    expect(await stored()).toEqual({});
+  });
+
+  it("lets a draft keep half-filled details", async () => {
+    await saveEvent(
+      "e1",
+      {
+        ...input({ category: "CAMP" }),
+        isDraft: true,
+        details: { agenda: [{ id: "a1" }] },
+      },
+      admin()
+    );
+    expect(await stored()).toEqual({
+      v: 1,
+      agenda: [{ id: "a1", date: "", title: "" }],
+    });
+  });
+
+  it("keeps only the fields the Category defines", async () => {
+    await saveEvent(
+      "e1",
+      input({ category: "CAMP", details: { agenda: [], stray: true } }),
+      admin()
+    );
+    expect(await stored()).toEqual({ v: 1, agenda: [] });
+  });
+
+  it("drops a draft's details when it changes to a Category without any", async () => {
+    await saveEvent(
+      "e1",
+      {
+        ...input({ category: "CAMP", details: { agenda: [item] } }),
+        isDraft: true,
+      },
+      admin()
+    );
+    await saveEvent(
+      "e1",
+      {
+        ...input({ category: "BIBLE_STUDY", details: { agenda: [item] } }),
+        isDraft: true,
+      },
+      admin()
+    );
+    expect(await stored()).toEqual({});
   });
 });
 

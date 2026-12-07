@@ -22,7 +22,8 @@ import {
   queueNotificationForUsers,
   syncEventReminders,
 } from "@/domains/notifications/queue";
-import { camp, getCategory } from "./categories";
+import { getCategory } from "./categories";
+import { checkDetails } from "./categories/details";
 import { hasEnded, hasHappened } from "./lib/timing";
 import { isPubliclyVisible, publishedEvent } from "./lib/visibility";
 import { lockedQuestionsError, syncEventQuestions } from "./questions/dal";
@@ -128,7 +129,13 @@ async function normalise(
       return { fieldErrors: { endDate: [END_BEFORE_START] } };
   }
 
-  const isCamp = input.category === camp.id;
+  // Category details are checked against the Category being saved, so a
+  // draft that changes Category keeps none of its old one's.
+  const details = checkDetails(input.category, input.details, {
+    draft: isDraft,
+  });
+  if ("issues" in details)
+    return { fieldErrors: { details: details.issues.map((i) => i.message) } };
 
   // The Category's rules win over what was sent: one that requires
   // registration always takes it, and only one that allows partial days may
@@ -161,7 +168,7 @@ async function normalise(
       collectPhone: registers && (input.collectPhone ?? false),
       collectNotes: registers && (input.collectNotes ?? false),
       allowPartialDays: partialDays,
-      metadata: isCamp ? { camp: { agenda: input.campAgenda ?? [] } } : {},
+      categoryDetails: details.value as Prisma.InputJsonObject,
       price: input.price ?? null,
       photoUrl: input.photoUrl ?? null,
     },

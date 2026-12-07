@@ -178,7 +178,10 @@ model Event {
   // Attendees choose which of the Event's days they come to. Only a Category
   // that allows it may turn it on.
   allowPartialDays     Boolean                @default(false) @map("allow_partial_days")
-  metadata             Json                   @db.JsonB
+  // Category details: the fields only its Category has, such as a camp's
+  // agenda, as { v, ...fields }. Content to show, never a rule; see
+  // domains/events/categories/details.ts.
+  categoryDetails      Json                   @default("{}") @map("category_details") @db.JsonB
   price                String?
   cancelledAt          DateTime?              @map("cancelled_at")
   cancellationReason   String?                @map("cancellation_reason")

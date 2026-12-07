@@ -359,7 +359,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stMary.id,
       seriesId: lentSeries.id,
     },
@@ -378,7 +377,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stMary.id,
       seriesId: lentSeries.id,
     },
@@ -397,7 +395,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stMary.id,
       seriesId: lentSeries.id,
     },
@@ -416,7 +413,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stMary.id,
       seriesId: lentSeries.id,
     },
@@ -437,7 +433,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stMark.id,
       seriesId: youthBibleSeries.id,
     },
@@ -456,7 +451,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stMark.id,
       seriesId: youthBibleSeries.id,
     },
@@ -475,7 +469,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stMark.id,
       seriesId: youthBibleSeries.id,
     },
@@ -494,7 +487,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stMark.id,
       seriesId: youthBibleSeries.id,
     },
@@ -513,7 +505,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stMark.id,
       seriesId: youthBibleSeries.id,
     },
@@ -534,7 +525,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stGeorge.id,
       seriesId: servantsFormation.id,
     },
@@ -553,7 +543,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stGeorge.id,
       seriesId: servantsFormation.id,
     },
@@ -572,7 +561,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stGeorge.id,
       seriesId: servantsFormation.id,
     },
@@ -591,7 +579,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stGeorge.id,
       seriesId: servantsFormation.id,
     },
@@ -613,7 +600,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stMary.id,
       seriesId: sundaySchoolTraining.id,
     },
@@ -633,7 +619,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stMary.id,
       seriesId: sundaySchoolTraining.id,
     },
@@ -653,7 +638,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stMary.id,
       seriesId: sundaySchoolTraining.id,
     },
@@ -673,7 +657,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stMary.id,
       seriesId: sundaySchoolTraining.id,
     },
@@ -693,7 +676,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stMary.id,
       seriesId: sundaySchoolTraining.id,
     },
@@ -714,7 +696,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stGeorge.id,
       seriesId: marriagePrep.id,
     },
@@ -733,7 +714,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stGeorge.id,
       seriesId: marriagePrep.id,
     },
@@ -752,7 +732,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stGeorge.id,
       seriesId: marriagePrep.id,
     },
@@ -772,7 +751,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stGeorge.id,
       seriesId: marriagePrep.id,
     },
@@ -791,7 +769,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stGeorge.id,
       seriesId: marriagePrep.id,
     },
@@ -812,7 +789,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stPishoy.id,
       seriesId: desertFathers.id,
     },
@@ -831,7 +807,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stPishoy.id,
       seriesId: desertFathers.id,
     },
@@ -850,7 +825,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stPishoy.id,
       seriesId: desertFathers.id,
     },
@@ -869,7 +843,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stPishoy.id,
       seriesId: desertFathers.id,
     },
@@ -890,7 +863,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stPishoy.id,
       seriesId: copticLanguage.id,
     },
@@ -909,7 +881,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stPishoy.id,
       seriesId: copticLanguage.id,
     },
@@ -928,7 +899,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stPishoy.id,
       seriesId: copticLanguage.id,
     },
@@ -947,7 +917,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stPishoy.id,
       seriesId: copticLanguage.id,
     },
@@ -966,7 +935,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stPishoy.id,
       seriesId: copticLanguage.id,
     },
@@ -985,7 +953,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stPishoy.id,
       seriesId: copticLanguage.id,
     },
@@ -1004,7 +971,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stPishoy.id,
       seriesId: copticLanguage.id,
     },
@@ -1025,7 +991,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stMark.id,
       seriesId: youngAdults.id,
     },
@@ -1044,7 +1009,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stMark.id,
       seriesId: youngAdults.id,
     },
@@ -1063,7 +1027,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stMark.id,
       seriesId: youngAdults.id,
     },
@@ -1082,7 +1045,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stMark.id,
       seriesId: youngAdults.id,
     },
@@ -1102,7 +1064,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stMark.id,
       seriesId: youngAdults.id,
     },
@@ -1123,7 +1084,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stAnthony.id,
       seriesId: parishPastoral.id,
     },
@@ -1142,7 +1102,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stAnthony.id,
       seriesId: parishPastoral.id,
     },
@@ -1161,7 +1120,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stAnthony.id,
       seriesId: parishPastoral.id,
     },
@@ -1180,7 +1138,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stAnthony.id,
       seriesId: parishPastoral.id,
     },
@@ -1202,7 +1159,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stMary.id,
     },
   });
@@ -1220,7 +1176,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stMary.id,
     },
   });
@@ -1238,7 +1193,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stMary.id,
     },
   });
@@ -1258,7 +1212,6 @@ async function main() {
       capacity: 60,
       collectPhone: true,
       collectNotes: false,
-      metadata: {},
       churchId: stGeorge.id,
     },
   });
@@ -1277,7 +1230,6 @@ async function main() {
       capacity: 40,
       collectPhone: true,
       collectNotes: false,
-      metadata: {},
       churchId: stGeorge.id,
     },
   });
@@ -1295,7 +1247,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stGeorge.id,
     },
   });
@@ -1314,7 +1265,6 @@ async function main() {
       capacity: 80,
       collectPhone: true,
       collectNotes: true,
-      metadata: {},
       churchId: stGeorge.id,
     },
   });
@@ -1333,7 +1283,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stMark.id,
     },
   });
@@ -1351,7 +1300,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stMark.id,
     },
   });
@@ -1370,7 +1318,6 @@ async function main() {
       capacity: 50,
       collectPhone: true,
       collectNotes: false,
-      metadata: {},
       churchId: stMark.id,
     },
   });
@@ -1388,7 +1335,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stMark.id,
     },
   });
@@ -1406,7 +1352,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stMark.id,
     },
   });
@@ -1425,7 +1370,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: archangel.id,
     },
   });
@@ -1443,7 +1387,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: archangel.id,
     },
   });
@@ -1461,7 +1404,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: archangel.id,
     },
   });
@@ -1482,7 +1424,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: archangel.id,
     },
   });
@@ -1501,7 +1442,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stPishoy.id,
     },
   });
@@ -1521,7 +1461,6 @@ async function main() {
       capacity: 20,
       collectPhone: true,
       collectNotes: true,
-      metadata: {},
       churchId: stPishoy.id,
     },
   });
@@ -1540,7 +1479,6 @@ async function main() {
       capacity: 70,
       collectPhone: true,
       collectNotes: false,
-      metadata: {},
       churchId: stPishoy.id,
     },
   });
@@ -1559,7 +1497,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stAnthony.id,
     },
   });
@@ -1577,7 +1514,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stAnthony.id,
     },
   });
@@ -1596,7 +1532,6 @@ async function main() {
       capacity: 60,
       collectPhone: true,
       collectNotes: false,
-      metadata: {},
       churchId: stAnthony.id,
     },
   });
@@ -1616,7 +1551,6 @@ async function main() {
       capacity: null,
       collectPhone: false,
       collectNotes: false,
-      metadata: {},
       churchId: stMary.id,
     },
   });
@@ -1637,7 +1571,6 @@ async function main() {
       capacity: 400,
       collectPhone: true,
       collectNotes: false,
-      metadata: {},
       churchId: stMary.id,
     },
   });
@@ -1662,171 +1595,170 @@ async function main() {
       collectPhone: true,
       collectNotes: true,
       allowPartialDays: true,
-      metadata: {
-        camp: {
-          agenda: [
-            {
-              id: "day1-arrive",
-              date: futureDate(campDay),
-              time: "08:00",
-              title: "Arrival & Registration",
-              description:
-                "Check in, settle into cabins, and meet your camp family.",
-            },
-            {
-              id: "day1-liturgy",
-              date: futureDate(campDay),
-              time: "10:00",
-              title: "Opening Divine Liturgy",
-              description:
-                "We begin our camp week with a solemn Divine Liturgy celebrated by Fr. Bishoy Lamie.",
-            },
-            {
-              id: "day1-games",
-              date: futureDate(campDay),
-              time: "15:00",
-              title: "Team Building & Welcome Games",
-              description:
-                "Get to know your fellow campers with outdoor team-building activities.",
-            },
-            {
-              id: "day1-vespers",
-              date: futureDate(campDay),
-              time: "20:00",
-              title: "Evening Vespers & Theme Introduction",
-              description:
-                'Evening prayer followed by an introduction to the camp theme "Called by Name."',
-            },
-            {
-              id: "day2-agpeya",
-              date: futureDate(campDay + 1),
-              time: "06:30",
-              title: "Morning Agpeya",
-              description:
-                "Start the day with the Third and Sixth Hour prayers of the Agpeya.",
-            },
-            {
-              id: "day2-talk1",
-              date: futureDate(campDay + 1),
-              time: "09:00",
-              title: '"Who Am I?" — Identity in Christ',
-              description:
-                "Fr. Bishoy opens our theological journey by exploring what Scripture and the Church Fathers say about our identity as children of God.",
-            },
-            {
-              id: "day2-workshop1",
-              date: futureDate(campDay + 1),
-              time: "11:30",
-              title: "Workshop: Icons & the Theology of Beauty",
-              description:
-                "A hands-on workshop exploring Coptic iconography and what it tells us about the Kingdom of Heaven.",
-            },
-            {
-              id: "day2-recreation",
-              date: futureDate(campDay + 1),
-              time: "15:00",
-              title: "Swimming & Recreation",
-              description:
-                "Free time at the lake — swimming, kayaking, and outdoor games.",
-            },
-            {
-              id: "day2-praise",
-              date: futureDate(campDay + 1),
-              time: "20:00",
-              title: "Evening Praise (Tasbeha)",
-              description:
-                "Youth-led Tasbeha night — a joyful evening of Coptic hymns and praise.",
-            },
-            {
-              id: "day3-liturgy",
-              date: futureDate(campDay + 2),
-              time: "06:30",
-              title: "Sunday Divine Liturgy",
-              description:
-                "The centerpiece of our week — a full Sunday Liturgy in the Bright Season tunes.",
-            },
-            {
-              id: "day3-talk2",
-              date: futureDate(campDay + 2),
-              time: "10:30",
-              title: '"What Is My Vocation?" — Called to Serve',
-              description:
-                "Exploring the different vocations in the Church — monasticism, marriage, deaconate, and lay service — and how to discern your calling.",
-            },
-            {
-              id: "day3-workshop2",
-              date: futureDate(campDay + 2),
-              time: "14:00",
-              title: "Workshop: The Agpeya & Daily Prayer",
-              description:
-                "Learn the structure and spirituality of the Agpeya (Coptic Book of Hours) and how to build a daily prayer rule.",
-            },
-            {
-              id: "day3-talent",
-              date: futureDate(campDay + 2),
-              time: "19:00",
-              title: "Talent Show Night",
-              description:
-                "An evening of music, skits, and creativity showcasing the talents of our camp community.",
-            },
-            {
-              id: "day4-agpeya",
-              date: futureDate(campDay + 3),
-              time: "06:30",
-              title: "Morning Agpeya",
-              description:
-                "Morning prayers to begin the penultimate day of camp.",
-            },
-            {
-              id: "day4-talk3",
-              date: futureDate(campDay + 3),
-              time: "09:00",
-              title: '"Living Coptic in the West" — Faith & Culture',
-              description:
-                "A panel discussion with young Coptic professionals on navigating faith, identity, and culture as Copts in the diaspora.",
-            },
-            {
-              id: "day4-hike",
-              date: futureDate(campDay + 3),
-              time: "13:00",
-              title: "Guided Nature Hike",
-              description:
-                "A three-mile hike through the Bosque River trail, concluding with a reflection on creation and the Desert Fathers.",
-            },
-            {
-              id: "day4-campfire",
-              date: futureDate(campDay + 3),
-              time: "20:00",
-              title: "Campfire & Testimonies",
-              description:
-                "An intimate campfire gathering where campers share their stories of encountering God during the week.",
-            },
-            {
-              id: "day5-liturgy",
-              date: futureDate(campDay + 4),
-              time: "06:30",
-              title: "Closing Divine Liturgy",
-              description:
-                "We close our camp week with a Divine Liturgy and renewal of baptismal commitments.",
-            },
-            {
-              id: "day5-reflection",
-              date: futureDate(campDay + 4),
-              time: "10:30",
-              title: "Final Reflection & Sending",
-              description:
-                "Fr. Bishoy leads the closing session with camper testimonies, a charge for the year ahead, and prayers of blessing.",
-            },
-            {
-              id: "day5-depart",
-              date: futureDate(campDay + 4),
-              time: "13:00",
-              title: "Departure",
-              description:
-                "Safe travels home. May God keep you until we meet again.",
-            },
-          ],
-        },
+      categoryDetails: {
+        v: 1,
+        agenda: [
+          {
+            id: "day1-arrive",
+            date: futureDate(campDay),
+            time: "08:00",
+            title: "Arrival & Registration",
+            description:
+              "Check in, settle into cabins, and meet your camp family.",
+          },
+          {
+            id: "day1-liturgy",
+            date: futureDate(campDay),
+            time: "10:00",
+            title: "Opening Divine Liturgy",
+            description:
+              "We begin our camp week with a solemn Divine Liturgy celebrated by Fr. Bishoy Lamie.",
+          },
+          {
+            id: "day1-games",
+            date: futureDate(campDay),
+            time: "15:00",
+            title: "Team Building & Welcome Games",
+            description:
+              "Get to know your fellow campers with outdoor team-building activities.",
+          },
+          {
+            id: "day1-vespers",
+            date: futureDate(campDay),
+            time: "20:00",
+            title: "Evening Vespers & Theme Introduction",
+            description:
+              'Evening prayer followed by an introduction to the camp theme "Called by Name."',
+          },
+          {
+            id: "day2-agpeya",
+            date: futureDate(campDay + 1),
+            time: "06:30",
+            title: "Morning Agpeya",
+            description:
+              "Start the day with the Third and Sixth Hour prayers of the Agpeya.",
+          },
+          {
+            id: "day2-talk1",
+            date: futureDate(campDay + 1),
+            time: "09:00",
+            title: '"Who Am I?" — Identity in Christ',
+            description:
+              "Fr. Bishoy opens our theological journey by exploring what Scripture and the Church Fathers say about our identity as children of God.",
+          },
+          {
+            id: "day2-workshop1",
+            date: futureDate(campDay + 1),
+            time: "11:30",
+            title: "Workshop: Icons & the Theology of Beauty",
+            description:
+              "A hands-on workshop exploring Coptic iconography and what it tells us about the Kingdom of Heaven.",
+          },
+          {
+            id: "day2-recreation",
+            date: futureDate(campDay + 1),
+            time: "15:00",
+            title: "Swimming & Recreation",
+            description:
+              "Free time at the lake — swimming, kayaking, and outdoor games.",
+          },
+          {
+            id: "day2-praise",
+            date: futureDate(campDay + 1),
+            time: "20:00",
+            title: "Evening Praise (Tasbeha)",
+            description:
+              "Youth-led Tasbeha night — a joyful evening of Coptic hymns and praise.",
+          },
+          {
+            id: "day3-liturgy",
+            date: futureDate(campDay + 2),
+            time: "06:30",
+            title: "Sunday Divine Liturgy",
+            description:
+              "The centerpiece of our week — a full Sunday Liturgy in the Bright Season tunes.",
+          },
+          {
+            id: "day3-talk2",
+            date: futureDate(campDay + 2),
+            time: "10:30",
+            title: '"What Is My Vocation?" — Called to Serve',
+            description:
+              "Exploring the different vocations in the Church — monasticism, marriage, deaconate, and lay service — and how to discern your calling.",
+          },
+          {
+            id: "day3-workshop2",
+            date: futureDate(campDay + 2),
+            time: "14:00",
+            title: "Workshop: The Agpeya & Daily Prayer",
+            description:
+              "Learn the structure and spirituality of the Agpeya (Coptic Book of Hours) and how to build a daily prayer rule.",
+          },
+          {
+            id: "day3-talent",
+            date: futureDate(campDay + 2),
+            time: "19:00",
+            title: "Talent Show Night",
+            description:
+              "An evening of music, skits, and creativity showcasing the talents of our camp community.",
+          },
+          {
+            id: "day4-agpeya",
+            date: futureDate(campDay + 3),
+            time: "06:30",
+            title: "Morning Agpeya",
+            description:
+              "Morning prayers to begin the penultimate day of camp.",
+          },
+          {
+            id: "day4-talk3",
+            date: futureDate(campDay + 3),
+            time: "09:00",
+            title: '"Living Coptic in the West" — Faith & Culture',
+            description:
+              "A panel discussion with young Coptic professionals on navigating faith, identity, and culture as Copts in the diaspora.",
+          },
+          {
+            id: "day4-hike",
+            date: futureDate(campDay + 3),
+            time: "13:00",
+            title: "Guided Nature Hike",
+            description:
+              "A three-mile hike through the Bosque River trail, concluding with a reflection on creation and the Desert Fathers.",
+          },
+          {
+            id: "day4-campfire",
+            date: futureDate(campDay + 3),
+            time: "20:00",
+            title: "Campfire & Testimonies",
+            description:
+              "An intimate campfire gathering where campers share their stories of encountering God during the week.",
+          },
+          {
+            id: "day5-liturgy",
+            date: futureDate(campDay + 4),
+            time: "06:30",
+            title: "Closing Divine Liturgy",
+            description:
+              "We close our camp week with a Divine Liturgy and renewal of baptismal commitments.",
+          },
+          {
+            id: "day5-reflection",
+            date: futureDate(campDay + 4),
+            time: "10:30",
+            title: "Final Reflection & Sending",
+            description:
+              "Fr. Bishoy leads the closing session with camper testimonies, a charge for the year ahead, and prayers of blessing.",
+          },
+          {
+            id: "day5-depart",
+            date: futureDate(campDay + 4),
+            time: "13:00",
+            title: "Departure",
+            description:
+              "Safe travels home. May God keep you until we meet again.",
+          },
+        ],
       },
       churchId: stMary.id,
     },
@@ -1852,121 +1784,120 @@ async function main() {
       collectPhone: true,
       collectNotes: true,
       allowPartialDays: false,
-      metadata: {
-        camp: {
-          agenda: [
-            {
-              id: "r-day1-arrive",
-              date: futureDate(retreatDay),
-              time: "15:00",
-              title: "Arrival & Welcome",
-              description:
-                "Check-in at Camp Eagle, cabin assignments, and welcome orientation.",
-            },
-            {
-              id: "r-day1-vespers",
-              date: futureDate(retreatDay),
-              time: "18:00",
-              title: "Opening Vespers & Theme Introduction",
-              description:
-                'Evening prayer followed by Fr. Demetrius\'s introduction to the theme "The Desert Within."',
-            },
-            {
-              id: "r-day1-dinner",
-              date: futureDate(retreatDay),
-              time: "20:00",
-              title: "Community Dinner & Icebreakers",
-              description:
-                "Shared dinner and group icebreaker activities to build community.",
-            },
-            {
-              id: "r-day2-agpeya",
-              date: futureDate(retreatDay + 1),
-              time: "06:30",
-              title: "Morning Agpeya",
-              description:
-                "Third and Sixth Hour prayers at sunrise overlooking the lake.",
-            },
-            {
-              id: "r-day2-liturgy",
-              date: futureDate(retreatDay + 1),
-              time: "08:00",
-              title: "Divine Liturgy",
-              description:
-                "A celebrated Divine Liturgy in the outdoor chapel, all communing together.",
-            },
-            {
-              id: "r-day2-talk1",
-              date: futureDate(retreatDay + 1),
-              time: "10:30",
-              title: 'Talk 1: "What Is the Desert?" — Solitude & God',
-              description:
-                "Fr. Demetrius explores the theology of the desert — why the early monks fled to the desert, what they found there, and what inner desert each of us carries.",
-            },
-            {
-              id: "r-day2-silence",
-              date: futureDate(retreatDay + 1),
-              time: "13:00",
-              title: "The Great Silence — 2 Hours",
-              description:
-                "Two hours of guided silence. Participants may walk the grounds, journal, sit in the chapel, or pray alone. No phones.",
-            },
-            {
-              id: "r-day2-kayak",
-              date: futureDate(retreatDay + 1),
-              time: "15:30",
-              title: "Kayaking on Lake Travis",
-              description:
-                "Recreational kayaking on the lake — an opportunity for creation-centered prayer and fellowship.",
-            },
-            {
-              id: "r-day2-talk2",
-              date: futureDate(retreatDay + 1),
-              time: "19:00",
-              title: 'Talk 2: "The Warfare of Thoughts" — Logismoi & Nepsis',
-              description:
-                "Drawing from Evagrius Ponticus and the Apophthegmata, Fr. Demetrius teaches on the eight logismoi (thoughts) and the practice of watchfulness (nepsis).",
-            },
-            {
-              id: "r-day2-vigil",
-              date: futureDate(retreatDay + 1),
-              time: "22:00",
-              title: "Campfire Vigil & Confession",
-              description:
-                "A night-time gathering around the fire with psalms, testimonies, and the opportunity for individual confession with Fr. Demetrius.",
-            },
-            {
-              id: "r-day3-agpeya",
-              date: futureDate(retreatDay + 2),
-              time: "07:00",
-              title: "Morning Agpeya",
-              description: "Final morning prayers together.",
-            },
-            {
-              id: "r-day3-talk3",
-              date: futureDate(retreatDay + 2),
-              time: "09:00",
-              title: 'Talk 3: "Bringing the Desert Home" — A Rule of Life',
-              description:
-                "How do we carry what we've experienced here back into daily life? Fr. Demetrius guides participants in writing a personal rule of life — prayer, fasting, service, and silence.",
-            },
-            {
-              id: "r-day3-closing",
-              date: futureDate(retreatDay + 2),
-              time: "11:30",
-              title: "Closing Liturgy of the Word & Sending",
-              description:
-                "A brief liturgy of the Word, blessing of each participant, and the sending prayer.",
-            },
-            {
-              id: "r-day3-depart",
-              date: futureDate(retreatDay + 2),
-              time: "13:00",
-              title: "Departure",
-              description: "Safe travels. Go in peace.",
-            },
-          ],
-        },
+      categoryDetails: {
+        v: 1,
+        agenda: [
+          {
+            id: "r-day1-arrive",
+            date: futureDate(retreatDay),
+            time: "15:00",
+            title: "Arrival & Welcome",
+            description:
+              "Check-in at Camp Eagle, cabin assignments, and welcome orientation.",
+          },
+          {
+            id: "r-day1-vespers",
+            date: futureDate(retreatDay),
+            time: "18:00",
+            title: "Opening Vespers & Theme Introduction",
+            description:
+              'Evening prayer followed by Fr. Demetrius\'s introduction to the theme "The Desert Within."',
+          },
+          {
+            id: "r-day1-dinner",
+            date: futureDate(retreatDay),
+            time: "20:00",
+            title: "Community Dinner & Icebreakers",
+            description:
+              "Shared dinner and group icebreaker activities to build community.",
+          },
+          {
+            id: "r-day2-agpeya",
+            date: futureDate(retreatDay + 1),
+            time: "06:30",
+            title: "Morning Agpeya",
+            description:
+              "Third and Sixth Hour prayers at sunrise overlooking the lake.",
+          },
+          {
+            id: "r-day2-liturgy",
+            date: futureDate(retreatDay + 1),
+            time: "08:00",
+            title: "Divine Liturgy",
+            description:
+              "A celebrated Divine Liturgy in the outdoor chapel, all communing together.",
+          },
+          {
+            id: "r-day2-talk1",
+            date: futureDate(retreatDay + 1),
+            time: "10:30",
+            title: 'Talk 1: "What Is the Desert?" — Solitude & God',
+            description:
+              "Fr. Demetrius explores the theology of the desert — why the early monks fled to the desert, what they found there, and what inner desert each of us carries.",
+          },
+          {
+            id: "r-day2-silence",
+            date: futureDate(retreatDay + 1),
+            time: "13:00",
+            title: "The Great Silence — 2 Hours",
+            description:
+              "Two hours of guided silence. Participants may walk the grounds, journal, sit in the chapel, or pray alone. No phones.",
+          },
+          {
+            id: "r-day2-kayak",
+            date: futureDate(retreatDay + 1),
+            time: "15:30",
+            title: "Kayaking on Lake Travis",
+            description:
+              "Recreational kayaking on the lake — an opportunity for creation-centered prayer and fellowship.",
+          },
+          {
+            id: "r-day2-talk2",
+            date: futureDate(retreatDay + 1),
+            time: "19:00",
+            title: 'Talk 2: "The Warfare of Thoughts" — Logismoi & Nepsis',
+            description:
+              "Drawing from Evagrius Ponticus and the Apophthegmata, Fr. Demetrius teaches on the eight logismoi (thoughts) and the practice of watchfulness (nepsis).",
+          },
+          {
+            id: "r-day2-vigil",
+            date: futureDate(retreatDay + 1),
+            time: "22:00",
+            title: "Campfire Vigil & Confession",
+            description:
+              "A night-time gathering around the fire with psalms, testimonies, and the opportunity for individual confession with Fr. Demetrius.",
+          },
+          {
+            id: "r-day3-agpeya",
+            date: futureDate(retreatDay + 2),
+            time: "07:00",
+            title: "Morning Agpeya",
+            description: "Final morning prayers together.",
+          },
+          {
+            id: "r-day3-talk3",
+            date: futureDate(retreatDay + 2),
+            time: "09:00",
+            title: 'Talk 3: "Bringing the Desert Home" — A Rule of Life',
+            description:
+              "How do we carry what we've experienced here back into daily life? Fr. Demetrius guides participants in writing a personal rule of life — prayer, fasting, service, and silence.",
+          },
+          {
+            id: "r-day3-closing",
+            date: futureDate(retreatDay + 2),
+            time: "11:30",
+            title: "Closing Liturgy of the Word & Sending",
+            description:
+              "A brief liturgy of the Word, blessing of each participant, and the sending prayer.",
+          },
+          {
+            id: "r-day3-depart",
+            date: futureDate(retreatDay + 2),
+            time: "13:00",
+            title: "Departure",
+            description: "Safe travels. Go in peace.",
+          },
+        ],
       },
       churchId: stPishoy.id,
     },

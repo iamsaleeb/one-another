@@ -2,10 +2,14 @@ import { z } from "zod";
 import { LIMITS, text } from "@/lib/validations/limits";
 import { questionSchema, responseValueSchema } from "../questions/validations";
 import { categoryIdSchema } from "../categories";
+import { refineDetails } from "../categories/details";
 
 // --- Event form schemas ---
 
-export const createEventSchema = z.object({
+// The fields of an Event form. Its Category details are checked against the
+// Category it names (see refineDetails), so neither schema below is extended
+// further: Zod refuses to extend a refined object.
+const eventFields = z.object({
   title: text(LIMITS.title).min(1, "Title is required"),
   date: z.iso.date(),
   time: z.iso.time(),
@@ -35,26 +39,15 @@ export const createEventSchema = z.object({
   allowPartialDays: z.boolean().optional(),
   price: z
     .string()
-    .refine((v) => v === "" || /^\d+(\.\d{1,2})?$/.test(v), {
+    .refine((v) => v === "" || /^d+(.d{1,2})?$/.test(v), {
       message: "Price must be a valid amount (e.g. 10 or 10.50)",
     })
     .transform((v) => (v === "" ? undefined : v))
     .optional(),
   isDraft: z.boolean().optional(),
   photoUrl: z.url().optional(),
-  // Camp-specific fields (only used for the Camp Category).
-  campAgenda: z
-    .array(
-      z.object({
-        id: z.string(),
-        date: z.iso.date(),
-        time: z.string().optional(),
-        title: text(LIMITS.shortText).min(1, "Agenda item title is required"),
-        description: text(LIMITS.agendaDescription).optional(),
-      })
-    )
-    .max(LIMITS.agendaItems)
-    .optional(),
+  // The fields only its Category has (see domains/events/categories).
+  details: z.record(z.string(), z.unknown()).optional(),
   questions: z
     .array(questionSchema)
     .max(LIMITS.questions, `At most ${LIMITS.questions} questions`)
@@ -62,34 +55,28 @@ export const createEventSchema = z.object({
     .default([]),
 });
 
+export const createEventSchema = eventFields.superRefine(
+  ...refineDetails(false)
+);
+
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 
-export const saveDraftSchema = createEventSchema.extend({
-  date: z.string().optional().default(""),
-  time: z.string().optional().default(""),
-  endDate: z.string().optional().default(""),
-  endTime: z.string().optional().default(""),
-  // Drafts keep the limits but not the minimums or trimming: auto-save runs
-  // mid-typing.
-  location: z.string().max(LIMITS.shortText).optional().default(""),
-  host: z.string().max(LIMITS.shortText).optional().default(""),
-  description: z.string().max(LIMITS.description).optional().default(""),
-  // A draft may have no Category yet, but never an unknown one.
-  category: categoryIdSchema.or(z.literal("")).optional().default(""),
-  title: z.string().max(LIMITS.title).optional().default(""),
-  campAgenda: z
-    .array(
-      z.object({
-        id: z.string(),
-        date: z.string().optional().default(""),
-        time: z.string().optional(),
-        title: z.string().max(LIMITS.shortText).optional().default(""),
-        description: z.string().max(LIMITS.agendaDescription).optional(),
-      })
-    )
-    .max(LIMITS.agendaItems)
-    .optional(),
-});
+export const saveDraftSchema = eventFields
+  .extend({
+    date: z.string().optional().default(""),
+    time: z.string().optional().default(""),
+    endDate: z.string().optional().default(""),
+    endTime: z.string().optional().default(""),
+    // Drafts keep the limits but not the minimums or trimming: auto-save runs
+    // mid-typing.
+    location: z.string().max(LIMITS.shortText).optional().default(""),
+    host: z.string().max(LIMITS.shortText).optional().default(""),
+    description: z.string().max(LIMITS.description).optional().default(""),
+    // A draft may have no Category yet, but never an unknown one.
+    category: categoryIdSchema.or(z.literal("")).optional().default(""),
+    title: z.string().max(LIMITS.title).optional().default(""),
+  })
+  .superRefine(...refineDetails(true));
 export type SaveDraftInput = z.infer<typeof saveDraftSchema>;
 
 export const cancelEventSchema = z.object({
@@ -109,49 +96,3 @@ export const registrationFormSchema = z.object({
 });
 
 export type RegistrationFormValues = z.infer<typeof registrationFormSchema>;
-
-// --- Event metadata types and parsing ---
-//
-// Metadata holds only content particular to a Category, such as a camp's
-// agenda; never a rule the app enforces (those are columns). It is shown, not
-// enforced, so a malformed value reads as no content.
-
-export interface CampAgendaItem {
-  id: string;
-  date: string;
-  time?: string;
-  title: string;
-  description?: string;
-}
-
-export interface EventMetadata {
-  camp?: {
-    agenda: CampAgendaItem[];
-  };
-}
-
-const eventMetadataSchema = z
-  .object({
-    camp: z
-      .object({
-        agenda: z
-          .array(
-            z.object({
-              id: z.string(),
-              date: z.string(),
-              time: z.string().optional(),
-              title: z.string(),
-              description: z.string().optional(),
-            })
-          )
-          .default([])
-          .catch([]),
-      })
-      .optional()
-      .catch(undefined),
-  })
-  .catch(() => ({}));
-
-export function parseEventMetadata(raw: unknown): EventMetadata {
-  return eventMetadataSchema.parse(raw);
-}

@@ -11,8 +11,11 @@ import {
   getChurchTargets,
   getSessionUserId,
 } from "@/domains/roles";
-import { parseEventMetadata } from "@/domains/events/validations/event";
 import { isCategoryId } from "@/domains/events/categories";
+import {
+  detailsDefaults,
+  readDetails,
+} from "@/domains/events/categories/details";
 import { hasHappened } from "@/domains/events/lib/timing";
 import { PageHeader } from "@/components/page-header";
 import { EventWizard } from "@/app/(app)/(no-nav)/events/create/_components/event-wizard";
@@ -51,7 +54,12 @@ export default async function EditEventPage({ params }: Props) {
       : targets;
 
   const datetimeISO = event.datetime?.toISOString() ?? "";
-  const { camp } = parseEventMetadata(event.metadata);
+  // Details that can't be read start again from the Category's defaults.
+  const details =
+    readDetails(event.category, event.categoryDetails, {
+      draft: event.isDraft,
+      eventId: event.id,
+    }) ?? detailsDefaults(event.category);
 
   return (
     <div className="mx-auto max-w-lg">
@@ -92,7 +100,7 @@ export default async function EditEventPage({ params }: Props) {
             isDraft: event.isDraft,
             photoUrl: event.photoUrl ?? undefined,
             allowPartialDays: event.allowPartialDays,
-            campAgenda: camp?.agenda ?? [],
+            details,
             questions: questions.map((q) => ({
               ...q,
               libraryItemId: q.libraryItemId ?? undefined,

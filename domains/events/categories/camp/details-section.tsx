@@ -1,10 +1,6 @@
 import { Card } from "@/components/ui/card";
 import { SectionLabel } from "@/components/section-label";
-import type { CampAgendaItem } from "@/domains/events/validations/event";
-
-interface CampAgendaProps {
-  agenda: CampAgendaItem[];
-}
+import type { CampAgendaItem, CampDetails } from "./definition";
 
 function formatCampDate(isoDate: string): string {
   // Parse at noon UTC to avoid day-shift issues
@@ -24,7 +20,9 @@ function formatAgendaTime(time?: string): string | null {
   return `${hour}:${String(m).padStart(2, "0")} ${period}`;
 }
 
-export function CampAgenda({ agenda }: CampAgendaProps) {
+// A camp's agenda on its Event page, grouped by day. Nothing when empty.
+export function CampDetailsSection({ details }: { details: CampDetails }) {
+  const { agenda } = details;
   // Group items by date
   const grouped = new Map<string, CampAgendaItem[]>();
   const sorted = [...agenda].sort((a, b) => a.date.localeCompare(b.date));

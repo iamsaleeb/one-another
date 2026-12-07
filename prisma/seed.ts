@@ -1575,6 +1575,34 @@ async function main() {
     },
   });
 
+  // ── Christmas Carols ─────────────────────────────────────────────────────────
+  // A seasonal Category: it can only be chosen 1–26 Dec, but its Events show
+  // whenever they fall.
+
+  await prisma.event.create({
+    data: {
+      datetime: future(10, "18:00"),
+      endDatetime: future(10, "21:00"),
+      title: "Carols Around the Neighbourhood",
+      location: "Meet at the church steps",
+      host: "St. Mary Youth",
+      category: "CHRISTMAS_CAROLS",
+      description:
+        "An evening of carol singing around the neighbourhood, finishing with hot chocolate back at the church. All ages welcome.",
+      churchId: stMary.id,
+      categoryDetails: {
+        v: 1,
+        route: [
+          { id: "carols-1", place: "Oak Street care home", time: "18:15" },
+          { id: "carols-2", place: "Elm Park", time: "19:00" },
+          { id: "carols-3", place: "Town square", time: "19:45" },
+          { id: "carols-4", place: "Back at the church hall", time: "" },
+        ],
+        bring: "Warm clothes, a torch, and your voice. Song sheets provided.",
+      },
+    },
+  });
+
   // ── Main Camp Event ───────────────────────────────────────────────────────────
 
   const campDay = 32;

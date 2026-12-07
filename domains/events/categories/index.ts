@@ -4,6 +4,7 @@ import { youthMeeting } from "./youth-meeting/definition";
 import { bibleStudy } from "./bible-study/definition";
 import { servantsMeeting } from "./servants-meeting/definition";
 import { camp } from "./camp/definition";
+import { christmasCarols } from "./christmas-carols/definition";
 import { isInSeason, seasonLabel } from "./season";
 
 export type { CategoryColors, CategoryDefinition } from "./define";
@@ -16,6 +17,7 @@ export const CATEGORIES = [
   bibleStudy,
   servantsMeeting,
   camp,
+  christmasCarols,
 ] as const;
 
 type AnyCategory = (typeof CATEGORIES)[number];

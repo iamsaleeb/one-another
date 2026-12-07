@@ -63,9 +63,30 @@ describe("which Categories are open", () => {
   afterEach(restoreCategories);
   const now = new Date("2026-12-07T12:00:00Z");
 
-  it("opens every current Category, as none has a Season yet", () => {
-    expect(openCategories(now).map((c) => c.id)).toEqual(CATEGORY_IDS);
-    expect(CATEGORIES.every(isAlwaysOpen)).toBe(true);
+  it("opens Christmas Carols only from 1 to 26 December", () => {
+    const open = (iso: string, zone?: string) =>
+      openCategories(new Date(iso), zone).some(
+        (c) => c.id === "CHRISTMAS_CAROLS"
+      );
+    expect(open("2026-11-30T12:00:00Z")).toBe(false);
+    expect(open("2026-12-01T00:00:00Z")).toBe(true);
+    expect(open("2026-12-26T12:00:00Z")).toBe(true);
+    expect(open("2026-12-27T12:00:00Z")).toBe(false);
+    // Already 1 Dec in Sydney.
+    expect(open("2026-11-30T14:00:00Z", "Australia/Sydney")).toBe(true);
+    expect(whyClosed("CHRISTMAS_CAROLS", new Date("2026-07-01"))).toBe(
+      "Christmas Carols can only be chosen 1 Dec – 26 Dec"
+    );
+  });
+
+  it("keeps every other Category open all year", () => {
+    const july = new Date("2026-07-01T12:00:00Z");
+    expect(openCategories(july).map((c) => c.id)).toEqual(
+      CATEGORY_IDS.filter((id) => id !== "CHRISTMAS_CAROLS")
+    );
+    expect(CATEGORIES.filter((c) => !isAlwaysOpen(c)).map((c) => c.id)).toEqual(
+      ["CHRISTMAS_CAROLS"]
+    );
   });
 
   it("closes a Category out of its Season, on the given zone's calendar", () => {

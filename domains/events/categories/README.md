@@ -16,7 +16,8 @@ Why it works this way: `docs/adr/0002-categories-as-code-registry.md`.
 
 ## Adding a Category
 
-1. Make a folder named after it, with a `definition.ts`:
+1. Make a folder named after it, with a `definition.ts` (`christmas-carols/`
+   is a seasonal one):
 
    ```ts
    import { defineCategory } from "../define";
@@ -29,7 +30,7 @@ Why it works this way: `docs/adr/0002-categories-as-code-registry.md`.
        text: "text-red-700",
        on: "data-[state=on]:bg-red-100 data-[state=on]:text-red-700",
      },
-     season: { from: "11-01", to: "12-26" }, // optional
+     season: { from: "12-01", to: "12-26" }, // optional
    });
    ```
 
@@ -57,8 +58,8 @@ Category details.
 
 ## Category details
 
-Fields only this Category has, shown on its Events. `camp/` is the worked
-example.
+Fields only this Category has, shown on its Events. `camp/` (an agenda) and
+`christmas-carols/` (a route and what to bring) are worked examples.
 
 1. In `definition.ts`, add `details`:
 

@@ -916,6 +916,46 @@ describe("Category details", () => {
   });
 });
 
+describe("Christmas Carols", () => {
+  afterEach(restoreCategories);
+
+  it("can be published with its route in Season", async () => {
+    // Whatever today is, as if in Season.
+    alterCategory("CHRISTMAS_CAROLS", { season: undefined });
+    const result = await createEvent(
+      input({
+        category: "CHRISTMAS_CAROLS",
+        isDraft: false,
+        details: {
+          route: [{ id: "s1", place: "Elm Park", time: "19:00" }],
+          bring: "A torch",
+        },
+      }),
+      admin()
+    );
+    if (!("id" in result)) throw new Error(JSON.stringify(result));
+    expect(
+      await prisma.event.findUniqueOrThrow({ where: { id: result.id } })
+    ).toEqual(
+      expect.objectContaining({
+        requiresRegistration: false,
+        categoryDetails: {
+          v: 1,
+          route: [{ id: "s1", place: "Elm Park", time: "19:00" }],
+          bring: "A torch",
+        },
+      })
+    );
+  });
+
+  it("can't be chosen out of Season", async () => {
+    alterCategory("CHRISTMAS_CAROLS", { season: seasonNotToday() });
+    expect(
+      await createEvent(input({ category: "CHRISTMAS_CAROLS" }), admin())
+    ).toHaveProperty("fieldErrors.category");
+  });
+});
+
 describe("an Event that has happened", () => {
   const PAST = new Date("2020-06-01T10:00:00.000Z");
 

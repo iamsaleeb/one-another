@@ -16,6 +16,7 @@ export const LIMITS = {
   questions: 30,
   options: 20,
   agendaItems: 100,
+  routeStops: 50,
   capacity: 10000,
 } as const;
 

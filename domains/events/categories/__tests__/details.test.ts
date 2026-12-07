@@ -128,3 +128,49 @@ describe("detailsDefaults", () => {
     expect(detailsDefaults("BIBLE_STUDY")).toEqual({});
   });
 });
+
+describe("Christmas Carols details", () => {
+  const route = [
+    { id: "s1", place: " Oak Street ", time: "18:30" },
+    { id: "s2", place: "Town square", time: "" },
+  ];
+
+  it("stores the route in order, trimmed, and what to bring", () => {
+    expect(
+      checkDetails(
+        "CHRISTMAS_CAROLS",
+        { route, bring: " Torch " },
+        { draft: false }
+      )
+    ).toEqual({
+      value: {
+        v: 1,
+        route: [{ ...route[0], place: "Oak Street" }, route[1]],
+        bring: "Torch",
+      },
+    });
+  });
+
+  it("needs each stop named, and any time to be a time, to publish", () => {
+    const result = checkDetails(
+      "CHRISTMAS_CAROLS",
+      { route: [{ id: "s1", place: " ", time: "6pm" }] },
+      { draft: false }
+    );
+    expect(
+      "issues" in result && result.issues.map((i) => i.path.join("."))
+    ).toEqual(["route.0.place", "route.0.time"]);
+  });
+
+  it("lets a draft hold an unnamed stop", () => {
+    expect(
+      checkDetails(
+        "CHRISTMAS_CAROLS",
+        { route: [{ id: "s1" }] },
+        { draft: true }
+      )
+    ).toEqual({
+      value: { v: 1, route: [{ id: "s1", place: "" }], bring: "" },
+    });
+  });
+});

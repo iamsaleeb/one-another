@@ -4,6 +4,9 @@ import type { DetailsOf } from "./define";
 import { CampFormStep } from "./camp/form-step";
 import { CampReviewSummary } from "./camp/review-summary";
 import { CampDetailsSection } from "./camp/details-section";
+import { CarolsFormStep } from "./christmas-carols/form-step";
+import { CarolsReviewSummary } from "./christmas-carols/review-summary";
+import { CarolsDetailsSection } from "./christmas-carols/details-section";
 
 // Each Category's own UI, for the Category details its definition declares.
 // Kept apart from the definitions so server code never imports React, and
@@ -27,6 +30,11 @@ const CATEGORY_UI: {
     FormStep: CampFormStep,
     ReviewSummary: CampReviewSummary,
     DetailsSection: CampDetailsSection,
+  },
+  CHRISTMAS_CAROLS: {
+    FormStep: CarolsFormStep,
+    ReviewSummary: CarolsReviewSummary,
+    DetailsSection: CarolsDetailsSection,
   },
 };
 

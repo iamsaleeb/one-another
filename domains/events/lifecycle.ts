@@ -971,6 +971,31 @@ export async function reminderPreferenceChanged(tx: Db, userId: string) {
 
 type AfterCommit = () => void;
 
+// The Organiser is about to be deleted: its Events stay, hosted by the
+// Church itself. Their Audience and notifications don't change.
+export async function organiserDeleted(
+  tx: Db,
+  organiserId: string
+): Promise<AfterCommit> {
+  const events = await tx.event.findMany({
+    where: { organiserId },
+    select: { id: true, churchId: true, seriesId: true },
+  });
+  await tx.event.updateMany({
+    where: { organiserId },
+    data: { organiserId: null },
+  });
+
+  return () =>
+    invalidate(
+      ...events.map((e) => ({
+        id: e.id,
+        churchIds: [e.churchId],
+        seriesIds: [e.seriesId],
+      }))
+    );
+}
+
 // The Series is about to be deleted: its Events stay, as standalone Events in
 // the same Church, and its followers hear nothing more about them.
 export async function seriesDeleted(

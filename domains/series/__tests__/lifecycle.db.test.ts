@@ -21,6 +21,7 @@ import {
   follow,
   makeChurch,
   makeEvent,
+  makeOrganiser,
   makeSeries,
   makeUser,
   pending,
@@ -284,5 +285,41 @@ describe("following a Series", () => {
     expect(await followSeries("nope", as("u1"))).toEqual({
       error: "Series not found.",
     });
+  });
+});
+
+describe("a Series' Organiser", () => {
+  beforeEach(async () => {
+    await makeOrganiser("o1", "c1");
+    await makeOrganiser("o3", "c2");
+  });
+
+  it("is set when the Series is created", async () => {
+    const manager = as("u1", {
+      organiser: [{ organiserId: "o1", role: "ORGANISER_MANAGER" }],
+    });
+    const result = await createSeries(
+      { ...seriesInput("c1"), organiserId: "o1" },
+      manager
+    );
+    if (!("id" in result)) throw new Error(JSON.stringify(result));
+    expect(
+      await prisma.series.findUniqueOrThrow({ where: { id: result.id } })
+    ).toEqual(expect.objectContaining({ churchId: "c1", organiserId: "o1" }));
+  });
+
+  it("can't be the Church itself for an Organiser's manager", async () => {
+    const manager = as("u1", {
+      organiser: [{ organiserId: "o1", role: "ORGANISER_MANAGER" }],
+    });
+    expect(await createSeries(seriesInput("c1"), manager)).toEqual({
+      error: "Unauthorised.",
+    });
+  });
+
+  it("must belong to the Series' Church", async () => {
+    expect(
+      await createSeries({ ...seriesInput("c1"), organiserId: "o3" }, admin())
+    ).toEqual({ fieldErrors: { organiserId: [expect.any(String)] } });
   });
 });

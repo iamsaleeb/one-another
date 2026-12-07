@@ -737,16 +737,11 @@ export async function grantCreator(
   ability: AppAbility,
   userId: string | null,
   eventId: string,
-  churchId: string
+  home: { churchId: string; organiserId: string | null }
 ) {
   if (!userId) return;
-  if (
-    ability.can(
-      "update",
-      eventSubject({ churchId, organiserId: null, seriesId: null })
-    )
-  )
-    return;
+  // A Church or Organiser Grant already covers it.
+  if (ability.can("update", eventSubject({ ...home, seriesId: null }))) return;
   await raiseTo(
     tx,
     { type: "EVENT", id: eventId },

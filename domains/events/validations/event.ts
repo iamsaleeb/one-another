@@ -24,6 +24,9 @@ const eventFields = z.object({
   category: categoryIdSchema,
   description: text(LIMITS.description).min(1, "Description is required"),
   churchId: z.string().optional(),
+  // Its Organiser; null means the Church hosts it. A session always has its
+  // Series' Organiser, whatever is sent.
+  organiserId: z.string().nullable().optional(),
   seriesId: z.string().optional(),
   requiresRegistration: z.boolean().optional(),
   capacity: z

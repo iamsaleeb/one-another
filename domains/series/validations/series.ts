@@ -13,12 +13,18 @@ export const createSeriesSchema = z.object({
   // is in Season. Not stored.
   timezone: z.string().max(64).optional(),
   churchId: z.string().min(1, "Church is required"),
+  // Null means the Church hosts it. Fixed when the Series is created.
+  organiserId: z.string().nullable().optional(),
   photoUrl: z.url().optional(),
 });
 
 export type CreateSeriesInput = z.infer<typeof createSeriesSchema>;
 
-// A Series stays in the Church it was created in, so a save carries no Church.
-export const updateSeriesSchema = createSeriesSchema.omit({ churchId: true });
+// A Series stays in the Church and with the Organiser it was created with, so
+// a save carries neither.
+export const updateSeriesSchema = createSeriesSchema.omit({
+  churchId: true,
+  organiserId: true,
+});
 
 export type UpdateSeriesInput = z.infer<typeof updateSeriesSchema>;

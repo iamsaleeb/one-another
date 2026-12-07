@@ -118,7 +118,17 @@ export async function createSeries(
 ): Promise<LifecycleError | { id: string }> {
   const { ability, userId } = await resolveWrite(opts);
   const { churchId } = input;
-  if (!ability.can("create", seriesSubject({ churchId, organiserId: null })))
+  const organiserId = input.organiserId || null;
+  if (
+    organiserId &&
+    !(await prisma.organiser.count({ where: { id: organiserId, churchId } }))
+  )
+    return {
+      fieldErrors: {
+        organiserId: ["That Organiser isn't part of this Church."],
+      },
+    };
+  if (!ability.can("create", seriesSubject({ churchId, organiserId })))
     return { error: "Unauthorised." };
   // A Category must be open to be chosen (see Season in GLOSSARY.md).
   const closed = categoryChoiceError(
@@ -128,7 +138,7 @@ export async function createSeries(
   if (closed) return closed;
 
   const { id } = await prisma.series.create({
-    data: { ...fields(input), churchId, createdById: userId },
+    data: { ...fields(input), churchId, organiserId, createdById: userId },
     select: { id: true },
   });
 
@@ -136,8 +146,8 @@ export async function createSeries(
   return { id };
 }
 
-// Every save of a Series' form. A Series stays in the Church it was created
-// in, so a save never moves it or its Events.
+// Every save of a Series' form. A Series stays in the Church and with the
+// Organiser it was created with, so a save never moves it or its Events.
 export async function saveSeries(
   id: string,
   input: UpdateSeriesInput,

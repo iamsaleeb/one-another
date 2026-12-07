@@ -23,6 +23,7 @@ import {
   follow,
   makeChurch,
   makeEvent,
+  makeOrganiser,
   makeSeries,
   makeUser,
   pending,
@@ -1285,5 +1286,167 @@ describe("turning registration off", () => {
     expect(await pending("EVENT_REMINDER")).toEqual([
       expect.objectContaining({ userId: "u1", dedupeKey: "e1" }),
     ]);
+  });
+});
+
+describe("Organiser", () => {
+  const youthCreator = () =>
+    as("creator", {
+      organiser: [{ organiserId: "o1", role: "ORGANISER_EVENT_CREATOR" }],
+    });
+
+  beforeEach(async () => {
+    await makeOrganiser("o1", "c1");
+    await makeOrganiser("o2", "c1");
+    await makeOrganiser("o3", "c2");
+    await makeSeries("s4", "c1", "o1");
+  });
+
+  const organiserOf = async (id: string) =>
+    (
+      await prisma.event.findUniqueOrThrow({
+        where: { id },
+        select: { organiserId: true },
+      })
+    ).organiserId;
+
+  it("lets an Organiser's event creator create under it, with a Creator Grant", async () => {
+    const result = await createEvent(
+      input({ organiserId: "o1", isDraft: true }),
+      youthCreator()
+    );
+    if (!("id" in result)) throw new Error(JSON.stringify(result));
+    expect(await organiserOf(result.id)).toBe("o1");
+    expect(
+      await prisma.eventStaffAssignment.findMany({
+        where: { eventId: result.id },
+      })
+    ).toEqual([
+      expect.objectContaining({ userId: "creator", role: "EVENT_EDITOR" }),
+    ]);
+  });
+
+  it("doesn't let an Organiser's event creator host as the Church", async () => {
+    expect(
+      await createEvent(input({ organiserId: null }), youthCreator())
+    ).toEqual({ error: "Unauthorised." });
+    expect(
+      await createEvent(input({ organiserId: "o2" }), youthCreator())
+    ).toEqual({ error: "Unauthorised." });
+    expect(await prisma.event.count()).toBe(0);
+  });
+
+  it("refuses an Organiser of another Church", async () => {
+    expect(await createEvent(input({ organiserId: "o3" }), admin())).toEqual({
+      fieldErrors: { organiserId: [expect.any(String)] },
+    });
+  });
+
+  it("gives a session its Series' Organiser, whatever was sent", async () => {
+    const result = await createEvent(
+      input({ seriesId: "s4", organiserId: "o2" }),
+      youthCreator()
+    );
+    if (!("id" in result)) throw new Error(JSON.stringify(result));
+    expect(await organiserOf(result.id)).toBe("o1");
+  });
+
+  it("lets a draft change Organiser, if the mover may create there", async () => {
+    await makeEvent({
+      id: "e1",
+      churchId: "c1",
+      organiserId: "o1",
+      isDraft: true,
+    });
+    const both = as("creator", {
+      organiser: [
+        { organiserId: "o1", role: "ORGANISER_MANAGER" },
+        { organiserId: "o2", role: "ORGANISER_EVENT_CREATOR" },
+      ],
+    });
+
+    expect(
+      await saveEvent("e1", input({ organiserId: "o2", isDraft: true }), both)
+    ).toEqual({});
+    expect(await organiserOf("e1")).toBe("o2");
+    // As if created there: the mover keeps editing it.
+    expect(
+      await prisma.eventStaffAssignment.findMany({ where: { eventId: "e1" } })
+    ).toEqual([
+      expect.objectContaining({ userId: "creator", role: "EVENT_EDITOR" }),
+    ]);
+  });
+
+  it("refuses a draft moved where the mover may not create", async () => {
+    await makeEvent({
+      id: "e1",
+      churchId: "c1",
+      organiserId: "o1",
+      isDraft: true,
+    });
+    const manager = as("creator", {
+      organiser: [{ organiserId: "o1", role: "ORGANISER_MANAGER" }],
+    });
+    expect(
+      await saveEvent(
+        "e1",
+        input({ organiserId: null, isDraft: true }),
+        manager
+      )
+    ).toEqual({ error: "Unauthorised." });
+    expect(await organiserOf("e1")).toBe("o1");
+  });
+
+  it("keeps a draft's Organiser when a save doesn't send one", async () => {
+    await makeEvent({
+      id: "e1",
+      churchId: "c1",
+      organiserId: "o1",
+      isDraft: true,
+    });
+    expect(await saveEvent("e1", input({ isDraft: true }), admin())).toEqual(
+      {}
+    );
+    expect(await organiserOf("e1")).toBe("o1");
+  });
+
+  it("drops the Organiser of a draft moved to another Church", async () => {
+    await makeEvent({
+      id: "e1",
+      churchId: "c1",
+      organiserId: "o1",
+      isDraft: true,
+    });
+    const bothChurches = as("admin", {
+      church: [
+        { churchId: "c1", role: "CHURCH_ADMIN" },
+        { churchId: "c2", role: "CHURCH_ADMIN" },
+      ],
+    });
+    expect(
+      await saveEvent(
+        "e1",
+        input({ churchId: "c2", isDraft: true }),
+        bothChurches
+      )
+    ).toEqual({});
+    expect(
+      await prisma.event.findUniqueOrThrow({ where: { id: "e1" } })
+    ).toEqual(expect.objectContaining({ churchId: "c2", organiserId: null }));
+  });
+
+  it("keeps a published Event's Organiser, whatever was sent", async () => {
+    await makeEvent({
+      id: "e1",
+      churchId: "c1",
+      organiserId: "o1",
+      isDraft: false,
+      datetime: START,
+      endDatetime: new Date(START.getTime() + 2 * 3_600_000),
+    });
+    expect(
+      await saveEvent("e1", input({ organiserId: "o2" }), admin())
+    ).toEqual({});
+    expect(await organiserOf("e1")).toBe("o1");
   });
 });

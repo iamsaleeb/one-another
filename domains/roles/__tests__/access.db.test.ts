@@ -418,7 +418,10 @@ describe("grantCreator", () => {
     const { ability } = as("u1", {
       church: [{ churchId: "c1", role: "EVENT_CREATOR" }],
     });
-    await grantCreator(prisma, ability, "u1", "e1", "c1");
+    await grantCreator(prisma, ability, "u1", "e1", {
+      churchId: "c1",
+      organiserId: null,
+    });
     expect(await eventRole("u1")).toBe("EVENT_EDITOR");
   });
 
@@ -426,8 +429,33 @@ describe("grantCreator", () => {
     const { ability } = as("u1", {
       church: [{ churchId: "c1", role: "EVENT_MANAGER" }],
     });
-    await grantCreator(prisma, ability, "u1", "e1", "c1");
+    await grantCreator(prisma, ability, "u1", "e1", {
+      churchId: "c1",
+      organiserId: null,
+    });
     expect(await eventRole("u1")).toBeNull();
+  });
+
+  it("gives nothing when an Organiser Grant covers its Organiser's Events", async () => {
+    const { ability } = as("u1", {
+      organiser: [{ organiserId: "o1", role: "ORGANISER_MANAGER" }],
+    });
+    await grantCreator(prisma, ability, "u1", "e1", {
+      churchId: "c1",
+      organiserId: "o1",
+    });
+    expect(await eventRole("u1")).toBeNull();
+  });
+
+  it("gives an Organiser event creator the Creator Grant", async () => {
+    const { ability } = as("u1", {
+      organiser: [{ organiserId: "o1", role: "ORGANISER_EVENT_CREATOR" }],
+    });
+    await grantCreator(prisma, ability, "u1", "e1", {
+      churchId: "c1",
+      organiserId: "o1",
+    });
+    expect(await eventRole("u1")).toBe("EVENT_EDITOR");
   });
 });
 

@@ -64,7 +64,7 @@ export function categoryLabel(id: string | null | undefined): string {
   if (category) return category.label;
   if (id && !warned.has(id)) {
     warned.add(id);
-    console.error(`Unknown event category id: ${id}`);
+    console.error("Unknown event category id: %s", id);
   }
   return "Event";
 }

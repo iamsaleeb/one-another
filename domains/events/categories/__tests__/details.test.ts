@@ -100,7 +100,11 @@ describe("readDetails", () => {
   ])("reports details that are %s, and gives none", (_, raw) => {
     expect(read(raw)).toBeNull();
     expect(errors).toHaveBeenCalledTimes(1);
-    expect(errors.mock.calls[0][0]).toContain("Event e1 (CAMP)");
+    expect(errors.mock.calls[0].slice(0, 3)).toEqual([
+      "[category-details] Event %s (%s): %s",
+      "e1",
+      "CAMP",
+    ]);
   });
 
   it("reads a draft's half-filled details only as a draft", () => {

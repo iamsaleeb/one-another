@@ -86,9 +86,14 @@ export function readDetails(event: EventWithDetails): StoredDetails | null {
   if (!details) return null;
   const { categoryDetails: raw, isDraft: draft } = event;
 
+  // A constant format string: the id and Category are stored values, and
+  // must never be read as format specifiers.
   const fail = (reason: string, extra?: unknown) => {
     console.error(
-      `[category-details] Event ${event.id} (${event.category}): ${reason}`,
+      "[category-details] Event %s (%s): %s",
+      event.id,
+      event.category,
+      reason,
       extra ?? ""
     );
     return null;

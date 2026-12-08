@@ -1,7 +1,9 @@
 "use client";
 
 import { Download } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { shareTextFile } from "@/lib/native/share-file";
 
 interface Column {
   id: string;
@@ -32,7 +34,7 @@ export function CsvExportButton({
   rows,
   filename = "responses.csv",
 }: CsvExportButtonProps) {
-  function handleExport() {
+  async function handleExport() {
     const headers = ["Name", "Email", ...columns.map((c) => c.label)];
     const csvRows = rows.map((row) => {
       const cells = [
@@ -49,13 +51,17 @@ export function CsvExportButton({
     });
 
     const csv = [headers.map(escapeCell).join(","), ...csvRows].join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 100);
+    try {
+      await shareTextFile({
+        filename,
+        contents: csv,
+        mimeType: "text/csv;charset=utf-8;",
+      });
+    } catch (error) {
+      // Closing the share sheet without picking anything is not a failure.
+      if (error instanceof Error && /cancel/i.test(error.message)) return;
+      toast.error("Couldn't export the responses");
+    }
   }
 
   return (

@@ -123,42 +123,122 @@
   --sidebar-ring: oklch(0.408 0.123 38.172);
 }
 
+/*
+ * Safe-area insets. Capacitor's SystemBars ("css" insets handling, the
+ * default) injects --safe-area-inset-* on Android, where older WebViews
+ * report env(safe-area-inset-*) as 0 while drawing edge-to-edge; iOS and
+ * newer WebViews fill env() correctly.
+ */
+:root {
+  --sat: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --sab: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --sal: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  --sar: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  /* The sticky app header's height: the safe area plus its 3.5rem bar.
+     Pages that show the search row under it add that row's height. */
+  --app-header-height: calc(var(--sat) + 3.5rem);
+}
+
 @utility pt-safe {
-  padding-top: env(safe-area-inset-top, 0px);
+  padding-top: var(--sat);
 }
 
 @utility pb-safe {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: var(--sab);
 }
 
 @utility pl-safe {
-  padding-left: env(safe-area-inset-left, 0px);
+  padding-left: var(--sal);
 }
 
 @utility pr-safe {
-  padding-right: env(safe-area-inset-right, 0px);
+  padding-right: var(--sar);
 }
 
 /* Main content padding when a fixed bottom nav (h-16 = 4rem) is present */
 @utility pb-nav {
-  padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(4rem + var(--sab));
 }
 
 /* Padding-bottom that combines a 1rem base with safe area (for drawer footers etc.) */
 @utility pb-safe-4 {
-  padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(1rem + var(--sab));
 }
 
 /* Bottom position above the bottom nav (4rem) + 1rem gap + safe area */
 @utility bottom-nav-fab {
-  bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  bottom: calc(5rem + var(--sab));
+}
+
+/* Sticks just below the sticky app header instead of sliding under it. */
+@utility top-below-header {
+  top: var(--app-header-height);
+}
+
+/*
+ * Grows a small control's tap area to at least 44px (Apple HIG; Material
+ * asks 48dp) without changing how it looks.
+ */
+@utility touch-target {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    /* The app has one (light) theme: keep system dark mode from tinting
+       form controls, scrollbars and pickers. */
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
   body {
     @apply bg-background text-foreground;
+    /* No rubber-band bounce exposing the WebView behind the page, and no
+       browser pull-to-refresh: the app draws its own. */
+    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* No 300ms double-tap-zoom delay; no long-press callout or text
+     selection on controls, as in a native app. */
+  a,
+  button,
+  [role="button"],
+  [role="tab"],
+  label,
+  summary {
+    touch-action: manipulation;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
+/* Fixed bottom bars step aside while the software keyboard is up. */
+@utility hide-with-keyboard {
+  :root[data-keyboard-open] & {
+    display: none;
+  }
+}
+
+@layer base {
+  /* The search box draws its own clear button. */
+  input[type="search"] {
+    appearance: none;
+  }
+  input[type="search"]::-webkit-search-cancel-button,
+  input[type="search"]::-webkit-search-decoration {
+    -webkit-appearance: none;
   }
 }

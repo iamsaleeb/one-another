@@ -313,7 +313,6 @@ export function UnifiedAuthForm({
         By continuing, you agree to our{" "}
         <Link
           href="/terms"
-          target="_blank"
           className="hover:text-primary underline underline-offset-4"
         >
           Terms of Service
@@ -321,7 +320,6 @@ export function UnifiedAuthForm({
         and{" "}
         <Link
           href="/privacy"
-          target="_blank"
           className="hover:text-primary underline underline-offset-4"
         >
           Privacy Policy

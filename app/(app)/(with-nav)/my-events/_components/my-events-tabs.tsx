@@ -34,7 +34,7 @@ export function MyEventsTabs({
 
   return (
     <div className="flex flex-col gap-5 px-4 pt-2">
-      <div className="bg-muted/20 sticky top-0 z-10 pt-2 backdrop-blur-sm">
+      <div className="bg-muted/20 top-below-header sticky z-10 pt-2 backdrop-blur-sm">
         <ToggleGroup
           type="single"
           variant="outline"

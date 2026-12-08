@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { ExternalLink } from "@/components/external-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CsvExportButton } from "./csv-export-button";
@@ -64,105 +57,79 @@ export function ResponsesTable({
         />
       </div>
 
-      <div className="overflow-x-auto rounded-xl border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="bg-background sticky left-0 min-w-[150px]">
-                Attendee
-              </TableHead>
-              {questions.map((q) => (
-                <TableHead key={q.id} className="min-w-[180px]">
-                  {q.label}
-                </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {attendees.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={questions.length + 1}
-                  className="text-muted-foreground py-8 text-center"
-                >
-                  No responses yet.
-                </TableCell>
-              </TableRow>
-            ) : (
-              attendees.map((attendee) => {
-                const byQuestionId = Object.fromEntries(
-                  attendee.responses.map((r) => [r.questionId, r])
-                );
+      {/* One card per attendee, answers stacked: a phone has no room for a
+          column per question. */}
+      {attendees.length === 0 ? (
+        <p className="text-muted-foreground rounded-xl border py-8 text-center text-sm">
+          No responses yet.
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {attendees.map((attendee) => {
+            const byQuestionId = Object.fromEntries(
+              attendee.responses.map((r) => [r.questionId, r])
+            );
 
-                return (
-                  <TableRow key={attendee.id}>
-                    <TableCell className="bg-background sticky left-0">
-                      <div className="flex flex-col gap-0.5">
-                        <span className="text-sm font-medium">
-                          {attendee.user.name ?? "—"}
-                        </span>
-                        <span className="text-muted-foreground text-xs">
-                          {attendee.user.email}
-                        </span>
+            return (
+              <li key={attendee.id} className="bg-card rounded-xl border p-4">
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-sm font-medium">
+                    {attendee.user.name ?? "—"}
+                  </span>
+                  <span className="text-muted-foreground text-xs break-all">
+                    {attendee.user.email}
+                  </span>
+                </div>
+                {questions.length > 0 && (
+                  <dl className="mt-3 flex flex-col gap-3 border-t pt-3">
+                    {questions.map((q) => (
+                      <div key={q.id} className="flex flex-col gap-1">
+                        <dt className="text-muted-foreground text-xs">
+                          {q.label}
+                        </dt>
+                        <dd className="text-sm">
+                          <Answer type={q.type} response={byQuestionId[q.id]} />
+                        </dd>
                       </div>
-                    </TableCell>
-                    {questions.map((q) => {
-                      const r = byQuestionId[q.id];
-                      if (!r)
-                        return (
-                          <TableCell
-                            key={q.id}
-                            className="text-muted-foreground"
-                          >
-                            —
-                          </TableCell>
-                        );
-
-                      return (
-                        <TableCell key={q.id}>
-                          {q.type === QuestionType.YES_NO && (
-                            <Badge
-                              variant={
-                                r.answer === "true" ? "default" : "secondary"
-                              }
-                            >
-                              {r.answer === "true" ? "Yes" : "No"}
-                            </Badge>
-                          )}
-                          {q.type === QuestionType.FILE_UPLOAD && r.fileUrl && (
-                            <Button asChild variant="outline" size="sm">
-                              <a
-                                href={r.fileUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                              >
-                                View file
-                              </a>
-                            </Button>
-                          )}
-                          {(q.type === QuestionType.SHORT_TEXT ||
-                            q.type === QuestionType.LONG_TEXT ||
-                            q.type === QuestionType.MULTIPLE_CHOICE) && (
-                            <span
-                              className="line-clamp-2 text-sm"
-                              title={r.answer ?? ""}
-                            >
-                              {r.answer ?? "—"}
-                            </span>
-                          )}
-                          {!r.answer && !r.fileUrl && (
-                            <span className="text-muted-foreground">—</span>
-                          )}
-                        </TableCell>
-                      );
-                    })}
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
+                    ))}
+                  </dl>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
+  );
+}
+
+function Answer({
+  type,
+  response,
+}: {
+  type: string;
+  response: { answer: string | null; fileUrl: string | null } | undefined;
+}) {
+  if (!response || (!response.answer && !response.fileUrl))
+    return <span className="text-muted-foreground">—</span>;
+
+  if (type === QuestionType.YES_NO)
+    return (
+      <Badge variant={response.answer === "true" ? "default" : "secondary"}>
+        {response.answer === "true" ? "Yes" : "No"}
+      </Badge>
+    );
+
+  if (type === QuestionType.FILE_UPLOAD && response.fileUrl)
+    return (
+      <Button asChild variant="outline" size="sm">
+        <ExternalLink href={response.fileUrl}>View file</ExternalLink>
+      </Button>
+    );
+
+  return (
+    <span className="break-words whitespace-pre-wrap">
+      {response.answer ?? "—"}
+    </span>
   );
 }

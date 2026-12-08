@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Toaster } from "@/components/ui/sonner";
+import { NativeShell } from "@/components/native/native-shell";
 import { siteUrl } from "@/lib/site-url";
 import "./globals.css";
 
@@ -26,6 +27,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  // The app has one light theme (see globals.css).
+  colorScheme: "light",
 };
 
 export default function RootLayout({
@@ -39,7 +42,13 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} bg-background text-foreground antialiased`}
       >
         {children}
-        <Toaster />
+        <NativeShell />
+        {/* Top of the screen, clear of the status bar and of the bottom
+            nav, action bars and keyboard. */}
+        <Toaster
+          position="top-center"
+          mobileOffset={{ top: "calc(var(--sat) + 0.5rem)" }}
+        />
         <Analytics />
         <SpeedInsights />
       </body>

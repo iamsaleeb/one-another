@@ -1,6 +1,7 @@
 "use client";
 
 import { useOptimistic, useTransition } from "react";
+import { haptic } from "@/lib/native/haptics";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -44,19 +45,21 @@ export function FollowSeriesButton({
       );
       return;
     }
+    haptic("tap");
     startTransition(async () => {
       setOptimisticFollowing(!optimisticFollowing);
       const result = optimisticFollowing
         ? await unfollowSeriesAction(seriesId)
         : await followSeriesAction(seriesId);
       if (result.error) {
+        haptic("error");
         setOptimisticFollowing(optimisticFollowing);
       }
     });
   }
 
   return (
-    <div className="pb-safe bg-card fixed right-0 bottom-0 left-0 z-10 shadow-[0px_-2px_31px_0px_#0000001A]">
+    <div className="pb-safe bg-card hide-with-keyboard fixed right-0 bottom-0 left-0 z-10 shadow-[0px_-2px_31px_0px_#0000001A]">
       <div className="flex items-center justify-between gap-4 px-4 py-4">
         <div className="flex flex-col gap-0.5">
           <p className="text-muted-foreground text-xs">Saved by</p>

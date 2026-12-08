@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft } from "lucide-react";
@@ -33,12 +33,37 @@ function SearchBarWithParams() {
   );
 }
 
+// Publishes the header's live height as --app-header-height, so sticky tab
+// bars (`top-below-header`) pin just under it: it is taller where the search
+// row shows, and by the status bar's height.
+function useHeaderHeightVar() {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const header = ref.current;
+    if (!header || typeof ResizeObserver === "undefined") return;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => {
+      root.style.setProperty(
+        "--app-header-height",
+        `${header.getBoundingClientRect().height}px`
+      );
+    });
+    observer.observe(header);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--app-header-height");
+    };
+  }, []);
+  return ref;
+}
+
 export function TopNav({ user }: TopNavProps) {
   const router = useRouter();
   const showBackButton = useShowBackButton();
+  const headerRef = useHeaderHeightVar();
 
   return (
-    <header className="bg-primary pt-safe sticky top-0 z-50">
+    <header ref={headerRef} className="bg-primary pt-safe sticky top-0 z-50">
       <div className="flex h-14 items-center justify-between px-4">
         {showBackButton ? (
           <Button
@@ -78,7 +103,7 @@ export function TopNav({ user }: TopNavProps) {
             </Link>
           </Button>
         ) : (
-          <Button size="sm" asChild>
+          <Button size="sm" variant="secondary" asChild>
             <Link href="/login">Sign in</Link>
           </Button>
         )}

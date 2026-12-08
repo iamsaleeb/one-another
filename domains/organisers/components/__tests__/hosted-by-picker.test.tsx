@@ -46,7 +46,7 @@ describe("HostedByPicker", () => {
         onSettle={jest.fn()}
       />
     );
-    expect(screen.getByRole("combobox")).toHaveTextContent("Youth");
+    expect(screen.getByRole("combobox")).toHaveDisplayValue("Youth");
   });
 
   it("leaves a choice still on offer alone", () => {

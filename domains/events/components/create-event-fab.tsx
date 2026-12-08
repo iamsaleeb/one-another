@@ -23,7 +23,7 @@ export function CreateEventFAB({
   if (!canManage) return null;
 
   return (
-    <div className="bottom-nav-fab fixed right-4 z-50">
+    <div className="bottom-nav-fab hide-with-keyboard fixed right-4 z-50">
       <DropdownMenu open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger asChild>
           <Button

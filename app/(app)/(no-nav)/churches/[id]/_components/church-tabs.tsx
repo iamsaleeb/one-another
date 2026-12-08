@@ -20,7 +20,7 @@ export function ChurchTabs({ church, canCreateOrganiser }: ChurchTabsProps) {
   const showOrganisers = church.organisers.length > 0 || canCreateOrganiser;
   return (
     <Tabs defaultValue="about">
-      <div className="bg-muted/20 sticky top-0 z-10 px-4 pt-2 backdrop-blur-sm">
+      <div className="bg-muted/20 top-below-header sticky z-10 px-4 pt-2 backdrop-blur-sm">
         <TabsList variant="line" className="w-full">
           <TabsTrigger value="about">About</TabsTrigger>
           <TabsTrigger value="services">Services</TabsTrigger>

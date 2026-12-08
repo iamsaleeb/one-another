@@ -1,14 +1,12 @@
 "use client";
 
-import { useState } from "react";
 import { Shield } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
 export type RoleBadgeRole =
   "PLATFORM_ADMIN" | "CHURCH_ADMIN" | "EVENT_MANAGER" | "EVENT_CREATOR";
@@ -30,26 +28,22 @@ const ROLE_DESCRIPTIONS: Record<RoleBadgeRole, string> = {
     "Can create events for their church and edit the events they created.",
 };
 
+// A tap opens the description: a Popover, not a Tooltip, as a touch screen
+// has no hover.
 export function RoleBadge({ role }: { role: RoleBadgeRole }) {
-  const [open, setOpen] = useState(false);
-
   return (
-    <TooltipProvider>
-      <Tooltip open={open} onOpenChange={setOpen}>
-        <TooltipTrigger asChild>
-          <Badge
-            variant="secondary"
-            className="mt-1 cursor-pointer gap-1"
-            onClick={() => setOpen((v) => !v)}
-          >
+    <Popover>
+      <PopoverTrigger asChild>
+        <button type="button" className="touch-target mt-1 rounded-md">
+          <Badge variant="secondary" className="gap-1">
             <Shield className="h-3 w-3" />
             {ROLE_LABELS[role]}
           </Badge>
-        </TooltipTrigger>
-        <TooltipContent side="bottom" className="max-w-56 text-center">
-          {ROLE_DESCRIPTIONS[role]}
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+        </button>
+      </PopoverTrigger>
+      <PopoverContent side="bottom" className="w-56 text-center text-sm">
+        {ROLE_DESCRIPTIONS[role]}
+      </PopoverContent>
+    </Popover>
   );
 }

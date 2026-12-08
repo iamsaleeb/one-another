@@ -199,3 +199,13 @@ npx cap open ios
 ```
 
 For local development with a physical device, update the `server.url` in `capacitor.config.ts` to your machine's local IP address.
+
+The app loads the deployed site rather than bundled files. Which site depends on the build:
+
+- `CAP_SERVER_URL` set: that URL (e.g. a Vercel preview share link).
+- Otherwise, a development build loads the local dev server above.
+- Otherwise, a production build (`NODE_ENV=production`) loads `NEXT_PUBLIC_SITE_URL`. `npx cap sync` fails if neither URL is set, so a release can't ship pointing at nothing.
+
+Native plugins in use: App (Android back button), Push Notifications/FCM, Status Bar, Splash Screen (held until the first page renders), Keyboard (resizes the page; bottom bars hide while it's up), Haptics, Browser (external links open in an in-app browser), Filesystem + Share (CSV export via the share sheet). Their web-side helpers live in `lib/native/` and fall back to web behaviour outside the app.
+
+**Mobile-first UI conventions:** safe-area utilities (`pt-safe`, `pb-safe`, `pb-nav`, `top-below-header`) in `app/globals.css`; `touch-target` grows small controls to a 44px tap area; prefer `NativeSelect` over `Select` and drawers for sheets; use `ExternalLink` for links leaving the app.

@@ -8,7 +8,7 @@ export default function RootError(props: {
   retry: () => void;
 }) {
   return (
-    <main className="flex min-h-screen items-center justify-center">
+    <main className="flex min-h-dvh items-center justify-center">
       <ErrorState {...props} />
     </main>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
+import { haptic } from "@/lib/native/haptics";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -47,7 +48,7 @@ export function ConfirmActionButton({
           size="icon"
           aria-label={label}
           className={cn(
-            "size-9",
+            "size-10",
             destructive &&
               "text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
           )}
@@ -68,6 +69,7 @@ export function ConfirmActionButton({
             onClick={(e) => {
               // Stay open until the action redirects away.
               e.preventDefault();
+              haptic(destructive ? "warning" : "tap");
               startTransition(action);
             }}
           >

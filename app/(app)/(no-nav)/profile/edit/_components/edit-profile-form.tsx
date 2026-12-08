@@ -103,6 +103,7 @@ export function EditProfileForm({ defaultValues }: EditProfileFormProps) {
                   aria-invalid={fieldState.invalid}
                   placeholder="Jane Doe"
                   autoComplete="name"
+                  autoCapitalize="words"
                   {...field}
                 />
                 <FieldError errors={[fieldState.error]} />

@@ -2,12 +2,9 @@
 
 import { useEffect } from "react";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
 import type { HostTarget } from "@/domains/roles/lib/host-target";
 import { CHURCH_ITSELF, hostOptions, settleHost } from "../lib/host-choice";
 
@@ -44,20 +41,20 @@ export function HostedByPicker({
 
   if (options.length <= 1) return null;
   return (
-    <Select
+    <NativeSelect
+      id={id}
+      wrapperClassName="w-full"
+      aria-invalid={invalid}
       value={settled ?? CHURCH_ITSELF}
-      onValueChange={(v) => onChange(v === CHURCH_ITSELF ? null : v)}
+      onChange={(e) =>
+        onChange(e.target.value === CHURCH_ITSELF ? null : e.target.value)
+      }
     >
-      <SelectTrigger id={id} aria-invalid={invalid}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {options.map((o) => (
-          <SelectItem key={o.value} value={o.value}>
-            {o.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+      {options.map((o) => (
+        <NativeSelectOption key={o.value} value={o.value}>
+          {o.label}
+        </NativeSelectOption>
+      ))}
+    </NativeSelect>
   );
 }

@@ -1,3 +1,4 @@
+import { ExternalLink } from "@/components/external-link";
 import { Calendar, Globe, MapPin, Phone, Users } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -51,14 +52,12 @@ export function AboutTab({ church }: AboutTabProps) {
             )}
             {church.website && (
               <InfoField icon={Globe} label="Website" iconClassName={muted}>
-                <a
+                <ExternalLink
                   href={`https://${church.website}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
                   className="text-primary hover:underline"
                 >
                   {church.website}
-                </a>
+                </ExternalLink>
               </InfoField>
             )}
           </CardContent>

@@ -23,6 +23,7 @@ import {
   followSeriesAction,
   unfollowSeriesAction,
 } from "@/domains/series/actions/series";
+import { haptic } from "@/lib/native/haptics";
 import { RegistrationDrawer } from "./registration-drawer";
 import { AttendeesDrawer } from "./attendees-drawer";
 import type { getEventAttendees } from "@/domains/events/actions/data";
@@ -120,6 +121,7 @@ export function EventActionBar({
     if (next === choice) return;
     const label = next === "all" && series ? series.name : eventTitle;
     if (!requireSignIn("save", label)) return;
+    haptic("tap");
     startTransition(async () => {
       setChoice(next);
       const steps: Array<() => Promise<{ error?: string }>> = [];
@@ -135,6 +137,7 @@ export function EventActionBar({
       for (const step of steps) {
         const result = await step();
         if (result.error) {
+          haptic("error");
           toast.error(result.error);
           break;
         }
@@ -279,7 +282,7 @@ export function EventActionBar({
 
   return (
     <>
-      <div className="pb-safe bg-card fixed right-0 bottom-0 left-0 z-10 shadow-[0px_-2px_31px_0px_#0000001A]">
+      <div className="pb-safe bg-card hide-with-keyboard fixed right-0 bottom-0 left-0 z-10 shadow-[0px_-2px_31px_0px_#0000001A]">
         <div className="flex items-center justify-between gap-4 px-4 py-4">
           <div className="flex flex-col gap-0.5">
             <p className="text-muted-foreground text-xs">{infoLabel}</p>

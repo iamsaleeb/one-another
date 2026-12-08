@@ -1,3 +1,4 @@
+import { ExternalLink } from "@/components/external-link";
 import { notFound } from "next/navigation";
 import { Globe, MapPin, Bell } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -88,28 +89,24 @@ export default async function ChurchDetailPage({ params }: Props) {
             {/* Icon Link Buttons */}
             <div className="flex items-center gap-5">
               {church.website && (
-                <a
+                <ExternalLink
                   href={`https://${church.website}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
                   aria-label="Website"
                 >
                   <div className="border-border hover:border-primary flex h-11 w-11 items-center justify-center rounded-full border-2 transition-colors">
                     <Globe className="text-foreground h-5 w-5" />
                   </div>
-                </a>
+                </ExternalLink>
               )}
               {fullAddress && (
-                <a
+                <ExternalLink
                   href={`https://maps.google.com?q=${encodeURIComponent(fullAddress)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
                   aria-label="Location"
                 >
                   <div className="border-border hover:border-primary flex h-11 w-11 items-center justify-center rounded-full border-2 transition-colors">
                     <MapPin className="text-foreground h-5 w-5" />
                   </div>
-                </a>
+                </ExternalLink>
               )}
             </div>
 

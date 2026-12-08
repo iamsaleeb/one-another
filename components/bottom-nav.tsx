@@ -49,7 +49,7 @@ export function BottomNav({
     : publicTabs;
 
   return (
-    <nav className="pb-safe bg-card fixed right-0 bottom-0 left-0 z-50 shadow-[0px_-2px_31px_0px_#0000001A]">
+    <nav className="pb-safe bg-card hide-with-keyboard fixed right-0 bottom-0 left-0 z-50 shadow-[0px_-2px_31px_0px_#0000001A]">
       <div className="flex h-16 items-center justify-around px-2">
         {tabs.map(({ label, href, icon: Icon }) => {
           const isActive = pathname === href;
@@ -59,7 +59,7 @@ export function BottomNav({
               key={href}
               href={href}
               className={cn(
-                "flex flex-1 flex-col items-center justify-center gap-1 py-2 text-xs font-medium transition-colors",
+                "flex flex-1 flex-col items-center justify-center gap-1 self-stretch py-2 text-xs font-medium transition-colors active:opacity-70",
                 isActive
                   ? "text-primary"
                   : "text-muted-foreground hover:text-foreground"

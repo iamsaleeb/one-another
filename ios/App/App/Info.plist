@@ -45,6 +45,16 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>1Another uses the camera so you can take a photo for your profile, a church, an event or a registration question.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>1Another uses your photo library so you can choose a photo for your profile, a church, an event or a registration question.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>1Another saves photos and files you choose to keep, such as an exported list of responses.</string>
+	<key>UIUserInterfaceStyle</key>
+	<string>Light</string>
+	<key>UIStatusBarStyle</key>
+	<string>UIStatusBarStyleLightContent</string>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 </dict>

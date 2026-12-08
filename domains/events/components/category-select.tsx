@@ -1,12 +1,9 @@
 "use client";
 
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
 import { FieldDescription } from "@/components/ui/field";
 import { useOpenCategories } from "@/hooks/use-open-categories";
 import { closedMessage, getCategory } from "@/domains/events/categories";
@@ -38,18 +35,23 @@ export function CategorySelect({
 
   return (
     <>
-      <Select onValueChange={onChange} value={value ?? ""} disabled={disabled}>
-        <SelectTrigger id={id} aria-invalid={invalid}>
-          <SelectValue placeholder="Select a category" />
-        </SelectTrigger>
-        <SelectContent>
-          {categories.map((cat) => (
-            <SelectItem key={cat.id} value={cat.id}>
-              {cat.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <NativeSelect
+        id={id}
+        wrapperClassName="w-full"
+        value={value ?? ""}
+        onChange={(e) => onChange(e.target.value)}
+        disabled={disabled}
+        aria-invalid={invalid}
+      >
+        <NativeSelectOption value="" disabled>
+          Select a category
+        </NativeSelectOption>
+        {categories.map((cat) => (
+          <NativeSelectOption key={cat.id} value={cat.id}>
+            {cat.label}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
       {warnIfClosed && chosen && closed && (
         <FieldDescription className="text-warning text-xs">
           {closedMessage(chosen)}

@@ -4,11 +4,13 @@ import { TopNav } from "@/components/top-nav";
 import { PushNotificationProvider } from "@/domains/notifications/components/push-notification-provider";
 import { BackButtonProvider } from "@/components/back-button-provider";
 import { SessionProvider } from "@/components/session-provider";
+import { StatusBarStyle } from "@/components/native/status-bar-style";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <SessionProvider>
-      <div className="min-h-screen">
+      <StatusBarStyle text="light" />
+      <div className="min-h-dvh">
         <Suspense fallback={<TopNavFallback />}>
           <TopNavServer />
         </Suspense>

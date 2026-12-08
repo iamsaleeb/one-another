@@ -11,6 +11,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { PhotoUploadField } from "@/components/photo-upload-field";
 import { CategorySelect } from "@/domains/events/components/category-select";
@@ -151,21 +155,22 @@ export function StepBasics({
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
               <FieldLabel htmlFor={field.name}>Church</FieldLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                <SelectTrigger
-                  id={field.name}
-                  aria-invalid={fieldState.invalid}
-                >
-                  <SelectValue placeholder="Select a church" />
-                </SelectTrigger>
-                <SelectContent>
-                  {churches.map((church) => (
-                    <SelectItem key={church.id} value={church.id}>
-                      {church.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <NativeSelect
+                id={field.name}
+                wrapperClassName="w-full"
+                aria-invalid={fieldState.invalid}
+                value={field.value ?? ""}
+                onChange={(e) => field.onChange(e.target.value)}
+              >
+                <NativeSelectOption value="" disabled>
+                  Select a church
+                </NativeSelectOption>
+                {churches.map((church) => (
+                  <NativeSelectOption key={church.id} value={church.id}>
+                    {church.name}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
               <FieldError errors={[fieldState.error]} />
             </Field>
           )}

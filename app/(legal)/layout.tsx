@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
+import { StatusBarStyle } from "@/components/native/status-bar-style";
 
 export default function LegalLayout({
   children,
@@ -8,6 +9,7 @@ export default function LegalLayout({
 }) {
   return (
     <div className="bg-background min-h-svh">
+      <StatusBarStyle text="dark" />
       <header className="bg-background/95 pt-safe sticky top-0 z-10 border-b backdrop-blur">
         <div className="mx-auto flex h-14 max-w-2xl items-center px-4">
           <Link

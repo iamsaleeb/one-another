@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { auth } from "@/auth";
 import { getAbility, hasAnyGrant } from "@/domains/roles";
 import { BottomNav } from "@/components/bottom-nav";
+import { PullToRefresh } from "@/components/pull-to-refresh";
 import { CreateEventFAB } from "@/domains/events/components/create-event-fab";
 import { getCachedUnreadCount } from "@/domains/notifications/actions/data";
 
@@ -11,14 +12,16 @@ export default function NavLayout({ children }: { children: React.ReactNode }) {
       <Suspense fallback={<NavShellFallback />}>
         <NavShell />
       </Suspense>
-      <main className="pb-nav">{children}</main>
+      <main className="pb-nav">
+        <PullToRefresh>{children}</PullToRefresh>
+      </main>
     </div>
   );
 }
 
 function NavShellFallback() {
   return (
-    <nav className="pb-safe bg-card fixed right-0 bottom-0 left-0 z-50 shadow-[0px_-2px_31px_0px_#0000001A]">
+    <nav className="pb-safe bg-card hide-with-keyboard fixed right-0 bottom-0 left-0 z-50 shadow-[0px_-2px_31px_0px_#0000001A]">
       <div className="h-16" />
     </nav>
   );

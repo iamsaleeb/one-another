@@ -183,6 +183,7 @@ export function SearchBar({
                 <Search />
               </InputGroupAddon>
               <InputGroupInput
+                type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onFocus={() => setOpen(true)}

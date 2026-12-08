@@ -1,3 +1,4 @@
+import { ExternalLink } from "@/components/external-link";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -76,14 +77,12 @@ export default function PrivacyPage() {
           <strong>Google Firebase:</strong> your device push token is
           transmitted to Google Firebase Cloud Messaging to deliver
           notifications, subject to{" "}
-          <a
+          <ExternalLink
             href="https://policies.google.com/privacy"
-            target="_blank"
-            rel="noopener noreferrer"
             className="hover:text-primary underline underline-offset-4"
           >
             Google&apos;s Privacy Policy
-          </a>
+          </ExternalLink>
         </li>
         <li>
           <strong>Legal requirements:</strong> if required by law or to protect

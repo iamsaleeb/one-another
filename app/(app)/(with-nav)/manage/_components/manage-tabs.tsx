@@ -26,7 +26,7 @@ export function ManageTabs({
 }: ManageTabsProps) {
   return (
     <Tabs defaultValue="my-content">
-      <div className="bg-muted/20 sticky top-0 z-10 px-4 pt-2 backdrop-blur-sm">
+      <div className="bg-muted/20 top-below-header sticky z-10 px-4 pt-2 backdrop-blur-sm">
         <TabsList variant="line" className="w-full">
           <TabsTrigger value="my-content">Manage</TabsTrigger>
           <TabsTrigger value="community">Community</TabsTrigger>

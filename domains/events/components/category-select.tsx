@@ -37,9 +37,8 @@ export function CategorySelect({
     <>
       <NativeSelect
         id={id}
-        wrapperClassName="w-full"
         value={value ?? ""}
-        onChange={(e) => onChange(e.target.value)}
+        onValueChange={onChange}
         disabled={disabled}
         aria-invalid={invalid}
       >

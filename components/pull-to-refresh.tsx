@@ -9,6 +9,10 @@ import { cn } from "@/lib/utils";
 // How far (px) the finger must pull, after resistance, to refresh.
 const THRESHOLD = 70;
 const MAX_PULL = 110;
+// Floating layers render in portals over the page; a touch in one of them
+// is never a pull on the page.
+const OVERLAYS =
+  "[role=dialog],[role=alertdialog],[role=menu],[role=listbox],[data-vaul-drawer],[data-radix-popper-content-wrapper]";
 
 // Pull down at the top of the page to reload its data (router.refresh), as
 // in a native app. The browser's own pull-to-refresh is off (see
@@ -17,37 +21,44 @@ export function PullToRefresh({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [isRefreshing, startRefresh] = useTransition();
   const [pull, setPull] = useState(0);
-  const startY = useRef<number | null>(null);
+  const start = useRef<{ x: number; y: number } | null>(null);
   const pullRef = useRef(0);
   const armed = useRef(false);
 
   useEffect(() => {
     function onStart(e: TouchEvent) {
-      // Only from the very top, with one finger, and not inside an open
-      // drawer or dialog (they render in a portal over the page).
+      // Only from the very top, with one finger, and not on a drawer,
+      // dialog, menu or popover.
       const target = e.target;
       if (
         window.scrollY > 0 ||
         e.touches.length !== 1 ||
-        (target instanceof Element &&
-          target.closest("[role=dialog],[data-vaul-drawer]"))
+        (target instanceof Element && target.closest(OVERLAYS))
       ) {
-        startY.current = null;
+        start.current = null;
         return;
       }
-      startY.current = e.touches[0].clientY;
+      start.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
     }
 
     function onMove(e: TouchEvent) {
-      if (startY.current === null) return;
-      const dy = e.touches[0].clientY - startY.current;
+      if (start.current === null) return;
+      const dx = e.touches[0].clientX - start.current.x;
+      const dy = e.touches[0].clientY - start.current.y;
+      // A sideways swipe (a carousel, a chip row) is not a pull: give up on
+      // the gesture the moment it runs more across than down.
+      if (Math.abs(dx) > Math.abs(dy)) {
+        start.current = null;
+        setPullDistance(0);
+        return;
+      }
       if (dy <= 0 || window.scrollY > 0) {
-        if (pullRef.current) set(0);
+        if (pullRef.current) setPullDistance(0);
         return;
       }
       // Resistance: the content follows the finger less the further it goes.
       const next = Math.min(MAX_PULL, dy * 0.5);
-      set(next);
+      setPullDistance(next);
       if (next >= THRESHOLD && !armed.current) {
         armed.current = true;
         haptic("tap");
@@ -57,16 +68,16 @@ export function PullToRefresh({ children }: { children: React.ReactNode }) {
     }
 
     function onEnd() {
-      if (startY.current === null) return;
-      startY.current = null;
+      if (start.current === null) return;
+      start.current = null;
       if (pullRef.current >= THRESHOLD) {
         startRefresh(() => router.refresh());
       }
       armed.current = false;
-      set(0);
+      setPullDistance(0);
     }
 
-    function set(value: number) {
+    function setPullDistance(value: number) {
       pullRef.current = value;
       setPull(value);
     }

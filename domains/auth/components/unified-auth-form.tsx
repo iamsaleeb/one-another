@@ -17,6 +17,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { ExternalLink } from "@/components/external-link";
 import { Spinner } from "@/components/ui/spinner";
 import {
   Field,
@@ -311,19 +312,20 @@ export function UnifiedAuthForm({
       </div>
       <div className="text-muted-foreground text-center text-xs text-balance">
         By continuing, you agree to our{" "}
-        <Link
+        {/* Read beside the form, so what's been typed stays put. */}
+        <ExternalLink
           href="/terms"
           className="hover:text-primary underline underline-offset-4"
         >
           Terms of Service
-        </Link>{" "}
+        </ExternalLink>{" "}
         and{" "}
-        <Link
+        <ExternalLink
           href="/privacy"
           className="hover:text-primary underline underline-offset-4"
         >
           Privacy Policy
-        </Link>
+        </ExternalLink>
         .
       </div>
     </div>

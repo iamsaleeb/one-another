@@ -63,7 +63,12 @@ export function TopNav({ user }: TopNavProps) {
   const headerRef = useHeaderHeightVar();
 
   return (
-    <header ref={headerRef} className="bg-primary pt-safe sticky top-0 z-50">
+    <header
+      ref={headerRef}
+      data-app-header
+      data-search-row={showBackButton ? undefined : ""}
+      className="bg-primary pt-safe sticky top-0 z-50"
+    >
       <div className="flex h-14 items-center justify-between px-4">
         {showBackButton ? (
           <Button

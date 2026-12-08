@@ -6,13 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { LockedSelect } from "@/components/locked-select";
+import { CadenceSelect } from "@/domains/series/components/cadence-select";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -24,13 +19,6 @@ import { PhotoUploadField } from "@/components/photo-upload-field";
 import { isCategoryId } from "@/domains/events/categories";
 import { CategorySelect } from "@/domains/events/components/category-select";
 import { browserTimeZone } from "@/lib/datetime";
-
-const CADENCE_OPTIONS = [
-  { value: "WEEKLY", label: "Weekly" },
-  { value: "BIWEEKLY", label: "Bi-weekly" },
-  { value: "MONTHLY", label: "Monthly" },
-  { value: "CUSTOM", label: "Custom" },
-];
 
 interface Church {
   id: string;
@@ -124,6 +112,7 @@ export function EditSeriesForm({
             <Field data-invalid={fieldState.invalid}>
               <FieldLabel htmlFor={field.name}>Name</FieldLabel>
               <Input
+                autoCapitalize="words"
                 id={field.name}
                 aria-invalid={fieldState.invalid}
                 placeholder="e.g. Alpha Course"
@@ -176,14 +165,7 @@ export function EditSeriesForm({
         {/* Organisation */}
         <Field data-disabled>
           <FieldLabel htmlFor="church">Church</FieldLabel>
-          <Select value={church.id} disabled>
-            <SelectTrigger id="church">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={church.id}>{church.name}</SelectItem>
-            </SelectContent>
-          </Select>
+          <LockedSelect id="church" label={church.name} />
         </Field>
 
         {/* Pattern */}
@@ -193,25 +175,13 @@ export function EditSeriesForm({
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
               <FieldLabel htmlFor={field.name}>Cadence</FieldLabel>
-              <Select
-                onValueChange={field.onChange}
-                defaultValue={field.value}
+              <CadenceSelect
+                id={field.name}
+                value={field.value}
+                onChange={field.onChange}
                 disabled={isSubmitting}
-              >
-                <SelectTrigger
-                  id={field.name}
-                  aria-invalid={fieldState.invalid}
-                >
-                  <SelectValue placeholder="How often does this series run?" />
-                </SelectTrigger>
-                <SelectContent>
-                  {CADENCE_OPTIONS.map((opt) => (
-                    <SelectItem key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                invalid={fieldState.invalid}
+              />
               <FieldError errors={[fieldState.error]} />
             </Field>
           )}

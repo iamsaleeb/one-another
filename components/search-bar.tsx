@@ -47,8 +47,9 @@ interface SearchOverrides {
 }
 
 // Filter chips: a selected chip is filled; selecting it again clears it.
+// 36px tall, with a 44px tap area (touch-target).
 const chipClassName =
-  "h-auto min-w-0 shrink-0 rounded-full border px-3 py-1.5 text-xs data-[state=on]:border-transparent";
+  "touch-target relative h-9 min-w-0 shrink-0 rounded-full border px-3.5 text-xs data-[state=on]:border-transparent";
 
 function ActivePill({
   label,
@@ -254,10 +255,12 @@ export function SearchBar({
       </PopoverAnchor>
 
       {/* Filters panel. Focus stays in the input, and pressing or focusing
-          the search row itself does not close it. */}
+          the search row itself does not close it. It hangs under the field
+          (rather than opening a sheet) so the keyboard stays up while
+          typing, and scrolls within the room left above the keyboard. */}
       <PopoverContent
         align="start"
-        className="flex w-(--radix-popover-trigger-width) flex-col gap-4 rounded-2xl p-4 shadow-lg"
+        className="flex max-h-(--radix-popover-content-available-height) w-(--radix-popover-trigger-width) flex-col gap-4 overflow-y-auto overscroll-contain rounded-2xl p-4 shadow-lg"
         onOpenAutoFocus={(e) => e.preventDefault()}
         onInteractOutside={(e) => {
           if (anchorRef.current?.contains(e.target as Node)) e.preventDefault();

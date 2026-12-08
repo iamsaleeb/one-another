@@ -4,17 +4,8 @@ import { Controller, useFormContext } from "react-hook-form";
 import { Repeat } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@/components/ui/native-select";
+import { LockedSelect } from "@/components/locked-select";
+import { ChurchSelect } from "@/domains/churches/components/church-select";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { PhotoUploadField } from "@/components/photo-upload-field";
 import { CategorySelect } from "@/domains/events/components/category-select";
@@ -139,14 +130,7 @@ export function StepBasics({
       {shownChurch ? (
         <Field data-disabled>
           <FieldLabel htmlFor="church">Church</FieldLabel>
-          <Select value={shownChurch.id} disabled>
-            <SelectTrigger id="church">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={shownChurch.id}>{shownChurch.name}</SelectItem>
-            </SelectContent>
-          </Select>
+          <LockedSelect id="church" label={shownChurch.name} />
         </Field>
       ) : (
         <Controller
@@ -155,22 +139,13 @@ export function StepBasics({
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
               <FieldLabel htmlFor={field.name}>Church</FieldLabel>
-              <NativeSelect
+              <ChurchSelect
                 id={field.name}
-                wrapperClassName="w-full"
-                aria-invalid={fieldState.invalid}
-                value={field.value ?? ""}
-                onChange={(e) => field.onChange(e.target.value)}
-              >
-                <NativeSelectOption value="" disabled>
-                  Select a church
-                </NativeSelectOption>
-                {churches.map((church) => (
-                  <NativeSelectOption key={church.id} value={church.id}>
-                    {church.name}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
+                churches={churches}
+                value={field.value}
+                onChange={field.onChange}
+                invalid={fieldState.invalid}
+              />
               <FieldError errors={[fieldState.error]} />
             </Field>
           )}
@@ -181,16 +156,7 @@ export function StepBasics({
         shownOrganiser && (
           <Field data-disabled>
             <FieldLabel htmlFor="organiser">Hosted by</FieldLabel>
-            <Select value={shownOrganiser.id} disabled>
-              <SelectTrigger id="organiser">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={shownOrganiser.id}>
-                  {shownOrganiser.name}
-                </SelectItem>
-              </SelectContent>
-            </Select>
+            <LockedSelect id="organiser" label={shownOrganiser.name} />
           </Field>
         )
       ) : (

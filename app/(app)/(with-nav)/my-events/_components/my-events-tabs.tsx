@@ -8,6 +8,7 @@ import {
   loadMoreMyRegistrationsAction,
 } from "@/domains/events/actions/pagination";
 import type { EventCardItem } from "@/lib/types/pagination";
+import { StickyTabBar } from "@/components/sticky-tab-bar";
 
 type ActiveFilter = "upcoming" | "registered";
 
@@ -34,7 +35,7 @@ export function MyEventsTabs({
 
   return (
     <div className="flex flex-col gap-5 px-4 pt-2">
-      <div className="bg-muted/20 top-below-header sticky z-10 pt-2 backdrop-blur-sm">
+      <StickyTabBar>
         <ToggleGroup
           type="single"
           variant="outline"
@@ -57,7 +58,7 @@ export function MyEventsTabs({
             Registered
           </ToggleGroupItem>
         </ToggleGroup>
-      </div>
+      </StickyTabBar>
 
       {active === "upcoming" && (
         <InfiniteEventList

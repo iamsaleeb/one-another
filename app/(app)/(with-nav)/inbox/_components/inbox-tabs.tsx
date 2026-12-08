@@ -5,6 +5,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { NotificationList } from "./notification-list";
 import type { InboxNotification } from "@/domains/notifications/inbox";
 import { isInboxFilter, type InboxFilter } from "./types";
+import { StickyTabBar } from "@/components/sticky-tab-bar";
 
 export function InboxTabs({
   initialNotifications,
@@ -22,7 +23,7 @@ export function InboxTabs({
 
   return (
     <div className="flex flex-col gap-5 pt-2">
-      <div className="bg-muted/20 top-below-header sticky z-10 px-4 pt-2 backdrop-blur-sm">
+      <StickyTabBar className="px-4">
         <ToggleGroup
           type="single"
           variant="outline"
@@ -52,7 +53,7 @@ export function InboxTabs({
             Requests
           </ToggleGroupItem>
         </ToggleGroup>
-      </div>
+      </StickyTabBar>
       <NotificationList
         key={listKey}
         initialNotifications={initialNotifications}

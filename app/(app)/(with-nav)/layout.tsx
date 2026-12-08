@@ -5,6 +5,7 @@ import { BottomNav } from "@/components/bottom-nav";
 import { PullToRefresh } from "@/components/pull-to-refresh";
 import { CreateEventFAB } from "@/domains/events/components/create-event-fab";
 import { getCachedUnreadCount } from "@/domains/notifications/actions/data";
+import { BottomBar } from "@/components/bottom-bar";
 
 export default function NavLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -21,9 +22,9 @@ export default function NavLayout({ children }: { children: React.ReactNode }) {
 
 function NavShellFallback() {
   return (
-    <nav className="pb-safe bg-card hide-with-keyboard fixed right-0 bottom-0 left-0 z-50 shadow-[0px_-2px_31px_0px_#0000001A]">
+    <BottomBar as="nav" className="z-50">
       <div className="h-16" />
-    </nav>
+    </BottomBar>
   );
 }
 

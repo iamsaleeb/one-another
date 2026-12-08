@@ -9,10 +9,15 @@ jest.mock("@/lib/native/haptics", () => ({ haptic: jest.fn() }));
 import { haptic } from "@/lib/native/haptics";
 import { PullToRefresh } from "../pull-to-refresh";
 
-function touch(type: string, y: number, target: EventTarget = document.body) {
+function touch(
+  type: string,
+  y: number,
+  target: EventTarget = document.body,
+  x = 0
+) {
   const event = new Event(type, { bubbles: true });
   Object.assign(event, {
-    touches: type === "touchend" ? [] : [{ clientY: y }],
+    touches: type === "touchend" ? [] : [{ clientX: x, clientY: y }],
   });
   act(() => {
     target.dispatchEvent(event);
@@ -59,6 +64,31 @@ it("ignores a pull inside a dialog", () => {
     </PullToRefresh>
   );
   pull(200, screen.getByText("sheet"));
+  expect(refresh).not.toHaveBeenCalled();
+});
+
+it("ignores a sideways swipe", () => {
+  render(<PullToRefresh>content</PullToRefresh>);
+  touch("touchstart", 0);
+  touch("touchmove", 120, document.body, 200);
+  touch("touchmove", 200);
+  touch("touchend", 200);
+  expect(refresh).not.toHaveBeenCalled();
+});
+
+it("ignores a pull inside a menu or popover", () => {
+  render(
+    <PullToRefresh>
+      <div data-radix-popper-content-wrapper="">
+        <span>popover</span>
+      </div>
+      <div role="menu">
+        <span>menu</span>
+      </div>
+    </PullToRefresh>
+  );
+  pull(200, screen.getByText("popover"));
+  pull(200, screen.getByText("menu"));
   expect(refresh).not.toHaveBeenCalled();
 });
 

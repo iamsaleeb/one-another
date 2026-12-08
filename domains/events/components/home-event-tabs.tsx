@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { InfiniteEventList } from "./infinite-event-list";
 import type { EventCardItem, LoadMoreFn } from "@/lib/types/pagination";
+import { StickyTabBar } from "@/components/sticky-tab-bar";
 
 // Saved Events are listed in My Events, not here.
 type ActiveFilter = "followed" | "other";
@@ -43,7 +44,7 @@ export function HomeEventTabs({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="bg-muted/20 top-below-header sticky z-10 pt-2 backdrop-blur-sm">
+      <StickyTabBar>
         <ToggleGroup
           type="single"
           variant="outline"
@@ -66,7 +67,7 @@ export function HomeEventTabs({
             All events
           </ToggleGroupItem>
         </ToggleGroup>
-      </div>
+      </StickyTabBar>
 
       {active === "followed" && (
         <InfiniteEventList

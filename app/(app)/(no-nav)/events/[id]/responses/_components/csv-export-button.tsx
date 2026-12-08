@@ -57,9 +57,7 @@ export function CsvExportButton({
         contents: csv,
         mimeType: "text/csv;charset=utf-8;",
       });
-    } catch (error) {
-      // Closing the share sheet without picking anything is not a failure.
-      if (error instanceof Error && /cancel/i.test(error.message)) return;
+    } catch {
       toast.error("Couldn't export the responses");
     }
   }

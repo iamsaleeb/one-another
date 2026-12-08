@@ -11,6 +11,7 @@ import {
   Bell,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { BottomBar } from "@/components/bottom-bar";
 
 const publicTabs = [
   { label: "Home", href: "/", icon: Home },
@@ -49,7 +50,7 @@ export function BottomNav({
     : publicTabs;
 
   return (
-    <nav className="pb-safe bg-card hide-with-keyboard fixed right-0 bottom-0 left-0 z-50 shadow-[0px_-2px_31px_0px_#0000001A]">
+    <BottomBar as="nav" className="z-50">
       <div className="flex h-16 items-center justify-around px-2">
         {tabs.map(({ label, href, icon: Icon }) => {
           const isActive = pathname === href;
@@ -81,6 +82,6 @@ export function BottomNav({
           );
         })}
       </div>
-    </nav>
+    </BottomBar>
   );
 }

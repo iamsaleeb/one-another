@@ -182,30 +182,36 @@ Users can opt out of individual notification types at **Profile → Notification
 
 ## Mobile (Capacitor)
 
-The app is configured as a Capacitor project under the app ID `com.oneanother.app`.
+The app is configured as a Capacitor project under the app ID `com.oneanother.app`. It's a shell around the deployed site: it loads `server.url` rather than bundled files. Every build names that site in `CAP_SERVER_URL`; there is no default, and `cap sync`, `copy`, `update`, `run` and `build` refuse to run without it, so a release can't quietly ship pointing at a developer's machine or a blank page. (`cap open`, `cap doctor` and the like don't need it.)
+
+| Build      | `CAP_SERVER_URL`                                                                                                                          |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Production | `https://<production domain>`                                                                                                             |
+| Preview    | a Vercel share link, `https://<preview>.vercel.app?_vercel_share=…` (the app reloads it on every launch, keeping the access cookie fresh) |
+| Local dev  | `http://<this machine's LAN IP>:3000` (`http://10.0.2.2:3000` from the Android emulator); plain http is allowed only for such a URL       |
 
 **Android:**
 
 ```bash
-npx cap sync android
+CAP_SERVER_URL=https://… npx cap sync android   # PowerShell: $env:CAP_SERVER_URL="https://…"; npx cap sync android
 npx cap open android
 ```
 
 **iOS:**
 
 ```bash
-npx cap sync ios
+CAP_SERVER_URL=https://… npx cap sync ios
 npx cap open ios
 ```
 
-For local development with a physical device, update the `server.url` in `capacitor.config.ts` to your machine's local IP address.
+Native plugins in use: App (Android back button), Push Notifications/FCM, Status Bar, Splash Screen (held until the first page renders), Keyboard (resizes the page; bottom bars hide while it's up), Haptics, Browser (in-app browser for `ExternalLink`), Filesystem + Share (CSV export via the share sheet). Their web-side helpers live in `lib/native/` and fall back to web behaviour outside the app.
 
-The app loads the deployed site rather than bundled files. Which site depends on the build:
+**App icon and splash:** drawn from `assets/` (the "1A" mark in the primary colour). To change them, edit `scripts/make-app-assets.mjs` (or replace the PNGs in `assets/`), then run `npm run app:assets`, which writes every Android and iOS size.
 
-- `CAP_SERVER_URL` set: that URL (e.g. a Vercel preview share link).
-- Otherwise, a development build loads the local dev server above.
-- Otherwise, a production build (`NODE_ENV=production`) loads `NEXT_PUBLIC_SITE_URL`. `npx cap sync` fails if neither URL is set, so a release can't ship pointing at nothing.
+**Mobile-first UI conventions:**
 
-Native plugins in use: App (Android back button), Push Notifications/FCM, Status Bar, Splash Screen (held until the first page renders), Keyboard (resizes the page; bottom bars hide while it's up), Haptics, Browser (external links open in an in-app browser), Filesystem + Share (CSV export via the share sheet). Their web-side helpers live in `lib/native/` and fall back to web behaviour outside the app.
-
-**Mobile-first UI conventions:** safe-area utilities (`pt-safe`, `pb-safe`, `pb-nav`, `top-below-header`) in `app/globals.css`; `touch-target` grows small controls to a 44px tap area; prefer `NativeSelect` over `Select` and drawers for sheets; use `ExternalLink` for links leaving the app.
+- Safe areas: `pt-safe`, `pb-safe`, `pb-nav` and `top-below-header` in `app/globals.css`; `BottomBar` for anything fixed to the bottom of the screen and `StickyTabBar` for tabs pinned under the header.
+- Touch: `touch-target` grows a small control's tap area to 44px (Buttons, checkboxes, radios and switches have it); inputs are 16px so iOS doesn't zoom on focus.
+- Pickers: `NativeSelect` (or a domain picker built on it, such as `ChurchSelect`, `CadenceSelect`, `LockedSelect`) rather than Radix `Select`; confirmations use `AlertDialog`, which opens as a bottom action sheet.
+- Links that open beside the current screen (another site, or the Terms mid-sign-in) use `ExternalLink`.
+- Haptics: `haptic()` on a press, `hapticForResult()` on a server action's outcome.

@@ -4,23 +4,24 @@ import { ChevronDownIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // The platform's own picker: the iOS wheel and Android's dialog, rather
-// than a drawn dropdown. Prefer it for plain lists of choices.
+// than a drawn dropdown. Prefer it for plain lists of choices. A form field
+// (`size="default"`) spans its row; a compact `sm` one fits its options.
+// `onValueChange` hands over the chosen value, as a form field wants it.
 function NativeSelect({
   className,
-  wrapperClassName,
   size = "default",
+  onChange,
+  onValueChange,
   ...props
 }: Omit<React.ComponentProps<"select">, "size"> & {
   size?: "sm" | "default";
-  wrapperClassName?: string;
+  onValueChange?: (value: string) => void;
 }) {
   return (
     <div
-      className={cn(
-        "group/native-select relative w-fit has-[select:disabled]:opacity-50",
-        wrapperClassName
-      )}
+      className="group/native-select relative w-full has-[select:disabled]:opacity-50 data-[size=sm]:w-fit"
       data-slot="native-select-wrapper"
+      data-size={size}
     >
       <select
         data-slot="native-select"
@@ -31,6 +32,10 @@ function NativeSelect({
           "aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40",
           className
         )}
+        onChange={(e) => {
+          onChange?.(e);
+          onValueChange?.(e.target.value);
+        }}
         {...props}
       />
       <ChevronDownIcon

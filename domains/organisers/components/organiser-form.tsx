@@ -87,6 +87,7 @@ export function OrganiserForm({ churchId, organiser }: OrganiserFormProps) {
           <Field data-invalid={fieldState.invalid}>
             <FieldLabel htmlFor={field.name}>Name</FieldLabel>
             <Input
+              autoCapitalize="words"
               id={field.name}
               aria-invalid={fieldState.invalid}
               placeholder="e.g. Youth"

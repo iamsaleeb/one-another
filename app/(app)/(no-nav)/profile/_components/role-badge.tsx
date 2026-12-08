@@ -34,7 +34,7 @@ export function RoleBadge({ role }: { role: RoleBadgeRole }) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" className="touch-target mt-1 rounded-md">
+        <button type="button" className="touch-target relative mt-1 rounded-md">
           <Badge variant="secondary" className="gap-1">
             <Shield className="h-3 w-3" />
             {ROLE_LABELS[role]}

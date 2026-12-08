@@ -21,17 +21,17 @@ export function NativeShell() {
     const root = document.documentElement;
     const handles: PluginListenerHandle[] = [];
     let removed = false;
-    const keep = (h: PluginListenerHandle) => {
+    const trackListener = (h: PluginListenerHandle) => {
       if (removed) h.remove();
       else handles.push(h);
     };
 
     Keyboard.addListener("keyboardWillShow", () => {
       root.dataset.keyboardOpen = "";
-    }).then(keep, () => {});
+    }).then(trackListener, () => {});
     Keyboard.addListener("keyboardWillHide", () => {
       delete root.dataset.keyboardOpen;
-    }).then(keep, () => {});
+    }).then(trackListener, () => {});
 
     return () => {
       removed = true;

@@ -5,7 +5,9 @@ import { cn } from "@/lib/utils";
 // Phone-keyboard defaults by input type, so every field gets the right
 // keyboard and autofill without each form remembering to ask: no capital
 // letter or autocorrect on an email, the phone pad and contact autofill on
-// a phone number, a "Search" return key on a search box. A prop wins.
+// a phone number, a "Search" return key on a search box. A prop wins. A
+// number field says itself whether it takes decimals: `inputMode="numeric"`
+// for a count, `"decimal"` for an amount.
 const KEYBOARD_DEFAULTS: Partial<
   Record<string, React.InputHTMLAttributes<HTMLInputElement>>
 > = {
@@ -22,7 +24,6 @@ const KEYBOARD_DEFAULTS: Partial<
     autoCorrect: "off",
     spellCheck: false,
   },
-  number: { inputMode: "numeric" },
   search: { inputMode: "search", enterKeyHint: "search" },
 };
 

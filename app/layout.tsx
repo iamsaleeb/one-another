@@ -47,7 +47,7 @@ export default function RootLayout({
             nav, action bars and keyboard. */}
         <Toaster
           position="top-center"
-          mobileOffset={{ top: "calc(var(--sat) + 0.5rem)" }}
+          mobileOffset={{ top: "calc(var(--safe-top) + 0.5rem)" }}
         />
         <Analytics />
         <SpeedInsights />

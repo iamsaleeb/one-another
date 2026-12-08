@@ -165,9 +165,8 @@ export function QuestionDrawer({
                     <FieldLabel htmlFor="q-type">Answer type</FieldLabel>
                     <NativeSelect
                       id="q-type"
-                      wrapperClassName="w-full"
                       value={field.value}
-                      onChange={(e) => field.onChange(e.target.value)}
+                      onValueChange={field.onChange}
                     >
                       {Object.entries(TYPE_LABELS).map(([value, label]) => (
                         <NativeSelectOption key={value} value={value}>

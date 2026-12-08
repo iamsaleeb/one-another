@@ -101,6 +101,7 @@ export function StepRegistration() {
                   id={field.name}
                   aria-invalid={fieldState.invalid}
                   type="number"
+                  inputMode="numeric"
                   min={1}
                   placeholder="Unlimited"
                   {...field}

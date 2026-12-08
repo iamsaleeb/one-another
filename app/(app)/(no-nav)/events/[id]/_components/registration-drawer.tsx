@@ -40,7 +40,7 @@ import {
   type Question,
 } from "@/domains/events/questions/validations";
 import { formatDayLabel } from "@/lib/datetime";
-import { haptic } from "@/lib/native/haptics";
+import { haptic, hapticForResult } from "@/lib/native/haptics";
 import { QuestionsForm } from "./questions-form";
 
 interface RegistrationDrawerProps {
@@ -242,13 +242,11 @@ export function RegistrationDrawer({
   function onSubmit(data: RegistrationFormValues) {
     setServerError(null);
     startTransition(async () => {
-      const result = await registerEventAction(eventId, data);
+      const result = hapticForResult(await registerEventAction(eventId, data));
       if (result.error) {
-        haptic("error");
         setServerError(result.error);
         setStep(skipDetailsStep ? 0 : "details");
       } else {
-        haptic("success");
         handleOpenChange(false);
       }
     });

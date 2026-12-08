@@ -7,6 +7,7 @@ import { EventsTab } from "./events-tab";
 import { ServicesTab } from "./services-tab";
 import { SeriesTab } from "./series-tab";
 import { OrganisersTab } from "./organisers-tab";
+import { StickyTabBar } from "@/components/sticky-tab-bar";
 
 type ChurchWithDetails = NonNullable<Awaited<ReturnType<typeof getChurchById>>>;
 
@@ -20,7 +21,7 @@ export function ChurchTabs({ church, canCreateOrganiser }: ChurchTabsProps) {
   const showOrganisers = church.organisers.length > 0 || canCreateOrganiser;
   return (
     <Tabs defaultValue="about">
-      <div className="bg-muted/20 top-below-header sticky z-10 px-4 pt-2 backdrop-blur-sm">
+      <StickyTabBar className="px-4">
         <TabsList variant="line" className="w-full">
           <TabsTrigger value="about">About</TabsTrigger>
           <TabsTrigger value="services">Services</TabsTrigger>
@@ -30,7 +31,7 @@ export function ChurchTabs({ church, canCreateOrganiser }: ChurchTabsProps) {
             <TabsTrigger value="organisers">Organisers</TabsTrigger>
           )}
         </TabsList>
-      </div>
+      </StickyTabBar>
 
       <div className="px-4 pt-5">
         <TabsContent value="about">

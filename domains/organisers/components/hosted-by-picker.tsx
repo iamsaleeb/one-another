@@ -43,12 +43,9 @@ export function HostedByPicker({
   return (
     <NativeSelect
       id={id}
-      wrapperClassName="w-full"
       aria-invalid={invalid}
       value={settled ?? CHURCH_ITSELF}
-      onChange={(e) =>
-        onChange(e.target.value === CHURCH_ITSELF ? null : e.target.value)
-      }
+      onValueChange={(v) => onChange(v === CHURCH_ITSELF ? null : v)}
     >
       {options.map((o) => (
         <NativeSelectOption key={o.value} value={o.value}>

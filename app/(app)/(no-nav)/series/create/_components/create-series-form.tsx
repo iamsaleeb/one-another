@@ -6,17 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@/components/ui/native-select";
+import { ChurchSelect } from "@/domains/churches/components/church-select";
+import { CadenceSelect } from "@/domains/series/components/cadence-select";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -29,13 +20,6 @@ import { CategorySelect } from "@/domains/events/components/category-select";
 import { browserTimeZone } from "@/lib/datetime";
 import { HostedByField } from "@/domains/organisers";
 import type { HostTarget } from "@/domains/roles/lib/host-target";
-
-const CADENCE_OPTIONS = [
-  { value: "WEEKLY", label: "Weekly" },
-  { value: "BIWEEKLY", label: "Bi-weekly" },
-  { value: "MONTHLY", label: "Monthly" },
-  { value: "CUSTOM", label: "Custom" },
-];
 
 // Where the Series may be hosted, and by whom.
 export function CreateSeriesForm({ churches }: { churches: HostTarget[] }) {
@@ -108,6 +92,7 @@ export function CreateSeriesForm({ churches }: { churches: HostTarget[] }) {
             <Field data-invalid={fieldState.invalid}>
               <FieldLabel htmlFor={field.name}>Name</FieldLabel>
               <Input
+                autoCapitalize="words"
                 id={field.name}
                 aria-invalid={fieldState.invalid}
                 placeholder="e.g. Alpha Course"
@@ -164,23 +149,14 @@ export function CreateSeriesForm({ churches }: { churches: HostTarget[] }) {
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
               <FieldLabel htmlFor={field.name}>Church</FieldLabel>
-              <NativeSelect
+              <ChurchSelect
                 id={field.name}
-                wrapperClassName="w-full"
-                aria-invalid={fieldState.invalid}
-                value={field.value ?? ""}
-                onChange={(e) => field.onChange(e.target.value)}
+                churches={churches}
+                value={field.value}
+                onChange={field.onChange}
+                invalid={fieldState.invalid}
                 disabled={isSubmitting}
-              >
-                <NativeSelectOption value="" disabled>
-                  Select a church
-                </NativeSelectOption>
-                {churches.map((church) => (
-                  <NativeSelectOption key={church.id} value={church.id}>
-                    {church.name}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
+              />
               <FieldError errors={[fieldState.error]} />
             </Field>
           )}
@@ -195,25 +171,13 @@ export function CreateSeriesForm({ churches }: { churches: HostTarget[] }) {
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
               <FieldLabel htmlFor={field.name}>Cadence</FieldLabel>
-              <Select
-                onValueChange={field.onChange}
-                defaultValue={field.value}
+              <CadenceSelect
+                id={field.name}
+                value={field.value}
+                onChange={field.onChange}
                 disabled={isSubmitting}
-              >
-                <SelectTrigger
-                  id={field.name}
-                  aria-invalid={fieldState.invalid}
-                >
-                  <SelectValue placeholder="How often does this series run?" />
-                </SelectTrigger>
-                <SelectContent>
-                  {CADENCE_OPTIONS.map((opt) => (
-                    <SelectItem key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                invalid={fieldState.invalid}
+              />
               <FieldError errors={[fieldState.error]} />
             </Field>
           )}

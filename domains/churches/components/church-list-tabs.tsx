@@ -11,6 +11,7 @@ import {
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ChurchCard } from "./church-card";
 import { FollowButton } from "./follow-button";
+import { StickyTabBar } from "@/components/sticky-tab-bar";
 
 type ActiveFilter = "all" | "following";
 
@@ -46,7 +47,7 @@ export function ChurchListTabs({
   return (
     <div className="flex flex-col gap-5">
       {isAuthenticated && (
-        <div className="bg-muted/20 top-below-header sticky z-10 pt-2 backdrop-blur-sm">
+        <StickyTabBar>
           <ToggleGroup
             type="single"
             variant="outline"
@@ -69,7 +70,7 @@ export function ChurchListTabs({
               Following
             </ToggleGroupItem>
           </ToggleGroup>
-        </div>
+        </StickyTabBar>
       )}
 
       {visible.length === 0 ? (

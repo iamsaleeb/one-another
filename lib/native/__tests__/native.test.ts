@@ -32,7 +32,7 @@ import { Haptics } from "@capacitor/haptics";
 import { Browser } from "@capacitor/browser";
 import { Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
-import { haptic } from "../haptics";
+import { haptic, hapticForResult } from "../haptics";
 import { openExternal } from "../open-external";
 import { shareTextFile } from "../share-file";
 import { isNativeApp } from "../platform";
@@ -83,6 +83,29 @@ describe("haptic", () => {
   });
 });
 
+describe("hapticForResult", () => {
+  beforeEach(() => {
+    native = true;
+  });
+
+  it("buzzes an error for a failed result and hands it back", () => {
+    const result = { error: "nope" };
+    expect(hapticForResult(result)).toBe(result);
+    expect(Haptics.notification).toHaveBeenCalledWith({ type: "ERROR" });
+  });
+
+  it("buzzes success by default", () => {
+    hapticForResult({});
+    expect(Haptics.notification).toHaveBeenCalledWith({ type: "SUCCESS" });
+  });
+
+  it("stays quiet on success when asked to", () => {
+    hapticForResult({ error: null }, null);
+    expect(Haptics.notification).not.toHaveBeenCalled();
+    expect(Haptics.impact).not.toHaveBeenCalled();
+  });
+});
+
 describe("openExternal", () => {
   it("opens a new tab on the web", async () => {
     const open = jest.spyOn(window, "open").mockImplementation(() => null);
@@ -108,7 +131,7 @@ describe("shareTextFile", () => {
 
   it("writes the file to the cache and shares it in the app", async () => {
     native = true;
-    await shareTextFile(file);
+    await expect(shareTextFile(file)).resolves.toBe(true);
     expect(Filesystem.writeFile).toHaveBeenCalledWith({
       path: "a.csv",
       data: "x,y",
@@ -121,6 +144,22 @@ describe("shareTextFile", () => {
     });
   });
 
+  it("resolves false when the user closes the share sheet", async () => {
+    native = true;
+    (Share.share as jest.Mock).mockRejectedValueOnce(
+      new Error("Share canceled")
+    );
+    await expect(shareTextFile(file)).resolves.toBe(false);
+  });
+
+  it("passes any other share failure on", async () => {
+    native = true;
+    (Share.share as jest.Mock).mockRejectedValueOnce(
+      new Error("No activity found to handle a cancelled intent")
+    );
+    await expect(shareTextFile(file)).rejects.toThrow("No activity found");
+  });
+
   it("downloads it on the web", async () => {
     const createObjectURL = jest.fn(() => "blob:x");
     const revokeObjectURL = jest.fn();
@@ -130,7 +169,7 @@ describe("shareTextFile", () => {
       .mockImplementation(() => {});
     jest.useFakeTimers();
 
-    await shareTextFile(file);
+    await expect(shareTextFile(file)).resolves.toBe(true);
 
     expect(click).toHaveBeenCalled();
     jest.runAllTimers();

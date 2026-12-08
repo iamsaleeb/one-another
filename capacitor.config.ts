@@ -1,42 +1,39 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 import type { KeyboardResize, KeyboardStyle } from "@capacitor/keyboard";
 
-const isDev = process.env.NODE_ENV !== "production";
+// The app is a shell around a deployed site: it loads `server.url` rather
+// than bundled files (`webDir` holds only a placeholder page). Every build
+// names its site explicitly in CAP_SERVER_URL; there is no default, so a
+// release can't quietly ship pointing at a developer's machine or at the
+// blank placeholder. For example:
+//   production   CAP_SERVER_URL=https://<production domain>
+//   preview      CAP_SERVER_URL=https://<preview>.vercel.app?_vercel_share=…
+//                (the app reloads the share link on every launch, so the
+//                preview's access cookie stays fresh)
+//   local dev    CAP_SERVER_URL=http://<this machine's LAN IP>:3000
+//                (10.0.2.2 reaches the host from the Android emulator)
+const serverUrl = process.env.CAP_SERVER_URL;
 
-// The app is a shell around the deployed site: it loads `server.url` rather
-// than bundled files (`webDir` holds only a placeholder page).
-//
-// CAP_SERVER_URL points a build at a deployed site, e.g. a protected Vercel
-// preview through its share link (`?_vercel_share=…`), which the app reloads
-// on every launch so the preview's access cookie stays fresh.
-// A production build (NODE_ENV=production) falls back to NEXT_PUBLIC_SITE_URL,
-// and refuses to build with neither: without a URL the shipped app would open
-// on the blank placeholder page.
-function serverConfig(): CapacitorConfig["server"] {
-  const url = process.env.CAP_SERVER_URL;
-  if (url) return { url };
-  if (isDev) {
-    return {
-      // 10.0.2.2 maps to host machine's localhost in the Android emulator.
-      // 192.168.0.3 is the host machine's local IP for physical devices.
-      url: "http://192.168.0.3:3000",
-      cleartext: true,
-    };
-  }
-  const site = process.env.NEXT_PUBLIC_SITE_URL;
-  if (!site) {
-    throw new Error(
-      "capacitor.config.ts: set CAP_SERVER_URL or NEXT_PUBLIC_SITE_URL for a production build"
-    );
-  }
-  return { url: site };
+// Only the commands that write the config into the native projects need the
+// URL; `cap open`, `cap doctor` and the like run without it.
+const WRITES_CONFIG = ["sync", "copy", "update", "run", "build"];
+if (!serverUrl && WRITES_CONFIG.some((cmd) => process.argv.includes(cmd))) {
+  throw new Error(
+    "capacitor.config.ts: set CAP_SERVER_URL to the site the app should load (see the comment at the top of the file)"
+  );
 }
 
 const config: CapacitorConfig = {
   appId: "com.oneanother.app",
   appName: "1Another",
   webDir: "public",
-  server: serverConfig(),
+  server: serverUrl
+    ? {
+        url: serverUrl,
+        // Plain http only for a local dev server; deployed sites are https.
+        cleartext: serverUrl.startsWith("http://"),
+      }
+    : undefined,
   // The page background (globals.css --background), shown behind the
   // WebView while it loads and when it overscrolls.
   backgroundColor: "#fafafa",

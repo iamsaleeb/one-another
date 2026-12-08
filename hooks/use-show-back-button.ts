@@ -9,6 +9,7 @@ export function useShowBackButton(): boolean {
   const isDetailPage =
     (pathname.startsWith("/events/") ||
       pathname.startsWith("/churches/") ||
+      pathname.startsWith("/organisers/") ||
       pathname.startsWith("/series/")) &&
     id !== null;
   const isCreatePage =

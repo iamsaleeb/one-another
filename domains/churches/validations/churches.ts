@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const addOrganiserSchema = z.object({
+export const addEventManagerSchema = z.object({
   churchId: z
     .string({ error: "Church is required" })
     .min(1, "Church is required"),
@@ -12,10 +12,10 @@ export const addOrganiserSchema = z.object({
     .pipe(z.email({ error: "Invalid email address" })),
 });
 
-export const removeOrganiserSchema = z.object({
+export const removeEventManagerSchema = z.object({
   churchId: z.string({ error: "Church is required" }).min(1),
   targetUserId: z.string({ error: "User is required" }).min(1),
 });
 
-export type AddOrganiserInput = z.infer<typeof addOrganiserSchema>;
-export type RemoveOrganiserInput = z.infer<typeof removeOrganiserSchema>;
+export type AddEventManagerInput = z.infer<typeof addEventManagerSchema>;
+export type RemoveEventManagerInput = z.infer<typeof removeEventManagerSchema>;

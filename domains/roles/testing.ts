@@ -8,6 +8,7 @@ export function grants(partial: Partial<Grants> = {}): Grants {
   return {
     isPlatformAdmin: false,
     church: [],
+    organiser: [],
     series: [],
     event: [],
     ...partial,

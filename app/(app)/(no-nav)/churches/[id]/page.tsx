@@ -7,7 +7,12 @@ import {
   getChurchById,
   getMyChurchFollow,
 } from "@/domains/churches/actions/data";
-import { getAbility, getSessionUserId, churchSubject } from "@/domains/roles";
+import {
+  getAbility,
+  getSessionUserId,
+  churchSubject,
+  organiserSubject,
+} from "@/domains/roles";
 import {
   getMyRequestForResource,
   getPendingRequestsForResource,
@@ -48,6 +53,10 @@ export default async function ChurchDetailPage({ params }: Props) {
 
   const canManageMembers = ability.can("manage_members", churchSubject({ id }));
   const canCreateEvent = ability.can("create_event", churchSubject({ id }));
+  const canCreateOrganiser = ability.can(
+    "create",
+    organiserSubject({ churchId: id })
+  );
 
   const [myAccessRequest, pendingAccessRequests] = await Promise.all([
     userId
@@ -138,7 +147,7 @@ export default async function ChurchDetailPage({ params }: Props) {
       </div>
 
       {/* Tabbed content */}
-      <ChurchTabs church={church} />
+      <ChurchTabs church={church} canCreateOrganiser={canCreateOrganiser} />
     </div>
   );
 }

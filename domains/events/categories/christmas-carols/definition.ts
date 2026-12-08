@@ -39,7 +39,7 @@ export const christmasCarols = defineCategory({
     on: "data-[state=on]:bg-red-100 data-[state=on]:text-red-700",
   },
   season: { from: "12-01", to: "12-26" },
-  // Registration is left to each Event's organiser.
+  // Registration is left to whoever creates each Event.
   details: {
     v: 1,
     schema: details,

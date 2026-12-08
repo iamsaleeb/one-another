@@ -52,7 +52,6 @@ export function StepReview({
     endDate,
     endTime,
     location,
-    host,
     churchId,
     photoUrl,
     price,
@@ -104,9 +103,6 @@ export function StepReview({
           <p className="text-sm">Ends {formatDatetime(endDate, endTime)}</p>
           <p className="text-muted-foreground text-sm">
             {location || "No location"}
-          </p>
-          <p className="text-muted-foreground text-sm">
-            Host: {host || "Not set"}
           </p>
         </div>
       </div>

@@ -15,17 +15,22 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { PhotoUploadField } from "@/components/photo-upload-field";
 import { CategorySelect } from "@/domains/events/components/category-select";
 import type { CreateEventInput } from "@/domains/events/validations/event";
+import { HostedByField } from "@/domains/organisers";
+import type { HostTarget, OrganiserRef } from "@/domains/roles/lib/host-target";
 
 interface StepBasicsProps {
-  churches: Array<{ id: string; name: string }>;
+  churches: HostTarget[];
   series?: {
     id: string;
     name: string;
     churchId: string;
     churchName: string;
+    organiser: OrganiserRef | null;
   } | null;
-  // A published Event stays in its Church, so the Church is shown, not edited.
+  // A published Event stays in its Church and with its Organiser, so they
+  // are shown, not edited.
   fixedChurch?: { id: string; name: string } | null;
+  fixedOrganiser?: OrganiserRef | null;
   // A published Event keeps its Category.
   categoryLocked?: boolean;
 }
@@ -34,13 +39,15 @@ export function StepBasics({
   churches,
   series,
   fixedChurch,
+  fixedOrganiser,
   categoryLocked,
 }: StepBasicsProps) {
   const form = useFormContext<CreateEventInput>();
-  // A session lives in its Series' Church.
+  // A session lives in its Series' Church, with its Series' Organiser.
   const shownChurch = series
     ? { id: series.churchId, name: series.churchName }
     : fixedChurch;
+  const shownOrganiser = series ? series.organiser : fixedOrganiser;
 
   return (
     <div className="flex flex-col gap-5">
@@ -163,6 +170,26 @@ export function StepBasics({
             </Field>
           )}
         />
+      )}
+
+      {shownChurch ? (
+        shownOrganiser && (
+          <Field data-disabled>
+            <FieldLabel htmlFor="organiser">Hosted by</FieldLabel>
+            <Select value={shownOrganiser.id} disabled>
+              <SelectTrigger id="organiser">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={shownOrganiser.id}>
+                  {shownOrganiser.name}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+        )
+      ) : (
+        <HostedByField churches={churches} />
       )}
     </div>
   );

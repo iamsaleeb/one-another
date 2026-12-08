@@ -1,6 +1,6 @@
 # 1Another
 
-Churches publish Events and Series; members follow, attend and help run them. This glossary covers the language of who may do what, and of what happens when an Event changes.
+Churches publish Events and Series, either directly or through their Organisers; members follow, attend and help run them. This glossary covers the language of who may do what, and of what happens when an Event changes.
 
 ## Events
 
@@ -11,6 +11,14 @@ _Avoid_: publish side effects, event hooks
 **Owning Church**:
 The Church an Event or Series belongs to; every one has exactly one. A Series' Owning Church is fixed when it is created. An Event's is fixed once it is first published: a draft may still change Church, which needs the Capability to create an Event there and gives the mover the Creator Grant as if they had created it there. Whether an Event is a session of a Series, and of which, is fixed when it is created.
 _Avoid_: placement, moving an Event
+
+**Organiser**:
+A group inside one Church that runs its own Events and Series, such as a Church's Youth or Young Adults. It has a name (unique within its Church), a description and a photo, and a public page; it cannot be followed. An Event or Series has at most one Organiser, which must belong to its Owning Church; without one, the Church hosts it directly, as small Churches always do. A Series' Organiser is fixed when it is created, and its sessions always have the Series' Organiser. An Event's Organiser follows the Owning Church's rule: a draft may change it, or drop it to be hosted by the Church, which needs the Capability to create an Event there; once published it is fixed. Only a Church admin creates or deletes an Organiser. Deleting one hands its Events and Series back to the Church and removes its Grants, together; no Event is deleted.
+_Avoid_: ministry, team, group, host
+
+**Hosted by**:
+Who an Event or Series is shown as coming from: its Organiser, or its Owning Church when it has none. Shown as "{Organiser} · {Church}". Never typed in by hand.
+_Avoid_: host (as a free-text field)
 
 **Category**:
 The kind of Event, such as Bible Study or Camp. Each is defined in code (`domains/events/categories`); an Event or Series stores only its Category's id, such as `CAMP`. A Category may switch on registration rules (always taking registrations, letting Attendees choose their days), have Category details, and have a Season. Fixed once the Event is first published, since what a Camp collects at registration depends on it. A draft may still change Category.
@@ -45,7 +53,7 @@ A user registered for an Event. Only an Event that requires registration has Att
 _Avoid_: RSVP, registrant (as a separate concept), guest
 
 **Saved**:
-A user's "keep me posted" on one published Event, registration or not. It takes no spot and tells the organiser nothing. Registering for an Event, or following its Series, counts as saving it, so those users are never asked to save it as well. In the app, following a Series reads as "Save series" or saving "All sessions"; "follow" there is kept for Churches, where following saves nothing.
+A user's "keep me posted" on one published Event, registration or not. It takes no spot and tells those running the Event nothing. Registering for an Event, or following its Series, counts as saving it, so those users are never asked to save it as well. In the app, following a Series reads as "Save series" or saving "All sessions"; "follow" there is kept for Churches, where following saves nothing.
 _Avoid_: bookmark, interested, going
 
 **Audience**:
@@ -55,7 +63,7 @@ _Avoid_: attendees (when meaning everyone notified), subscribers
 ## Access
 
 **Grant**:
-A role a user holds on one Church, Series or Event. Grants only ever add access; there is no grant that takes access away. Granting a role never lowers one the user already holds on the same resource.
+A role a user holds on one Church, Organiser, Series or Event. Grants only ever add access; there is no grant that takes access away. Granting a role never lowers one the user already holds on the same resource.
 _Avoid_: permission, membership (when meaning the role itself), assignment
 
 **Capability**:
@@ -67,11 +75,11 @@ Everything a user may do, derived from all of their Grants at once.
 _Avoid_: permissions, access list
 
 **Role cascade**:
-A Grant reaches down the hierarchy: a Church Grant covers every Series and Event in that Church, and a Series Grant covers every Event in that Series.
+A Grant reaches down the hierarchy Church → Organiser → Series → Event: a Church Grant covers every Organiser, Series and Event in that Church, an Organiser Grant covers every Series and Event it hosts, and a Series Grant covers every Event in that Series. Hosting directly as the Church needs a Church Grant; an Organiser Grant only lets a user create under that Organiser.
 _Avoid_: inheritance
 
 **Access request**:
-A user asking for a Grant on one Church, Series or Event. Someone who may manage that resource's Helpers approves or denies it; approving gives the Grant, and revoking takes back only the Grant it gave.
+A user asking for a Grant on one Church, Organiser, Series or Event. Someone who may manage that resource's Helpers approves or denies it; approving gives the Grant, and revoking takes back only the Grant it gave.
 _Avoid_: approval, application
 
 **Helper**:
@@ -79,5 +87,5 @@ A user holding a Grant that came from an approved Access request.
 _Avoid_: staff, volunteer
 
 **Creator Grant**:
-The Event-level Grant a user receives when they create an Event (or move a draft to another Church), unless a Church Grant already lets them edit every Event in that Church. It is a normal Grant, so it can be removed or handed to someone else.
+The Event-level Grant a user receives when they create an Event (or move a draft to another Church or Organiser), unless a Church or Organiser Grant already lets them edit every Event there. It is a normal Grant, so it can be removed or handed to someone else.
 _Avoid_: ownership, owner (an Event's owner is its Owning Church)

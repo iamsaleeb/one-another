@@ -1,10 +1,10 @@
 import { PageHeader } from "@/components/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export default function OrganiserLoading() {
+export default function ManageLoading() {
   return (
     <div className="flex flex-col">
-      <PageHeader title="Organiser Tools" />
+      <PageHeader title="Manage" />
       <div className="flex flex-col gap-3 px-4 py-4">
         <div className="flex gap-2">
           <Skeleton className="h-9 w-28 rounded-full" />

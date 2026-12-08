@@ -1,6 +1,7 @@
 "use cache: remote";
 
 import { cacheTag, cacheLife } from "next/cache";
+import { EVENT_CARD_INCLUDE } from "@/domains/events/lib/card-include";
 import { prisma } from "@/lib/db";
 import { upcomingPublicEvents } from "@/domains/events/lib/visibility";
 import type { Prisma } from "@prisma/client";
@@ -53,7 +54,7 @@ export async function searchEventsAndChurches(filters: SearchFilters) {
     eventWhere.OR = [
       { title: { contains: query, mode: "insensitive" } },
       { location: { contains: query, mode: "insensitive" } },
-      { host: { contains: query, mode: "insensitive" } },
+      { organiser: { name: { contains: query, mode: "insensitive" } } },
       // Rows hold Category ids, so the text is matched against labels.
       { category: { in: categoryIdsMatching(query) } },
     ];
@@ -87,7 +88,7 @@ export async function searchEventsAndChurches(filters: SearchFilters) {
     shouldFetchEvents
       ? prisma.event.findMany({
           where: eventWhere,
-          include: { church: { select: { name: true } } },
+          include: EVENT_CARD_INCLUDE,
           orderBy: { datetime: "asc" },
         })
       : Promise.resolve([]),

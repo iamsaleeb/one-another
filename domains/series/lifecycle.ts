@@ -21,6 +21,10 @@ import {
 } from "@/domains/events/lifecycle";
 import { categoryChoiceError } from "@/domains/events/categories";
 import { monthDayIn } from "@/domains/events/categories/season";
+import {
+  belongsToChurch,
+  NOT_THIS_CHURCH,
+} from "@/domains/organisers/lib/belongs";
 import type {
   CreateSeriesInput,
   UpdateSeriesInput,
@@ -99,14 +103,12 @@ function invalidateFollowing(seriesId: string, userId: string) {
 // Transitions
 
 function fields(input: UpdateSeriesInput) {
-  const { name, description, cadence, location, host, category, photoUrl } =
-    input;
+  const { name, description, cadence, location, category, photoUrl } = input;
   return {
     name,
     description,
     cadence,
     location,
-    host,
     category,
     photoUrl: photoUrl ?? null,
   };
@@ -118,7 +120,8 @@ export async function createSeries(
 ): Promise<LifecycleError | { id: string }> {
   const { ability, userId } = await resolveWrite(opts);
   const { churchId } = input;
-  if (!ability.can("create", seriesSubject({ churchId })))
+  const organiserId = input.organiserId || null;
+  if (!ability.can("create", seriesSubject({ churchId, organiserId })))
     return { error: "Unauthorised." };
   // A Category must be open to be chosen (see Season in GLOSSARY.md).
   const closed = categoryChoiceError(
@@ -127,17 +130,42 @@ export async function createSeries(
   );
   if (closed) return closed;
 
-  const { id } = await prisma.series.create({
-    data: { ...fields(input), churchId, createdById: userId },
-    select: { id: true },
-  });
+  const result = await prisma.$transaction(
+    async (tx): Promise<LifecycleError | { id: string }> => {
+      if (organiserId && !(await belongsToChurch(tx, organiserId, churchId)))
+        return { fieldErrors: { organiserId: [NOT_THIS_CHURCH] } };
+      return tx.series.create({
+        data: { ...fields(input), churchId, organiserId, createdById: userId },
+        select: { id: true },
+      });
+    }
+  );
+  if (!("id" in result)) return result;
 
-  invalidate({ id, churchIds: [churchId], listsChanged: true });
-  return { id };
+  invalidate({ id: result.id, churchIds: [churchId], listsChanged: true });
+  return result;
 }
 
-// Every save of a Series' form. A Series stays in the Church it was created
-// in, so a save never moves it or its Events.
+// The Organiser is about to be deleted: its Series stay, hosted by the
+// Church itself. Their followers and sessions don't change.
+export async function organiserDeleted(
+  tx: Db,
+  organiserId: string
+): Promise<() => void> {
+  const series = await tx.series.findMany({
+    where: { organiserId },
+    select: { id: true, churchId: true },
+  });
+  await tx.series.updateMany({
+    where: { organiserId },
+    data: { organiserId: null },
+  });
+  return () =>
+    series.forEach((s) => invalidate({ id: s.id, churchIds: [s.churchId] }));
+}
+
+// Every save of a Series' form. A Series stays in the Church and with the
+// Organiser it was created with, so a save never moves it or its Events.
 export async function saveSeries(
   id: string,
   input: UpdateSeriesInput,

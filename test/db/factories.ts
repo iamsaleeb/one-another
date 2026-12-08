@@ -15,16 +15,26 @@ export function makeChurch(id: string) {
   });
 }
 
-export function makeSeries(id: string, churchId: string) {
+export function makeOrganiser(id: string, churchId: string) {
+  return prisma.organiser.create({
+    data: { id, churchId, name: `Organiser ${id}`, description: "" },
+  });
+}
+
+export function makeSeries(
+  id: string,
+  churchId: string,
+  organiserId: string | null = null
+) {
   return prisma.series.create({
     data: {
       id,
       churchId,
+      organiserId,
       name: `Series ${id}`,
       description: "",
       cadence: "WEEKLY",
       location: "",
-      host: "",
       category: "BIBLE_STUDY",
     },
   });

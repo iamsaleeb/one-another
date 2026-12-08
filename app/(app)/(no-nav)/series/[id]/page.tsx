@@ -1,8 +1,9 @@
+import { HostedBy } from "@/domains/organisers";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { Church, MapPin, Pencil, Plus, Tag, User } from "lucide-react";
+import { Church, MapPin, Pencil, Plus, Tag } from "lucide-react";
 import {
   getSeriesById,
   getMySeriesFollow,
@@ -57,7 +58,11 @@ export default async function SeriesDetailPage({ params }: Props) {
   const canDelete = ability.can("delete", seriesSubject(series));
   const canAddSession = ability.can(
     "create",
-    eventSubject({ churchId: series.churchId, seriesId: series.id })
+    eventSubject({
+      churchId: series.churchId,
+      organiserId: series.organiserId,
+      seriesId: series.id,
+    })
   );
   const canManageHelpers = ability.can("manage_staff", seriesSubject(series));
   const isFollowing = myFollow !== null;
@@ -114,21 +119,11 @@ export default async function SeriesDetailPage({ params }: Props) {
           </div>
 
           <div className="flex flex-col gap-4">
-            {series.church && (
-              <InfoField icon={Church} label="Church">
-                <Link
-                  href={`/churches/${series.church.id}`}
-                  className="text-primary hover:underline"
-                >
-                  {series.church.name}
-                </Link>
-              </InfoField>
-            )}
+            <InfoField icon={Church} label="Hosted by">
+              <HostedBy church={series.church} organiser={series.organiser} />
+            </InfoField>
             <InfoField icon={MapPin} label="Location">
               {series.location}
-            </InfoField>
-            <InfoField icon={User} label="Host">
-              {series.host}
             </InfoField>
             <InfoField icon={Tag} label="Category">
               {categoryLabel(series.category)}

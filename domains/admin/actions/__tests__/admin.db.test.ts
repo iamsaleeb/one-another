@@ -11,8 +11,8 @@ import { prisma } from "@/lib/db";
 import { grants, signInAs } from "@/domains/roles/testing";
 import { makeChurch, makeUser } from "@/test/db/factories";
 import {
-  addOrganiserToChurchAction,
-  removeOrganiserFromChurchAction,
+  addEventManagerToChurchAction,
+  removeEventManagerFromChurchAction,
 } from "../admin";
 
 const role = (userId: string) =>
@@ -33,31 +33,31 @@ beforeEach(async () => {
   );
 });
 
-describe("addOrganiserToChurchAction", () => {
-  it("makes the account with that email an organiser", async () => {
+describe("addEventManagerToChurchAction", () => {
+  it("makes the account with that email an event manager", async () => {
     expect(
-      await addOrganiserToChurchAction({
+      await addEventManagerToChurchAction({
         churchId: "c1",
         email: " U1@test.local ",
       })
-    ).toEqual({ success: "Organiser added successfully." });
+    ).toEqual({ success: "Event manager added successfully." });
     expect(await role("u1")).toBe("EVENT_MANAGER");
   });
 
   it("says so when they already organise it", async () => {
     expect(
-      await addOrganiserToChurchAction({
+      await addEventManagerToChurchAction({
         churchId: "c1",
         email: "admin@test.local",
       })
-    ).toEqual({ success: "User is already an organiser for this church." });
+    ).toEqual({ success: "User is already an event manager for this church." });
     expect(await role("admin")).toBe("CHURCH_ADMIN");
   });
 
   it("refuses before looking the email up", async () => {
     signInAs("u1");
     expect(
-      await addOrganiserToChurchAction({
+      await addEventManagerToChurchAction({
         churchId: "c1",
         email: "nobody@test.local",
       })
@@ -66,7 +66,7 @@ describe("addOrganiserToChurchAction", () => {
 
   it("reports an unknown email", async () => {
     expect(
-      await addOrganiserToChurchAction({
+      await addEventManagerToChurchAction({
         churchId: "c1",
         email: "nobody@test.local",
       })
@@ -74,25 +74,25 @@ describe("addOrganiserToChurchAction", () => {
   });
 });
 
-describe("removeOrganiserFromChurchAction", () => {
-  it("removes the organiser", async () => {
+describe("removeEventManagerFromChurchAction", () => {
+  it("removes the event manager", async () => {
     await prisma.churchMembership.create({
       data: { userId: "u1", churchId: "c1", role: "EVENT_MANAGER" },
     });
 
     expect(
-      await removeOrganiserFromChurchAction({
+      await removeEventManagerFromChurchAction({
         churchId: "c1",
         targetUserId: "u1",
       })
-    ).toEqual({ success: "Organiser removed." });
+    ).toEqual({ success: "Event manager removed." });
     expect(await role("u1")).toBeNull();
   });
 
   it("refuses a guest", async () => {
     signInAs(null);
     expect(
-      await removeOrganiserFromChurchAction({
+      await removeEventManagerFromChurchAction({
         churchId: "c1",
         targetUserId: "admin",
       })

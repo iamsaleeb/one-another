@@ -5,10 +5,10 @@ import { churchSubject } from "@/domains/roles/lib/ability";
 import { getAbility, getSessionUserId } from "@/domains/roles/lib/get-ability";
 import { grant, MANAGE_HELPERS, removeGrant } from "@/domains/roles/access";
 import {
-  addOrganiserSchema,
-  removeOrganiserSchema,
-  type AddOrganiserInput,
-  type RemoveOrganiserInput,
+  addEventManagerSchema,
+  removeEventManagerSchema,
+  type AddEventManagerInput,
+  type RemoveEventManagerInput,
 } from "@/domains/churches/validations/churches";
 
 export interface AdminActionState {
@@ -16,13 +16,13 @@ export interface AdminActionState {
   success?: string;
 }
 
-export async function addOrganiserToChurchAction(
-  data: AddOrganiserInput
+export async function addEventManagerToChurchAction(
+  data: AddEventManagerInput
 ): Promise<AdminActionState> {
   const actorId = await getSessionUserId();
   if (!actorId) return { error: "Unauthorised." };
 
-  const parsed = addOrganiserSchema.safeParse(data);
+  const parsed = addEventManagerSchema.safeParse(data);
   if (!parsed.success)
     return { error: parsed.error.issues[0]?.message ?? "Invalid input." };
 
@@ -47,14 +47,14 @@ export async function addOrganiserToChurchAction(
   );
   if ("error" in result) return result;
   if (!result.granted)
-    return { success: "User is already an organiser for this church." };
-  return { success: "Organiser added successfully." };
+    return { success: "User is already an event manager for this church." };
+  return { success: "Event manager added successfully." };
 }
 
-export async function removeOrganiserFromChurchAction(
-  data: RemoveOrganiserInput
+export async function removeEventManagerFromChurchAction(
+  data: RemoveEventManagerInput
 ): Promise<AdminActionState> {
-  const parsed = removeOrganiserSchema.safeParse(data);
+  const parsed = removeEventManagerSchema.safeParse(data);
   if (!parsed.success) return { error: "Missing required fields." };
 
   const { churchId, targetUserId } = parsed.data;
@@ -64,5 +64,5 @@ export async function removeOrganiserFromChurchAction(
     targetUserId
   );
   if ("error" in result) return result;
-  return { success: "Organiser removed." };
+  return { success: "Event manager removed." };
 }

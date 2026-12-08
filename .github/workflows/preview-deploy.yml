@@ -159,10 +159,16 @@ jobs:
           | Role | Name | Email |
           |------|------|-------|
           | Attendee | Mark Girgis | user@example.com |
-          | Organiser | Fr. Bishoy Lamie | organiser1@example.com |
-          | Organiser | Deacon Mina Nashed | organiser2@example.com |
-          | Organiser | Fr. Antonious Farag | organiser3@example.com |
-          | Admin | Carol Admin | admin@example.com |
+          | Church admin (St. Mary) | Fr. Bishoy Lamie | churchadmin1@example.com |
+          | Church admin (St. Mark) | Deacon Mina Nashed | churchadmin2@example.com |
+          | Church admin (St. George) | Fr. Antonious Farag | churchadmin3@example.com |
+          | Event manager (St. Mary) | Maryam Iskander | eventmanager@example.com |
+          | Event creator (St. George) | George Tadros | eventcreator@example.com |
+          | Series manager (Lenten Tasbeha Nights) | Cantor George Mikhail | seriesmanager@example.com |
+          | Series session creator (Young Adults Fellowship) | Deacon Peter Naguib | seriescreator@example.com |
+          | Organiser manager (St. Mary Youth) | Mariam Fahmy | youthleader@example.com |
+          | Organiser event creator (St. Mary Youth) | Youssef Wahba | youthhelper@example.com |
+          | Organiser manager (St. Mary Sunday School) | Marina Hanna | sundayschool@example.com |
 
           </details>
           COMMENT

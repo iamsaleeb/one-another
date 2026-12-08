@@ -22,7 +22,6 @@ const event = {
   endDate: "2026-04-06",
   endTime: "11:00",
   location: "Main Hall",
-  host: "Pastor John",
   category: "BIBLE_STUDY",
   description: "Weekly Sunday service",
 };
@@ -32,7 +31,6 @@ const series = {
   description: "Weekly",
   cadence: "WEEKLY" as const,
   location: "Room 101",
-  host: "Pastor John",
   category: "BIBLE_STUDY",
   churchId: "ch-1",
 };
@@ -47,7 +45,6 @@ describe("text limits", () => {
   it.each([
     ["title", LIMITS.title],
     ["location", LIMITS.shortText],
-    ["host", LIMITS.shortText],
     ["description", LIMITS.description],
   ])("caps an Event's %s at %i characters", (field, max) => {
     const at = { ...event, [field]: "a".repeat(max) };

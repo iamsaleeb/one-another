@@ -49,34 +49,32 @@ describe("BottomNav", () => {
     expect(screen.getByText("My Events")).toBeInTheDocument();
   });
 
-  it("renders four tabs including Tools when isOrganiser is true", () => {
-    render(<BottomNav isAuthenticated={true} isOrganiser={true} />);
+  it("renders four tabs including Manage when canManage is true", () => {
+    render(<BottomNav isAuthenticated={true} canManage={true} />);
     expect(screen.getByText("Home")).toBeInTheDocument();
     expect(screen.getByText("Churches")).toBeInTheDocument();
     expect(screen.getByText("My Events")).toBeInTheDocument();
-    expect(screen.getByText("Tools")).toBeInTheDocument();
+    expect(screen.getByText("Manage")).toBeInTheDocument();
   });
 
-  it("Tools tab links to /organiser", () => {
-    render(<BottomNav isAuthenticated={true} isOrganiser={true} />);
+  it("Manage tab links to /manage", () => {
+    render(<BottomNav isAuthenticated={true} canManage={true} />);
     const links = screen.getAllByRole("link");
-    const organiserLink = links.find(
-      (l) => l.getAttribute("href") === "/organiser"
-    );
-    expect(organiserLink).toBeDefined();
+    const manageLink = links.find((l) => l.getAttribute("href") === "/manage");
+    expect(manageLink).toBeDefined();
   });
 
-  it("does not render Tools tab when isOrganiser is false", () => {
-    render(<BottomNav isAuthenticated={true} isOrganiser={false} />);
-    expect(screen.queryByText("Tools")).not.toBeInTheDocument();
+  it("does not render Manage tab when canManage is false", () => {
+    render(<BottomNav isAuthenticated={true} canManage={false} />);
+    expect(screen.queryByText("Manage")).not.toBeInTheDocument();
   });
 
-  it("renders five tabs including Tools and Admin when isAdmin is true", () => {
+  it("renders five tabs including Manage and Admin when isAdmin is true", () => {
     render(<BottomNav isAuthenticated={true} isAdmin={true} />);
     expect(screen.getByText("Home")).toBeInTheDocument();
     expect(screen.getByText("Churches")).toBeInTheDocument();
     expect(screen.getByText("My Events")).toBeInTheDocument();
-    expect(screen.getByText("Tools")).toBeInTheDocument();
+    expect(screen.getByText("Manage")).toBeInTheDocument();
     expect(screen.getByText("Admin")).toBeInTheDocument();
   });
 
@@ -92,11 +90,11 @@ describe("BottomNav", () => {
     expect(screen.queryByText("Admin")).not.toBeInTheDocument();
   });
 
-  it("shows both Tools and Admin tabs when isAdmin is true", () => {
+  it("shows both Manage and Admin tabs when isAdmin is true", () => {
     render(
-      <BottomNav isAuthenticated={true} isAdmin={true} isOrganiser={true} />
+      <BottomNav isAuthenticated={true} isAdmin={true} canManage={true} />
     );
     expect(screen.getByText("Admin")).toBeInTheDocument();
-    expect(screen.getByText("Tools")).toBeInTheDocument();
+    expect(screen.getByText("Manage")).toBeInTheDocument();
   });
 });

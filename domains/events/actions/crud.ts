@@ -19,7 +19,7 @@ import {
 import type { ActionResult } from "@/lib/types/action";
 
 // Errors come back to the cancel dialog rather than redirecting, so the
-// organiser sees why it was refused.
+// creator sees why it was refused.
 export async function cancelEventAction(
   id: string,
   data: CancelEventInput
@@ -40,7 +40,7 @@ export async function uncancelEventAction(id: string): Promise<void> {
   if (!(await getSessionUserId())) redirect("/");
 
   const result = await uncancelEvent(id);
-  if ("error" in result) redirect("/organiser");
+  if ("error" in result) redirect("/manage");
 
   redirect(`/events/${id}`);
 }
@@ -96,7 +96,7 @@ export async function deleteEventAction(id: string): Promise<void> {
   if (!(await getSessionUserId())) redirect("/");
 
   const result = await deleteEvent(id);
-  if ("error" in result) redirect("/organiser");
+  if ("error" in result) redirect("/manage");
 
-  redirect("/organiser");
+  redirect("/manage");
 }

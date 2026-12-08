@@ -23,6 +23,8 @@ import { createSeriesAction } from "@/domains/series/actions/series";
 import { PhotoUploadField } from "@/components/photo-upload-field";
 import { CategorySelect } from "@/domains/events/components/category-select";
 import { browserTimeZone } from "@/lib/datetime";
+import { HostedByField } from "@/domains/organisers";
+import type { HostTarget } from "@/domains/roles/lib/host-target";
 
 const CADENCE_OPTIONS = [
   { value: "WEEKLY", label: "Weekly" },
@@ -31,12 +33,8 @@ const CADENCE_OPTIONS = [
   { value: "CUSTOM", label: "Custom" },
 ];
 
-interface Church {
-  id: string;
-  name: string;
-}
-
-export function CreateSeriesForm({ churches }: { churches: Church[] }) {
+// Where the Series may be hosted, and by whom.
+export function CreateSeriesForm({ churches }: { churches: HostTarget[] }) {
   const form = useForm<CreateSeriesInput>({
     resolver: zodResolver(createSeriesSchema),
     defaultValues: {
@@ -44,7 +42,6 @@ export function CreateSeriesForm({ churches }: { churches: Church[] }) {
       description: "",
       cadence: undefined,
       location: "",
-      host: "",
       category: undefined,
       churchId: "",
       photoUrl: undefined,
@@ -78,7 +75,7 @@ export function CreateSeriesForm({ churches }: { churches: Church[] }) {
           </Alert>
         )}
 
-        {/* Cover photo — top so organisers set the visual identity first */}
+        {/* Cover photo — top so the visual identity is set first */}
         <Controller
           control={form.control}
           name="photoUrl"
@@ -187,6 +184,8 @@ export function CreateSeriesForm({ churches }: { churches: Church[] }) {
           )}
         />
 
+        <HostedByField churches={churches} />
+
         {/* Pattern */}
         <Controller
           control={form.control}
@@ -218,25 +217,7 @@ export function CreateSeriesForm({ churches }: { churches: Church[] }) {
           )}
         />
 
-        {/* Who / Where */}
-        <Controller
-          control={form.control}
-          name="host"
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor={field.name}>Host</FieldLabel>
-              <Input
-                id={field.name}
-                aria-invalid={fieldState.invalid}
-                placeholder="e.g. Pastor Jane Doe"
-                disabled={isSubmitting}
-                {...field}
-              />
-              <FieldError errors={[fieldState.error]} />
-            </Field>
-          )}
-        />
-
+        {/* Where */}
         <Controller
           control={form.control}
           name="location"

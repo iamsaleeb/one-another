@@ -28,9 +28,11 @@ export async function getSeriesById(id: string) {
     where: { id },
     include: {
       church: { select: { id: true, name: true } },
+      organiser: { select: { id: true, name: true } },
       events: {
         where: upcomingPublicEvents(),
         orderBy: { datetime: "asc" },
+        include: { organiser: { select: { name: true } } },
       },
       _count: { select: { followers: true } },
     },
@@ -76,6 +78,8 @@ export async function getSeriesForEvent(seriesId: string) {
     select: {
       id: true,
       name: true,
+      organiserId: true,
+      organiser: { select: { id: true, name: true } },
       church: { select: { id: true, name: true } },
     },
   });

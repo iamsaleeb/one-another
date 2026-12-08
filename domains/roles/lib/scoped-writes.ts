@@ -25,7 +25,7 @@ export async function resolveWrite(opts?: WriteOptions): Promise<WriteContext> {
   return { ability: await getAbility(), userId: await getSessionUserId() };
 }
 
-type ScopedType = "Event" | "Series";
+type ScopedType = "Event" | "Series" | "Organiser";
 
 // Scopes a query by id to the records this Ability may act on. Put first in
 // `AND` so the CASL extension can short-circuit an empty condition.

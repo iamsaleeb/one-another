@@ -6,6 +6,7 @@ import {
   type AccessRequestStatus,
   type ChurchRole,
   type EventRole,
+  type OrganiserRole,
   type Prisma,
   type ResourceType,
   type SeriesRole,
@@ -22,6 +23,7 @@ import {
   buildAbility,
   churchSubject,
   eventSubject,
+  organiserSubject,
   seriesSubject,
   type Action,
   type AppAbility,
@@ -41,7 +43,7 @@ export interface AccessResource {
   id: string;
 }
 
-export type Role = ChurchRole | SeriesRole | EventRole;
+export type Role = ChurchRole | OrganiserRole | SeriesRole | EventRole;
 
 type Done = Record<string, never>;
 interface Failure {
@@ -51,6 +53,7 @@ interface Failure {
 // Each resource's roles, lowest first.
 const RANKS: Record<ResourceType, readonly Role[]> = {
   CHURCH: ["EVENT_CREATOR", "EVENT_MANAGER", "CHURCH_ADMIN"],
+  ORGANISER: ["ORGANISER_EVENT_CREATOR", "ORGANISER_MANAGER"],
   SERIES: ["SERIES_SESSION_CREATOR", "SERIES_MANAGER"],
   EVENT: ["EVENT_EDITOR", "EVENT_MANAGER"],
 };
@@ -63,6 +66,7 @@ const REQUESTED_ROLE = {
   EVENT: "EVENT_EDITOR",
   SERIES: "SERIES_SESSION_CREATOR",
   CHURCH: "EVENT_CREATOR",
+  ORGANISER: "ORGANISER_EVENT_CREATOR",
 } as const satisfies Record<ResourceType, Role>;
 
 // The Capability that lets someone manage a resource's Helpers.
@@ -70,6 +74,7 @@ export const MANAGE_HELPERS = {
   EVENT: "manage_staff",
   SERIES: "manage_staff",
   CHURCH: "manage_members",
+  ORGANISER: "manage_members",
 } as const satisfies Record<ResourceType, Action>;
 
 // What the requested role is for. A user who can already do it, through any
@@ -78,6 +83,7 @@ const HELPER_CAPABILITY: Record<ResourceType, Action> = {
   EVENT: "update",
   SERIES: "create_event",
   CHURCH: "create_event",
+  ORGANISER: "create_event",
 };
 
 // ---------------------------------------------------------------------------
@@ -88,14 +94,14 @@ async function subjectOf(db: Db, r: AccessResource) {
     case "EVENT": {
       const event = await db.event.findUnique({
         where: { id: r.id },
-        select: { id: true, churchId: true, seriesId: true },
+        select: { id: true, churchId: true, organiserId: true, seriesId: true },
       });
       return event && eventSubject(event);
     }
     case "SERIES": {
       const series = await db.series.findUnique({
         where: { id: r.id },
-        select: { id: true, churchId: true },
+        select: { id: true, churchId: true, organiserId: true },
       });
       return series && seriesSubject(series);
     }
@@ -105,6 +111,13 @@ async function subjectOf(db: Db, r: AccessResource) {
         select: { id: true },
       });
       return church && churchSubject(church);
+    }
+    case "ORGANISER": {
+      const organiser = await db.organiser.findUnique({
+        where: { id: r.id },
+        select: { id: true, churchId: true },
+      });
+      return organiser && organiserSubject(organiser);
     }
   }
 }
@@ -158,6 +171,15 @@ async function roleOn(
           })
         )?.role ?? null
       );
+    case "ORGANISER":
+      return (
+        (
+          await db.organiserMembership.findUnique({
+            where: { userId_organiserId: { userId, organiserId: r.id } },
+            select,
+          })
+        )?.role ?? null
+      );
   }
 }
 
@@ -196,6 +218,15 @@ async function setRole(
       });
       return;
     }
+    case "ORGANISER": {
+      const data = { role: role as OrganiserRole, assignedBy };
+      await db.organiserMembership.upsert({
+        where: { userId_organiserId: { userId, organiserId: r.id } },
+        update: data,
+        create: { userId, organiserId: r.id, ...data },
+      });
+      return;
+    }
   }
 }
 
@@ -231,6 +262,15 @@ async function deleteRole(
         },
       });
       return;
+    case "ORGANISER":
+      await db.organiserMembership.deleteMany({
+        where: {
+          userId,
+          organiserId: r.id,
+          role: only as OrganiserRole | undefined,
+        },
+      });
+      return;
   }
 }
 
@@ -261,6 +301,8 @@ export function requestResource(r: AccessResource) {
       return { seriesId: r.id };
     case "CHURCH":
       return { churchId: r.id };
+    case "ORGANISER":
+      return { organiserId: r.id };
   }
 }
 
@@ -275,6 +317,8 @@ function requestKey(
       return { requesterId_seriesId: { requesterId, seriesId: r.id } };
     case "CHURCH":
       return { requesterId_churchId: { requesterId, churchId: r.id } };
+    case "ORGANISER":
+      return { requesterId_organiserId: { requesterId, organiserId: r.id } };
   }
 }
 
@@ -283,12 +327,17 @@ interface RequestRow {
   eventId: string | null;
   seriesId: string | null;
   churchId: string | null;
+  organiserId: string | null;
 }
 
 // The resource an Access request is on. The CHECK constraint guarantees
 // exactly one id is set.
 function resourceOf(request: RequestRow): AccessResource {
-  const id = request.eventId ?? request.seriesId ?? request.churchId;
+  const id =
+    request.eventId ??
+    request.seriesId ??
+    request.churchId ??
+    request.organiserId;
   if (!id) throw new Error("Access request has no resource");
   return { type: request.resourceType, id };
 }
@@ -302,6 +351,7 @@ const REQUEST = {
   eventId: true,
   seriesId: true,
   churchId: true,
+  organiserId: true,
   gaveGrant: true,
   updatedAt: true,
 } as const;
@@ -345,20 +395,36 @@ async function nameOf(db: Db, r: AccessResource): Promise<string> {
           })
         )?.name ?? "a church"
       );
+    case "ORGANISER":
+      return (
+        (
+          await db.organiser.findUnique({
+            where: { id: r.id },
+            select: { name: true },
+          })
+        )?.name ?? "an organiser"
+      );
   }
 }
 
 // Everyone who may manage the resource's Helpers, other than the requester:
-// candidates hold a Grant on it or on the Series or Church above it, and the
-// Ability decides. Platform admins hear only when nobody else can review.
+// candidates hold a Grant on it or on the Series, Organiser or Church above
+// it, and the Ability decides. Platform admins hear only when nobody else can
+// review.
 async function reviewerIds(
   db: Db,
   r: AccessResource,
   subject: Subject,
   requesterId: string
 ): Promise<string[]> {
-  const home = subject as { id: string; churchId?: string; seriesId?: string };
+  const home = subject as {
+    id: string;
+    churchId?: string;
+    organiserId?: string | null;
+    seriesId?: string | null;
+  };
   const churchId = r.type === "CHURCH" ? r.id : home.churchId;
+  const organiserId = r.type === "ORGANISER" ? r.id : home.organiserId;
   const seriesId = r.type === "SERIES" ? r.id : home.seriesId;
   const eventId = r.type === "EVENT" ? r.id : undefined;
 
@@ -367,6 +433,9 @@ async function reviewerIds(
       id: { not: requesterId },
       OR: [
         { churchMemberships: { some: { churchId } } },
+        ...(organiserId
+          ? [{ organiserMemberships: { some: { organiserId } } }]
+          : []),
         ...(seriesId ? [{ seriesStaff: { some: { seriesId } } }] : []),
         ...(eventId ? [{ eventStaff: { some: { eventId } } }] : []),
       ],
@@ -475,7 +544,7 @@ function invalidate({ resource, userId, requestId }: Stale) {
   updateTag(accessRequestTags.pending(type, id));
   updateTag(accessRequestTags.resolved(type, id));
   if (requestId) updateTag(accessRequestTags.request(requestId));
-  // Church pages list who organises them.
+  // Church pages list who runs them.
   if (type === "CHURCH") updateTag("churches");
   revalidatePath(`/${RESOURCE_PATHS[type]}/${id}/helpers`);
 }
@@ -737,10 +806,11 @@ export async function grantCreator(
   ability: AppAbility,
   userId: string | null,
   eventId: string,
-  churchId: string
+  home: { churchId: string; organiserId: string | null }
 ) {
   if (!userId) return;
-  if (ability.can("update", eventSubject({ churchId, seriesId: null }))) return;
+  // A Church or Organiser Grant already covers it.
+  if (ability.can("update", eventSubject({ ...home, seriesId: null }))) return;
   await raiseTo(
     tx,
     { type: "EVENT", id: eventId },

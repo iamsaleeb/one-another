@@ -69,7 +69,7 @@ export async function deleteSeriesAction(id: string): Promise<void> {
   if (!(await getSessionUserId())) redirect("/");
 
   const result = await deleteSeries(id);
-  if ("error" in result) redirect("/organiser");
+  if ("error" in result) redirect("/manage");
 
-  redirect("/organiser");
+  redirect("/manage");
 }

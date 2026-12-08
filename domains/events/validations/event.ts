@@ -20,10 +20,12 @@ const eventFields = z.object({
   // The browser's IANA timezone; an unknown one is ignored.
   timezone: z.string().max(64).optional(),
   location: text(LIMITS.shortText).min(1, "Location is required"),
-  host: text(LIMITS.shortText).min(1, "Host is required"),
   category: categoryIdSchema,
   description: text(LIMITS.description).min(1, "Description is required"),
   churchId: z.string().optional(),
+  // Its Organiser; null means the Church hosts it. A session always has its
+  // Series' Organiser, whatever is sent.
+  organiserId: z.string().nullable().optional(),
   seriesId: z.string().optional(),
   requiresRegistration: z.boolean().optional(),
   capacity: z
@@ -70,7 +72,6 @@ export const saveDraftSchema = eventFields
     // Drafts keep the limits but not the minimums or trimming: auto-save runs
     // mid-typing.
     location: z.string().max(LIMITS.shortText).optional().default(""),
-    host: z.string().max(LIMITS.shortText).optional().default(""),
     description: z.string().max(LIMITS.description).optional().default(""),
     // A draft may have no Category yet, but never an unknown one.
     category: categoryIdSchema.or(z.literal("")).optional().default(""),

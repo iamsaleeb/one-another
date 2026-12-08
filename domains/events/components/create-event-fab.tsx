@@ -12,15 +12,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 export function CreateEventFAB({
-  isOrganiser,
+  canManage,
   canCreateSeries,
 }: {
-  isOrganiser: boolean;
+  canManage: boolean;
   canCreateSeries: boolean;
 }) {
   const [open, setOpen] = useState(false);
 
-  if (!isOrganiser) return null;
+  if (!canManage) return null;
 
   return (
     <div className="bottom-nav-fab fixed right-4 z-50">

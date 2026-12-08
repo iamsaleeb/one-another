@@ -75,8 +75,8 @@ function StepPhoto() {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-muted-foreground text-sm">
-        Your photo helps organisers recognise you at events. Only organisers can
-        see it.
+        Your photo helps those running events recognise you. Only they can see
+        it.
       </p>
       <Controller
         control={form.control}
@@ -129,7 +129,7 @@ function StepDetails() {
               {...field}
             />
             <p className="text-muted-foreground text-xs">
-              Only shared with organisers when you register for an event.
+              Only shared with those running an event when you register for it.
             </p>
             <FieldError errors={[fieldState.error]} />
           </Field>

@@ -35,7 +35,7 @@ export async function POST(request: Request): Promise<NextResponse> {
         }
 
         if (variant === "cover") {
-          // Coarse gate: covers are for organisers, and any Grant (down to
+          // Coarse gate: covers are for those who manage, and any Grant (down to
           // EVENT_EDITOR on one Event) may change one. Permission on the
           // specific Event/Series is enforced by the write that saves the URL.
           if (!hasAnyGrant(await getAbility())) {

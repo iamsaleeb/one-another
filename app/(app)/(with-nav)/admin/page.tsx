@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/page-header";
-import { getChurchesWithOrganisers } from "@/domains/churches/actions/data";
+import { getChurchesWithEventManagers } from "@/domains/churches/actions/data";
 import { getChurchTargets, getSessionUserId } from "@/domains/roles";
 import { AdminChurchCard } from "./_components/admin-church-card";
 
@@ -11,7 +11,7 @@ export default async function AdminPage() {
   const manageable = await getChurchTargets("manage_members");
   if (manageable.length === 0) redirect("/");
 
-  const churchesWithOrganisers = await getChurchesWithOrganisers(
+  const churchesWithEventManagers = await getChurchesWithEventManagers(
     manageable.map((c) => c.id)
   );
 
@@ -19,12 +19,12 @@ export default async function AdminPage() {
     <div className="flex flex-col">
       <PageHeader title="Church Admin" />
       <div className="flex flex-col gap-4 px-4 pb-6">
-        {churchesWithOrganisers.length === 0 ? (
+        {churchesWithEventManagers.length === 0 ? (
           <p className="text-muted-foreground py-8 text-center text-sm">
             You have not been assigned as admin for any church.
           </p>
         ) : (
-          churchesWithOrganisers.map((church) => (
+          churchesWithEventManagers.map((church) => (
             <AdminChurchCard key={church.id} church={church} />
           ))
         )}

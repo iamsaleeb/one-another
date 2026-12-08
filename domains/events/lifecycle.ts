@@ -23,6 +23,10 @@ import {
   syncEventReminders,
 } from "@/domains/notifications/queue";
 import { categoryChoiceError, getCategory } from "./categories";
+import {
+  belongsToChurch,
+  NOT_THIS_CHURCH,
+} from "@/domains/organisers/lib/belongs";
 import { monthDayIn } from "./categories/season";
 import { checkDetails, readDetails } from "./categories/details";
 import { hasEnded, hasHappened } from "./lib/timing";
@@ -63,16 +67,42 @@ const UNREADABLE_DETAILS =
 // ---------------------------------------------------------------------------
 // Input: one normaliser for create and save
 
-// The Event's Owning Church, and its Series if it is a session of one.
+// An Event's Organiser after a save (see Organiser in GLOSSARY.md). A
+// published Event keeps its own. A draft takes the one sent, or keeps its
+// own when none is sent; a draft that moved Church drops one that isn't part
+// of its new Church rather than failing.
+async function organiserAfterSave(
+  db: Db,
+  existing: { isDraft: boolean; churchId: string; organiserId: string | null },
+  churchId: string | undefined,
+  sent: string | null | undefined
+): Promise<string | null> {
+  if (!existing.isDraft) return existing.organiserId;
+  const moved = churchId !== existing.churchId;
+  const wanted =
+    sent !== undefined ? sent || null : moved ? null : existing.organiserId;
+  if (
+    wanted &&
+    moved &&
+    churchId &&
+    !(await belongsToChurch(db, wanted, churchId))
+  )
+    return null;
+  return wanted;
+}
+
+// The Event's Owning Church, its Organiser if it has one, and its Series if
+// it is a session of one.
 interface Home {
   churchId: string;
+  organiserId: string | null;
   seriesId: string | null;
 }
 
 interface Normalised extends Home {
   fields: Omit<
     Prisma.EventUncheckedCreateInput,
-    "churchId" | "seriesId" | "isDraft" | "createdById"
+    "churchId" | "organiserId" | "seriesId" | "isDraft" | "createdById"
   >;
 }
 
@@ -108,17 +138,26 @@ async function normalise(
   if (endDatetime === "invalid")
     return { fieldErrors: { endDate: ["Invalid end date or time"] } };
 
-  // An Event in a Series always lives in that Series' Church.
+  // An Event in a Series always lives in that Series' Church and has its
+  // Organiser.
   const seriesId = input.seriesId || null;
   let churchId = input.churchId;
+  let organiserId = input.organiserId || null;
   if (seriesId) {
     const series = await db.series.findUnique({
       where: { id: seriesId },
-      select: { churchId: true },
+      select: { churchId: true, organiserId: true },
     });
     churchId = series?.churchId;
+    organiserId = series?.organiserId ?? null;
   }
   if (!churchId) return { fieldErrors: { churchId: ["Church is required"] } };
+  if (
+    organiserId &&
+    !seriesId &&
+    !(await belongsToChurch(db, organiserId, churchId))
+  )
+    return { fieldErrors: { organiserId: [NOT_THIS_CHURCH] } };
 
   if (!isDraft) {
     const complete = createEventSchema.safeParse(input);
@@ -151,6 +190,7 @@ async function normalise(
     registers && !!category?.partialDays && (input.allowPartialDays ?? false);
   return {
     churchId,
+    organiserId,
     seriesId,
     fields: {
       title: input.title || "",
@@ -163,7 +203,6 @@ async function normalise(
           ? input.timezone
           : undefined,
       location: input.location || null,
-      host: input.host || null,
       category: input.category || "",
       description: input.description || "",
       requiresRegistration: registers,
@@ -385,23 +424,35 @@ export async function createEvent(
       if (closed) return closed;
       const n = await normalise(tx, input, isDraft);
       if (failed(n)) return n;
-      const { churchId, seriesId } = n;
-      if (!ability.can("create", eventSubject({ churchId, seriesId })))
+      const { churchId, organiserId, seriesId } = n;
+      if (
+        !ability.can(
+          "create",
+          eventSubject({ churchId, organiserId, seriesId })
+        )
+      )
         return { error: "Unauthorised." };
 
       const { id } = await tx.event.create({
-        data: { ...n.fields, isDraft, churchId, seriesId, createdById: userId },
+        data: {
+          ...n.fields,
+          isDraft,
+          churchId,
+          organiserId,
+          seriesId,
+          createdById: userId,
+        },
         select: { id: true },
       });
       if (input.questions && input.questions.length > 0)
         await syncEventQuestions(id, input.questions, userId, tx);
-      await grantCreator(tx, ability, userId, id, churchId);
+      await grantCreator(tx, ability, userId, id, { churchId, organiserId });
       if (!isDraft && seriesId) {
         await notifySeriesFollowers(tx, seriesId, n.fields.title, id);
         // Its Series' followers are its Audience from the start.
         await syncReminders(tx, id);
       }
-      return { id, churchId, seriesId };
+      return { id, churchId, organiserId, seriesId };
     },
     TRANSACTION
   );
@@ -431,6 +482,7 @@ export async function saveEvent(
     async (tx): Promise<LifecycleError | Stale> => {
       const existing = await findForAction(tx, ability, "update", id, {
         churchId: true,
+        organiserId: true,
         isDraft: true,
         seriesId: true,
         category: true,
@@ -444,10 +496,11 @@ export async function saveEvent(
       if (hasHappened(existing)) return { error: HAPPENED };
       if (!existing.isDraft && input.isDraft) return { error: PUBLISHED_DRAFT };
 
-      // An Event's Series is fixed when it is created, and its Church and
-      // Category once it has been published (see Owning Church and Category
-      // in GLOSSARY.md). A draft may still change Church: that places it
-      // afresh, so it needs the authority to create an Event there.
+      // An Event's Series is fixed when it is created, and its Church,
+      // Organiser and Category once it has been published (see Owning
+      // Church, Organiser and Category in GLOSSARY.md). A draft may still
+      // change Church or Organiser: that places it afresh, so it needs the
+      // authority to create an Event there.
       const isDraft = input.isDraft ?? existing.isDraft;
       const publishing = existing.isDraft && !isDraft;
       // A published Event keeps its Category, open or not, whatever was sent.
@@ -465,17 +518,27 @@ export async function saveEvent(
           ...input,
           seriesId: existing.seriesId ?? undefined,
           churchId: existing.isDraft ? input.churchId : existing.churchId,
+          organiserId: await organiserAfterSave(
+            tx,
+            existing,
+            existing.isDraft ? input.churchId : existing.churchId,
+            input.organiserId
+          ),
           category,
         },
         isDraft
       );
       if (failed(n)) return n;
-      const { churchId, seriesId } = n;
+      const { churchId, organiserId, seriesId } = n;
 
-      const moved = churchId !== existing.churchId;
+      const moved =
+        churchId !== existing.churchId || organiserId !== existing.organiserId;
       if (
         moved &&
-        !ability.can("create", eventSubject({ churchId, seriesId: null }))
+        !ability.can(
+          "create",
+          eventSubject({ churchId, organiserId, seriesId })
+        )
       )
         return { error: "Unauthorised." };
 
@@ -486,6 +549,7 @@ export async function saveEvent(
           eventSubject({
             id,
             churchId: existing.churchId,
+            organiserId: existing.organiserId,
             seriesId: existing.seriesId,
           })
         )
@@ -520,11 +584,13 @@ export async function saveEvent(
           ...(keepDetails ? {} : { categoryDetails }),
           isDraft,
           churchId,
+          organiserId,
           seriesId,
         },
       });
       // As if created there: the mover keeps editing it.
-      if (moved) await grantCreator(tx, ability, userId, id, churchId);
+      if (moved)
+        await grantCreator(tx, ability, userId, id, { churchId, organiserId });
       if (input.questions !== undefined)
         await syncEventQuestions(id, input.questions, userId, tx);
 
@@ -959,6 +1025,31 @@ export async function reminderPreferenceChanged(tx: Db, userId: string) {
 // commits.
 
 type AfterCommit = () => void;
+
+// The Organiser is about to be deleted: its Events stay, hosted by the
+// Church itself. Their Audience and notifications don't change.
+export async function organiserDeleted(
+  tx: Db,
+  organiserId: string
+): Promise<AfterCommit> {
+  const events = await tx.event.findMany({
+    where: { organiserId },
+    select: { id: true, churchId: true, seriesId: true },
+  });
+  await tx.event.updateMany({
+    where: { organiserId },
+    data: { organiserId: null },
+  });
+
+  return () =>
+    invalidate(
+      ...events.map((e) => ({
+        id: e.id,
+        churchIds: [e.churchId],
+        seriesIds: [e.seriesId],
+      }))
+    );
+}
 
 // The Series is about to be deleted: its Events stay, as standalone Events in
 // the same Church, and its followers hear nothing more about them.

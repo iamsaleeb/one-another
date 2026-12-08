@@ -6,14 +6,18 @@ import { AboutTab } from "./about-tab";
 import { EventsTab } from "./events-tab";
 import { ServicesTab } from "./services-tab";
 import { SeriesTab } from "./series-tab";
+import { OrganisersTab } from "./organisers-tab";
 
 type ChurchWithDetails = NonNullable<Awaited<ReturnType<typeof getChurchById>>>;
 
 interface ChurchTabsProps {
   church: ChurchWithDetails;
+  canCreateOrganiser: boolean;
 }
 
-export function ChurchTabs({ church }: ChurchTabsProps) {
+export function ChurchTabs({ church, canCreateOrganiser }: ChurchTabsProps) {
+  // A small Church with no Organisers never sees them, unless it may add one.
+  const showOrganisers = church.organisers.length > 0 || canCreateOrganiser;
   return (
     <Tabs defaultValue="about">
       <div className="bg-muted/20 sticky top-0 z-10 px-4 pt-2 backdrop-blur-sm">
@@ -22,6 +26,9 @@ export function ChurchTabs({ church }: ChurchTabsProps) {
           <TabsTrigger value="services">Services</TabsTrigger>
           <TabsTrigger value="events">Events</TabsTrigger>
           <TabsTrigger value="series">Series</TabsTrigger>
+          {showOrganisers && (
+            <TabsTrigger value="organisers">Organisers</TabsTrigger>
+          )}
         </TabsList>
       </div>
 
@@ -41,6 +48,16 @@ export function ChurchTabs({ church }: ChurchTabsProps) {
         <TabsContent value="series">
           <SeriesTab series={church.series} />
         </TabsContent>
+
+        {showOrganisers && (
+          <TabsContent value="organisers">
+            <OrganisersTab
+              churchId={church.id}
+              organisers={church.organisers}
+              canCreate={canCreateOrganiser}
+            />
+          </TabsContent>
+        )}
       </div>
     </Tabs>
   );

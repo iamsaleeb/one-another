@@ -22,19 +22,19 @@ const authTabs = [
   { label: "Inbox", href: "/inbox", icon: Bell },
 ];
 
-const organiserTab = { label: "Tools", href: "/organiser", icon: Wrench };
+const manageTab = { label: "Manage", href: "/manage", icon: Wrench };
 const adminTab = { label: "Admin", href: "/admin", icon: ShieldCheck };
 
 interface BottomNavProps {
   isAuthenticated?: boolean;
-  isOrganiser?: boolean;
+  canManage?: boolean;
   isAdmin?: boolean;
   unreadCount?: number;
 }
 
 export function BottomNav({
   isAuthenticated,
-  isOrganiser,
+  canManage,
   isAdmin,
   unreadCount = 0,
 }: BottomNavProps) {
@@ -42,9 +42,9 @@ export function BottomNav({
 
   const tabs = isAuthenticated
     ? isAdmin
-      ? [...publicTabs, ...authTabs, organiserTab, adminTab]
-      : isOrganiser
-        ? [...publicTabs, ...authTabs, organiserTab]
+      ? [...publicTabs, ...authTabs, manageTab, adminTab]
+      : canManage
+        ? [...publicTabs, ...authTabs, manageTab]
         : [...publicTabs, ...authTabs]
     : publicTabs;
 

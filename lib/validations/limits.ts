@@ -5,7 +5,7 @@ import { z } from "zod";
 export const LIMITS = {
   personName: 80,
   title: 120,
-  shortText: 200, // location, host, question labels and options, agenda titles
+  shortText: 200, // location, question labels and options, agenda titles
   description: 5000,
   agendaDescription: 1000,
   message: 500, // cancellation reasons

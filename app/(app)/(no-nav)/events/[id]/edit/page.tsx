@@ -8,9 +8,10 @@ import { getQuestionLibraryForUser } from "@/domains/events/questions/dal";
 import {
   eventSubject,
   getAbility,
-  getChurchTargets,
+  getHostTargets,
   getSessionUserId,
 } from "@/domains/roles";
+import { withCurrentHost } from "@/domains/organisers";
 import { getCategory, isCategoryId } from "@/domains/events/categories";
 import { readDetails } from "@/domains/events/categories/details";
 import { hasHappened } from "@/domains/events/lib/timing";
@@ -35,20 +36,17 @@ export default async function EditEventPage({ params }: Props) {
   // An Event that has happened is read-only.
   if (hasHappened(event)) redirect(`/events/${id}`);
 
-  // A published Event stays in its Church; a draft may move to any Church the
-  // user may create an Event in.
+  // A published Event stays in its Church and with its Organiser; a draft may
+  // move to anywhere the user may create an Event, or stay where it is.
   const [targets, questions, libraryItems, questionsLocked] = await Promise.all(
     [
-      event.isDraft ? getChurchTargets("create_event", ability) : [],
+      event.isDraft ? getHostTargets("create_event", ability) : [],
       getEventQuestions(id),
       getQuestionLibraryForUser(userId),
       hasEventResponses(id),
     ]
   );
-  const churches =
-    event.church && !targets.some((c) => c.id === event.churchId)
-      ? [event.church, ...targets]
-      : targets;
+  const churches = withCurrentHost(targets, event.church, event.organiser);
 
   const datetimeISO = event.datetime?.toISOString() ?? "";
   // Details that can't be read are left out of the form (undefined), so its
@@ -65,6 +63,7 @@ export default async function EditEventPage({ params }: Props) {
           eventId={event.id}
           churches={churches}
           fixedChurch={event.isDraft ? null : event.church}
+          fixedOrganiser={event.organiser}
           libraryItems={libraryItems}
           questionsLocked={questionsLocked}
           series={
@@ -75,6 +74,7 @@ export default async function EditEventPage({ params }: Props) {
                   churchId: event.churchId ?? "",
                   churchName:
                     churches.find((c) => c.id === event.churchId)?.name ?? "",
+                  organiser: event.organiser,
                 }
               : undefined
           }
@@ -83,10 +83,10 @@ export default async function EditEventPage({ params }: Props) {
             datetimeISO,
             endDatetimeISO: event.endDatetime?.toISOString() ?? "",
             location: event.location ?? "",
-            host: event.host ?? "",
             category: isCategoryId(event.category) ? event.category : undefined,
             description: event.description,
             churchId: event.churchId ?? "",
+            organiserId: event.organiserId,
             seriesId: event.seriesId ?? undefined,
             requiresRegistration: event.requiresRegistration,
             capacity: event.capacity ?? undefined,

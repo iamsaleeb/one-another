@@ -5,11 +5,12 @@ export interface EventCardItem {
   title: string;
   // A Category id.
   category: string;
-  host: string | null;
   cancelledAt?: Date | null;
   isDraft?: boolean;
   photoUrl?: string | null;
   church: { name: string } | null;
+  // Who hosts it within its Church, if not the Church itself.
+  organiser?: { name: string } | null;
   // Only on the user's own lists: whether they registered for it.
   isRegistered?: boolean;
 }

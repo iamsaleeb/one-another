@@ -6,16 +6,16 @@ import { getQuestionLibraryForUser } from "@/domains/events/questions/dal";
 import {
   eventSubject,
   getAbility,
-  getChurchTargets,
+  getHostTargets,
   getSessionUserId,
 } from "@/domains/roles";
 
 interface Props {
-  searchParams: Promise<{ seriesId?: string }>;
+  searchParams: Promise<{ seriesId?: string; organiserId?: string }>;
 }
 
 export default async function CreateEventPage({ searchParams }: Props) {
-  const [userId, ability, { seriesId }] = await Promise.all([
+  const [userId, ability, { seriesId, organiserId }] = await Promise.all([
     getSessionUserId(),
     getAbility(),
     searchParams,
@@ -23,7 +23,7 @@ export default async function CreateEventPage({ searchParams }: Props) {
   if (!userId) redirect("/");
 
   const [churches, series, libraryItems] = await Promise.all([
-    getChurchTargets("create_event", ability),
+    getHostTargets("create_event", ability),
     seriesId ? getSeriesForEvent(seriesId) : null,
     getQuestionLibraryForUser(userId),
   ]);
@@ -35,13 +35,22 @@ export default async function CreateEventPage({ searchParams }: Props) {
       !series ||
       !ability.can(
         "create",
-        eventSubject({ churchId: series.church.id, seriesId: series.id })
+        eventSubject({
+          churchId: series.church.id,
+          organiserId: series.organiserId,
+          seriesId: series.id,
+        })
       )
     )
       redirect("/");
   } else if (churches.length === 0) {
     redirect("/");
   }
+
+  // From an Organiser's page: start there, if the user may host there.
+  const organiserChurch = organiserId
+    ? churches.find((c) => c.organisers.some((o) => o.id === organiserId))
+    : undefined;
 
   return (
     <div className="mx-auto max-w-lg">
@@ -56,10 +65,16 @@ export default async function CreateEventPage({ searchParams }: Props) {
                   name: series.name,
                   churchId: series.church.id,
                   churchName: series.church.name,
+                  organiser: series.organiser,
                 }
               : undefined
           }
           libraryItems={libraryItems}
+          initialHost={
+            organiserChurch && organiserId
+              ? { churchId: organiserChurch.id, organiserId }
+              : undefined
+          }
         />
       </div>
     </div>

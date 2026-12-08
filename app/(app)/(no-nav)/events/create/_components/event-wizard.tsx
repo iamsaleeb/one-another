@@ -38,6 +38,7 @@ import { getCategory } from "@/domains/events/categories";
 import { detailsDefaults } from "@/domains/events/categories/details";
 import { getCategoryUi } from "@/domains/events/categories/ui";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import type { HostTarget, OrganiserRef } from "@/domains/roles/lib/host-target";
 
 interface Church {
   id: string;
@@ -49,15 +50,21 @@ interface Series {
   name: string;
   churchId: string;
   churchName: string;
+  organiser: OrganiserRef | null;
 }
 
 interface EventWizardProps {
-  churches: Church[];
+  // Where the Event may be hosted, and by whom.
+  churches: HostTarget[];
   series?: Series | null;
   fixedChurch?: Church | null;
+  // A published Event keeps its Organiser.
+  fixedOrganiser?: OrganiserRef | null;
   eventId?: string;
   defaultValues?: Partial<CreateEventInput>;
   libraryItems?: LibraryItem[];
+  // Where a new Event starts, such as when created from an Organiser's page.
+  initialHost?: { churchId: string; organiserId: string };
   questionsLocked?: boolean;
 }
 
@@ -78,9 +85,11 @@ export function EventWizard({
   churches,
   series,
   fixedChurch,
+  fixedOrganiser,
   eventId,
   defaultValues,
   libraryItems,
+  initialHost,
   questionsLocked,
 }: EventWizardProps) {
   const router = useRouter();
@@ -111,10 +120,10 @@ export function EventWizard({
           endDate: "",
           endTime: "",
           location: "",
-          host: "",
           category: undefined,
           description: "",
-          churchId: series?.churchId ?? "",
+          churchId: series?.churchId ?? initialHost?.churchId ?? "",
+          organiserId: initialHost?.organiserId,
           seriesId: series?.id ?? undefined,
           requiresRegistration: false,
           capacity: undefined,
@@ -166,12 +175,19 @@ export function EventWizard({
     {
       label: "Basics",
       key: "basics",
-      fields: ["title", "description", "category", "churchId", "photoUrl"],
+      fields: [
+        "title",
+        "description",
+        "category",
+        "churchId",
+        "organiserId",
+        "photoUrl",
+      ],
     },
     {
       label: "When & Where",
       key: "whenWhere",
-      fields: ["date", "time", "endDate", "endTime", "location", "host"],
+      fields: ["date", "time", "endDate", "endTime", "location"],
     },
     {
       label: "Registration",
@@ -322,6 +338,7 @@ export function EventWizard({
             churches={churches}
             series={series}
             fixedChurch={fixedChurch}
+            fixedOrganiser={fixedOrganiser}
             categoryLocked={published}
           />
         );

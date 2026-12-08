@@ -1,3 +1,4 @@
+import { HostedBy } from "@/domains/organisers";
 import { Card } from "@/components/ui/card";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -10,7 +11,6 @@ import {
   Pencil,
   Repeat,
   TableProperties,
-  User,
 } from "lucide-react";
 import { SectionLabel } from "@/components/section-label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -165,7 +165,7 @@ export default async function EventDetailPage({ params }: Props) {
             <FileEdit className="size-4" />
             <AlertTitle>This event is a draft.</AlertTitle>
             <AlertDescription className="text-warning/80">
-              Only organisers can see this page.
+              Only those running this Event can see this page.
             </AlertDescription>
           </Alert>
         )}
@@ -240,18 +240,8 @@ export default async function EventDetailPage({ params }: Props) {
           </div>
 
           <div className="flex flex-col gap-4">
-            {event.church && (
-              <InfoField icon={Church} label="Church">
-                <Link
-                  href={`/churches/${event.church.id}`}
-                  className="text-primary hover:underline"
-                >
-                  {event.church.name}
-                </Link>
-              </InfoField>
-            )}
-            <InfoField icon={User} label="Host">
-              {event.host ?? "TBD"}
+            <InfoField icon={Church} label="Hosted by">
+              <HostedBy church={event.church} organiser={event.organiser} />
             </InfoField>
             <InfoField icon={Calendar} label="Date & Time">
               <span className="flex flex-col">

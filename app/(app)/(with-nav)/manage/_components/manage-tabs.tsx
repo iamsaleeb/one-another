@@ -7,7 +7,7 @@ import type { EventCardItem } from "@/lib/types/pagination";
 import { MyContentTab } from "./my-content-tab";
 import { CommunityTab } from "./community-tab";
 
-interface OrganiserTabsProps {
+interface ManageTabsProps {
   myItems: EventCardItem[];
   myCursor: string | null;
   mySeries: ManageableSeries;
@@ -16,14 +16,14 @@ interface OrganiserTabsProps {
   communitySeries: Awaited<ReturnType<typeof getSeriesNotByCreator>>;
 }
 
-export function OrganiserTabs({
+export function ManageTabs({
   myItems,
   myCursor,
   mySeries,
   communityItems,
   communityCursor,
   communitySeries,
-}: OrganiserTabsProps) {
+}: ManageTabsProps) {
   return (
     <Tabs defaultValue="my-content">
       <div className="bg-muted/20 sticky top-0 z-10 px-4 pt-2 backdrop-blur-sm">

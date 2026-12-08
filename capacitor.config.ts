@@ -23,15 +23,24 @@ if (!serverUrl && WRITES_CONFIG.some((cmd) => process.argv.includes(cmd))) {
   );
 }
 
+// Capacitor treats server.url as the app's origin: Android allows its native
+// bridge only for that exact string, so a path or query there (a preview's
+// ?_vercel_share=…) leaves the page with no bridge, running as plain web, and
+// the splash screen is never hidden. The origin goes in url; the rest is
+// where the app starts.
+const server = serverUrl ? new URL(serverUrl) : undefined;
+const startPath = server ? `${server.pathname}${server.search}` : "/";
+
 const config: CapacitorConfig = {
   appId: "com.oneanother.app",
   appName: "1Another",
   webDir: "public",
-  server: serverUrl
+  server: server
     ? {
-        url: serverUrl,
+        url: server.origin,
+        ...(startPath !== "/" && { appStartPath: startPath }),
         // Plain http only for a local dev server; deployed sites are https.
-        cleartext: serverUrl.startsWith("http://"),
+        cleartext: server.protocol === "http:",
       }
     : undefined,
   // The page background (globals.css --background), shown behind the
@@ -45,9 +54,13 @@ const config: CapacitorConfig = {
       insetsHandling: "css",
       initialViewportFitValueHint: "cover",
     },
-    // Shown until the first page has rendered: NativeShell hides it.
+    // Shown until the first page has rendered: NativeShell hides it as soon
+    // as the app's JS runs. The time limit is the backstop for when it never
+    // does (offline at launch, a server error), so the splash can't strand
+    // anyone.
     SplashScreen: {
-      launchAutoHide: false,
+      launchAutoHide: true,
+      launchShowDuration: 6000,
       backgroundColor: "#fafafa",
       showSpinner: false,
     },

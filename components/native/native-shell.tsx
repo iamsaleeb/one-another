@@ -7,8 +7,8 @@ import { SplashScreen } from "@capacitor/splash-screen";
 import { isNativeApp } from "@/lib/native/platform";
 
 // App-wide native wiring, mounted once in the root layout:
-// - holds the splash screen until the first page has rendered (launchAutoHide
-//   is off in capacitor.config.ts), so launch shows no blank WebView;
+// - hides the splash screen once the first page has rendered (sooner than
+//   its time limit in capacitor.config.ts), so launch shows no blank WebView;
 // - marks <html data-keyboard-open> while the software keyboard is up, so the
 //   fixed bottom bars (`hide-with-keyboard`) step aside instead of riding on
 //   top of it.

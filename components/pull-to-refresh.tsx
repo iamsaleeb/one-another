@@ -25,11 +25,12 @@ export function PullToRefresh({ children }: { children: React.ReactNode }) {
     function onStart(e: TouchEvent) {
       // Only from the very top, with one finger, and not inside an open
       // drawer or dialog (they render in a portal over the page).
-      const target = e.target as Element | null;
+      const target = e.target;
       if (
         window.scrollY > 0 ||
         e.touches.length !== 1 ||
-        target?.closest("[role=dialog],[data-vaul-drawer]")
+        (target instanceof Element &&
+          target.closest("[role=dialog],[data-vaul-drawer]"))
       ) {
         startY.current = null;
         return;

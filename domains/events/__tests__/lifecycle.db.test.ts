@@ -1434,6 +1434,46 @@ describe("Organiser", () => {
     ).toEqual(expect.objectContaining({ churchId: "c2", organiserId: null }));
   });
 
+  it("drops, rather than refuses, the old Organiser sent with a moved draft", async () => {
+    await makeEvent({
+      id: "e1",
+      churchId: "c1",
+      organiserId: "o1",
+      isDraft: true,
+    });
+    const bothChurches = as("admin", {
+      church: [
+        { churchId: "c1", role: "CHURCH_ADMIN" },
+        { churchId: "c2", role: "CHURCH_ADMIN" },
+      ],
+    });
+    expect(
+      await saveEvent(
+        "e1",
+        input({ churchId: "c2", organiserId: "o1", isDraft: true }),
+        bothChurches
+      )
+    ).toEqual({});
+    expect(
+      await prisma.event.findUniqueOrThrow({ where: { id: "e1" } })
+    ).toEqual(expect.objectContaining({ churchId: "c2", organiserId: null }));
+  });
+
+  it("refuses an Organiser of another Church on a draft that stays put", async () => {
+    await makeEvent({ id: "e1", churchId: "c1", isDraft: true });
+    expect(
+      await saveEvent(
+        "e1",
+        input({ churchId: "c1", organiserId: "o3", isDraft: true }),
+        admin()
+      )
+    ).toEqual({
+      fieldErrors: {
+        organiserId: ["That Organiser isn't part of this Church."],
+      },
+    });
+  });
+
   it("keeps a published Event's Organiser, whatever was sent", async () => {
     await makeEvent({
       id: "e1",

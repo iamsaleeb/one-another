@@ -38,7 +38,7 @@ import { getCategory } from "@/domains/events/categories";
 import { detailsDefaults } from "@/domains/events/categories/details";
 import { getCategoryUi } from "@/domains/events/categories/ui";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import type { HostTarget } from "@/domains/roles/lib/scopes";
+import type { HostTarget, OrganiserRef } from "@/domains/roles/lib/host-target";
 
 interface Church {
   id: string;
@@ -50,7 +50,7 @@ interface Series {
   name: string;
   churchId: string;
   churchName: string;
-  organiser: { id: string; name: string } | null;
+  organiser: OrganiserRef | null;
 }
 
 interface EventWizardProps {
@@ -59,7 +59,7 @@ interface EventWizardProps {
   series?: Series | null;
   fixedChurch?: Church | null;
   // A published Event keeps its Organiser.
-  fixedOrganiser?: { id: string; name: string } | null;
+  fixedOrganiser?: OrganiserRef | null;
   eventId?: string;
   defaultValues?: Partial<CreateEventInput>;
   libraryItems?: LibraryItem[];

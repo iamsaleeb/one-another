@@ -2,6 +2,9 @@ import "server-only";
 import { accessibleBy } from "@casl/prisma";
 import { prisma } from "@/lib/db";
 import type { AppAbility } from "./ability";
+import type { HostTarget } from "./host-target";
+
+export type { HostTarget, OrganiserRef } from "./host-target";
 import { getAbility } from "./get-ability";
 
 // "Where can I act": the Churches this user may place a new Event or Series
@@ -19,18 +22,9 @@ export async function getChurchTargets(
   });
 }
 
-// Where a new Event or Series could be hosted: each Church the user may place
-// one in, whether they may host it as the Church itself, and the Church's
-// Organisers they may host it under (see Organiser in GLOSSARY.md). A Church
-// appears when either is true, so someone with only an Organiser Grant still
-// finds its Church.
-export interface HostTarget {
-  id: string;
-  name: string;
-  hostsDirectly: boolean;
-  organisers: Array<{ id: string; name: string }>;
-}
-
+// Where a new Event or Series could be hosted (see HostTarget). A Church
+// appears when the user may host as it or under one of its Organisers, so
+// someone with only an Organiser Grant still finds its Church.
 export async function getHostTargets(
   action: "create_event" | "create_series",
   ability?: AppAbility
@@ -48,6 +42,14 @@ export async function getHostTargets(
     }),
   ]);
   const directIds = new Set(direct.map((c) => c.id));
+  // Organiser Grants give rules on one Organiser by id; Church Grants reach
+  // Organisers by churchId.
+  const mine = new Set(
+    resolved.rulesFor(action, "Organiser").flatMap((r) => {
+      const id = (r.conditions as { id?: unknown } | undefined)?.id;
+      return !r.inverted && typeof id === "string" ? [id] : [];
+    })
+  );
   const onlyThroughOrganisers = [
     ...new Set(organisers.map((o) => o.churchId)),
   ].filter((id) => !directIds.has(id));
@@ -65,7 +67,7 @@ export async function getHostTargets(
       hostsDirectly: directIds.has(church.id),
       organisers: organisers
         .filter((o) => o.churchId === church.id)
-        .map(({ id, name }) => ({ id, name })),
+        .map(({ id, name }) => ({ id, name, mine: mine.has(id) })),
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }

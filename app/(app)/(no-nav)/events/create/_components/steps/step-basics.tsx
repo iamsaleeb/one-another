@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
-import { Controller, useFormContext, useWatch } from "react-hook-form";
+import { Controller, useFormContext } from "react-hook-form";
 import { Repeat } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -17,7 +16,7 @@ import { PhotoUploadField } from "@/components/photo-upload-field";
 import { CategorySelect } from "@/domains/events/components/category-select";
 import type { CreateEventInput } from "@/domains/events/validations/event";
 import { HostedByField } from "@/domains/organisers";
-import type { HostTarget } from "@/domains/roles/lib/scopes";
+import type { HostTarget, OrganiserRef } from "@/domains/roles/lib/host-target";
 
 interface StepBasicsProps {
   churches: HostTarget[];
@@ -26,12 +25,12 @@ interface StepBasicsProps {
     name: string;
     churchId: string;
     churchName: string;
-    organiser: { id: string; name: string } | null;
+    organiser: OrganiserRef | null;
   } | null;
   // A published Event stays in its Church and with its Organiser, so they
   // are shown, not edited.
   fixedChurch?: { id: string; name: string } | null;
-  fixedOrganiser?: { id: string; name: string } | null;
+  fixedOrganiser?: OrganiserRef | null;
   // A published Event keeps its Category.
   categoryLocked?: boolean;
 }
@@ -49,14 +48,6 @@ export function StepBasics({
     ? { id: series.churchId, name: series.churchName }
     : fixedChurch;
   const shownOrganiser = series ? series.organiser : fixedOrganiser;
-  const churchId = useWatch({ control: form.control, name: "churchId" });
-  const target = churches.find((c) => c.id === churchId);
-  // The form must hold a host on offer, but correcting it isn't an edit.
-  const settleOrganiser = useCallback(
-    (organiserId: string | null) =>
-      form.setValue("organiserId", organiserId, { shouldDirty: false }),
-    [form]
-  );
 
   return (
     <div className="flex flex-col gap-5">
@@ -198,20 +189,7 @@ export function StepBasics({
           </Field>
         )
       ) : (
-        <Controller
-          control={form.control}
-          name="organiserId"
-          render={({ field, fieldState }) => (
-            <HostedByField
-              target={target}
-              value={field.value}
-              onChange={field.onChange}
-              onSettle={settleOrganiser}
-              invalid={fieldState.invalid}
-              error={fieldState.error}
-            />
-          )}
-        />
+        <HostedByField churches={churches} />
       )}
     </div>
   );

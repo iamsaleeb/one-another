@@ -1,27 +1,53 @@
 "use client";
 
-import type { ComponentProps } from "react";
+import { useCallback } from "react";
+import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import type { HostTarget } from "@/domains/roles/lib/host-target";
 import { HostedByPicker } from "./hosted-by-picker";
 import { hostOptions } from "../lib/host-choice";
 
-// The "Hosted by" picker with its label, for the Event and Series forms.
-// Both are hidden when there is nothing to choose, but the picker still keeps
-// the form's choice on offer.
-export function HostedByField({
-  error,
-  ...picker
-}: Omit<ComponentProps<typeof HostedByPicker>, "id"> & {
-  error?: { message?: string };
-}) {
+// The fields of an Event or Series form this reads and writes.
+interface HostedFields {
+  churchId: string;
+  organiserId?: string | null;
+}
+
+// The "Hosted by" choice for the Event and Series forms, inside their
+// FormProvider: it follows the form's Church and keeps `organiserId` on
+// offer there. Hidden when there is nothing to choose.
+export function HostedByField({ churches }: { churches: HostTarget[] }) {
+  const { control, setValue } = useFormContext<HostedFields>();
+  const churchId = useWatch({ control, name: "churchId" });
+  const target = churches.find((c) => c.id === churchId);
+  // Correcting the choice isn't the user's edit, so the form stays clean.
+  const settle = useCallback(
+    (organiserId: string | null) =>
+      setValue("organiserId", organiserId, { shouldDirty: false }),
+    [setValue]
+  );
+
   return (
-    <Field
-      data-invalid={picker.invalid}
-      hidden={hostOptions(picker.target).length <= 1}
-    >
-      <FieldLabel htmlFor="organiserId">Hosted by</FieldLabel>
-      <HostedByPicker id="organiserId" {...picker} />
-      <FieldError errors={[error]} />
-    </Field>
+    <Controller
+      control={control}
+      name="organiserId"
+      render={({ field, fieldState }) => (
+        <Field
+          data-invalid={fieldState.invalid}
+          hidden={hostOptions(target).length <= 1}
+        >
+          <FieldLabel htmlFor="organiserId">Hosted by</FieldLabel>
+          <HostedByPicker
+            id="organiserId"
+            target={target}
+            value={field.value}
+            onChange={field.onChange}
+            onSettle={settle}
+            invalid={fieldState.invalid}
+          />
+          <FieldError errors={[fieldState.error]} />
+        </Field>
+      )}
+    />
   );
 }

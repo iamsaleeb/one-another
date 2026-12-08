@@ -90,8 +90,29 @@ describe("getHostTargets", () => {
         name: "Alpha",
         hostsDirectly: true,
         organisers: [
-          { id: "o1", name: "Youth" },
-          { id: "o2", name: "Choir" },
+          { id: "o1", name: "Youth", mine: false },
+          { id: "o2", name: "Choir", mine: false },
+        ],
+      },
+    ]);
+  });
+
+  it("marks the Organisers the user holds a Grant on itself", async () => {
+    signInAs(
+      "u1",
+      grants({
+        church: [{ churchId: "c1", role: "EVENT_CREATOR" }],
+        organiser: [{ organiserId: "o1", role: "ORGANISER_MANAGER" }],
+      })
+    );
+    expect(await getHostTargets("create_event")).toEqual([
+      {
+        id: "c1",
+        name: "Alpha",
+        hostsDirectly: true,
+        organisers: [
+          { id: "o1", name: "Youth", mine: true },
+          { id: "o2", name: "Choir", mine: false },
         ],
       },
     ]);
@@ -109,7 +130,7 @@ describe("getHostTargets", () => {
         id: "c2",
         name: "Beta",
         hostsDirectly: false,
-        organisers: [{ id: "o3", name: "Youth" }],
+        organisers: [{ id: "o3", name: "Youth", mine: true }],
       },
     ]);
     // It may not create Series.

@@ -8,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { HostTarget } from "@/domains/roles/lib/scopes";
+import type { HostTarget } from "@/domains/roles/lib/host-target";
 import { CHURCH_ITSELF, hostOptions, settleHost } from "../lib/host-choice";
 
 interface HostedByPickerProps {

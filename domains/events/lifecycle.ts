@@ -23,6 +23,10 @@ import {
   syncEventReminders,
 } from "@/domains/notifications/queue";
 import { categoryChoiceError, getCategory } from "./categories";
+import {
+  belongsToChurch,
+  NOT_THIS_CHURCH,
+} from "@/domains/organisers/lib/belongs";
 import { monthDayIn } from "./categories/season";
 import { checkDetails, readDetails } from "./categories/details";
 import { hasEnded, hasHappened } from "./lib/timing";
@@ -57,12 +61,35 @@ const END_BEFORE_START = "End must be after the start";
 const HAPPENED = "This event has already happened.";
 const PUBLISHED_DRAFT = "A published event cannot go back to draft.";
 const PUBLISHED_DELETE = "A published event cannot be deleted.";
-const NOT_THIS_CHURCH = "That Organiser isn't part of this Church.";
 const UNREADABLE_DETAILS =
   "This event's details are incomplete or couldn't be loaded, so it can't be published.";
 
 // ---------------------------------------------------------------------------
 // Input: one normaliser for create and save
+
+// An Event's Organiser after a save (see Organiser in GLOSSARY.md). A
+// published Event keeps its own. A draft takes the one sent, or keeps its
+// own when none is sent; a draft that moved Church drops one that isn't part
+// of its new Church rather than failing.
+async function organiserAfterSave(
+  db: Db,
+  existing: { isDraft: boolean; churchId: string; organiserId: string | null },
+  churchId: string | undefined,
+  sent: string | null | undefined
+): Promise<string | null> {
+  if (!existing.isDraft) return existing.organiserId;
+  const moved = churchId !== existing.churchId;
+  const wanted =
+    sent !== undefined ? sent || null : moved ? null : existing.organiserId;
+  if (
+    wanted &&
+    moved &&
+    churchId &&
+    !(await belongsToChurch(db, wanted, churchId))
+  )
+    return null;
+  return wanted;
+}
 
 // The Event's Owning Church, its Organiser if it has one, and its Series if
 // it is a session of one.
@@ -125,11 +152,10 @@ async function normalise(
     organiserId = series?.organiserId ?? null;
   }
   if (!churchId) return { fieldErrors: { churchId: ["Church is required"] } };
-  // Checked here for a field error; the database refuses it regardless.
   if (
     organiserId &&
     !seriesId &&
-    !(await db.organiser.count({ where: { id: organiserId, churchId } }))
+    !(await belongsToChurch(db, organiserId, churchId))
   )
     return { fieldErrors: { organiserId: [NOT_THIS_CHURCH] } };
 
@@ -492,14 +518,12 @@ export async function saveEvent(
           ...input,
           seriesId: existing.seriesId ?? undefined,
           churchId: existing.isDraft ? input.churchId : existing.churchId,
-          organiserId: !existing.isDraft
-            ? existing.organiserId
-            : input.organiserId !== undefined
-              ? input.organiserId
-              : // Not sent: kept, unless the draft left its Church.
-                input.churchId === existing.churchId
-                ? existing.organiserId
-                : null,
+          organiserId: await organiserAfterSave(
+            tx,
+            existing,
+            existing.isDraft ? input.churchId : existing.churchId,
+            input.organiserId
+          ),
           category,
         },
         isDraft

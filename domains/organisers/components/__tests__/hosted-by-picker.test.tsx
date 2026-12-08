@@ -1,11 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import { HostedByPicker } from "../hosted-by-picker";
+import type { HostTarget } from "@/domains/roles/lib/host-target";
 
-const big = {
+const big: HostTarget = {
   id: "c1",
   name: "St. Mary",
   hostsDirectly: true,
-  organisers: [{ id: "o1", name: "Youth" }],
+  organisers: [{ id: "o1", name: "Youth", mine: false }],
 };
 
 describe("HostedByPicker", () => {

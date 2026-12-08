@@ -240,7 +240,7 @@ async function main() {
     },
   });
 
-  await prisma.organiser.create({
+  const sundaySchool = await prisma.organiser.create({
     data: {
       churchId: stMary.id,
       name: "St. Mary Sunday School",
@@ -297,6 +297,7 @@ async function main() {
       location: "Education Wing",
       category: "SERVANTS_MEETING",
       churchId: stMary.id,
+      organiserId: sundaySchool.id,
     },
   });
 
@@ -1882,6 +1883,10 @@ async function main() {
     where: { seriesId: lentSeries.id },
     data: { organiserId: stMaryYouth.id },
   });
+  await prisma.event.updateMany({
+    where: { seriesId: sundaySchoolTraining.id },
+    data: { organiserId: sundaySchool.id },
+  });
 
   // ── Users ─────────────────────────────────────────────────────────────────────
 
@@ -2053,8 +2058,25 @@ async function main() {
     },
   });
 
+  // Organiser Manager of a different Organiser in the same Church: runs
+  // Sunday School's Events and Series, but not the Youth's.
+  const sundaySchoolLead = await prisma.user.create({
+    data: {
+      name: "Marina Hanna",
+      email: "sundayschool@example.com",
+      emailVerified: new Date(),
+      onboardingCompleted: true,
+    },
+  });
+
   await prisma.organiserMembership.createMany({
     data: [
+      {
+        userId: sundaySchoolLead.id,
+        organiserId: sundaySchool.id,
+        role: "ORGANISER_MANAGER",
+        assignedBy: churchAdmin1.id,
+      },
       {
         userId: youthLeader.id,
         organiserId: stMaryYouth.id,

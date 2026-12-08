@@ -1,6 +1,7 @@
 "use cache: remote";
 
 import { cacheTag, cacheLife } from "next/cache";
+import { EVENT_CARD_INCLUDE } from "@/domains/events/lib/card-include";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { upcomingPublicEvents } from "@/domains/events/lib/visibility";
@@ -71,8 +72,7 @@ async function myEventsPage(
     take: PAGE_SIZE + 1,
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     include: {
-      church: { select: { name: true } },
-      organiser: { select: { name: true } },
+      ...EVENT_CARD_INCLUDE,
       attendees: { where: { userId }, select: { id: true }, take: 1 },
     },
   });
@@ -134,8 +134,7 @@ export async function getEventsNotByCreatorPaged(
     take: PAGE_SIZE + 1,
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     include: {
-      church: { select: { name: true } },
-      organiser: { select: { name: true } },
+      ...EVENT_CARD_INCLUDE,
       createdBy: { select: { name: true } },
     },
   });
@@ -160,10 +159,7 @@ export async function getFollowedChurchEventsPaged(
     orderBy: [{ datetime: "asc" }, { id: "asc" }],
     take: PAGE_SIZE + 1,
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-    include: {
-      church: { select: { name: true } },
-      organiser: { select: { name: true } },
-    },
+    include: EVENT_CARD_INCLUDE,
   });
   const hasMore = rows.length > PAGE_SIZE;
   return {
@@ -187,10 +183,7 @@ export async function getOtherChurchEventsPaged(
       orderBy: [{ datetime: "asc" }, { id: "asc" }],
       take: PAGE_SIZE + 1,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-      include: {
-        church: { select: { name: true } },
-        organiser: { select: { name: true } },
-      },
+      include: EVENT_CARD_INCLUDE,
     });
     const hasMore = rows.length > PAGE_SIZE;
     return {
@@ -206,10 +199,7 @@ export async function getOtherChurchEventsPaged(
     orderBy: [{ datetime: "asc" }, { id: "asc" }],
     take: PAGE_SIZE + 1,
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-    include: {
-      church: { select: { name: true } },
-      organiser: { select: { name: true } },
-    },
+    include: EVENT_CARD_INCLUDE,
   });
   const hasMore = rows.length > PAGE_SIZE;
   return {

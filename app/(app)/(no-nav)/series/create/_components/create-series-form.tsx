@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
-import { Controller, FormProvider, useForm, useWatch } from "react-hook-form";
+import { Controller, FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -25,7 +24,7 @@ import { PhotoUploadField } from "@/components/photo-upload-field";
 import { CategorySelect } from "@/domains/events/components/category-select";
 import { browserTimeZone } from "@/lib/datetime";
 import { HostedByField } from "@/domains/organisers";
-import type { HostTarget } from "@/domains/roles/lib/scopes";
+import type { HostTarget } from "@/domains/roles/lib/host-target";
 
 const CADENCE_OPTIONS = [
   { value: "WEEKLY", label: "Weekly" },
@@ -50,13 +49,6 @@ export function CreateSeriesForm({ churches }: { churches: HostTarget[] }) {
   });
 
   const { isSubmitting } = form.formState;
-  const churchId = useWatch({ control: form.control, name: "churchId" });
-  const target = churches.find((c) => c.id === churchId);
-  const settleOrganiser = useCallback(
-    (organiserId: string | null) =>
-      form.setValue("organiserId", organiserId, { shouldDirty: false }),
-    [form]
-  );
 
   const onSubmit = form.handleSubmit(async (data) => {
     // The zone whose calendar decides whether its Category is in Season.
@@ -192,20 +184,7 @@ export function CreateSeriesForm({ churches }: { churches: HostTarget[] }) {
           )}
         />
 
-        <Controller
-          control={form.control}
-          name="organiserId"
-          render={({ field, fieldState }) => (
-            <HostedByField
-              target={target}
-              value={field.value}
-              onChange={field.onChange}
-              onSettle={settleOrganiser}
-              invalid={fieldState.invalid}
-              error={fieldState.error}
-            />
-          )}
-        />
+        <HostedByField churches={churches} />
 
         {/* Pattern */}
         <Controller

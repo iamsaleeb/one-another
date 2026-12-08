@@ -4,22 +4,23 @@ import {
   settleHost,
   withCurrentHost,
 } from "../host-choice";
+import type { HostTarget } from "@/domains/roles/lib/host-target";
 
-const big = {
+const big: HostTarget = {
   id: "c1",
   name: "St. Mary",
   hostsDirectly: true,
   organisers: [
-    { id: "o1", name: "Youth" },
-    { id: "o2", name: "Choir" },
+    { id: "o1", name: "Youth", mine: false },
+    { id: "o2", name: "Choir", mine: false },
   ],
 };
-const asYouthOnly = {
+const asYouthOnly: HostTarget = {
   ...big,
   hostsDirectly: false,
-  organisers: [{ id: "o1", name: "Youth" }],
+  organisers: [{ id: "o1", name: "Youth", mine: true }],
 };
-const small = {
+const small: HostTarget = {
   id: "c2",
   name: "St. Mark",
   hostsDirectly: true,
@@ -51,6 +52,30 @@ describe("settleHost", () => {
     expect(settleHost(big, undefined)).toBeNull();
   });
 
+  it("defaults to the user's only own Organiser, even when they may host as the Church", () => {
+    const leader: HostTarget = {
+      ...big,
+      organisers: [big.organisers[0], { ...big.organisers[1], mine: true }],
+    };
+    expect(settleHost(leader, undefined)).toBe("o2");
+  });
+
+  it("defaults to the Church itself when the user holds Grants on several Organisers", () => {
+    const both: HostTarget = {
+      ...big,
+      organisers: big.organisers.map((o) => ({ ...o, mine: true })),
+    };
+    expect(settleHost(both, undefined)).toBeNull();
+  });
+
+  it("keeps the Church itself when the user chose it", () => {
+    const leader: HostTarget = {
+      ...big,
+      organisers: [{ ...big.organisers[0], mine: true }],
+    };
+    expect(settleHost(leader, null)).toBeNull();
+  });
+
   it("defaults to the user's Organiser when they may not", () => {
     expect(settleHost(asYouthOnly, undefined)).toBe("o1");
     expect(settleHost(asYouthOnly, null)).toBe("o1");
@@ -76,7 +101,7 @@ describe("withCurrentHost", () => {
         id: "c1",
         name: "St. Mary",
         hostsDirectly: false,
-        organisers: [{ id: "o1", name: "Youth" }],
+        organisers: [{ id: "o1", name: "Youth", mine: false }],
       },
       small,
     ]);

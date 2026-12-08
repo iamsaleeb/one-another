@@ -1,4 +1,5 @@
 import "server-only";
+import { EVENT_CARD_INCLUDE } from "@/domains/events/lib/card-include";
 
 import { accessibleBy } from "@casl/prisma";
 import { prisma } from "@/lib/db";
@@ -21,8 +22,7 @@ export async function getManageableEventsPaged(
     take: PAGE_SIZE + 1,
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     include: {
-      church: { select: { name: true } },
-      organiser: { select: { name: true } },
+      ...EVENT_CARD_INCLUDE,
       createdBy: { select: { name: true } },
     },
   });

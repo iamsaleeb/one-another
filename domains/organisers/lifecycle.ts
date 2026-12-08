@@ -15,9 +15,10 @@ import {
   type WriteOptions,
 } from "@/domains/roles/lib/scoped-writes";
 import {
-  organiserDeleted,
+  organiserDeleted as handBackEvents,
   type LifecycleError,
 } from "@/domains/events/lifecycle";
+import { organiserDeleted as handBackSeries } from "@/domains/series/lifecycle";
 import type {
   CreateOrganiserInput,
   OrganiserInput,
@@ -73,16 +74,14 @@ interface Stale {
   churchId: string;
   // Its name may have changed or gone, and Event lists and Series show it.
   shownElsewhere?: boolean;
-  seriesIds?: string[];
 }
 
-function invalidate({ id, churchId, shownElsewhere, seriesIds = [] }: Stale) {
+function invalidate({ id, churchId, shownElsewhere }: Stale) {
   const tags = new Set(["organisers", `organiser-${id}`, `church-${churchId}`]);
   if (shownElsewhere) {
     tags.add("events-list");
     tags.add("series");
   }
-  seriesIds.forEach((s) => tags.add(`series-${s}`));
   tags.forEach((tag) => updateTag(tag));
 }
 
@@ -146,8 +145,8 @@ export async function saveOrganiser(
   }
 }
 
-// Its Events and Series stay, hosted by the Church itself; its Grants and
-// Access requests go with it. No Event is deleted (see ADR 0003).
+// Its Events and Series stay, hosted by the Church itself, each through its
+// own lifecycle; its Grants and Access requests go with it. No Event is deleted (see ADR 0003).
 export async function deleteOrganiser(
   id: string,
   opts?: WriteOptions
@@ -158,31 +157,17 @@ export async function deleteOrganiser(
     const organiser = await findForAction(tx, ability, "delete", id);
     if ("error" in organiser) return organiser;
 
-    const afterCommit = await organiserDeleted(tx, id);
-    const series = await tx.series.findMany({
-      where: { organiserId: id },
-      select: { id: true },
-    });
-    await tx.series.updateMany({
-      where: { organiserId: id },
-      data: { organiserId: null },
-    });
-    // Its memberships and Access requests cascade.
+    const afterCommit = [
+      await handBackEvents(tx, id),
+      await handBackSeries(tx, id),
+    ];
+    // Its Grants and Access requests cascade.
     await tx.organiser.delete({ where: scopedTo(ability, "delete", id) });
-    return {
-      churchId: organiser.churchId,
-      seriesIds: series.map((s) => s.id),
-      afterCommit,
-    };
+    return { churchId: organiser.churchId, afterCommit };
   }, TRANSACTION);
   if ("error" in result) return result;
 
-  result.afterCommit();
-  invalidate({
-    id,
-    churchId: result.churchId,
-    shownElsewhere: true,
-    seriesIds: result.seriesIds,
-  });
+  result.afterCommit.forEach((done) => done());
+  invalidate({ id, churchId: result.churchId, shownElsewhere: true });
   return { churchId: result.churchId };
 }

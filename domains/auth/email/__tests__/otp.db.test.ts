@@ -1,10 +1,5 @@
 import { prisma } from "@/lib/db";
-import {
-  isOtpRateLimited,
-  MAX_OTP_ATTEMPTS,
-  storeOtp,
-  verifyOtp,
-} from "../otp";
+import { MAX_OTP_ATTEMPTS, storeOtp, verifyOtp } from "../otp";
 
 const ID = "auth:user@example.com";
 
@@ -54,40 +49,5 @@ describe("verifyOtp", () => {
     await storeOtp(ID, "654321");
 
     expect(await verifyOtp(ID, "654321")).toBe(true);
-  });
-});
-
-describe("isOtpRateLimited", () => {
-  it("limits a second request inside the window", async () => {
-    expect(await isOtpRateLimited(ID)).toBe(false);
-    expect(await isOtpRateLimited(ID)).toBe(true);
-  });
-
-  it("opens again once the window has passed", async () => {
-    expect(await isOtpRateLimited(ID, -1)).toBe(false);
-    expect(await isOtpRateLimited(ID)).toBe(false);
-  });
-
-  it("lets one of several requests at once through", async () => {
-    const results = await Promise.all(
-      Array.from({ length: 10 }, () => isOtpRateLimited(ID))
-    );
-
-    expect(results.filter((limited) => !limited)).toHaveLength(1);
-  });
-
-  it("lets `limit` requests through in a window, then limits", async () => {
-    for (let i = 0; i < 3; i++) {
-      expect(await isOtpRateLimited(ID, 60, 3)).toBe(false);
-    }
-    expect(await isOtpRateLimited(ID, 60, 3)).toBe(true);
-  });
-
-  it("lets exactly `limit` of many requests at once through", async () => {
-    const results = await Promise.all(
-      Array.from({ length: 20 }, () => isOtpRateLimited(ID, 60, 5))
-    );
-
-    expect(results.filter((limited) => !limited)).toHaveLength(5);
   });
 });

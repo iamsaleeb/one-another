@@ -23,7 +23,6 @@ jest.mock("@/lib/db", () => ({
     user: {
       findUnique: jest.fn(),
       upsert: jest.fn(),
-      update: jest.fn(),
       delete: jest.fn(),
     },
     pushToken: { deleteMany: jest.fn() },
@@ -41,7 +40,11 @@ jest.mock("@/domains/auth/email/otp", () => ({
   generateOtp: jest.fn(),
   storeOtp: jest.fn(),
   verifyOtp: jest.fn(),
-  isOtpRateLimited: jest.fn().mockResolvedValue(false),
+}));
+
+jest.mock("@/domains/auth/lib/rate-limit", () => ({
+  ...jest.requireActual("@/domains/auth/lib/rate-limit"),
+  isRateLimited: jest.fn(),
 }));
 
 jest.mock("@/domains/auth/email/send-login-otp", () => ({
@@ -57,12 +60,8 @@ import {
 import { signIn, signOut, auth } from "@/auth";
 import { AuthError } from "next-auth";
 import { prisma } from "@/lib/db";
-import {
-  generateOtp,
-  storeOtp,
-  verifyOtp,
-  isOtpRateLimited,
-} from "@/domains/auth/email/otp";
+import { generateOtp, storeOtp, verifyOtp } from "@/domains/auth/email/otp";
+import { isRateLimited, SIGN_IN_LIMITS } from "@/domains/auth/lib/rate-limit";
 import { sendLoginOtp } from "@/domains/auth/email/send-login-otp";
 import { deleteUserUploads } from "@/domains/upload/lib/delete-user-uploads";
 import { headers } from "next/headers";
@@ -73,12 +72,11 @@ const mockSignIn = signIn as jest.Mock;
 const mockSignOut = signOut as jest.Mock;
 const mockAuth = auth as jest.Mock;
 const mockUpsert = prisma.user.upsert as jest.Mock;
-const mockUpdate = prisma.user.update as jest.Mock;
 const mockDelete = prisma.user.delete as jest.Mock;
 const mockGenerateOtp = generateOtp as jest.Mock;
 const mockStoreOtp = storeOtp as jest.Mock;
 const mockVerifyOtp = verifyOtp as jest.Mock;
-const mockIsOtpRateLimited = isOtpRateLimited as jest.Mock;
+const mockIsRateLimited = isRateLimited as jest.Mock;
 const mockSendLoginOtp = sendLoginOtp as jest.Mock;
 
 beforeEach(() => {
@@ -87,9 +85,7 @@ beforeEach(() => {
   mockStoreOtp.mockResolvedValue(undefined);
   mockSendLoginOtp.mockResolvedValue(undefined);
   mockVerifyOtp.mockResolvedValue(false);
-  mockIsOtpRateLimited.mockResolvedValue(false);
-  mockUpsert.mockResolvedValue({ id: "u1", email: "user@example.com" });
-  mockUpdate.mockResolvedValue({});
+  mockIsRateLimited.mockResolvedValue(false);
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -112,38 +108,44 @@ describe("requestOtpAction", () => {
     expect(mockStoreOtp).not.toHaveBeenCalled();
   });
 
-  it("returns rate limit error when the address is rate-limited", async () => {
-    mockIsOtpRateLimited.mockImplementation(async (id: string) =>
-      id.startsWith("auth:")
+  it.each([
+    ["address", "auth:"],
+    ["network", "ip:"],
+    ["overall cap", "codes"],
+  ])("refuses when the %s limit is hit", async (_label, prefix) => {
+    mockIsRateLimited.mockImplementation(async (key: string) =>
+      key.startsWith(prefix)
     );
     const result = await requestOtpAction({ email: "user@example.com" });
     expect(result.error).toMatch(/too many requests/i);
     expect(mockStoreOtp).not.toHaveBeenCalled();
+    expect(mockSendLoginOtp).not.toHaveBeenCalled();
   });
 
-  it("returns rate limit error when the network is rate-limited", async () => {
-    mockIsOtpRateLimited.mockImplementation(async (id: string) =>
-      id.startsWith("ip:")
-    );
-    const result = await requestOtpAction({ email: "user@example.com" });
-    expect(result.error).toMatch(/too many requests/i);
-    expect(mockIsOtpRateLimited).toHaveBeenCalledWith("ip:1.2.3.4", 600, 30);
-    expect(mockStoreOtp).not.toHaveBeenCalled();
+  it("checks address, then network, then overall, under their limits", async () => {
+    await requestOtpAction({ email: "user@example.com" });
+    expect(mockIsRateLimited.mock.calls).toEqual([
+      ["auth:user@example.com", SIGN_IN_LIMITS.codePerAddress],
+      ["ip:1.2.3.4", SIGN_IN_LIMITS.codePerNetwork],
+      ["codes", SIGN_IN_LIMITS.codesOverall],
+    ]);
   });
 
-  it("takes the first x-forwarded-for address when there is no x-real-ip", async () => {
+  it("stops at the first limit hit, leaving the wider ones untouched", async () => {
+    mockIsRateLimited.mockResolvedValueOnce(true);
+    await requestOtpAction({ email: "user@example.com" });
+    expect(mockIsRateLimited).toHaveBeenCalledTimes(1);
+  });
+
+  it("doesn't trust x-forwarded-for: without x-real-ip there's no network limit", async () => {
     mockHeaders.mockResolvedValue(
       new Headers({ "x-forwarded-for": "5.6.7.8, 10.0.0.1" })
     );
     await requestOtpAction({ email: "user@example.com" });
-    expect(mockIsOtpRateLimited).toHaveBeenCalledWith("ip:5.6.7.8", 600, 30);
-  });
-
-  it("limits only by address when the request has no IP", async () => {
-    mockHeaders.mockResolvedValue(new Headers());
-    await requestOtpAction({ email: "user@example.com" });
-    expect(mockIsOtpRateLimited).toHaveBeenCalledTimes(1);
-    expect(mockIsOtpRateLimited).toHaveBeenCalledWith("auth:user@example.com");
+    expect(mockIsRateLimited.mock.calls.map(([key]) => key)).toEqual([
+      "auth:user@example.com",
+      "codes",
+    ]);
   });
 
   it("makes no account: that happens on sign-in", async () => {
@@ -197,7 +199,7 @@ describe("requestOtpAction", () => {
         "000000"
       );
       expect(mockSendLoginOtp).not.toHaveBeenCalled();
-      expect(result).toEqual({});
+      expect(result).toEqual({ devCode: "000000" });
     });
 
     it.each([
@@ -226,7 +228,7 @@ describe("verifyOtpAction", () => {
   });
 
   it("returns rate limit error when rate-limited", async () => {
-    mockIsOtpRateLimited.mockResolvedValue(true);
+    mockIsRateLimited.mockResolvedValue(true);
     const result = await verifyOtpAction("user@example.com", "000000");
     expect(result.error).toMatch(/too many requests/i);
     expect(mockSignIn).not.toHaveBeenCalled();
@@ -257,9 +259,9 @@ describe("verifyOtpAction", () => {
     try {
       await verifyOtpAction("User@Example.com", "123456");
     } catch {}
-    expect(mockIsOtpRateLimited).toHaveBeenCalledWith(
+    expect(mockIsRateLimited).toHaveBeenCalledWith(
       "verify:user@example.com",
-      10
+      SIGN_IN_LIMITS.checkPerAddress
     );
     expect(mockSignIn).toHaveBeenCalledWith(
       "otp",

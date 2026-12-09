@@ -2,8 +2,7 @@ import NextAuth from "next-auth";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import Credentials from "next-auth/providers/credentials";
 import { prisma } from "@/lib/db";
-import { verifyOtp } from "@/domains/auth/email/otp";
-import { emailSchema } from "@/domains/auth/validations/auth";
+import { signInWithCode } from "@/domains/auth/lib/sign-in-with-code";
 import { authConfig } from "./auth.config";
 
 // How often a session re-reads its user, to pick up profile changes and to
@@ -22,26 +21,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     Credentials({
       id: "otp",
       credentials: { email: {}, otp: {} },
-      async authorize(credentials) {
-        // The sign-in endpoint can be called directly, so it parses its own
-        // input rather than trusting verifyOtpAction's.
-        const parsed = emailSchema.safeParse(credentials?.email);
-        const otp = credentials?.otp;
-        if (!parsed.success || typeof otp !== "string") return null;
-        const email = parsed.data;
-        const valid = await verifyOtp(`auth:${email}`, otp);
-        if (!valid) return null;
-        // A first sign-in makes the account: holding the code proves the
-        // address is theirs.
-        const emailVerified = new Date();
-        return prisma.user
-          .upsert({
-            where: { email },
-            create: { email, emailVerified },
-            update: { emailVerified },
-          })
-          .catch(() => null);
-      },
+      authorize: signInWithCode,
     }),
   ],
   callbacks: {

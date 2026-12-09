@@ -11,15 +11,18 @@ import {
 } from "../validations/auth";
 import type { ActionResult } from "@/lib/types/action";
 import { safeRedirectPath } from "@/lib/app-path";
-import { generateOtp, storeOtp, isOtpRateLimited } from "../email/otp";
+import { generateOtp, storeOtp } from "../email/otp";
+import { isRateLimited, SIGN_IN_LIMITS } from "../lib/rate-limit";
 import { sendLoginOtp } from "../email/send-login-otp";
 import { deleteUserUploads } from "@/domains/upload/lib/delete-user-uploads";
 import { headers } from "next/headers";
 import { DEV_SIGN_IN_CODE, devSignInEnabled } from "../lib/dev-sign-in";
 
+// `devCode` is the code to sign in with when this server takes the test
+// code instead of emailing one, so the form can say which.
 export async function requestOtpAction(
   data: RequestOtpInput
-): Promise<ActionResult> {
+): Promise<ActionResult & { devCode?: string }> {
   const parsed = requestOtpSchema.safeParse(data);
   if (!parsed.success) {
     return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
@@ -27,54 +30,47 @@ export async function requestOtpAction(
 
   const { email } = parsed.data;
 
-  // Per address, and per network so one sender can't email address after
-  // address. The network limit is generous: a church hall shares one IP.
-  const ip = await clientIp();
-  if (
-    (ip &&
-      (await isOtpRateLimited(
-        `ip:${ip}`,
-        IP_WINDOW_SECONDS,
-        IP_REQUESTS_PER_WINDOW
-      ))) ||
-    (await isOtpRateLimited(`auth:${email}`))
-  ) {
+  if (await codeRequestLimited(email)) {
     return {
       error: "Too many requests. Please wait a moment before trying again.",
     };
   }
 
-  // The account itself is made on sign-in (see auth.ts), not here, so asking
-  // for codes leaves no rows behind.
-  const devCode = devSignInEnabled();
-  const otp = devCode ? DEV_SIGN_IN_CODE : generateOtp();
+  // The account itself is made on sign-in (see signInWithCode), not here, so
+  // asking for codes leaves no rows behind.
+  const acceptsDevCode = devSignInEnabled();
+  const otp = acceptsDevCode ? DEV_SIGN_IN_CODE : generateOtp();
   await storeOtp(`auth:${email}`, otp);
 
-  if (!devCode) {
-    try {
-      await sendLoginOtp(email, otp);
-    } catch (err) {
-      console.error("Failed to send OTP email:", err);
-      return {
-        error: "We couldn't send your code. Please try again in a minute.",
-      };
-    }
-  }
+  if (acceptsDevCode) return { devCode: DEV_SIGN_IN_CODE };
 
+  try {
+    await sendLoginOtp(email, otp);
+  } catch (err) {
+    console.error("Failed to send OTP email:", err);
+    return {
+      error: "We couldn't send your code. Please try again in a minute.",
+    };
+  }
   return {};
 }
 
-const IP_WINDOW_SECONDS = 10 * 60;
-const IP_REQUESTS_PER_WINDOW = 30;
+// Checked narrowest first, so a request refused for its address doesn't use
+// up its network's or everyone's allowance. A request with no IP (only off
+// Vercel) is held to the address and overall limits.
+async function codeRequestLimited(email: string): Promise<boolean> {
+  if (await isRateLimited(`auth:${email}`, SIGN_IN_LIMITS.codePerAddress))
+    return true;
+  const ip = await clientIp();
+  if (ip && (await isRateLimited(`ip:${ip}`, SIGN_IN_LIMITS.codePerNetwork)))
+    return true;
+  return isRateLimited("codes", SIGN_IN_LIMITS.codesOverall);
+}
 
-// Vercel sets both headers itself, so a client can't choose its own.
+// Vercel sets x-real-ip to the connecting address itself, so a client can't
+// choose it. x-forwarded-for is not read: off Vercel a client can set it.
 async function clientIp(): Promise<string | null> {
-  const h = await headers();
-  return (
-    h.get("x-real-ip") ??
-    h.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    null
-  );
+  return (await headers()).get("x-real-ip");
 }
 
 export async function verifyOtpAction(
@@ -88,7 +84,10 @@ export async function verifyOtpAction(
   }
   const normalised = emailParsed.data;
 
-  const rateLimited = await isOtpRateLimited(`verify:${normalised}`, 10);
+  const rateLimited = await isRateLimited(
+    `verify:${normalised}`,
+    SIGN_IN_LIMITS.checkPerAddress
+  );
   if (rateLimited) {
     return { error: "Too many requests. Please wait before trying again." };
   }

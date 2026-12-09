@@ -127,10 +127,9 @@ jobs:
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
-          # The seeded test accounts sign in with 000000 (see devSignInEnabled);
-          # the build reads it for the login page's hint, the server to accept it.
+          # The seeded test accounts sign in with 000000 (see devSignInEnabled).
           DEPLOY_OUTPUT=$(vercel deploy --token="$VERCEL_TOKEN" \
-            --build-env OTP_DEV_BYPASS=true --env OTP_DEV_BYPASS=true 2>&1)
+            --env OTP_DEV_BYPASS=true 2>&1)
           DEPLOY_EXIT=$?
           if [ $DEPLOY_EXIT -ne 0 ]; then
             echo "::error::Vercel deployment failed (exit $DEPLOY_EXIT)"

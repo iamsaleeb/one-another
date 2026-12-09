@@ -10,12 +10,15 @@ const nextConfig: NextConfig = {
     "10.0.2.2", // Android emulator
     "192.168.0.3", // physical device on LAN
   ],
-  // Vercel already sends Strict-Transport-Security on every deployment.
   headers() {
     return [
       {
         source: "/:path*",
         headers: [
+          // HTTPS only, for two years. Subdomains are left out: other sites
+          // may live on them. Browsers ignore it over plain http, so local dev
+          // is unaffected.
+          { key: "Strict-Transport-Security", value: "max-age=63072000" },
           // No other site may frame the app (clickjacking).
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },

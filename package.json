@@ -56,7 +56,10 @@
   },
   "overrides": {
     "effect": "^3.21.0",
-    "@tootallnate/once": "^3.0.1"
+    "@tootallnate/once": "^3.0.1",
+    "@vercel/cli-config": {
+      "zod": "$zod"
+    }
   },
   "devDependencies": {
     "@capacitor/cli": "^8.5.3",

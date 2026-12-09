@@ -31,8 +31,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const email = parsed.data;
         const valid = await verifyOtp(`auth:${email}`, otp);
         if (!valid) return null;
+        // A first sign-in makes the account: holding the code proves the
+        // address is theirs.
+        const emailVerified = new Date();
         return prisma.user
-          .update({ where: { email }, data: { emailVerified: new Date() } })
+          .upsert({
+            where: { email },
+            create: { email, emailVerified },
+            update: { emailVerified },
+          })
           .catch(() => null);
       },
     }),

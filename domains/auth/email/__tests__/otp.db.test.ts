@@ -75,4 +75,19 @@ describe("isOtpRateLimited", () => {
 
     expect(results.filter((limited) => !limited)).toHaveLength(1);
   });
+
+  it("lets `limit` requests through in a window, then limits", async () => {
+    for (let i = 0; i < 3; i++) {
+      expect(await isOtpRateLimited(ID, 60, 3)).toBe(false);
+    }
+    expect(await isOtpRateLimited(ID, 60, 3)).toBe(true);
+  });
+
+  it("lets exactly `limit` of many requests at once through", async () => {
+    const results = await Promise.all(
+      Array.from({ length: 20 }, () => isOtpRateLimited(ID, 60, 5))
+    );
+
+    expect(results.filter((limited) => !limited)).toHaveLength(5);
+  });
 });

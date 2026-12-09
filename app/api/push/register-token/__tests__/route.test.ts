@@ -53,6 +53,14 @@ describe("POST /api/push/register-token", () => {
     expect(res.status).toBe(400);
   });
 
+  it("returns 400 when the token is too long to be one", async () => {
+    const res = await POST(
+      makeRequest({ token: "t".repeat(513), platform: "android" })
+    );
+    expect(res.status).toBe(400);
+    expect(mockUpsert).not.toHaveBeenCalled();
+  });
+
   it("returns 400 when platform is invalid", async () => {
     const res = await POST(makeRequest({ token: "tok", platform: "web" }));
     expect(res.status).toBe(400);

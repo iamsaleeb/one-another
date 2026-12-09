@@ -14,6 +14,8 @@ import { safeRedirectPath } from "@/lib/app-path";
 import { generateOtp, storeOtp, isOtpRateLimited } from "../email/otp";
 import { sendLoginOtp } from "../email/send-login-otp";
 import { deleteUserUploads } from "@/domains/upload/lib/delete-user-uploads";
+import { headers } from "next/headers";
+import { DEV_SIGN_IN_CODE, devSignInEnabled } from "../lib/dev-sign-in";
 
 export async function requestOtpAction(
   data: RequestOtpInput
@@ -25,32 +27,54 @@ export async function requestOtpAction(
 
   const { email } = parsed.data;
 
-  const rateLimited = await isOtpRateLimited(`auth:${email}`);
-  if (rateLimited) {
+  // Per address, and per network so one sender can't email address after
+  // address. The network limit is generous: a church hall shares one IP.
+  const ip = await clientIp();
+  if (
+    (ip &&
+      (await isOtpRateLimited(
+        `ip:${ip}`,
+        IP_WINDOW_SECONDS,
+        IP_REQUESTS_PER_WINDOW
+      ))) ||
+    (await isOtpRateLimited(`auth:${email}`))
+  ) {
     return {
       error: "Too many requests. Please wait a moment before trying again.",
     };
   }
 
-  await prisma.user.upsert({
-    where: { email },
-    create: { email },
-    update: {},
-  });
-
-  const isDevBypass = process.env.VERCEL_ENV !== "production";
-  const otp = isDevBypass ? "000000" : generateOtp();
+  // The account itself is made on sign-in (see auth.ts), not here, so asking
+  // for codes leaves no rows behind.
+  const devCode = devSignInEnabled();
+  const otp = devCode ? DEV_SIGN_IN_CODE : generateOtp();
   await storeOtp(`auth:${email}`, otp);
 
-  if (!isDevBypass) {
+  if (!devCode) {
     try {
       await sendLoginOtp(email, otp);
     } catch (err) {
       console.error("Failed to send OTP email:", err);
+      return {
+        error: "We couldn't send your code. Please try again in a minute.",
+      };
     }
   }
 
   return {};
+}
+
+const IP_WINDOW_SECONDS = 10 * 60;
+const IP_REQUESTS_PER_WINDOW = 30;
+
+// Vercel sets both headers itself, so a client can't choose its own.
+async function clientIp(): Promise<string | null> {
+  const h = await headers();
+  return (
+    h.get("x-real-ip") ??
+    h.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+    null
+  );
 }
 
 export async function verifyOtpAction(

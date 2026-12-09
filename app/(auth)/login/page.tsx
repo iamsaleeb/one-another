@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { UnifiedAuthForm } from "@/domains/auth/components/unified-auth-form";
+import { devSignInEnabled } from "@/domains/auth/lib/dev-sign-in";
 
-const devMode = process.env.VERCEL_ENV !== "production";
+const devMode = devSignInEnabled();
 
 export default function LoginPage() {
   return (

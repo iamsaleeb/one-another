@@ -31,6 +31,8 @@ jest.mock("@/lib/db", () => ({
   },
 }));
 
+jest.mock("next/headers", () => ({ headers: jest.fn() }));
+
 jest.mock("@/domains/upload/lib/delete-user-uploads", () => ({
   deleteUserUploads: jest.fn().mockResolvedValue(undefined),
 }));
@@ -63,6 +65,9 @@ import {
 } from "@/domains/auth/email/otp";
 import { sendLoginOtp } from "@/domains/auth/email/send-login-otp";
 import { deleteUserUploads } from "@/domains/upload/lib/delete-user-uploads";
+import { headers } from "next/headers";
+
+const mockHeaders = headers as jest.Mock;
 
 const mockSignIn = signIn as jest.Mock;
 const mockSignOut = signOut as jest.Mock;
@@ -93,42 +98,61 @@ beforeEach(() => {
 describe("requestOtpAction", () => {
   beforeEach(() => {
     process.env.VERCEL_ENV = "production";
+    mockHeaders.mockResolvedValue(new Headers({ "x-real-ip": "1.2.3.4" }));
   });
 
   afterEach(() => {
     delete process.env.VERCEL_ENV;
+    delete process.env.OTP_DEV_BYPASS;
   });
 
   it("returns fieldErrors for invalid email", async () => {
     const result = await requestOtpAction({ email: "not-an-email" });
     expect(result.fieldErrors?.email).toBeDefined();
-    expect(mockUpsert).not.toHaveBeenCalled();
-  });
-
-  it("returns rate limit error when rate-limited", async () => {
-    mockIsOtpRateLimited.mockResolvedValue(true);
-    const result = await requestOtpAction({ email: "user@example.com" });
-    expect(result.error).toMatch(/too many requests/i);
-    expect(mockUpsert).not.toHaveBeenCalled();
     expect(mockStoreOtp).not.toHaveBeenCalled();
   });
 
-  it("upserts user (creates if new, no-op if existing)", async () => {
+  it("returns rate limit error when the address is rate-limited", async () => {
+    mockIsOtpRateLimited.mockImplementation(async (id: string) =>
+      id.startsWith("auth:")
+    );
+    const result = await requestOtpAction({ email: "user@example.com" });
+    expect(result.error).toMatch(/too many requests/i);
+    expect(mockStoreOtp).not.toHaveBeenCalled();
+  });
+
+  it("returns rate limit error when the network is rate-limited", async () => {
+    mockIsOtpRateLimited.mockImplementation(async (id: string) =>
+      id.startsWith("ip:")
+    );
+    const result = await requestOtpAction({ email: "user@example.com" });
+    expect(result.error).toMatch(/too many requests/i);
+    expect(mockIsOtpRateLimited).toHaveBeenCalledWith("ip:1.2.3.4", 600, 30);
+    expect(mockStoreOtp).not.toHaveBeenCalled();
+  });
+
+  it("takes the first x-forwarded-for address when there is no x-real-ip", async () => {
+    mockHeaders.mockResolvedValue(
+      new Headers({ "x-forwarded-for": "5.6.7.8, 10.0.0.1" })
+    );
+    await requestOtpAction({ email: "user@example.com" });
+    expect(mockIsOtpRateLimited).toHaveBeenCalledWith("ip:5.6.7.8", 600, 30);
+  });
+
+  it("limits only by address when the request has no IP", async () => {
+    mockHeaders.mockResolvedValue(new Headers());
+    await requestOtpAction({ email: "user@example.com" });
+    expect(mockIsOtpRateLimited).toHaveBeenCalledTimes(1);
+    expect(mockIsOtpRateLimited).toHaveBeenCalledWith("auth:user@example.com");
+  });
+
+  it("makes no account: that happens on sign-in", async () => {
     await requestOtpAction({ email: "new@example.com" });
-    expect(mockUpsert).toHaveBeenCalledWith({
-      where: { email: "new@example.com" },
-      create: { email: "new@example.com" },
-      update: {},
-    });
+    expect(mockUpsert).not.toHaveBeenCalled();
   });
 
   it("trims and lowercases the email, so one address is one account", async () => {
     await requestOtpAction({ email: "  New@Example.COM " });
-    expect(mockUpsert).toHaveBeenCalledWith({
-      where: { email: "new@example.com" },
-      create: { email: "new@example.com" },
-      update: {},
-    });
     expect(mockStoreOtp).toHaveBeenCalledWith("auth:new@example.com", "123456");
   });
 
@@ -150,47 +174,43 @@ describe("requestOtpAction", () => {
     expect(result).toEqual({});
   });
 
-  it("returns {} even when email send fails (non-fatal)", async () => {
+  it("says so when the email can't be sent", async () => {
     mockSendLoginOtp.mockRejectedValue(new Error("SMTP error"));
     const result = await requestOtpAction({ email: "user@example.com" });
-    expect(result).toEqual({});
+    expect(result.error).toMatch(/couldn't send your code/i);
   });
 
-  describe("dev bypass (VERCEL_ENV !== production)", () => {
-    afterEach(() => {
-      delete process.env.VERCEL_ENV;
-    });
-
+  describe("dev code", () => {
     it.each([
-      ["preview", "preview"],
-      ["local dev (undefined)", undefined],
-      ["development", "development"],
-    ])("stores 000000 and skips email for %s", async (_label, env) => {
-      if (env !== undefined) {
-        process.env.VERCEL_ENV = env;
-      } else {
-        delete process.env.VERCEL_ENV;
-      }
-      await requestOtpAction({ email: "user@example.com" });
+      ["a preview that asks for it", "preview", "true"],
+      ["a local build that asks for it", undefined, "true"],
+    ])("stores 000000 and skips email for %s", async (_label, env, flag) => {
+      if (env !== undefined) process.env.VERCEL_ENV = env;
+      else delete process.env.VERCEL_ENV;
+      process.env.OTP_DEV_BYPASS = flag;
+
+      const result = await requestOtpAction({ email: "user@example.com" });
+
       expect(mockGenerateOtp).not.toHaveBeenCalled();
       expect(mockStoreOtp).toHaveBeenCalledWith(
         "auth:user@example.com",
         "000000"
       );
       expect(mockSendLoginOtp).not.toHaveBeenCalled();
+      expect(result).toEqual({});
     });
 
-    it("does not bypass when VERCEL_ENV=production", async () => {
-      process.env.VERCEL_ENV = "production";
+    it.each([
+      ["production, even when asked for", "production", "true"],
+      ["a preview that doesn't ask for it", "preview", undefined],
+    ])("sends a real code in %s", async (_label, env, flag) => {
+      process.env.VERCEL_ENV = env;
+      if (flag !== undefined) process.env.OTP_DEV_BYPASS = flag;
+
       await requestOtpAction({ email: "user@example.com" });
+
       expect(mockGenerateOtp).toHaveBeenCalled();
       expect(mockSendLoginOtp).toHaveBeenCalled();
-    });
-
-    it("still returns {}", async () => {
-      process.env.VERCEL_ENV = "preview";
-      const result = await requestOtpAction({ email: "user@example.com" });
-      expect(result).toEqual({});
     });
   });
 });

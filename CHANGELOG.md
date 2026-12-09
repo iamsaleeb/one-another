@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.20.0](https://github.com/iamsaleeb/one-another/compare/one-another-v0.19.0...one-another-v0.20.0) (2026-12-09)
+
+
+### Features
+
+* **events:** Categories as a code registry, with Category details and Seasons ([#165](https://github.com/iamsaleeb/one-another/issues/165)) ([ecc177a](https://github.com/iamsaleeb/one-another/commit/ecc177a290956a73447ab6e18e4776ef5deef0a0))
+* **organisers:** Organisers host a Church's Events and Series ([#167](https://github.com/iamsaleeb/one-another/issues/167)) ([3d00be8](https://github.com/iamsaleeb/one-another/commit/3d00be8b01f92fb28b68e4d8aed5a1f166898001))
+
+
+### Bug Fixes
+
+* harden sign-in and server for launch ([#169](https://github.com/iamsaleeb/one-another/issues/169)) ([7296a09](https://github.com/iamsaleeb/one-another/commit/7296a09211016d82d7eb863f75b42796116cd563))
+
 ## [0.19.0](https://github.com/iamsaleeb/one-another/compare/one-another-v0.18.0...one-another-v0.19.0) (2026-12-04)
 
 

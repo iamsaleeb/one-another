@@ -1,41 +1,8 @@
 import crypto from "crypto";
-import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
-
-const RATE_LIMIT_TTL_SECONDS = 60;
 
 // Wrong guesses a sign-in code takes before it is spent.
 export const MAX_OTP_ATTEMPTS = 5;
-
-// One request per identifier per window. The window is a row keyed by the
-// identifier, so of two requests at once only one can create it.
-export async function isOtpRateLimited(
-  identifier: string,
-  ttlSeconds = RATE_LIMIT_TTL_SECONDS
-): Promise<boolean> {
-  const key = `ratelimit:${identifier}`;
-  const now = new Date();
-  await prisma.verificationToken.deleteMany({
-    where: { identifier: key, expires: { lte: now } },
-  });
-  try {
-    await prisma.verificationToken.create({
-      data: {
-        identifier: key,
-        token: "rate-limit",
-        expires: new Date(now.getTime() + ttlSeconds * 1000),
-      },
-    });
-    return false;
-  } catch (err) {
-    if (
-      err instanceof Prisma.PrismaClientKnownRequestError &&
-      err.code === "P2002"
-    )
-      return true;
-    throw err;
-  }
-}
 
 export function generateOtp(): string {
   return crypto.randomInt(100000, 1000000).toString();

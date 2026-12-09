@@ -54,13 +54,11 @@ function intentBannerText(intent: string, label: string): string | null {
 
 export function UnifiedAuthForm({
   className,
-  devMode = false,
   intent: intentProp,
   label: labelProp,
   callbackUrl: callbackUrlProp,
   ...props
 }: React.ComponentProps<"div"> & {
-  devMode?: boolean;
   intent?: string;
   label?: string;
   callbackUrl?: string;
@@ -77,6 +75,8 @@ export function UnifiedAuthForm({
   const [email, setEmail] = useState("");
   const [cooldown, setCooldown] = useState(0);
   const [resendError, setResendError] = useState<string | null>(null);
+  // Set by the server when it accepts the test code instead of emailing one.
+  const [devCode, setDevCode] = useState<string>();
 
   const emailForm = useForm<RequestOtpInput>({
     resolver: zodResolver(requestOtpSchema),
@@ -101,6 +101,7 @@ export function UnifiedAuthForm({
       return;
     }
     setEmail(data.email);
+    setDevCode(result.devCode);
     setCooldown(RESEND_COOLDOWN);
     setStep("otp");
   });
@@ -257,11 +258,11 @@ export function UnifiedAuthForm({
                         </Field>
                       )}
                     />
-                    {devMode && (
+                    {devCode && (
                       <Alert>
                         <AlertDescription className="text-center text-sm">
                           Dev environment — use code{" "}
-                          <span className="font-mono font-bold">000000</span>
+                          <span className="font-mono font-bold">{devCode}</span>
                         </AlertDescription>
                       </Alert>
                     )}

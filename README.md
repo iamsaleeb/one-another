@@ -10,7 +10,7 @@ A church event discovery and management platform. Browse events from local churc
 - **Churches** — Browse church profiles, view service times, and follow churches
 - **Organisers** — groups inside a Church (such as its Youth) that host Events and Series; a small Church hosts everything itself (see `docs/adr/0003`)
 - **Roles** — Grants on a Church, Organiser, Series or Event, cascading down the hierarchy, plus platform admins; checked through one CASL Ability (see `GLOSSARY.md` and `docs/adr/0001`)
-- **Authentication** — Email/password sign-up and OAuth via [Auth.js v5](https://authjs.dev)
+- **Authentication** — Passwordless sign-in with a 6-digit code emailed through [Resend](https://resend.com), on [Auth.js v5](https://authjs.dev). The account is made on the first successful sign-in
 - **Push notifications** — Event reminders sent via FCM to Android and iOS devices, with per-user opt-out preferences
 - **Mobile** — Native Android and iOS apps via Capacitor
 
@@ -53,6 +53,9 @@ Copy `.env.example` to `.env.local` and fill in the required values:
 DATABASE_URL="postgresql://user:password@localhost:5432/oneanother"
 AUTH_SECRET="your-auth-secret"
 
+# Sign in with 000000 instead of an emailed code (seeded test accounts)
+OTP_DEV_BYPASS=true
+
 # Vercel Blob (photo uploads)
 BLOB_READ_WRITE_TOKEN="vercel_blob_rw_..."
 
@@ -61,6 +64,12 @@ FIREBASE_PROJECT_ID="your-firebase-project-id"
 FIREBASE_CLIENT_EMAIL="firebase-adminsdk@your-project.iam.gserviceaccount.com"
 FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
 ```
+
+`OTP_DEV_BYPASS=true` makes the server accept the code `000000` for any
+email instead of sending one, which is how the seeded accounts sign in. It is
+never honoured when `VERCEL_ENV` is `production`. Leave it unset when your
+database holds real accounts. PR previews set it on deploy; any other
+deployment needs it set on the Vercel project to use the test code.
 
 ### 3. Set up the database
 

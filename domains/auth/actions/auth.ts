@@ -11,13 +11,18 @@ import {
 } from "../validations/auth";
 import type { ActionResult } from "@/lib/types/action";
 import { safeRedirectPath } from "@/lib/app-path";
-import { generateOtp, storeOtp, isOtpRateLimited } from "../email/otp";
+import { generateOtp, storeOtp } from "../email/otp";
+import { isRateLimited, SIGN_IN_LIMITS } from "../lib/rate-limit";
 import { sendLoginOtp } from "../email/send-login-otp";
 import { deleteUserUploads } from "@/domains/upload/lib/delete-user-uploads";
+import { headers } from "next/headers";
+import { DEV_SIGN_IN_CODE, devSignInEnabled } from "../lib/dev-sign-in";
 
+// `devCode` is the code to sign in with when this server takes the test
+// code instead of emailing one, so the form can say which.
 export async function requestOtpAction(
   data: RequestOtpInput
-): Promise<ActionResult> {
+): Promise<ActionResult & { devCode?: string }> {
   const parsed = requestOtpSchema.safeParse(data);
   if (!parsed.success) {
     return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
@@ -25,32 +30,47 @@ export async function requestOtpAction(
 
   const { email } = parsed.data;
 
-  const rateLimited = await isOtpRateLimited(`auth:${email}`);
-  if (rateLimited) {
+  if (await codeRequestLimited(email)) {
     return {
       error: "Too many requests. Please wait a moment before trying again.",
     };
   }
 
-  await prisma.user.upsert({
-    where: { email },
-    create: { email },
-    update: {},
-  });
-
-  const isDevBypass = process.env.VERCEL_ENV !== "production";
-  const otp = isDevBypass ? "000000" : generateOtp();
+  // The account itself is made on sign-in (see signInWithCode), not here, so
+  // asking for codes leaves no rows behind.
+  const acceptsDevCode = devSignInEnabled();
+  const otp = acceptsDevCode ? DEV_SIGN_IN_CODE : generateOtp();
   await storeOtp(`auth:${email}`, otp);
 
-  if (!isDevBypass) {
-    try {
-      await sendLoginOtp(email, otp);
-    } catch (err) {
-      console.error("Failed to send OTP email:", err);
-    }
-  }
+  if (acceptsDevCode) return { devCode: DEV_SIGN_IN_CODE };
 
+  try {
+    await sendLoginOtp(email, otp);
+  } catch (err) {
+    console.error("Failed to send OTP email:", err);
+    return {
+      error: "We couldn't send your code. Please try again in a minute.",
+    };
+  }
   return {};
+}
+
+// Checked narrowest first, so a request refused for its address doesn't use
+// up its network's or everyone's allowance. A request with no IP (only off
+// Vercel) is held to the address and overall limits.
+async function codeRequestLimited(email: string): Promise<boolean> {
+  if (await isRateLimited(`auth:${email}`, SIGN_IN_LIMITS.codePerAddress))
+    return true;
+  const ip = await clientIp();
+  if (ip && (await isRateLimited(`ip:${ip}`, SIGN_IN_LIMITS.codePerNetwork)))
+    return true;
+  return isRateLimited("codes", SIGN_IN_LIMITS.codesOverall);
+}
+
+// Vercel sets x-real-ip to the connecting address itself, so a client can't
+// choose it. x-forwarded-for is not read: off Vercel a client can set it.
+async function clientIp(): Promise<string | null> {
+  return (await headers()).get("x-real-ip");
 }
 
 export async function verifyOtpAction(
@@ -64,7 +84,10 @@ export async function verifyOtpAction(
   }
   const normalised = emailParsed.data;
 
-  const rateLimited = await isOtpRateLimited(`verify:${normalised}`, 10);
+  const rateLimited = await isRateLimited(
+    `verify:${normalised}`,
+    SIGN_IN_LIMITS.checkPerAddress
+  );
   if (rateLimited) {
     return { error: "Too many requests. Please wait before trying again." };
   }

@@ -225,14 +225,15 @@ describe("UnifiedAuthForm — OTP step", () => {
     expect(mockRouterPush).not.toHaveBeenCalled();
   });
 
-  it("shows dev hint with 000000 when devMode=true", async () => {
-    await navigateToOtpStep({ devMode: true });
+  it("shows the test code when the server says it takes one", async () => {
+    mockRequestOtpAction.mockResolvedValue({ devCode: "000000" });
+    await navigateToOtpStep();
     expect(screen.getByText(/dev environment/i)).toBeInTheDocument();
     expect(screen.getByText("000000")).toBeInTheDocument();
   });
 
-  it("does not show dev hint when devMode=false", async () => {
-    await navigateToOtpStep({ devMode: false });
+  it("shows no test code when the server emailed a real one", async () => {
+    await navigateToOtpStep();
     expect(screen.queryByText(/dev environment/i)).not.toBeInTheDocument();
   });
 });

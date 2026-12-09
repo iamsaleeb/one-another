@@ -4,7 +4,8 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 
 const registerTokenSchema = z.object({
-  token: z.string().min(1),
+  // FCM tokens run to about 200 characters; anything far longer isn't one.
+  token: z.string().min(1).max(512),
   platform: z.enum(["android", "ios"]),
 });
 

@@ -1,14 +1,16 @@
 "use client";
 
-import { useOptimistic, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   followSeriesAction,
   unfollowSeriesAction,
 } from "@/domains/series/actions/series";
+import {
+  pendingDelta,
+  useOptimisticToggle,
+} from "@/hooks/use-optimistic-toggle";
 
 interface FollowSeriesButtonProps {
   seriesId: string;
@@ -26,16 +28,16 @@ export function FollowSeriesButton({
   isAuthenticated,
 }: FollowSeriesButtonProps) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const [optimisticFollowing, setOptimisticFollowing] =
-    useOptimistic(isFollowing);
-
+  const {
+    shown: optimisticFollowing,
+    isPending,
+    toggle,
+  } = useOptimisticToggle(isFollowing, {
+    on: () => followSeriesAction(seriesId),
+    off: () => unfollowSeriesAction(seriesId),
+  });
   const displayCount =
-    optimisticFollowing !== isFollowing
-      ? optimisticFollowing
-        ? followerCount + 1
-        : followerCount - 1
-      : followerCount;
+    followerCount + pendingDelta(isFollowing, optimisticFollowing);
 
   function handleClick() {
     // Signed out, saving starts at login and comes back here.
@@ -45,15 +47,7 @@ export function FollowSeriesButton({
       );
       return;
     }
-    startTransition(async () => {
-      setOptimisticFollowing(!optimisticFollowing);
-      const result = optimisticFollowing
-        ? await unfollowSeriesAction(seriesId)
-        : await followSeriesAction(seriesId);
-      // The optimistic value falls back to the server's when the transition
-      // ends, so an error only needs telling.
-      if (result.error) toast.error(result.error);
-    });
+    toggle();
   }
 
   return (

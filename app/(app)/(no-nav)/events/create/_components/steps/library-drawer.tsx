@@ -57,7 +57,7 @@ export function LibraryDrawer({
             onChange={(e) => setSearch(e.target.value)}
           />
 
-          <div className="flex max-h-[50vh] flex-col gap-2 overflow-y-auto pb-2">
+          <div className="flex max-h-[50dvh] flex-col gap-2 overflow-y-auto pb-2">
             {filtered.length === 0 ? (
               <p className="text-muted-foreground py-6 text-center text-sm">
                 {items.length === 0

@@ -60,13 +60,23 @@ export function HelperRequestSkeleton() {
   );
 }
 
+/** One labelled input of a form. */
+export function FieldSkeleton() {
+  return (
+    <div className="flex flex-col gap-2">
+      <Skeleton className="h-4 w-24" />
+      <Skeleton className="h-10 w-full rounded-lg" />
+    </div>
+  );
+}
+
 /** A titled screen holding one form in a card. */
 export function FormCardSkeleton({
   title,
-  fields = 4,
+  fields,
 }: {
   title: string;
-  fields?: number;
+  fields: number;
 }) {
   return (
     <div className="mx-auto max-w-lg">
@@ -74,10 +84,7 @@ export function FormCardSkeleton({
       <div className="px-4 pb-6">
         <Card className="gap-4 p-5">
           {Array.from({ length: fields }, (_, i) => (
-            <div key={i} className="flex flex-col gap-2">
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-10 w-full rounded-lg" />
-            </div>
+            <FieldSkeleton key={i} />
           ))}
           <Skeleton className="h-10 w-full rounded-lg" />
         </Card>

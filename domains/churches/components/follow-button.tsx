@@ -1,14 +1,13 @@
 "use client";
 
-import { useOptimistic, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   followChurchAction,
   unfollowChurchAction,
 } from "@/domains/churches/actions/churches";
+import { useOptimisticToggle } from "@/hooks/use-optimistic-toggle";
 
 interface FollowButtonProps {
   churchId: string;
@@ -26,23 +25,21 @@ export function FollowButton({
   size = "default",
 }: FollowButtonProps) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  // Flips the moment it is tapped; the server's answer replaces it, and an
-  // error puts it back.
-  const [following, setFollowing] = useOptimistic(isFollowing);
+  const {
+    shown: following,
+    isPending,
+    toggle,
+  } = useOptimisticToggle(isFollowing, {
+    on: () => followChurchAction(churchId),
+    off: () => unfollowChurchAction(churchId),
+  });
 
   function handleClick() {
     if (!isAuthenticated) {
       router.push(loginUrl);
       return;
     }
-    startTransition(async () => {
-      setFollowing(!following);
-      const result = following
-        ? await unfollowChurchAction(churchId)
-        : await followChurchAction(churchId);
-      if (result?.error) toast.error(result.error);
-    });
+    toggle();
   }
 
   return (

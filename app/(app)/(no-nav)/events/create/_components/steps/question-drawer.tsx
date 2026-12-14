@@ -133,7 +133,7 @@ export function QuestionDrawer({
               </DrawerTitle>
             </DrawerHeader>
 
-            <div className="flex max-h-[70vh] flex-col gap-4 overflow-y-auto px-4 pb-2">
+            <div className="flex max-h-[70dvh] flex-col gap-4 overflow-y-auto px-4 pb-2">
               <Button
                 type="button"
                 variant="outline"

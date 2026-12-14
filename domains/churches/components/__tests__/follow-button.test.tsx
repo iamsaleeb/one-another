@@ -27,8 +27,8 @@ import { FollowButton } from "../follow-button";
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockFollowChurchAction.mockResolvedValue(undefined);
-  mockUnfollowChurchAction.mockResolvedValue(undefined);
+  mockFollowChurchAction.mockResolvedValue({});
+  mockUnfollowChurchAction.mockResolvedValue({});
 });
 
 const LOGIN_URL =

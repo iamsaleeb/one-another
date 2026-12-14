@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useForm, useWatch, Controller, type Path } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Check } from "lucide-react";
+import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -51,6 +52,10 @@ interface RegistrationDrawerProps {
   collectNotes: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  // Shows the registration as made (or cancelled) before the server answers.
+  // Called inside this drawer's transitions, so it can be a useOptimistic
+  // setter: the server's value takes over when the transition ends.
+  onOptimisticRegistered?: (registered: boolean) => void;
   // The days an Event open to partial days can be attended; empty otherwise.
   partialDays: string[];
   questions?: Question[];
@@ -124,6 +129,7 @@ export function RegistrationDrawer({
   collectNotes,
   open,
   onOpenChange,
+  onOptimisticRegistered,
   partialDays,
   questions,
   existingResponses,
@@ -231,19 +237,31 @@ export function RegistrationDrawer({
   }
 
   function handleUnregister() {
+    // Outside the transition: state set inside an async one waits for it.
+    handleOpenChange(false);
     startUnattendTransition(async () => {
-      await unattendEventAction(eventId);
-      handleOpenChange(false);
+      onOptimisticRegistered?.(false);
+      const result = await unattendEventAction(eventId);
+      if (result.error) toast.error(result.error);
     });
   }
 
   function onSubmit(data: RegistrationFormValues) {
     setServerError(null);
+    // A new registration closes the drawer at once and shows as made. Changes
+    // to an existing one wait in the drawer: there is nothing to show early.
+    const isNew = !isRegistered;
+    // Outside the transition: state set inside an async one waits for it.
+    // Not handleOpenChange: that resets the answers, needed if it fails.
+    if (isNew) onOpenChange(false);
     startTransition(async () => {
+      if (isNew) onOptimisticRegistered?.(true);
       const result = await registerEventAction(eventId, data);
       if (result.error) {
         setServerError(result.error);
         setStep(skipDetailsStep ? 0 : "details");
+        // Back to the form, answers intact, with the error showing.
+        if (isNew) onOpenChange(true);
       } else {
         handleOpenChange(false);
       }

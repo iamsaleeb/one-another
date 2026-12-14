@@ -13,7 +13,7 @@ export default function GlobalError(props: {
     <html lang="en-AU">
       <body className="bg-background text-foreground antialiased">
         <title>Something went wrong — 1Another</title>
-        <main className="flex min-h-screen items-center justify-center">
+        <main className="flex min-h-dvh items-center justify-center">
           <ErrorState {...props} />
         </main>
       </body>

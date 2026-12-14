@@ -1,6 +1,5 @@
 "use client";
 
-import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,6 +7,7 @@ import {
   followChurchAction,
   unfollowChurchAction,
 } from "@/domains/churches/actions/churches";
+import { useOptimisticToggle } from "@/hooks/use-optimistic-toggle";
 
 interface FollowButtonProps {
   churchId: string;
@@ -25,32 +25,34 @@ export function FollowButton({
   size = "default",
 }: FollowButtonProps) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const {
+    shown: following,
+    isPending,
+    toggle,
+  } = useOptimisticToggle(isFollowing, {
+    on: () => followChurchAction(churchId),
+    off: () => unfollowChurchAction(churchId),
+  });
 
   function handleClick() {
     if (!isAuthenticated) {
       router.push(loginUrl);
       return;
     }
-    startTransition(async () => {
-      if (isFollowing) {
-        await unfollowChurchAction(churchId);
-      } else {
-        await followChurchAction(churchId);
-      }
-    });
+    toggle();
   }
 
   return (
     <Button
       onClick={handleClick}
       disabled={isPending}
-      variant={isFollowing ? "outline" : "default"}
+      variant={following ? "outline" : "default"}
       size={size}
-      className={isFollowing ? "gap-1.5" : ""}
+      className={following ? "gap-1.5" : ""}
+      aria-pressed={following}
     >
-      {isFollowing && <Check className="size-4" />}
-      {isPending ? "..." : isFollowing ? "Following" : "Follow"}
+      {following && <Check className="size-4" />}
+      {following ? "Following" : "Follow"}
     </Button>
   );
 }

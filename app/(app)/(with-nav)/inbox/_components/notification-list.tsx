@@ -1,9 +1,17 @@
 "use client";
 
-import { Fragment, useEffect, useState, useTransition } from "react";
+import {
+  Fragment,
+  useEffect,
+  useEffectEvent,
+  useOptimistic,
+  useState,
+  useTransition,
+} from "react";
 import { useRouter } from "next/navigation";
 import { Bell, Inbox } from "lucide-react";
 import { NotificationItem } from "@/domains/notifications/components/notification-item";
+import { useInboxRead } from "@/domains/notifications/components/inbox-read-provider";
 import {
   markReadAction,
   loadMoreNotificationsAction,
@@ -35,19 +43,38 @@ export function NotificationList({
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [page, setPage] = useState(1);
   const hasUnread = notifications.some((n) => n.readAt === null);
+  // Shown read as soon as the Inbox marks them, before the server answers;
+  // back to unread if marking fails.
+  const [shownNotifications, showListRead] = useOptimistic(
+    notifications,
+    (list: InboxNotification[], readAt: string) =>
+      list.map((n) => (n.readAt === null ? { ...n, readAt } : n))
+  );
+  const { showAllRead: clearInboxDot } = useInboxRead();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  // Its own transition, so marking read never shows as "Loading..." on the
+  // Load more button.
+  const [, startMarkRead] = useTransition();
+
+  // An effect event: marking read starts from the effect below, but is not a
+  // reason for the effect to run again.
+  const markAllRead = useEffectEvent(() => {
+    startMarkRead(async () => {
+      showListRead(new Date().toISOString());
+      clearInboxDot();
+      await markReadAction().catch((err) =>
+        console.error("[NotificationList] markReadAction failed:", err)
+      );
+      // Within the transition, so the optimistic read holds until the
+      // refreshed page (and its unread count) arrives.
+      startMarkRead(() => router.refresh());
+    });
+  });
 
   useEffect(() => {
-    if (hasUnread && filter === "all") {
-      startTransition(async () => {
-        await markReadAction().catch((err) =>
-          console.error("[NotificationList] markReadAction failed:", err)
-        );
-        router.refresh();
-      });
-    }
-  }, [hasUnread, filter, router]);
+    if (hasUnread && filter === "all") markAllRead();
+  }, [hasUnread, filter]);
 
   function handleLoadMore() {
     const nextPage = page + 1;
@@ -77,8 +104,8 @@ export function NotificationList({
 
   const displayed =
     filter === "unread"
-      ? notifications.filter((n) => n.readAt === null)
-      : notifications;
+      ? shownNotifications.filter((n) => n.readAt === null)
+      : shownNotifications;
 
   if (displayed.length === 0) {
     return (

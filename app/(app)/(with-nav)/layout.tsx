@@ -4,15 +4,17 @@ import { getAbility, hasAnyGrant } from "@/domains/roles";
 import { BottomNav } from "@/components/bottom-nav";
 import { CreateEventFAB } from "@/domains/events/components/create-event-fab";
 import { getCachedUnreadCount } from "@/domains/notifications/actions/data";
+import { InboxReadProvider } from "@/domains/notifications/components/inbox-read-provider";
 
 export default function NavLayout({ children }: { children: React.ReactNode }) {
+  // Shared by the Inbox and the bottom nav, so marking read clears the dot.
   return (
-    <div>
+    <InboxReadProvider>
       <Suspense fallback={<NavShellFallback />}>
         <NavShell />
       </Suspense>
       <main className="pb-nav">{children}</main>
-    </div>
+    </InboxReadProvider>
   );
 }
 

@@ -18,12 +18,17 @@ jest.mock("@/domains/churches/actions/churches", () => ({
 
 jest.mock("lucide-react", () => ({ Check: () => null }));
 
+const mockToastError = jest.fn();
+jest.mock("sonner", () => ({
+  toast: { error: (...args: unknown[]) => mockToastError(...args) },
+}));
+
 import { FollowButton } from "../follow-button";
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockFollowChurchAction.mockResolvedValue(undefined);
-  mockUnfollowChurchAction.mockResolvedValue(undefined);
+  mockFollowChurchAction.mockResolvedValue({});
+  mockUnfollowChurchAction.mockResolvedValue({});
 });
 
 const LOGIN_URL =
@@ -99,5 +104,47 @@ describe("FollowButton — authenticated", () => {
     expect(
       screen.getByRole("button", { name: /following/i })
     ).toBeInTheDocument();
+  });
+});
+
+describe("FollowButton — optimistic", () => {
+  it("shows 'Following' before the server answers", async () => {
+    let resolve: (v: object) => void = () => {};
+    mockFollowChurchAction.mockReturnValue(
+      new Promise((r) => {
+        resolve = r;
+      })
+    );
+    render(
+      <FollowButton
+        churchId="ch-1"
+        isFollowing={false}
+        isAuthenticated={true}
+        loginUrl={LOGIN_URL}
+      />
+    );
+    await userEvent.click(screen.getByRole("button", { name: /follow/i }));
+    expect(screen.getByRole("button", { name: /following/i })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    resolve({});
+  });
+
+  it("goes back to 'Follow' and toasts when the server refuses", async () => {
+    mockFollowChurchAction.mockResolvedValue({ error: "Church not found." });
+    render(
+      <FollowButton
+        churchId="ch-1"
+        isFollowing={false}
+        isAuthenticated={true}
+        loginUrl={LOGIN_URL}
+      />
+    );
+    await userEvent.click(screen.getByRole("button", { name: /follow/i }));
+    expect(mockToastError).toHaveBeenCalledWith("Church not found.");
+    expect(
+      await screen.findByRole("button", { name: /^follow$/i })
+    ).toHaveAttribute("aria-pressed", "false");
   });
 });

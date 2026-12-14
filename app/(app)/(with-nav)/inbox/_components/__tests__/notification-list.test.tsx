@@ -110,3 +110,54 @@ describe("NotificationList", () => {
     });
   });
 });
+
+describe("NotificationList — optimistic read", () => {
+  it("leaves notifications unread when opened on the Unread view", async () => {
+    let finish: () => void = () => {};
+    mockMarkReadAction.mockReturnValue(
+      new Promise<void>((r) => {
+        finish = r;
+      })
+    );
+    render(
+      <NotificationList
+        initialNotifications={[unreadNotification]}
+        hasMore={false}
+        filter="unread"
+      />
+    );
+    // The unread filter is not where marking starts, so nothing is hidden.
+    expect(screen.getByTestId("notification-1")).toBeInTheDocument();
+    finish();
+  });
+
+  it("empties the Unread view at once when marking from All", async () => {
+    let finish: () => void = () => {};
+    mockMarkReadAction.mockReturnValue(
+      new Promise<void>((r) => {
+        finish = r;
+      })
+    );
+    const { rerender } = render(
+      <NotificationList
+        initialNotifications={[unreadNotification]}
+        hasMore={false}
+        filter="all"
+      />
+    );
+    await waitFor(() => expect(mockMarkReadAction).toHaveBeenCalled());
+    rerender(
+      <NotificationList
+        initialNotifications={[unreadNotification]}
+        hasMore={false}
+        filter="unread"
+      />
+    );
+    expect(screen.queryByTestId("notification-1")).not.toBeInTheDocument();
+    expect(screen.getByText("No unread notifications")).toBeInTheDocument();
+
+    // Marking failed and nothing refreshed: the notification is unread again.
+    await act(async () => finish());
+    expect(await screen.findByTestId("notification-1")).toBeInTheDocument();
+  });
+});

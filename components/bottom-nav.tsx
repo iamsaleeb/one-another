@@ -11,6 +11,7 @@ import {
   Bell,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useInboxRead } from "@/domains/notifications/components/inbox-read-provider";
 
 const publicTabs = [
   { label: "Home", href: "/", icon: Home },
@@ -39,6 +40,7 @@ export function BottomNav({
   unreadCount = 0,
 }: BottomNavProps) {
   const pathname = usePathname();
+  const { markingAllRead } = useInboxRead();
 
   const tabs = isAuthenticated
     ? isAdmin
@@ -53,7 +55,10 @@ export function BottomNav({
       <div className="flex h-16 items-center justify-around px-2">
         {tabs.map(({ label, href, icon: Icon }) => {
           const isActive = pathname === href;
-          const showDot = href === "/inbox" && unreadCount > 0;
+          // Hidden while the Inbox marks everything read, before the server's
+          // new count arrives; it comes back if marking fails.
+          const showDot =
+            href === "/inbox" && unreadCount > 0 && !markingAllRead;
           return (
             <Link
               key={href}

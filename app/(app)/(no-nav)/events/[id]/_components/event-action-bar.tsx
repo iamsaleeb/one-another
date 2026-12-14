@@ -23,6 +23,7 @@ import {
   followSeriesAction,
   unfollowSeriesAction,
 } from "@/domains/series/actions/series";
+import { pendingDelta } from "@/hooks/use-optimistic-toggle";
 import { RegistrationDrawer } from "./registration-drawer";
 import { AttendeesDrawer } from "./attendees-drawer";
 import type { getEventAttendees } from "@/domains/events/actions/data";
@@ -91,11 +92,17 @@ export function EventActionBar({
   const [attendeesDrawerOpen, setAttendeesDrawerOpen] = useState(false);
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  // Registered as far as the screen shows: the registration drawer flips it
+  // the moment the user registers or cancels, before the server answers.
+  const [optimisticRegistered, setOptimisticRegistered] =
+    useOptimistic(isRegistered);
+  // A registration or cancellation is still on its way to the server.
+  const registering = optimisticRegistered !== isRegistered;
   // What the user has saved: nothing, this session, or every session of the
   // Series (a Series follow). Registering counts as saving this session.
   const actual: SaveChoice = isFollowingSeries
     ? "all"
-    : isSaved || isRegistered
+    : isSaved || optimisticRegistered
       ? "one"
       : "none";
   const [choice, setChoice] = useOptimistic(actual);
@@ -145,8 +152,11 @@ export function EventActionBar({
     });
   }
 
-  const spotsLeft = capacity != null ? capacity - spotsUsed : null;
-  const isFull = spotsLeft != null && spotsLeft <= 0 && !isRegistered;
+  // Counts an optimistic registration or cancellation as already made.
+  const spotsTaken =
+    spotsUsed + pendingDelta(isRegistered, optimisticRegistered);
+  const spotsLeft = capacity != null ? capacity - spotsTaken : null;
+  const isFull = spotsLeft != null && spotsLeft <= 0 && !optimisticRegistered;
 
   const formattedPrice = price
     ? new Intl.NumberFormat("en-AU", {
@@ -189,7 +199,7 @@ export function EventActionBar({
           </span>
         </DropdownMenuRadioItem>
       </DropdownMenuRadioGroup>
-      {saveDone && !isRegistered && (
+      {saveDone && !optimisticRegistered && (
         <>
           <DropdownMenuSeparator />
           <DropdownMenuItem
@@ -220,19 +230,24 @@ export function EventActionBar({
   const registerButton = (
     <Button
       onClick={handleRegisterClick}
-      variant={isRegistered ? "outline" : "default"}
-      className={isRegistered ? "gap-1.5" : ""}
-      disabled={isFull}
+      variant={optimisticRegistered ? "outline" : "default"}
+      className={optimisticRegistered ? "gap-1.5" : ""}
+      // Held until the server answers, so a cancel cannot race the register.
+      disabled={isFull || registering}
     >
-      {isRegistered && <Check className="size-4" />}
-      {isRegistered ? "Registered" : isFull ? "Fully booked" : "Register"}
+      {optimisticRegistered && <Check className="size-4" />}
+      {optimisticRegistered
+        ? "Registered"
+        : isFull
+          ? "Fully booked"
+          : "Register"}
     </Button>
   );
 
   // With registration, saving lives in the chevron menu beside Register.
   const registerMenu = series ? (
     seriesSaveItems
-  ) : !isRegistered ? (
+  ) : !optimisticRegistered ? (
     <DropdownMenuItem onSelect={() => choose(saveDone ? "none" : "one")}>
       {saveDone ? "Remove from saved" : "Save"}
     </DropdownMenuItem>
@@ -257,16 +272,16 @@ export function EventActionBar({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
-              variant={isRegistered ? "outline" : "default"}
+              variant={optimisticRegistered ? "outline" : "default"}
               size="icon"
               aria-label={
                 choice === "all"
                   ? "Save options: all sessions saved"
-                  : saveDone && !isRegistered
+                  : saveDone && !optimisticRegistered
                     ? "Save options: saved"
                     : "Save options"
               }
-              disabled={isPending}
+              disabled={isPending || registering}
             >
               <ChevronDown className="size-4" />
             </Button>
@@ -325,6 +340,7 @@ export function EventActionBar({
           collectNotes={collectNotes}
           open={drawerOpen}
           onOpenChange={setDrawerOpen}
+          onOptimisticRegistered={setOptimisticRegistered}
           partialDays={partialDays}
           questions={questions}
           existingResponses={existingResponses}

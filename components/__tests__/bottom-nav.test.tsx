@@ -1,5 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { startTransition } from "react";
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { BottomNav } from "@/components/bottom-nav";
+import {
+  InboxReadProvider,
+  useInboxRead,
+} from "@/domains/notifications/components/inbox-read-provider";
 
 jest.mock("next/navigation", () => ({
   usePathname: jest.fn(),
@@ -96,5 +102,50 @@ describe("BottomNav", () => {
     );
     expect(screen.getByText("Admin")).toBeInTheDocument();
     expect(screen.getByText("Manage")).toBeInTheDocument();
+  });
+});
+
+function MarkAllRead({ until }: { until: Promise<void> }) {
+  const { showAllRead } = useInboxRead();
+  return (
+    <button
+      onClick={() =>
+        startTransition(async () => {
+          showAllRead();
+          await until;
+        })
+      }
+    >
+      mark read
+    </button>
+  );
+}
+
+describe("BottomNav — Inbox dot", () => {
+  it("shows the dot when there are unread notifications", () => {
+    const { container } = render(
+      <BottomNav isAuthenticated={true} unreadCount={2} />
+    );
+    expect(container.querySelector(".bg-destructive")).not.toBeNull();
+  });
+
+  it("hides the dot while the Inbox marks everything read, and brings it back if that fails", async () => {
+    let finish: () => void = () => {};
+    const until = new Promise<void>((r) => {
+      finish = r;
+    });
+    const { container } = render(
+      <InboxReadProvider>
+        <BottomNav isAuthenticated={true} unreadCount={2} />
+        <MarkAllRead until={until} />
+      </InboxReadProvider>
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "mark read" }));
+    expect(container.querySelector(".bg-destructive")).toBeNull();
+
+    // The server's count never changed, so the dot returns.
+    await act(async () => finish());
+    expect(container.querySelector(".bg-destructive")).not.toBeNull();
   });
 });

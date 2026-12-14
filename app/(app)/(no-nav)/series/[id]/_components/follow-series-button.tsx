@@ -3,6 +3,7 @@
 import { useOptimistic, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   followSeriesAction,
@@ -49,9 +50,9 @@ export function FollowSeriesButton({
       const result = optimisticFollowing
         ? await unfollowSeriesAction(seriesId)
         : await followSeriesAction(seriesId);
-      if (result.error) {
-        setOptimisticFollowing(optimisticFollowing);
-      }
+      // The optimistic value falls back to the server's when the transition
+      // ends, so an error only needs telling.
+      if (result.error) toast.error(result.error);
     });
   }
 

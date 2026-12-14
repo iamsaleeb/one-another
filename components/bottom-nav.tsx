@@ -53,7 +53,9 @@ export function BottomNav({
       <div className="flex h-16 items-center justify-around px-2">
         {tabs.map(({ label, href, icon: Icon }) => {
           const isActive = pathname === href;
-          const showDot = href === "/inbox" && unreadCount > 0;
+          // Opening the Inbox marks everything read, so the dot goes at once
+          // rather than when the server's new count arrives.
+          const showDot = href === "/inbox" && unreadCount > 0 && !isActive;
           return (
             <Link
               key={href}

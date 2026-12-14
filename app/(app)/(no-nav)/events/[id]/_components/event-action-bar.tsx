@@ -91,11 +91,16 @@ export function EventActionBar({
   const [attendeesDrawerOpen, setAttendeesDrawerOpen] = useState(false);
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  // Registered as far as the screen shows: the registration drawer flips it
+  // the moment the user registers or cancels, before the server answers.
+  const [registered, setRegistered] = useOptimistic(isRegistered);
+  // A registration or cancellation is still on its way to the server.
+  const registering = registered !== isRegistered;
   // What the user has saved: nothing, this session, or every session of the
   // Series (a Series follow). Registering counts as saving this session.
   const actual: SaveChoice = isFollowingSeries
     ? "all"
-    : isSaved || isRegistered
+    : isSaved || registered
       ? "one"
       : "none";
   const [choice, setChoice] = useOptimistic(actual);
@@ -145,8 +150,10 @@ export function EventActionBar({
     });
   }
 
-  const spotsLeft = capacity != null ? capacity - spotsUsed : null;
-  const isFull = spotsLeft != null && spotsLeft <= 0 && !isRegistered;
+  // Counts an optimistic registration or cancellation as already made.
+  const spotsTaken = spotsUsed + (registering ? (registered ? 1 : -1) : 0);
+  const spotsLeft = capacity != null ? capacity - spotsTaken : null;
+  const isFull = spotsLeft != null && spotsLeft <= 0 && !registered;
 
   const formattedPrice = price
     ? new Intl.NumberFormat("en-AU", {
@@ -189,7 +196,7 @@ export function EventActionBar({
           </span>
         </DropdownMenuRadioItem>
       </DropdownMenuRadioGroup>
-      {saveDone && !isRegistered && (
+      {saveDone && !registered && (
         <>
           <DropdownMenuSeparator />
           <DropdownMenuItem
@@ -220,19 +227,20 @@ export function EventActionBar({
   const registerButton = (
     <Button
       onClick={handleRegisterClick}
-      variant={isRegistered ? "outline" : "default"}
-      className={isRegistered ? "gap-1.5" : ""}
-      disabled={isFull}
+      variant={registered ? "outline" : "default"}
+      className={registered ? "gap-1.5" : ""}
+      // Held until the server answers, so a cancel cannot race the register.
+      disabled={isFull || registering}
     >
-      {isRegistered && <Check className="size-4" />}
-      {isRegistered ? "Registered" : isFull ? "Fully booked" : "Register"}
+      {registered && <Check className="size-4" />}
+      {registered ? "Registered" : isFull ? "Fully booked" : "Register"}
     </Button>
   );
 
   // With registration, saving lives in the chevron menu beside Register.
   const registerMenu = series ? (
     seriesSaveItems
-  ) : !isRegistered ? (
+  ) : !registered ? (
     <DropdownMenuItem onSelect={() => choose(saveDone ? "none" : "one")}>
       {saveDone ? "Remove from saved" : "Save"}
     </DropdownMenuItem>
@@ -257,16 +265,16 @@ export function EventActionBar({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
-              variant={isRegistered ? "outline" : "default"}
+              variant={registered ? "outline" : "default"}
               size="icon"
               aria-label={
                 choice === "all"
                   ? "Save options: all sessions saved"
-                  : saveDone && !isRegistered
+                  : saveDone && !registered
                     ? "Save options: saved"
                     : "Save options"
               }
-              disabled={isPending}
+              disabled={isPending || registering}
             >
               <ChevronDown className="size-4" />
             </Button>
@@ -325,6 +333,7 @@ export function EventActionBar({
           collectNotes={collectNotes}
           open={drawerOpen}
           onOpenChange={setDrawerOpen}
+          onOptimisticRegistered={setRegistered}
           partialDays={partialDays}
           questions={questions}
           existingResponses={existingResponses}

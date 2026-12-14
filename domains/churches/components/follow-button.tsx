@@ -1,8 +1,9 @@
 "use client";
 
-import { useTransition } from "react";
+import { useOptimistic, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   followChurchAction,
@@ -26,6 +27,9 @@ export function FollowButton({
 }: FollowButtonProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  // Flips the moment it is tapped; the server's answer replaces it, and an
+  // error puts it back.
+  const [following, setFollowing] = useOptimistic(isFollowing);
 
   function handleClick() {
     if (!isAuthenticated) {
@@ -33,11 +37,11 @@ export function FollowButton({
       return;
     }
     startTransition(async () => {
-      if (isFollowing) {
-        await unfollowChurchAction(churchId);
-      } else {
-        await followChurchAction(churchId);
-      }
+      setFollowing(!following);
+      const result = following
+        ? await unfollowChurchAction(churchId)
+        : await followChurchAction(churchId);
+      if (result?.error) toast.error(result.error);
     });
   }
 
@@ -45,12 +49,13 @@ export function FollowButton({
     <Button
       onClick={handleClick}
       disabled={isPending}
-      variant={isFollowing ? "outline" : "default"}
+      variant={following ? "outline" : "default"}
       size={size}
-      className={isFollowing ? "gap-1.5" : ""}
+      className={following ? "gap-1.5" : ""}
+      aria-pressed={following}
     >
-      {isFollowing && <Check className="size-4" />}
-      {isPending ? "..." : isFollowing ? "Following" : "Follow"}
+      {following && <Check className="size-4" />}
+      {following ? "Following" : "Follow"}
     </Button>
   );
 }

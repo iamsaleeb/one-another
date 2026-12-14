@@ -32,7 +32,7 @@ export default async function EventHelpersPage({ params }: Props) {
   ]);
 
   return (
-    <div className="bg-background min-h-screen">
+    <div className="bg-background min-h-dvh">
       <div className="flex items-center gap-1 px-4 pt-4 pb-2">
         <Link
           href={`/events/${id}`}

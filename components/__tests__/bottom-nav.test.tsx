@@ -98,3 +98,21 @@ describe("BottomNav", () => {
     expect(screen.getByText("Manage")).toBeInTheDocument();
   });
 });
+
+describe("BottomNav — Inbox dot", () => {
+  it("shows the dot when there are unread notifications", () => {
+    mockUsePathname.mockReturnValue("/");
+    const { container } = render(
+      <BottomNav isAuthenticated={true} unreadCount={2} />
+    );
+    expect(container.querySelector(".bg-destructive")).not.toBeNull();
+  });
+
+  it("hides the dot on the Inbox, which marks everything read", () => {
+    mockUsePathname.mockReturnValue("/inbox");
+    const { container } = render(
+      <BottomNav isAuthenticated={true} unreadCount={2} />
+    );
+    expect(container.querySelector(".bg-destructive")).toBeNull();
+  });
+});

@@ -14,7 +14,7 @@ export const metadata = { title: "Page not found" };
 // Component on purpose: it ships with every route.
 export default function NotFound() {
   return (
-    <main className="flex min-h-screen items-center justify-center">
+    <main className="flex min-h-dvh items-center justify-center">
       <Empty>
         <EmptyHeader>
           <EmptyTitle>Page not found</EmptyTitle>

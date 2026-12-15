@@ -48,7 +48,7 @@ interface SearchOverrides {
 
 // Filter chips: a selected chip is filled; selecting it again clears it.
 const chipClassName =
-  "h-auto min-w-0 shrink-0 rounded-full border px-3 py-1.5 text-xs data-[state=on]:border-transparent";
+  "relative h-9 min-w-0 shrink-0 rounded-full border px-4 text-sm after:absolute after:-inset-1 data-[state=on]:border-transparent";
 
 function ActivePill({
   label,
@@ -67,7 +67,7 @@ function ActivePill({
         size="icon-xs"
         onClick={onRemove}
         aria-label={`Remove ${label} filter`}
-        className="size-4 rounded-full opacity-70 hover:bg-transparent hover:opacity-100"
+        className="size-5 rounded-full opacity-70 hover:bg-transparent hover:opacity-100"
       >
         <X />
       </Button>
@@ -339,7 +339,7 @@ export function SearchBar({
               <ToggleGroupItem
                 key={opt.value}
                 value={opt.value}
-                className="flex-1 text-xs"
+                className="flex-1"
               >
                 {opt.label}
               </ToggleGroupItem>

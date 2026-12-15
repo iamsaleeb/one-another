@@ -36,10 +36,10 @@ export default async function OrganiserHelpersPage({ params }: Props) {
       <div className="flex items-center gap-1 px-4 pt-4 pb-2">
         <Link
           href={`/organisers/${id}`}
-          className="text-muted-foreground hover:text-foreground"
+          className="text-muted-foreground hover:text-foreground -ml-3 flex size-11 shrink-0 items-center justify-center"
           aria-label="Back to organiser"
         >
-          <ChevronLeft className="size-5" />
+          <ChevronLeft className="size-6" />
         </Link>
         <h1 className="text-lg font-semibold">{organiser.name}</h1>
       </div>

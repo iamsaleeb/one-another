@@ -12,9 +12,9 @@ export default function LegalLayout({
         <div className="mx-auto flex h-14 max-w-2xl items-center px-4">
           <Link
             href="/login"
-            className="text-muted-foreground hover:text-foreground flex items-center gap-1 text-sm"
+            className="text-muted-foreground hover:text-foreground -ml-2 flex h-11 items-center gap-1 px-2 text-base"
           >
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="size-5" />
             Back
           </Link>
           <span className="text-primary ml-4 font-semibold">1Another</span>

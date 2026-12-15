@@ -73,7 +73,7 @@ export function BottomNav({
               <div className="relative">
                 <Icon
                   className={cn(
-                    "size-5 transition-transform",
+                    "size-6 transition-transform",
                     isActive && "scale-110"
                   )}
                 />

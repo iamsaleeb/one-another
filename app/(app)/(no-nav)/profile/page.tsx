@@ -70,7 +70,7 @@ function LinkItem({
       <Link href={href}>
         <ItemMedia>
           <Icon
-            className={cn("text-primary size-3.5", className)}
+            className={cn("text-primary size-5", className)}
             aria-hidden="true"
           />
         </ItemMedia>

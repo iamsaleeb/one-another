@@ -25,9 +25,9 @@ export function SignOutButton() {
       >
         <ItemMedia>
           {isPending ? (
-            <Spinner className="text-primary size-3.5" />
+            <Spinner className="text-primary size-5" />
           ) : (
-            <LogOut className="text-primary size-3.5" />
+            <LogOut className="text-primary size-5" />
           )}
         </ItemMedia>
         <ItemContent>

@@ -1,5 +1,5 @@
 import { HostedBy } from "@/domains/organisers";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { TextLink } from "@/components/ui/text-link";
@@ -184,83 +184,90 @@ export default async function EventDetailPage({ params }: Props) {
         )}
 
         {/* Info card */}
-        <Card className="gap-4 p-5">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex flex-col items-start gap-2">
-              {/* Only what "Live" depends on: the whole Event holds a Decimal
+        <Card>
+          <CardContent className="flex flex-col gap-4">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex flex-col items-start gap-2">
+                {/* Only what "Live" depends on: the whole Event holds a Decimal
                   price, which can't be passed to a Client Component. */}
-              <LiveBadge
-                event={{
-                  isDraft: event.isDraft,
-                  datetime: event.datetime,
-                  endDatetime: event.endDatetime,
-                  cancelledAt: event.cancelledAt,
-                }}
-              />
-              <h1 className="text-xl leading-snug font-bold">{event.title}</h1>
-            </div>
-            {canEdit && (
-              <div className="flex shrink-0 flex-col items-end gap-2">
-                <div className="flex items-center gap-2">
-                  {/* An Event that has happened is read-only. */}
-                  {!happened && (
-                    <Button asChild variant="outline" size="icon">
-                      <Link href={`/events/${id}/edit`} aria-label="Edit event">
-                        <Pencil className="size-4" />
-                      </Link>
-                    </Button>
-                  )}
-                  {happened ? null : event.cancelledAt ? (
-                    <UncancelEventButton eventId={id} />
-                  ) : (
-                    <CancelEventButton eventId={id} />
-                  )}
-                  {canDelete && <DeleteEventButton eventId={id} />}
-                </div>
-                {canViewAttendees &&
-                  event.requiresRegistration &&
-                  questions.length > 0 && (
-                    <Button
-                      asChild
-                      variant="outline"
-                      size="sm"
-                      className="mt-2"
-                    >
-                      <Link href={`/events/${id}/responses`}>
-                        <TableProperties className="mr-1.5 size-4" />
-                        View responses
-                      </Link>
-                    </Button>
-                  )}
+                <LiveBadge
+                  event={{
+                    isDraft: event.isDraft,
+                    datetime: event.datetime,
+                    endDatetime: event.endDatetime,
+                    cancelledAt: event.cancelledAt,
+                  }}
+                />
+                <h1 className="text-xl leading-snug font-bold">
+                  {event.title}
+                </h1>
               </div>
-            )}
-          </div>
+              {canEdit && (
+                <div className="flex shrink-0 flex-col items-end gap-2">
+                  <div className="flex items-center gap-2">
+                    {/* An Event that has happened is read-only. */}
+                    {!happened && (
+                      <Button asChild variant="outline" size="icon">
+                        <Link
+                          href={`/events/${id}/edit`}
+                          aria-label="Edit event"
+                        >
+                          <Pencil className="size-4" />
+                        </Link>
+                      </Button>
+                    )}
+                    {happened ? null : event.cancelledAt ? (
+                      <UncancelEventButton eventId={id} />
+                    ) : (
+                      <CancelEventButton eventId={id} />
+                    )}
+                    {canDelete && <DeleteEventButton eventId={id} />}
+                  </div>
+                  {canViewAttendees &&
+                    event.requiresRegistration &&
+                    questions.length > 0 && (
+                      <Button
+                        asChild
+                        variant="outline"
+                        size="sm"
+                        className="mt-2"
+                      >
+                        <Link href={`/events/${id}/responses`}>
+                          <TableProperties className="mr-1.5 size-4" />
+                          View responses
+                        </Link>
+                      </Button>
+                    )}
+                </div>
+              )}
+            </div>
 
-          <div className="flex flex-col gap-4">
-            <InfoField icon={Church} label="Hosted by">
-              <HostedBy church={event.church} organiser={event.organiser} />
-            </InfoField>
-            <InfoField icon={Calendar} label="Date & Time">
-              <span className="flex flex-col">
-                <EventDatetime datetime={event.datetime} />
-                {event.endDatetime && (
-                  <span>
-                    &rarr; <EventDatetime datetime={event.endDatetime} />
-                  </span>
-                )}
-              </span>
-            </InfoField>
-            <InfoField icon={MapPin} label="Location">
-              {event.location ?? "TBD"}
-            </InfoField>
-            {event.series && (
-              <InfoField icon={Repeat} label="Part of Series">
-                <TextLink href={`/series/${event.series.id}`}>
-                  {event.series.name}
-                </TextLink>
+            <div className="flex flex-col gap-4">
+              <InfoField icon={Church} label="Hosted by">
+                <HostedBy church={event.church} organiser={event.organiser} />
               </InfoField>
-            )}
-          </div>
+              <InfoField icon={Calendar} label="Date & Time">
+                <span className="flex flex-col">
+                  <EventDatetime datetime={event.datetime} />
+                  {event.endDatetime && (
+                    <span>
+                      &rarr; <EventDatetime datetime={event.endDatetime} />
+                    </span>
+                  )}
+                </span>
+              </InfoField>
+              <InfoField icon={MapPin} label="Location">
+                {event.location ?? "TBD"}
+              </InfoField>
+              {event.series && (
+                <InfoField icon={Repeat} label="Part of Series">
+                  <TextLink href={`/series/${event.series.id}`}>
+                    {event.series.name}
+                  </TextLink>
+                </InfoField>
+              )}
+            </div>
+          </CardContent>
         </Card>
 
         {/* Category */}
@@ -269,8 +276,10 @@ export default async function EventDetailPage({ params }: Props) {
         </SectionLabel>
 
         {/* Description card */}
-        <Card className="gap-0 p-5">
-          <BodyText>{event.description}</BodyText>
+        <Card>
+          <CardContent>
+            <BodyText>{event.description}</BodyText>
+          </CardContent>
         </Card>
 
         {/* Category details */}

@@ -205,22 +205,14 @@ export function QuestionsForm({
                       disabled={disabled}
                       aria-labelledby={`q-${q.id}-label`}
                       aria-invalid={fieldState.invalid}
-                      className="flex flex-col gap-2"
                     >
                       {q.options.map((opt) => (
-                        <Field
-                          key={opt}
-                          orientation="horizontal"
-                          className="min-h-[44px]"
-                        >
-                          <RadioGroupItem value={opt} id={`${q.id}-${opt}`} />
-                          <FieldLabel
-                            htmlFor={`${q.id}-${opt}`}
-                            className="font-normal"
-                          >
-                            {opt}
-                          </FieldLabel>
-                        </Field>
+                        <FieldLabel key={opt} htmlFor={`${q.id}-${opt}`}>
+                          <Field orientation="horizontal">
+                            <RadioGroupItem value={opt} id={`${q.id}-${opt}`} />
+                            <FieldTitle>{opt}</FieldTitle>
+                          </Field>
+                        </FieldLabel>
                       ))}
                     </RadioGroup>
                     <FieldError errors={[fieldState.error]} />

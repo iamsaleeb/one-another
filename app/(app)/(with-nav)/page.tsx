@@ -137,8 +137,8 @@ export default async function Home({
                   </h2>
                   {filteredChurches.map((church) => (
                     <Link key={church.id} href={`/churches/${church.id}`}>
-                      <Card className="py-0">
-                        <CardContent className="flex items-center justify-between p-4">
+                      <Card size="sm">
+                        <CardContent className="flex items-center justify-between">
                           <div className="flex flex-col gap-1">
                             <p className="text-sm font-bold">{church.name}</p>
                             {church.address && (

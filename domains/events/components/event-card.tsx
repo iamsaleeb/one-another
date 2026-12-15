@@ -31,7 +31,7 @@ interface EventCardProps {
 export function EventCard({ event, priority = false }: EventCardProps) {
   return (
     <Link href={`/events/${event.id}`}>
-      <Card className="overflow-hidden py-0">
+      <Card size="flush">
         <div className="flex flex-col">
           {event.photoUrl && (
             <div className="relative h-44 w-full">
@@ -47,7 +47,7 @@ export function EventCard({ event, priority = false }: EventCardProps) {
               />
             </div>
           )}
-          <CardContent className="flex flex-col gap-1 p-4">
+          <CardContent className="flex flex-col gap-1">
             <div className="flex items-center justify-between">
               <p className="text-primary text-xs font-semibold tracking-wide uppercase">
                 <EventDatetime datetime={event.datetime} />

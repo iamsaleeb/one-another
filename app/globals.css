@@ -6,6 +6,8 @@
 
 @theme inline {
   --shadow-card: 4px 4px 10px 0px #e8e8e866;
+  /* Casts upward, for bars fixed to the bottom of the screen. */
+  --shadow-bar: 0px -2px 31px 0px #0000001a;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);

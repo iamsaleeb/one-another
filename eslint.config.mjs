@@ -168,6 +168,22 @@ const eslintConfig = defineConfig([
           message:
             "Don't override a base control's height or size: use its size/variant prop, or add one in components/ui (ADR 0004).",
         })),
+        // Card spacing comes from its size prop. Card's own padding and gap,
+        // and its parts' padding, can't be set from a screen; laying out a
+        // CardContent's children with flex and gap is fine.
+        ...[
+          ["Card", "(p|px|py|pt|pb|pl|pr|gap)"],
+          ["CardHeader|CardContent|CardFooter", "(p|px|py|pt|pb|pl|pr)"],
+        ].flatMap(([components, utilities]) =>
+          [
+            `Literal[value=/(^|\\s)${utilities}-\\S/]`,
+            `TemplateElement[value.raw=/(^|\\s)${utilities}-\\S/]`,
+          ].map((classes) => ({
+            selector: `JSXOpeningElement[name.name=/^(${components})$/] > JSXAttribute[name.name="className"] ${classes}`,
+            message:
+              "Don't set a Card's padding or gap with a class: use its size prop (default, sm, flush), or add one in components/ui/card.tsx.",
+          }))
+        ),
         {
           // Badge and Avatar are overflow-hidden, which clips a control's
           // touch-hitbox to their small box.

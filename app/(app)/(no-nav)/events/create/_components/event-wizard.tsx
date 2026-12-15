@@ -1,6 +1,6 @@
 "use client";
 
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { useState, useEffect, useRef } from "react";
 import {
   FormProvider,
@@ -450,30 +450,32 @@ export function EventWizard({
         )}
       </div>
 
-      <Card className="gap-0 p-5">
-        <FormProvider {...form}>
-          <form className="flex flex-col gap-5">
-            {renderStep()}
+      <Card>
+        <CardContent>
+          <FormProvider {...form}>
+            <form className="flex flex-col gap-5">
+              {renderStep()}
 
-            {!isReviewStep && (
-              <div className="flex gap-2 pt-2">
-                {currentStep > 0 && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={handleBack}
-                    className="flex-1"
-                  >
-                    Back
+              {!isReviewStep && (
+                <div className="flex gap-2 pt-2">
+                  {currentStep > 0 && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleBack}
+                      className="flex-1"
+                    >
+                      Back
+                    </Button>
+                  )}
+                  <Button type="button" onClick={handleNext} className="flex-1">
+                    Next
                   </Button>
-                )}
-                <Button type="button" onClick={handleNext} className="flex-1">
-                  Next
-                </Button>
-              </div>
-            )}
-          </form>
-        </FormProvider>
+                </div>
+              )}
+            </form>
+          </FormProvider>
+        </CardContent>
       </Card>
     </div>
   );

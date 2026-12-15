@@ -8,6 +8,7 @@ import {
   loadMoreMyRegistrationsAction,
 } from "@/domains/events/actions/pagination";
 import type { EventCardItem } from "@/lib/types/pagination";
+import { StickyBar } from "@/components/sticky-bar";
 
 type ActiveFilter = "upcoming" | "registered";
 
@@ -34,30 +35,20 @@ export function MyEventsTabs({
 
   return (
     <div className="flex flex-col gap-5 px-4 pt-2">
-      <div className="bg-muted/20 sticky top-0 z-10 pt-2 backdrop-blur-sm">
+      <StickyBar>
         <ToggleGroup
           type="single"
-          variant="outline"
+          variant="segment"
           spacing={2}
           value={active}
           onValueChange={(value) => {
             if (isActiveFilter(value)) setActive(value);
           }}
         >
-          <ToggleGroupItem
-            value="upcoming"
-            className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-          >
-            Upcoming
-          </ToggleGroupItem>
-          <ToggleGroupItem
-            value="registered"
-            className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-          >
-            Registered
-          </ToggleGroupItem>
+          <ToggleGroupItem value="upcoming">Upcoming</ToggleGroupItem>
+          <ToggleGroupItem value="registered">Registered</ToggleGroupItem>
         </ToggleGroup>
-      </div>
+      </StickyBar>
 
       {active === "upcoming" && (
         <InfiniteEventList

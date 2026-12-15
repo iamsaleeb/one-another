@@ -1,4 +1,4 @@
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { auth } from "@/auth";
@@ -112,27 +112,29 @@ export default async function ProfilePage() {
     <div className="bg-background">
       <div className="flex flex-col gap-4 px-4 pt-6 pb-28">
         {/* Profile header */}
-        <Card className="flex-row items-center gap-4 p-5">
-          <Avatar className="size-16 shrink-0 rounded-xl text-xl">
-            <AvatarImage src={user?.image ?? ""} className="object-cover" />
-            <AvatarFallback className="bg-primary text-primary-foreground rounded-xl font-bold">
-              {getInitials(user?.name, user?.email)}
-            </AvatarFallback>
-          </Avatar>
-          <div className="min-w-0">
-            <h1 className="truncate text-lg font-bold">
-              {user?.name ?? "User"}
-            </h1>
-            <p className="text-muted-foreground truncate text-sm">
-              {user?.email}
-            </p>
-            {badgeRole && <RoleBadge role={badgeRole} />}
-          </div>
+        <Card>
+          <CardContent className="flex items-center gap-4">
+            <Avatar className="size-16 shrink-0 rounded-xl text-xl">
+              <AvatarImage src={user?.image ?? ""} className="object-cover" />
+              <AvatarFallback className="bg-primary text-primary-foreground rounded-xl font-bold">
+                {getInitials(user?.name, user?.email)}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0">
+              <h1 className="truncate text-lg font-bold">
+                {user?.name ?? "User"}
+              </h1>
+              <p className="text-muted-foreground truncate text-sm">
+                {user?.email}
+              </p>
+              {badgeRole && <RoleBadge role={badgeRole} />}
+            </div>
+          </CardContent>
         </Card>
 
         {/* Info card — only shown when supplementary details exist */}
         {(dbUser?.phone || dbUser?.dateOfBirth) && (
-          <Card className="gap-0 overflow-hidden py-0">
+          <Card size="flush">
             <ItemGroup>
               {dbUser.phone && (
                 <InfoField
@@ -160,7 +162,7 @@ export default async function ProfilePage() {
         )}
 
         {/* Settings */}
-        <Card className="gap-0 overflow-hidden py-0">
+        <Card size="flush">
           <ItemGroup>
             <SectionHeader icon={Settings}>Settings</SectionHeader>
             <ItemSeparator />
@@ -175,7 +177,7 @@ export default async function ProfilePage() {
         </Card>
 
         {/* Legal */}
-        <Card className="gap-0 overflow-hidden py-0">
+        <Card size="flush">
           <ItemGroup>
             <SectionHeader icon={ScrollText}>Legal</SectionHeader>
             <ItemSeparator />
@@ -199,7 +201,7 @@ export default async function ProfilePage() {
         </Card>
 
         {/* Account */}
-        <Card className="gap-0 overflow-hidden py-0">
+        <Card size="flush">
           <ItemGroup>
             <SectionHeader icon={UserCog}>Account</SectionHeader>
             <ItemSeparator />

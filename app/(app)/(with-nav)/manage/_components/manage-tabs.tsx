@@ -6,6 +6,7 @@ import type { ManageableSeries } from "@/domains/series/dal/manageable";
 import type { EventCardItem } from "@/lib/types/pagination";
 import { MyContentTab } from "./my-content-tab";
 import { CommunityTab } from "./community-tab";
+import { StickyBar } from "@/components/sticky-bar";
 
 interface ManageTabsProps {
   myItems: EventCardItem[];
@@ -26,12 +27,12 @@ export function ManageTabs({
 }: ManageTabsProps) {
   return (
     <Tabs defaultValue="my-content">
-      <div className="bg-muted/20 sticky top-0 z-10 px-4 pt-2 backdrop-blur-sm">
+      <StickyBar className="px-4">
         <TabsList variant="line" className="w-full">
           <TabsTrigger value="my-content">Manage</TabsTrigger>
           <TabsTrigger value="community">Community</TabsTrigger>
         </TabsList>
-      </div>
+      </StickyBar>
 
       <div className="px-4 pt-5">
         <TabsContent value="my-content">

@@ -127,7 +127,7 @@ export function NotificationList({
 
   return (
     <div className="flex flex-col gap-4 px-4 pb-6">
-      <Card className="gap-0 overflow-hidden py-0">
+      <Card size="flush">
         <ItemGroup>
           {displayed.map((n, i) => (
             <Fragment key={n.id}>

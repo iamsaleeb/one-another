@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useInboxRead } from "@/domains/notifications/components/inbox-read-provider";
+import { BottomBar } from "@/components/bottom-bar";
 
 const publicTabs = [
   { label: "Home", href: "/", icon: Home },
@@ -51,41 +52,43 @@ export function BottomNav({
     : publicTabs;
 
   return (
-    <nav className="pb-safe bg-card fixed right-0 bottom-0 left-0 z-50 shadow-[0px_-2px_31px_0px_#0000001A]">
-      <div className="flex h-16 items-center justify-around px-2">
-        {tabs.map(({ label, href, icon: Icon }) => {
-          const isActive = pathname === href;
-          // Hidden while the Inbox marks everything read, before the server's
-          // new count arrives; it comes back if marking fails.
-          const showDot =
-            href === "/inbox" && unreadCount > 0 && !markingAllRead;
-          return (
-            <Link
-              key={href}
-              href={href}
-              className={cn(
-                "flex flex-1 flex-col items-center justify-center gap-1 py-2 text-xs font-medium transition-colors",
-                isActive
-                  ? "text-primary"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <div className="relative">
-                <Icon
-                  className={cn(
-                    "size-6 transition-transform",
-                    isActive && "scale-110"
-                  )}
-                />
-                {showDot && (
-                  <span className="bg-destructive absolute -top-0.5 -right-0.5 size-2 rounded-full" />
+    <BottomBar asChild className="z-50">
+      <nav>
+        <div className="flex h-16 items-center justify-around px-2">
+          {tabs.map(({ label, href, icon: Icon }) => {
+            const isActive = pathname === href;
+            // Hidden while the Inbox marks everything read, before the server's
+            // new count arrives; it comes back if marking fails.
+            const showDot =
+              href === "/inbox" && unreadCount > 0 && !markingAllRead;
+            return (
+              <Link
+                key={href}
+                href={href}
+                className={cn(
+                  "flex flex-1 flex-col items-center justify-center gap-1 py-2 text-xs font-medium transition-colors",
+                  isActive
+                    ? "text-primary"
+                    : "text-muted-foreground hover:text-foreground"
                 )}
-              </div>
-              <span>{label}</span>
-            </Link>
-          );
-        })}
-      </div>
-    </nav>
+              >
+                <div className="relative">
+                  <Icon
+                    className={cn(
+                      "size-6 transition-transform",
+                      isActive && "scale-110"
+                    )}
+                  />
+                  {showDot && (
+                    <span className="bg-destructive absolute -top-0.5 -right-0.5 size-2 rounded-full" />
+                  )}
+                </div>
+                <span>{label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+    </BottomBar>
   );
 }

@@ -77,34 +77,38 @@ export default async function OrganiserPage({ params }: Props) {
       </div>
 
       <div className="flex flex-col gap-4 px-4 pt-5 pb-28">
-        <Card className="gap-4 p-5">
-          <div className="flex items-start justify-between gap-2">
-            <h1 className="text-xl leading-snug font-bold">{organiser.name}</h1>
-            <div className="flex shrink-0 items-center gap-2">
-              {canEdit && (
-                <Button asChild variant="outline" size="icon">
-                  <Link
-                    href={`/organisers/${id}/edit`}
-                    aria-label="Edit organiser"
-                  >
-                    <Pencil className="size-4" />
-                  </Link>
-                </Button>
-              )}
-              {canDelete && (
-                <DeleteOrganiserButton
-                  organiserId={id}
-                  churchName={organiser.church.name}
-                />
-              )}
+        <Card>
+          <CardContent className="flex flex-col gap-4">
+            <div className="flex items-start justify-between gap-2">
+              <h1 className="text-xl leading-snug font-bold">
+                {organiser.name}
+              </h1>
+              <div className="flex shrink-0 items-center gap-2">
+                {canEdit && (
+                  <Button asChild variant="outline" size="icon">
+                    <Link
+                      href={`/organisers/${id}/edit`}
+                      aria-label="Edit organiser"
+                    >
+                      <Pencil className="size-4" />
+                    </Link>
+                  </Button>
+                )}
+                {canDelete && (
+                  <DeleteOrganiserButton
+                    organiserId={id}
+                    churchName={organiser.church.name}
+                  />
+                )}
+              </div>
             </div>
-          </div>
-          <InfoField icon={Church} label="Part of">
-            <TextLink href={`/churches/${organiser.church.id}`}>
-              {organiser.church.name}
-            </TextLink>
-          </InfoField>
-          <BodyText>{organiser.description}</BodyText>
+            <InfoField icon={Church} label="Part of">
+              <TextLink href={`/churches/${organiser.church.id}`}>
+                {organiser.church.name}
+              </TextLink>
+            </InfoField>
+            <BodyText>{organiser.description}</BodyText>
+          </CardContent>
         </Card>
 
         <section className="flex flex-col gap-3">
@@ -142,8 +146,8 @@ export default async function OrganiserPage({ params }: Props) {
             <h2 className="text-base font-semibold">Series</h2>
             {organiser.series.map((s) => (
               <Link key={s.id} href={`/series/${s.id}`}>
-                <Card className="py-0">
-                  <CardContent className="flex items-center justify-between gap-2 p-4">
+                <Card size="sm">
+                  <CardContent className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <Repeat className="text-primary size-4 shrink-0" />
                       <p className="font-semibold">{s.name}</p>

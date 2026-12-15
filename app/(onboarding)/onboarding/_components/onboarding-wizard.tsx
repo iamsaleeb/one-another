@@ -1,6 +1,6 @@
 "use client";
 
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -249,7 +249,9 @@ export function OnboardingWizard({ callbackUrl }: { callbackUrl?: string }) {
           className="flex flex-col gap-5"
           onSubmit={(e) => e.preventDefault()}
         >
-          <Card className="gap-0 p-5">{renderStep()}</Card>
+          <Card>
+            <CardContent>{renderStep()}</CardContent>
+          </Card>
 
           {form.formState.errors.root && (
             <Alert variant="destructive">

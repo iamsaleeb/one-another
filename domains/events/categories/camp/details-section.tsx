@@ -1,4 +1,4 @@
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { SectionLabel } from "@/components/section-label";
 import type { CampAgendaItem, CampDetails } from "./definition";
 
@@ -35,39 +35,41 @@ export function CampDetailsSection({ details }: { details: CampDetails }) {
   if (grouped.size === 0) return null;
 
   return (
-    <Card className="gap-4 p-5">
-      <SectionLabel variant="framed" className="text-sm">
-        Schedule
-      </SectionLabel>
+    <Card>
+      <CardContent className="flex flex-col gap-4">
+        <SectionLabel variant="framed" className="text-sm">
+          Schedule
+        </SectionLabel>
 
-      <div className="flex flex-col gap-5">
-        {Array.from(grouped.entries()).map(([date, items]) => (
-          <div key={date} className="flex flex-col gap-2">
-            <p className="text-primary text-xs font-semibold tracking-wide uppercase">
-              {formatCampDate(date)}
-            </p>
-            <div className="border-primary/20 flex flex-col gap-2 border-l-2 pl-1">
-              {items.map((item) => (
-                <div key={item.id} className="flex flex-col gap-0.5 pl-3">
-                  <div className="flex items-baseline gap-2">
-                    {item.time && (
-                      <span className="text-muted-foreground shrink-0 text-xs">
-                        {formatAgendaTime(item.time)}
-                      </span>
+        <div className="flex flex-col gap-5">
+          {Array.from(grouped.entries()).map(([date, items]) => (
+            <div key={date} className="flex flex-col gap-2">
+              <p className="text-primary text-xs font-semibold tracking-wide uppercase">
+                {formatCampDate(date)}
+              </p>
+              <div className="border-primary/20 flex flex-col gap-2 border-l-2 pl-1">
+                {items.map((item) => (
+                  <div key={item.id} className="flex flex-col gap-0.5 pl-3">
+                    <div className="flex items-baseline gap-2">
+                      {item.time && (
+                        <span className="text-muted-foreground shrink-0 text-xs">
+                          {formatAgendaTime(item.time)}
+                        </span>
+                      )}
+                      <span className="text-sm font-medium">{item.title}</span>
+                    </div>
+                    {item.description && (
+                      <p className="text-muted-foreground text-xs leading-relaxed whitespace-pre-line">
+                        {item.description}
+                      </p>
                     )}
-                    <span className="text-sm font-medium">{item.title}</span>
                   </div>
-                  {item.description && (
-                    <p className="text-muted-foreground text-xs leading-relaxed whitespace-pre-line">
-                      {item.description}
-                    </p>
-                  )}
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      </CardContent>
     </Card>
   );
 }

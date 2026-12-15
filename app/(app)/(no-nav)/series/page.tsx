@@ -24,8 +24,8 @@ export default async function SeriesPage() {
         ) : (
           allSeries.map((s) => (
             <Link key={s.id} href={`/series/${s.id}`}>
-              <Card className="py-0">
-                <CardContent className="flex flex-col gap-1.5 p-4">
+              <Card size="sm">
+                <CardContent className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between">
                     <Badge variant="soft">
                       {CADENCE_LABELS[s.cadence] ?? s.cadence}

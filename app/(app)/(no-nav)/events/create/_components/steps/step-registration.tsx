@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/field";
 import type { CreateEventInput } from "@/domains/events/validations/event";
 import { getCategory } from "@/domains/events/categories";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export function StepRegistration() {
   const form = useFormContext<CreateEventInput>();
@@ -83,107 +84,55 @@ export function StepRegistration() {
       />
 
       {requiresRegistration && (
-        <div className="flex flex-col gap-3 rounded-xl border px-4 py-3">
-          <p className="text-sm font-medium">Registration options</p>
-
-          <Controller
-            control={form.control}
-            name="capacity"
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor={field.name}>
-                  Spots available (optional)
-                </FieldLabel>
-                <Input
-                  id={field.name}
-                  aria-invalid={fieldState.invalid}
-                  type="number"
-                  min={1}
-                  placeholder="Unlimited"
-                  {...field}
-                  value={field.value ?? ""}
-                  onChange={(e) =>
-                    field.onChange(
-                      e.target.value === "" ? undefined : Number(e.target.value)
-                    )
-                  }
-                />
-                <FieldError errors={[fieldState.error]} />
-              </Field>
-            )}
-          />
-
-          <Controller
-            control={form.control}
-            name="collectPhone"
-            render={({ field, fieldState }) => (
-              <Field
-                data-invalid={fieldState.invalid}
-                orientation="horizontal"
-                className="items-center justify-between gap-3"
-              >
-                <FieldLabel
-                  htmlFor={field.name}
-                  className="text-muted-foreground font-normal"
-                >
-                  Ask for phone number
-                </FieldLabel>
-                <Switch
-                  id={field.name}
-                  aria-invalid={fieldState.invalid}
-                  checked={field.value ?? false}
-                  onCheckedChange={field.onChange}
-                />
-              </Field>
-            )}
-          />
-
-          <Controller
-            control={form.control}
-            name="collectNotes"
-            render={({ field, fieldState }) => (
-              <Field
-                data-invalid={fieldState.invalid}
-                orientation="horizontal"
-                className="items-center justify-between gap-3"
-              >
-                <FieldLabel
-                  htmlFor={field.name}
-                  className="text-muted-foreground font-normal"
-                >
-                  Ask for dietary / accessibility needs
-                </FieldLabel>
-                <Switch
-                  id={field.name}
-                  aria-invalid={fieldState.invalid}
-                  checked={field.value ?? false}
-                  onCheckedChange={field.onChange}
-                />
-              </Field>
-            )}
-          />
-
-          {partialDaysAllowed && (
+        <Card variant="outline" size="sm">
+          <CardHeader>
+            <CardTitle>Registration options</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
             <Controller
               control={form.control}
-              name="allowPartialDays"
+              name="capacity"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={field.name}>
+                    Spots available (optional)
+                  </FieldLabel>
+                  <Input
+                    id={field.name}
+                    aria-invalid={fieldState.invalid}
+                    type="number"
+                    min={1}
+                    placeholder="Unlimited"
+                    {...field}
+                    value={field.value ?? ""}
+                    onChange={(e) =>
+                      field.onChange(
+                        e.target.value === ""
+                          ? undefined
+                          : Number(e.target.value)
+                      )
+                    }
+                  />
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
+            />
+
+            <Controller
+              control={form.control}
+              name="collectPhone"
               render={({ field, fieldState }) => (
                 <Field
                   data-invalid={fieldState.invalid}
                   orientation="horizontal"
                   className="items-center justify-between gap-3"
                 >
-                  <FieldContent className="gap-0.5">
-                    <FieldLabel
-                      htmlFor={field.name}
-                      className="text-muted-foreground font-normal"
-                    >
-                      Allow partial attendance
-                    </FieldLabel>
-                    <FieldDescription className="text-xs">
-                      Let attendees choose which days to attend
-                    </FieldDescription>
-                  </FieldContent>
+                  <FieldLabel
+                    htmlFor={field.name}
+                    className="text-muted-foreground font-normal"
+                  >
+                    Ask for phone number
+                  </FieldLabel>
                   <Switch
                     id={field.name}
                     aria-invalid={fieldState.invalid}
@@ -193,8 +142,65 @@ export function StepRegistration() {
                 </Field>
               )}
             />
-          )}
-        </div>
+
+            <Controller
+              control={form.control}
+              name="collectNotes"
+              render={({ field, fieldState }) => (
+                <Field
+                  data-invalid={fieldState.invalid}
+                  orientation="horizontal"
+                  className="items-center justify-between gap-3"
+                >
+                  <FieldLabel
+                    htmlFor={field.name}
+                    className="text-muted-foreground font-normal"
+                  >
+                    Ask for dietary / accessibility needs
+                  </FieldLabel>
+                  <Switch
+                    id={field.name}
+                    aria-invalid={fieldState.invalid}
+                    checked={field.value ?? false}
+                    onCheckedChange={field.onChange}
+                  />
+                </Field>
+              )}
+            />
+
+            {partialDaysAllowed && (
+              <Controller
+                control={form.control}
+                name="allowPartialDays"
+                render={({ field, fieldState }) => (
+                  <Field
+                    data-invalid={fieldState.invalid}
+                    orientation="horizontal"
+                    className="items-center justify-between gap-3"
+                  >
+                    <FieldContent className="gap-0.5">
+                      <FieldLabel
+                        htmlFor={field.name}
+                        className="text-muted-foreground font-normal"
+                      >
+                        Allow partial attendance
+                      </FieldLabel>
+                      <FieldDescription className="text-xs">
+                        Let attendees choose which days to attend
+                      </FieldDescription>
+                    </FieldContent>
+                    <Switch
+                      id={field.name}
+                      aria-invalid={fieldState.invalid}
+                      checked={field.value ?? false}
+                      onCheckedChange={field.onChange}
+                    />
+                  </Field>
+                )}
+              />
+            )}
+          </CardContent>
+        </Card>
       )}
     </div>
   );

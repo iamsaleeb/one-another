@@ -5,6 +5,7 @@ import { BottomNav } from "@/components/bottom-nav";
 import { CreateEventFAB } from "@/domains/events/components/create-event-fab";
 import { getCachedUnreadCount } from "@/domains/notifications/actions/data";
 import { InboxReadProvider } from "@/domains/notifications/components/inbox-read-provider";
+import { BottomBar } from "@/components/bottom-bar";
 
 export default function NavLayout({ children }: { children: React.ReactNode }) {
   // Shared by the Inbox and the bottom nav, so marking read clears the dot.
@@ -20,9 +21,11 @@ export default function NavLayout({ children }: { children: React.ReactNode }) {
 
 function NavShellFallback() {
   return (
-    <nav className="pb-safe bg-card fixed right-0 bottom-0 left-0 z-50 shadow-[0px_-2px_31px_0px_#0000001A]">
-      <div className="h-16" />
-    </nav>
+    <BottomBar asChild className="z-50">
+      <nav>
+        <div className="h-16" />
+      </nav>
+    </BottomBar>
   );
 }
 

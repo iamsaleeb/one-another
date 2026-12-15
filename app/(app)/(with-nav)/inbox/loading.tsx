@@ -30,7 +30,7 @@ export default function InboxLoading() {
     <div className="flex flex-col">
       <PageHeader title="Inbox" />
       <div className="px-4">
-        <Card className="gap-0 overflow-hidden py-0">
+        <Card size="flush">
           <ItemGroup>
             {Array.from({ length: 5 }, (_, i) => (
               <Fragment key={i}>

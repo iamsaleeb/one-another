@@ -8,7 +8,7 @@ const twMerge = extendTailwindMerge({
       spacing: ["touch"],
     },
     classGroups: {
-      shadow: ["shadow-card"],
+      shadow: ["shadow-card", "shadow-bar"],
     },
   },
 });

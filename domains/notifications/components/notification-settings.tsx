@@ -105,7 +105,7 @@ export function NotificationSettings({ preferences }: Props) {
         ).config;
 
         return (
-          <Card key={key} className="gap-0 overflow-hidden py-0">
+          <Card key={key} size="flush">
             <Field orientation="horizontal" className="items-start px-4 py-3">
               <FieldContent className="gap-0.5">
                 <FieldLabel htmlFor={`notify-${key}`}>

@@ -5,6 +5,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { NotificationList } from "./notification-list";
 import type { InboxNotification } from "@/domains/notifications/inbox";
 import { isInboxFilter, type InboxFilter } from "./types";
+import { StickyBar } from "@/components/sticky-bar";
 
 export function InboxTabs({
   initialNotifications,
@@ -22,10 +23,10 @@ export function InboxTabs({
 
   return (
     <div className="flex flex-col gap-5 pt-2">
-      <div className="bg-muted/20 sticky top-0 z-10 px-4 pt-2 backdrop-blur-sm">
+      <StickyBar className="px-4">
         <ToggleGroup
           type="single"
-          variant="outline"
+          variant="segment"
           spacing={2}
           value={active}
           onValueChange={(value) => {
@@ -33,26 +34,11 @@ export function InboxTabs({
             if (isInboxFilter(value)) setActive(value);
           }}
         >
-          <ToggleGroupItem
-            value="all"
-            className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-          >
-            All
-          </ToggleGroupItem>
-          <ToggleGroupItem
-            value="unread"
-            className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-          >
-            Unread
-          </ToggleGroupItem>
-          <ToggleGroupItem
-            value="requests"
-            className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-          >
-            Requests
-          </ToggleGroupItem>
+          <ToggleGroupItem value="all">All</ToggleGroupItem>
+          <ToggleGroupItem value="unread">Unread</ToggleGroupItem>
+          <ToggleGroupItem value="requests">Requests</ToggleGroupItem>
         </ToggleGroup>
-      </div>
+      </StickyBar>
       <NotificationList
         key={listKey}
         initialNotifications={initialNotifications}

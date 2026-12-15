@@ -28,6 +28,7 @@ import { RegistrationDrawer } from "./registration-drawer";
 import { AttendeesDrawer } from "./attendees-drawer";
 import type { getEventAttendees } from "@/domains/events/actions/data";
 import type { Question } from "@/domains/events/questions/validations";
+import { BottomBar } from "@/components/bottom-bar";
 
 type SaveChoice = "none" | "one" | "all";
 
@@ -294,7 +295,7 @@ export function EventActionBar({
 
   return (
     <>
-      <div className="pb-safe bg-card fixed right-0 bottom-0 left-0 z-10 shadow-[0px_-2px_31px_0px_#0000001A]">
+      <BottomBar>
         <div className="flex items-center justify-between gap-4 px-4 py-4">
           <div className="flex flex-col gap-0.5">
             <p className="text-muted-foreground text-xs">{infoLabel}</p>
@@ -328,7 +329,7 @@ export function EventActionBar({
             {canAct && action}
           </div>
         </div>
-      </div>
+      </BottomBar>
 
       {requiresRegistration && (
         <RegistrationDrawer

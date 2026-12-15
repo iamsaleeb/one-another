@@ -1,4 +1,4 @@
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -25,12 +25,14 @@ export function HelpersListSkeleton() {
       <div className="flex flex-col gap-3 px-4">
         <Skeleton variant="tabs" className="w-full" />
         {Array.from({ length: 4 }, (_, i) => (
-          <Card key={i} className="flex-row items-center gap-3 p-4">
-            <Skeleton className="size-10 shrink-0 rounded-full" />
-            <div className="flex flex-1 flex-col gap-1.5">
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-3 w-20" />
-            </div>
+          <Card key={i} size="sm">
+            <CardContent className="flex items-center gap-3">
+              <Skeleton className="size-10 shrink-0 rounded-full" />
+              <div className="flex flex-1 flex-col gap-1.5">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-3 w-20" />
+              </div>
+            </CardContent>
           </Card>
         ))}
       </div>
@@ -87,17 +89,19 @@ export function FormCardSkeleton({
     <div className="mx-auto max-w-lg">
       <PageHeader title={title} />
       <div className="px-4 pb-6">
-        <Card className="gap-4 p-5">
-          {Array.from({ length: fields }, (_, i) => (
-            <FieldSkeleton key={i} />
-          ))}
-          {multiline && (
-            <div className="flex flex-col gap-2">
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-24 w-full" />
-            </div>
-          )}
-          <Skeleton variant="control" className="w-full" />
+        <Card>
+          <CardContent className="flex flex-col gap-4">
+            {Array.from({ length: fields }, (_, i) => (
+              <FieldSkeleton key={i} />
+            ))}
+            {multiline && (
+              <div className="flex flex-col gap-2">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-24 w-full" />
+              </div>
+            )}
+            <Skeleton variant="control" className="w-full" />
+          </CardContent>
         </Card>
       </div>
     </div>

@@ -14,6 +14,9 @@ const toggleVariants = cva(
         default: "bg-transparent",
         outline:
           "border border-input bg-transparent shadow-xs hover:bg-accent hover:text-accent-foreground",
+        // A segmented filter or view switch: outlined, filled when on.
+        segment:
+          "border border-input bg-transparent shadow-xs hover:bg-accent hover:text-accent-foreground data-[state=on]:border-transparent data-[state=on]:bg-primary data-[state=on]:text-primary-foreground",
         // Filter chip: use with size="sm"; the hitbox keeps it 44px to tap.
         chip: "rounded-full border border-input bg-transparent px-4 hover:bg-accent hover:text-accent-foreground data-[state=on]:border-transparent data-[state=on]:bg-primary data-[state=on]:text-primary-foreground",
       },

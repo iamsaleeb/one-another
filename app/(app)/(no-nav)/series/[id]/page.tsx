@@ -1,5 +1,5 @@
 import { HostedBy } from "@/domains/organisers";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -96,40 +96,44 @@ export default async function SeriesDetailPage({ params }: Props) {
 
       <div className="flex flex-col gap-4 px-4 pt-5 pb-28">
         {/* Info card */}
-        <Card className="gap-4 p-5">
-          <div className="flex items-start justify-between gap-2">
-            <h1 className="text-xl leading-snug font-bold">{series.name}</h1>
-            <div className="flex shrink-0 items-center gap-2">
-              <Badge variant="soft">
-                {CADENCE_LABELS[series.cadence] ?? series.cadence}
-              </Badge>
-              {canEdit && (
-                <Button asChild variant="outline" size="icon">
-                  <Link href={`/series/${series.id}/edit`}>
-                    <Pencil className="size-4" />
-                  </Link>
-                </Button>
-              )}
-              {canDelete && <DeleteSeriesButton seriesId={series.id} />}
+        <Card>
+          <CardContent className="flex flex-col gap-4">
+            <div className="flex items-start justify-between gap-2">
+              <h1 className="text-xl leading-snug font-bold">{series.name}</h1>
+              <div className="flex shrink-0 items-center gap-2">
+                <Badge variant="soft">
+                  {CADENCE_LABELS[series.cadence] ?? series.cadence}
+                </Badge>
+                {canEdit && (
+                  <Button asChild variant="outline" size="icon">
+                    <Link href={`/series/${series.id}/edit`}>
+                      <Pencil className="size-4" />
+                    </Link>
+                  </Button>
+                )}
+                {canDelete && <DeleteSeriesButton seriesId={series.id} />}
+              </div>
             </div>
-          </div>
 
-          <div className="flex flex-col gap-4">
-            <InfoField icon={Church} label="Hosted by">
-              <HostedBy church={series.church} organiser={series.organiser} />
-            </InfoField>
-            <InfoField icon={MapPin} label="Location">
-              {series.location}
-            </InfoField>
-            <InfoField icon={Tag} label="Category">
-              {categoryLabel(series.category)}
-            </InfoField>
-          </div>
+            <div className="flex flex-col gap-4">
+              <InfoField icon={Church} label="Hosted by">
+                <HostedBy church={series.church} organiser={series.organiser} />
+              </InfoField>
+              <InfoField icon={MapPin} label="Location">
+                {series.location}
+              </InfoField>
+              <InfoField icon={Tag} label="Category">
+                {categoryLabel(series.category)}
+              </InfoField>
+            </div>
+          </CardContent>
         </Card>
 
         {/* Description card */}
-        <Card className="gap-0 p-5">
-          <BodyText>{series.description}</BodyText>
+        <Card>
+          <CardContent>
+            <BodyText>{series.description}</BodyText>
+          </CardContent>
         </Card>
 
         {/* Upcoming sessions */}

@@ -1,4 +1,4 @@
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { SectionLabel } from "@/components/section-label";
 import type { CarolsDetails } from "./definition";
 import { BodyText } from "@/components/body-text";
@@ -16,38 +16,40 @@ export function CarolsDetailsSection({ details }: { details: CarolsDetails }) {
   if (route.length === 0 && !bring) return null;
 
   return (
-    <Card className="gap-4 p-5">
-      {route.length > 0 && (
-        <div className="flex flex-col gap-3">
-          <SectionLabel variant="framed" className="text-sm">
-            Route
-          </SectionLabel>
-          <ol className="border-primary/20 flex flex-col gap-2 border-l-2 pl-1">
-            {route.map((stop, index) => (
-              <li key={stop.id} className="flex items-baseline gap-2 pl-3">
-                <span className="text-primary shrink-0 text-xs font-semibold">
-                  {index + 1}
-                </span>
-                <span className="text-sm font-medium">{stop.place}</span>
-                {stop.time && (
-                  <span className="text-muted-foreground ml-auto shrink-0 text-xs">
-                    {formatStopTime(stop.time)}
+    <Card>
+      <CardContent className="flex flex-col gap-4">
+        {route.length > 0 && (
+          <div className="flex flex-col gap-3">
+            <SectionLabel variant="framed" className="text-sm">
+              Route
+            </SectionLabel>
+            <ol className="border-primary/20 flex flex-col gap-2 border-l-2 pl-1">
+              {route.map((stop, index) => (
+                <li key={stop.id} className="flex items-baseline gap-2 pl-3">
+                  <span className="text-primary shrink-0 text-xs font-semibold">
+                    {index + 1}
                   </span>
-                )}
-              </li>
-            ))}
-          </ol>
-        </div>
-      )}
+                  <span className="text-sm font-medium">{stop.place}</span>
+                  {stop.time && (
+                    <span className="text-muted-foreground ml-auto shrink-0 text-xs">
+                      {formatStopTime(stop.time)}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
 
-      {bring && (
-        <div className="flex flex-col gap-2">
-          <SectionLabel variant="framed" className="text-sm">
-            What to bring
-          </SectionLabel>
-          <BodyText tone="muted">{bring}</BodyText>
-        </div>
-      )}
+        {bring && (
+          <div className="flex flex-col gap-2">
+            <SectionLabel variant="framed" className="text-sm">
+              What to bring
+            </SectionLabel>
+            <BodyText tone="muted">{bring}</BodyText>
+          </div>
+        )}
+      </CardContent>
     </Card>
   );
 }

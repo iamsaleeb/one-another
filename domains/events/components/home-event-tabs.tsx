@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { InfiniteEventList } from "./infinite-event-list";
 import type { EventCardItem, LoadMoreFn } from "@/lib/types/pagination";
+import { StickyBar } from "@/components/sticky-bar";
 
 // Saved Events are listed in My Events, not here.
 type ActiveFilter = "followed" | "other";
@@ -43,30 +44,20 @@ export function HomeEventTabs({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="bg-muted/20 sticky top-0 z-10 pt-2 backdrop-blur-sm">
+      <StickyBar>
         <ToggleGroup
           type="single"
-          variant="outline"
+          variant="segment"
           spacing={2}
           value={active}
           onValueChange={(value) => {
             if (isActiveFilter(value)) setActive(value);
           }}
         >
-          <ToggleGroupItem
-            value="followed"
-            className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-          >
-            Your churches
-          </ToggleGroupItem>
-          <ToggleGroupItem
-            value="other"
-            className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-          >
-            All events
-          </ToggleGroupItem>
+          <ToggleGroupItem value="followed">Your churches</ToggleGroupItem>
+          <ToggleGroupItem value="other">All events</ToggleGroupItem>
         </ToggleGroup>
-      </div>
+      </StickyBar>
 
       {active === "followed" && (
         <InfiniteEventList

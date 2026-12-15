@@ -29,8 +29,8 @@ export function AboutTab({ church }: AboutTabProps) {
       {/* Details */}
       <section>
         <h2 className="mb-3 text-lg font-bold">Details</h2>
-        <Card>
-          <CardContent className="flex flex-col gap-4 px-4 py-3">
+        <Card size="sm">
+          <CardContent className="flex flex-col gap-4">
             <InfoField icon={Users} label="Followers" iconClassName={muted}>
               {church._count.followers.toLocaleString()}
             </InfoField>

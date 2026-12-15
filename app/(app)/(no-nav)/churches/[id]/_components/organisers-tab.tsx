@@ -40,8 +40,8 @@ export function OrganisersTab({
         <div className="flex flex-col gap-3">
           {organisers.map((o) => (
             <Link key={o.id} href={`/organisers/${o.id}`}>
-              <Card className="py-0">
-                <CardContent className="flex flex-col gap-1 p-4">
+              <Card size="sm">
+                <CardContent className="flex flex-col gap-1">
                   <div className="flex items-center gap-2">
                     <Users className="text-primary size-4 shrink-0" />
                     <p className="text-base leading-snug font-bold">{o.name}</p>

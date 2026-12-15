@@ -1,4 +1,5 @@
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
+import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { notFound, redirect } from "next/navigation";
 import { getEventById } from "@/domains/events/actions/data";
 import { getEventResponses } from "@/domains/events/questions/data";
@@ -33,18 +34,24 @@ export default async function EventResponsesPage({ params }: Props) {
 
       <div className="flex flex-col gap-6 px-4">
         {questions.length === 0 ? (
-          <Card className="items-center gap-3 p-8">
-            <p className="text-muted-foreground text-center text-sm">
-              This event has no custom questions.
-            </p>
+          <Card>
+            <Empty>
+              <EmptyHeader>
+                <EmptyDescription>
+                  This event has no custom questions.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           </Card>
         ) : (
-          <Card className="gap-0 p-4">
-            <ResponsesTable
-              questions={questions}
-              attendees={attendees}
-              eventTitle={event.title}
-            />
+          <Card size="sm">
+            <CardContent>
+              <ResponsesTable
+                questions={questions}
+                attendees={attendees}
+                eventTitle={event.title}
+              />
+            </CardContent>
           </Card>
         )}
       </div>

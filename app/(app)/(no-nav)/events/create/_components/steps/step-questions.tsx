@@ -28,6 +28,7 @@ import {
   type LibraryItem,
 } from "@/domains/events/questions/validations";
 import type { CreateEventInput } from "@/domains/events/validations/event";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface StepQuestionsProps {
   libraryItems: LibraryItem[];
@@ -78,95 +79,98 @@ export function StepQuestions({ libraryItems, locked }: StepQuestionsProps) {
         </Alert>
       )}
 
-      <div className="flex flex-col gap-3 rounded-xl border px-4 py-3">
-        <p className="text-sm font-medium">Custom Questions</p>
+      <Card variant="outline" size="sm">
+        <CardHeader>
+          <CardTitle>Custom Questions</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          {fields.length === 0 && (
+            <p className="text-muted-foreground text-xs">
+              No questions added yet.
+            </p>
+          )}
 
-        {fields.length === 0 && (
-          <p className="text-muted-foreground text-xs">
-            No questions added yet.
-          </p>
-        )}
-
-        {fields.map((field, index) => (
-          <Item
-            key={field.id}
-            variant="outline"
-            size="sm"
-            className="bg-card flex-nowrap items-start gap-2 rounded-xl px-3"
-          >
-            <ItemContent className="min-w-0">
-              <ItemTitle className="line-clamp-2">{field.label}</ItemTitle>
-              <div className="flex items-center gap-1.5">
-                <Badge variant="secondary" className="text-xs">
-                  {TYPE_LABELS[field.type as QuestionType]}
-                </Badge>
-                {field.required && (
-                  <Badge variant="outline" className="text-xs">
-                    Required
+          {fields.map((field, index) => (
+            <Item
+              key={field.id}
+              variant="outline"
+              size="sm"
+              className="bg-card flex-nowrap items-start gap-2 rounded-xl px-3"
+            >
+              <ItemContent className="min-w-0">
+                <ItemTitle className="line-clamp-2">{field.label}</ItemTitle>
+                <div className="flex items-center gap-1.5">
+                  <Badge variant="secondary" className="text-xs">
+                    {TYPE_LABELS[field.type as QuestionType]}
                   </Badge>
-                )}
-              </div>
-            </ItemContent>
+                  {field.required && (
+                    <Badge variant="outline" className="text-xs">
+                      Required
+                    </Badge>
+                  )}
+                </div>
+              </ItemContent>
 
-            <ItemActions>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                disabled={locked || index === 0}
-                onClick={() => move(index, index - 1)}
-                aria-label="Move up"
-              >
-                <ChevronUp className="size-4" />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                disabled={locked || index === fields.length - 1}
-                onClick={() => move(index, index + 1)}
-                aria-label="Move down"
-              >
-                <ChevronDown className="size-4" />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                disabled={locked}
-                onClick={() => openEdit(index)}
-                aria-label="Edit question"
-              >
-                <Pencil className="size-3.5" />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                className="text-destructive hover:text-destructive"
-                disabled={locked}
-                onClick={() => remove(index)}
-                aria-label="Delete question"
-              >
-                <Trash2 className="size-3.5" />
-              </Button>
-            </ItemActions>
-          </Item>
-        ))}
+              <ItemActions>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  disabled={locked || index === 0}
+                  onClick={() => move(index, index - 1)}
+                  aria-label="Move up"
+                >
+                  <ChevronUp className="size-4" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  disabled={locked || index === fields.length - 1}
+                  onClick={() => move(index, index + 1)}
+                  aria-label="Move down"
+                >
+                  <ChevronDown className="size-4" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  disabled={locked}
+                  onClick={() => openEdit(index)}
+                  aria-label="Edit question"
+                >
+                  <Pencil className="size-3.5" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="text-destructive hover:text-destructive"
+                  disabled={locked}
+                  onClick={() => remove(index)}
+                  aria-label="Delete question"
+                >
+                  <Trash2 className="size-3.5" />
+                </Button>
+              </ItemActions>
+            </Item>
+          ))}
 
-        {!locked && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="w-full"
-            onClick={openAdd}
-          >
-            <Plus className="mr-1 size-4" />
-            Add question
-          </Button>
-        )}
-      </div>
+          {!locked && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full"
+              onClick={openAdd}
+            >
+              <Plus className="mr-1 size-4" />
+              Add question
+            </Button>
+          )}
+        </CardContent>
+      </Card>
 
       <QuestionDrawer
         key={drawerKey}

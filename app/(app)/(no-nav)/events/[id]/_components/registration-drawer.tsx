@@ -16,6 +16,7 @@ import {
   FieldLabel,
   FieldLegend,
   FieldSet,
+  FieldTitle,
 } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
@@ -42,6 +43,7 @@ import {
 } from "@/domains/events/questions/validations";
 import { formatDayLabel } from "@/lib/datetime";
 import { QuestionsForm } from "./questions-form";
+import { Card, CardContent } from "@/components/ui/card";
 
 interface RegistrationDrawerProps {
   eventId: string;
@@ -314,16 +316,20 @@ export function RegistrationDrawer({
               </div>
 
               {answeredQuestions.length > 0 && (
-                <div className="flex flex-col gap-3 rounded-xl border px-4 py-3">
-                  {answeredQuestions.map((q) => (
-                    <div key={q.id} className="flex flex-col gap-0.5">
-                      <p className="text-muted-foreground text-xs">{q.label}</p>
-                      <p className="text-sm">
-                        {getDisplayAnswer(q, existingResponses?.[q.id])}
-                      </p>
-                    </div>
-                  ))}
-                </div>
+                <Card variant="outline" size="sm">
+                  <CardContent className="flex flex-col gap-3">
+                    {answeredQuestions.map((q) => (
+                      <div key={q.id} className="flex flex-col gap-0.5">
+                        <p className="text-muted-foreground text-xs">
+                          {q.label}
+                        </p>
+                        <p className="text-sm">
+                          {getDisplayAnswer(q, existingResponses?.[q.id])}
+                        </p>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
               )}
             </div>
 
@@ -371,32 +377,26 @@ export function RegistrationDrawer({
                           <FieldLegend variant="label">
                             Which days will you attend?
                           </FieldLegend>
-                          <FieldGroup
-                            data-slot="checkbox-group"
-                            className="rounded-xl border px-3 py-3"
-                          >
+                          <FieldGroup data-slot="checkbox-group">
                             {allDays.map((day) => (
-                              <Field key={day} orientation="horizontal">
-                                <Checkbox
-                                  id={`day-${day}`}
-                                  checked={(field.value ?? []).includes(day)}
-                                  onCheckedChange={(checked) => {
-                                    const current = field.value ?? [];
-                                    field.onChange(
-                                      checked
-                                        ? [...current, day]
-                                        : current.filter((d) => d !== day)
-                                    );
-                                  }}
-                                  disabled={isPending}
-                                />
-                                <FieldLabel
-                                  htmlFor={`day-${day}`}
-                                  className="font-normal"
-                                >
-                                  {formatDayLabel(day)}
-                                </FieldLabel>
-                              </Field>
+                              <FieldLabel key={day} htmlFor={`day-${day}`}>
+                                <Field orientation="horizontal">
+                                  <Checkbox
+                                    id={`day-${day}`}
+                                    checked={(field.value ?? []).includes(day)}
+                                    onCheckedChange={(checked) => {
+                                      const current = field.value ?? [];
+                                      field.onChange(
+                                        checked
+                                          ? [...current, day]
+                                          : current.filter((d) => d !== day)
+                                      );
+                                    }}
+                                    disabled={isPending}
+                                  />
+                                  <FieldTitle>{formatDayLabel(day)}</FieldTitle>
+                                </Field>
+                              </FieldLabel>
                             ))}
                           </FieldGroup>
                           <FieldError errors={[fieldState.error]} />

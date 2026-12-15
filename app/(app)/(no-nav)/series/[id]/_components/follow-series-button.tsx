@@ -11,6 +11,7 @@ import {
   pendingDelta,
   useOptimisticToggle,
 } from "@/hooks/use-optimistic-toggle";
+import { BottomBar } from "@/components/bottom-bar";
 
 interface FollowSeriesButtonProps {
   seriesId: string;
@@ -51,7 +52,7 @@ export function FollowSeriesButton({
   }
 
   return (
-    <div className="pb-safe bg-card fixed right-0 bottom-0 left-0 z-10 shadow-[0px_-2px_31px_0px_#0000001A]">
+    <BottomBar>
       <div className="flex items-center justify-between gap-4 px-4 py-4">
         <div className="flex flex-col gap-0.5">
           <p className="text-muted-foreground text-xs">Saved by</p>
@@ -69,6 +70,6 @@ export function FollowSeriesButton({
           {optimisticFollowing ? "Saved" : "Save series"}
         </Button>
       </div>
-    </div>
+    </BottomBar>
   );
 }

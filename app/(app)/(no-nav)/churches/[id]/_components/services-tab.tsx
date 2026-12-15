@@ -19,8 +19,8 @@ const SHOW_PER_DAY = 2;
 
 function ServiceCard({ service }: { service: ServiceTime }) {
   return (
-    <Card className="py-0">
-      <CardContent className="flex items-center justify-between px-4 py-4">
+    <Card size="sm">
+      <CardContent className="flex items-center justify-between">
         <p className="text-foreground text-sm font-bold">{service.type}</p>
         <p className="text-primary text-sm font-semibold">{service.time}</p>
       </CardContent>

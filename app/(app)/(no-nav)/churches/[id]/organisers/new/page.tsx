@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
 import { getChurchById } from "@/domains/churches/actions/data";
 import { OrganiserForm } from "@/domains/organisers/components/organiser-form";
@@ -32,8 +32,10 @@ export default async function NewOrganiserPage({ params }: Props) {
     <div className="mx-auto max-w-lg">
       <PageHeader title={`New Organiser — ${church.name}`} />
       <div className="px-4 pb-6">
-        <Card className="gap-0 p-5">
-          <OrganiserForm churchId={id} />
+        <Card>
+          <CardContent>
+            <OrganiserForm churchId={id} />
+          </CardContent>
         </Card>
       </div>
     </div>

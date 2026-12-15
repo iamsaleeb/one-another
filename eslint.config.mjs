@@ -18,6 +18,7 @@ const TOUCH_CONTROLS = [
   "InputGroupButton",
   "InputGroupInput",
   "InputOTPSlot",
+  "Item",
   "NativeSelect",
   "RadioGroupItem",
   "SelectItem",

@@ -12,7 +12,12 @@ import { Switch } from "@/components/ui/switch";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldError,
+  FieldLabel,
+  FieldTitle,
+} from "@/components/ui/field";
 import {
   Attachment,
   AttachmentAction,
@@ -162,27 +167,26 @@ export function QuestionsForm({
                 name={`responses.${q.id}.answer`}
                 render={({ field, fieldState }) => (
                   <>
-                    <Field
-                      orientation="horizontal"
-                      className="bg-background min-h-[56px] justify-between rounded-xl border px-4 py-3"
-                    >
-                      <span className="text-muted-foreground text-sm">
-                        {field.value === "true"
-                          ? "Yes"
-                          : field.value === "false"
-                            ? "No"
-                            : "—"}
-                      </span>
-                      <Switch
-                        id={`q-${q.id}`}
-                        aria-invalid={fieldState.invalid}
-                        checked={field.value === "true"}
-                        disabled={disabled}
-                        onCheckedChange={(checked) =>
-                          field.onChange(checked ? "true" : "false")
-                        }
-                      />
-                    </Field>
+                    <FieldLabel htmlFor={`q-${q.id}`}>
+                      <Field orientation="horizontal">
+                        <FieldTitle>
+                          {field.value === "true"
+                            ? "Yes"
+                            : field.value === "false"
+                              ? "No"
+                              : "—"}
+                        </FieldTitle>
+                        <Switch
+                          id={`q-${q.id}`}
+                          aria-invalid={fieldState.invalid}
+                          checked={field.value === "true"}
+                          disabled={disabled}
+                          onCheckedChange={(checked) =>
+                            field.onChange(checked ? "true" : "false")
+                          }
+                        />
+                      </Field>
+                    </FieldLabel>
                     <FieldError errors={[fieldState.error]} />
                   </>
                 )}

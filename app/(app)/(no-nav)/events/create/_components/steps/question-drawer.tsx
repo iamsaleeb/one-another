@@ -29,6 +29,7 @@ import {
   FieldDescription,
   FieldError,
   FieldLabel,
+  FieldTitle,
   FieldLegend,
   FieldSet,
 } from "@/components/ui/field";
@@ -236,22 +237,21 @@ export function QuestionDrawer({
                 control={form.control}
                 name="required"
                 render={({ field }) => (
-                  <Field
-                    orientation="horizontal"
-                    className="bg-background min-h-[56px] justify-between rounded-xl border px-4 py-3"
-                  >
-                    <FieldContent className="gap-0.5">
-                      <FieldLabel htmlFor="q-required">Required</FieldLabel>
-                      <FieldDescription className="text-xs">
-                        Attendee must answer this question
-                      </FieldDescription>
-                    </FieldContent>
-                    <Switch
-                      id="q-required"
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </Field>
+                  <FieldLabel htmlFor="q-required">
+                    <Field orientation="horizontal">
+                      <FieldContent>
+                        <FieldTitle>Required</FieldTitle>
+                        <FieldDescription>
+                          Attendee must answer this question
+                        </FieldDescription>
+                      </FieldContent>
+                      <Switch
+                        id="q-required"
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </Field>
+                  </FieldLabel>
                 )}
               />
             </div>

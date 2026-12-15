@@ -8,10 +8,16 @@ import { ImageIcon, X } from "lucide-react";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+} from "@/components/ui/empty";
 import { FieldError } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { Progress } from "@/components/ui/progress";
-import { cn } from "@/lib/utils";
 import { deleteUploadedFileAction } from "@/domains/upload/actions/upload";
 import { uploadPathname } from "@/domains/upload/lib/paths";
 
@@ -41,7 +47,6 @@ export function PhotoUploadField({
     null
   );
   const [error, setError] = useState<string | null>(null);
-  const [isDragOver, setIsDragOver] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
   const isUploading = uploadProgress !== null;
@@ -108,13 +113,6 @@ export function PhotoUploadField({
     e.target.value = "";
   }
 
-  function handleDrop(e: React.DragEvent) {
-    e.preventDefault();
-    setIsDragOver(false);
-    const file = e.dataTransfer.files[0];
-    if (file) handleFile(file);
-  }
-
   if (localUrl) {
     const isProfile = variant === "profile";
     return (
@@ -170,29 +168,9 @@ export function PhotoUploadField({
         className="hidden"
         onChange={handleInputChange}
       />
-      <div
-        role="button"
-        tabIndex={0}
-        aria-label={label}
-        className={cn(
-          "border-input bg-background flex cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-8 transition-colors",
-          isDragOver && "border-primary bg-primary/5",
-          isUploading && "pointer-events-none opacity-80"
-        )}
-        onClick={() => !isUploading && inputRef.current?.click()}
-        onKeyDown={(e) => {
-          if ((e.key === "Enter" || e.key === " ") && !isUploading) {
-            e.preventDefault();
-            inputRef.current?.click();
-          }
-        }}
-        onDragOver={(e) => {
-          e.preventDefault();
-          setIsDragOver(true);
-        }}
-        onDragLeave={() => setIsDragOver(false)}
-        onDrop={handleDrop}
-      >
+      {/* The app runs on phones only, so there is no drag and drop: the
+          button opens the system photo picker. */}
+      <Empty className="border-input rounded-xl border-2 p-6">
         {isUploading ? (
           <div className="flex w-full flex-col items-center gap-3">
             <p className="text-muted-foreground max-w-full truncate px-4 text-sm">
@@ -203,25 +181,24 @@ export function PhotoUploadField({
           </div>
         ) : (
           <>
-            <ImageIcon className="text-muted-foreground size-8" />
-            <div className="flex flex-col items-center gap-1">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <ImageIcon />
+              </EmptyMedia>
+              <EmptyDescription>Images up to 4MB</EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
               <Button
                 type="button"
-                size="sm"
-                aria-hidden="true"
-                tabIndex={-1}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  inputRef.current?.click();
-                }}
+                aria-invalid={ariaInvalid}
+                onClick={() => inputRef.current?.click()}
               >
                 {label}
               </Button>
-              <p className="text-muted-foreground text-xs">Images up to 4MB</p>
-            </div>
+            </EmptyContent>
           </>
         )}
-      </div>
+      </Empty>
       <FieldError>{error}</FieldError>
     </div>
   );

@@ -70,7 +70,7 @@ export function LibraryDrawer({
                   key={item.id}
                   variant="outline"
                   size="sm"
-                  className="bg-background hover:bg-accent/50 active:bg-muted min-h-[56px] flex-nowrap rounded-xl text-left"
+                  className="bg-background hover:bg-accent/50 active:bg-muted flex-nowrap rounded-xl text-left"
                   asChild
                 >
                   <button

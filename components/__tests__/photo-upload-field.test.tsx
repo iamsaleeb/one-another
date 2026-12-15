@@ -43,6 +43,24 @@ describe("PhotoUploadField", () => {
       ).toBeInTheDocument();
     });
 
+    it("has one real button, which opens the photo picker", () => {
+      const { container } = render(
+        <PhotoUploadField
+          variant="cover"
+          value={undefined}
+          onChange={jest.fn()}
+        />
+      );
+      const input =
+        container.querySelector<HTMLInputElement>('input[type="file"]');
+      if (!input) throw new Error("no file input");
+      const pick = jest.spyOn(input, "click");
+      const buttons = screen.getAllByRole("button");
+      expect(buttons).toHaveLength(1);
+      fireEvent.click(buttons[0]);
+      expect(pick).toHaveBeenCalled();
+    });
+
     it("renders upload area for profile variant", () => {
       render(
         <PhotoUploadField

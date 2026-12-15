@@ -11,6 +11,7 @@ import {
   FieldDescription,
   FieldError,
   FieldLabel,
+  FieldTitle,
 } from "@/components/ui/field";
 import type { CreateEventInput } from "@/domains/events/validations/event";
 import { getCategory } from "@/domains/events/categories";
@@ -59,29 +60,25 @@ export function StepRegistration() {
         control={form.control}
         name="requiresRegistration"
         render={({ field, fieldState }) => (
-          <Field
-            data-invalid={fieldState.invalid}
-            orientation="horizontal"
-            className="items-center justify-between gap-3 rounded-xl border px-4 py-3"
-          >
-            <FieldContent className="gap-0.5">
-              <FieldLabel htmlFor={field.name}>
-                Requires Registration
-              </FieldLabel>
-              <FieldDescription className="text-xs">
-                {registrationRequired
-                  ? "Required for this category"
-                  : "Attendees must fill in a registration form"}
-              </FieldDescription>
-            </FieldContent>
-            <Switch
-              id={field.name}
-              aria-invalid={fieldState.invalid}
-              checked={field.value ?? false}
-              onCheckedChange={field.onChange}
-              disabled={registrationRequired}
-            />
-          </Field>
+          <FieldLabel htmlFor={field.name}>
+            <Field data-invalid={fieldState.invalid} orientation="horizontal">
+              <FieldContent>
+                <FieldTitle>Requires Registration</FieldTitle>
+                <FieldDescription>
+                  {registrationRequired
+                    ? "Required for this category"
+                    : "Attendees must fill in a registration form"}
+                </FieldDescription>
+              </FieldContent>
+              <Switch
+                id={field.name}
+                aria-invalid={fieldState.invalid}
+                checked={field.value ?? false}
+                onCheckedChange={field.onChange}
+                disabled={registrationRequired}
+              />
+            </Field>
+          </FieldLabel>
         )}
       />
 

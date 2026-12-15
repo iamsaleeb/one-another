@@ -5,7 +5,7 @@ export default function ChurchLoading() {
     <div className="flex flex-col gap-4 px-4 pt-5 pb-8">
       <Skeleton className="h-48 w-full rounded-2xl" />
       <Skeleton className="mx-auto h-6 w-1/2" />
-      <Skeleton className="mx-auto h-10 w-32 rounded-full" />
+      <Skeleton variant="control" className="mx-auto w-24" />
       <Skeleton className="h-24 w-full rounded-2xl" />
       <Skeleton className="h-24 w-full rounded-2xl" />
     </div>

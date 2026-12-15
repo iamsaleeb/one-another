@@ -2,6 +2,34 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
+// Base controls that own their touch size (ADR 0004).
+const TOUCH_CONTROLS = [
+  "AlertDialogAction",
+  "AlertDialogCancel",
+  "Button",
+  "Checkbox",
+  "DialogClose",
+  "DropdownMenuCheckboxItem",
+  "DropdownMenuItem",
+  "DropdownMenuRadioItem",
+  "DropdownMenuSubTrigger",
+  "Input",
+  "InputGroup",
+  "InputGroupButton",
+  "InputGroupInput",
+  "InputOTPSlot",
+  "NativeSelect",
+  "RadioGroupItem",
+  "SelectItem",
+  "SelectTrigger",
+  "Switch",
+  "TabsList",
+  "TabsTrigger",
+  "TextLink",
+  "Toggle",
+  "ToggleGroupItem",
+];
+
 const eslintConfig = defineConfig([
   // ── Base configs ────────────────────────────────────────────────────────────
   // core-web-vitals: Next.js + React + React Hooks rules, CWV errors
@@ -135,7 +163,7 @@ const eslintConfig = defineConfig([
           "Literal[value=/(^|\\s)(h|size|min-h|max-h)-(\\d|\\[|touch)/]",
           "TemplateElement[value.raw=/(^|\\s)(h|size|min-h|max-h)-(\\d|\\[|touch)/]",
         ].map((classes) => ({
-          selector: `JSXOpeningElement[name.name=/^(Button|Input|InputGroup|InputGroupButton|InputGroupInput|SelectTrigger|SelectItem|NativeSelect|Toggle|ToggleGroupItem|TabsList|TabsTrigger|Switch|Checkbox|RadioGroupItem|InputOTPSlot|DropdownMenuItem|TextLink)$/] > JSXAttribute[name.name="className"] ${classes}`,
+          selector: `JSXOpeningElement[name.name=/^(${TOUCH_CONTROLS.join("|")})$/] > JSXAttribute[name.name="className"] ${classes}`,
           message:
             "Don't override a base control's height or size: use its size/variant prop, or add one in components/ui (ADR 0004).",
         })),

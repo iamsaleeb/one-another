@@ -38,12 +38,14 @@ export function RoleBadge({ role }: { role: RoleBadgeRole }) {
       <Tooltip open={open} onOpenChange={setOpen}>
         <TooltipTrigger asChild>
           <Badge
+            asChild
             variant="secondary"
-            className="mt-1 cursor-pointer gap-1"
-            onClick={() => setOpen((v) => !v)}
+            className="touch-hitbox mt-1 gap-1"
           >
-            <Shield className="h-3 w-3" />
-            {ROLE_LABELS[role]}
+            <button type="button" onClick={() => setOpen((v) => !v)}>
+              <Shield className="size-3" />
+              {ROLE_LABELS[role]}
+            </button>
           </Badge>
         </TooltipTrigger>
         <TooltipContent side="bottom" className="max-w-56 text-center">

@@ -89,12 +89,7 @@ export default async function ChurchDetailPage({ params }: Props) {
             {/* Icon Link Buttons */}
             <div className="flex items-center gap-5">
               {church.website && (
-                <Button
-                  asChild
-                  variant="outline"
-                  size="icon"
-                  className="hover:border-primary rounded-full border-2"
-                >
+                <Button asChild variant="outline" size="icon" shape="round">
                   <a
                     href={`https://${church.website}`}
                     target="_blank"
@@ -106,12 +101,7 @@ export default async function ChurchDetailPage({ params }: Props) {
                 </Button>
               )}
               {fullAddress && (
-                <Button
-                  asChild
-                  variant="outline"
-                  size="icon"
-                  className="hover:border-primary rounded-full border-2"
-                >
+                <Button asChild variant="outline" size="icon" shape="round">
                   <a
                     href={`https://maps.google.com?q=${encodeURIComponent(fullAddress)}`}
                     target="_blank"

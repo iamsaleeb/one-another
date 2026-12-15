@@ -5,8 +5,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 function RowSkeleton() {
   return (
-    <Item size="sm" className="justify-between">
-      <Skeleton className="h-4 w-32" />
+    <Item size="sm">
+      <Skeleton className="size-5 rounded" />
+      <Skeleton className="h-4 w-32 flex-1" />
       <Skeleton className="size-4 rounded" />
     </Item>
   );
@@ -49,7 +50,6 @@ export default function ProfileLoading() {
             ))}
           </ItemGroup>
         </Card>
-        <Skeleton className="h-11 w-full rounded-xl" />
       </div>
     </div>
   );

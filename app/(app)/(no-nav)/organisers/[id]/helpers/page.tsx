@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { HelpersHeader } from "@/domains/access-requests/components/helpers-header";
+import { BackHeader } from "@/components/back-header";
 import { getOrganiserById } from "@/domains/organisers/actions/data";
 import { getAbility, organiserSubject } from "@/domains/roles";
 import {
@@ -32,12 +32,9 @@ export default async function OrganiserHelpersPage({ params }: Props) {
 
   return (
     <div className="bg-background min-h-dvh">
-      <HelpersHeader
-        backHref={`/organisers/${id}`}
-        backLabel="Back to organiser"
-      >
+      <BackHeader backHref={`/organisers/${id}`} backLabel="Back to organiser">
         {organiser.name}
-      </HelpersHeader>
+      </BackHeader>
       <HelpersTabs
         pendingRequests={pendingRequests}
         resolvedRequests={resolvedRequests}

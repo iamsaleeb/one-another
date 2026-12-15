@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { HelpersHeader } from "@/domains/access-requests/components/helpers-header";
+import { BackHeader } from "@/components/back-header";
 import { getSeriesById } from "@/domains/series/actions/data";
 import { getAbility, seriesSubject } from "@/domains/roles";
 import {
@@ -32,9 +32,9 @@ export default async function SeriesHelpersPage({ params }: Props) {
 
   return (
     <div className="bg-background min-h-dvh">
-      <HelpersHeader backHref={`/series/${id}`} backLabel="Back to series">
+      <BackHeader backHref={`/series/${id}`} backLabel="Back to series">
         {series.name}
-      </HelpersHeader>
+      </BackHeader>
       <HelpersTabs
         pendingRequests={pendingRequests}
         resolvedRequests={resolvedRequests}

@@ -1,20 +1,5 @@
-import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/page-header";
-import { Skeleton } from "@/components/ui/skeleton";
+import { FormCardSkeleton } from "@/components/route-skeletons";
 
 export default function EditSeriesLoading() {
-  return (
-    <div className="mx-auto max-w-lg">
-      <PageHeader title="Edit Series" />
-      <div className="px-4 pb-6">
-        <Card className="gap-4 p-5">
-          <Skeleton className="h-10 w-full rounded-lg" />
-          <Skeleton className="h-10 w-full rounded-lg" />
-          <Skeleton className="h-10 w-full rounded-lg" />
-          <Skeleton className="h-24 w-full rounded-lg" />
-          <Skeleton className="h-10 w-full rounded-lg" />
-        </Card>
-      </div>
-    </div>
-  );
+  return <FormCardSkeleton title="Edit Series" fields={3} multiline />;
 }

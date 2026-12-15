@@ -1,8 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import { buttonVariants } from "@/components/ui/button";
 import { toggleVariants } from "@/components/ui/toggle";
+import { skeletonVariants } from "@/components/ui/skeleton";
+import { InputGroupButton } from "@/components/ui/input-group";
 import { TextLink } from "@/components/ui/text-link";
-import { HelpersHeader } from "@/domains/access-requests/components/helpers-header";
+import { BackHeader } from "@/components/back-header";
 
 // ADR 0004: every tappable control is at least 44px to tap.
 describe("touch sizing", () => {
@@ -15,7 +17,7 @@ describe("touch sizing", () => {
     "icon-xs",
     "icon-sm",
     "icon-lg",
-    "fab",
+    "icon-xl",
   ] as const)("Button size %s has the touch hitbox", (size) => {
     expect(buttonVariants({ size })).toContain("touch-hitbox");
   });
@@ -23,6 +25,26 @@ describe("touch sizing", () => {
   it("Button and Toggle default to the touch height", () => {
     expect(buttonVariants()).toContain("h-touch");
     expect(toggleVariants()).toContain("h-touch");
+  });
+
+  it("Button shape round is a circle, at any size", () => {
+    expect(buttonVariants({ size: "icon-xl", shape: "round" })).toContain(
+      "rounded-full"
+    );
+    expect(buttonVariants({ size: "icon" })).not.toContain("rounded-full");
+  });
+
+  it("InputGroupButton shape round beats its size's radius", () => {
+    render(
+      <InputGroupButton size="icon-xs" shape="round" aria-label="Clear" />
+    );
+    const button = screen.getByRole("button", { name: "Clear" });
+    expect(button).toHaveClass("rounded-full", "touch-hitbox");
+    expect(button.className).not.toContain("rounded-[calc");
+  });
+
+  it("a control Skeleton is as tall as the control it stands in for", () => {
+    expect(skeletonVariants({ variant: "control" })).toContain("h-touch");
   });
 
   it("TextLink is a link with the touch hitbox", () => {
@@ -43,11 +65,11 @@ describe("touch sizing", () => {
     );
   });
 
-  it("HelpersHeader shows the title and a touch-sized back button", () => {
+  it("BackHeader shows the title and a touch-sized back button", () => {
     render(
-      <HelpersHeader backHref="/churches/1" backLabel="Back to church">
+      <BackHeader backHref="/churches/1" backLabel="Back to church">
         St Mark
-      </HelpersHeader>
+      </BackHeader>
     );
     expect(
       screen.getByRole("heading", { name: "St Mark" })

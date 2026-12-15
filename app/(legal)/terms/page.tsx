@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TextLink } from "@/components/ui/text-link";
 
 export const metadata: Metadata = {
   title: "Terms of Service",
@@ -111,12 +112,9 @@ export default function TermsPage() {
       <h2 className="mt-6 mb-2 text-lg font-semibold">10. Contact</h2>
       <p>
         Questions about these terms? Reach us at{" "}
-        <a
-          href="mailto:support@oneanother.app"
-          className="hover:text-primary underline underline-offset-4"
-        >
+        <TextLink href="mailto:support@oneanother.app" variant="subtle">
           support@oneanother.app
-        </a>
+        </TextLink>
         .
       </p>
     </article>

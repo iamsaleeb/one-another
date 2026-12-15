@@ -46,7 +46,7 @@ export function CarolsFormStep() {
               <p className="text-muted-foreground text-xs font-medium">
                 Stop {index + 1}
               </p>
-              <div className="flex gap-1">
+              <div className="flex gap-2">
                 <Button
                   type="button"
                   variant="ghost"

@@ -2,18 +2,14 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-export interface HelpersHeaderProps {
+export interface BackHeaderProps {
   backHref: string;
   backLabel: string;
   children: React.ReactNode;
 }
 
-// The header of the Helpers screens: a back button and the screen's title.
-export function HelpersHeader({
-  backHref,
-  backLabel,
-  children,
-}: HelpersHeaderProps) {
+// A pushed screen's header: a back button and the screen's title.
+export function BackHeader({ backHref, backLabel, children }: BackHeaderProps) {
   return (
     <div className="flex items-center gap-1 px-4 pt-4 pb-2">
       <Button

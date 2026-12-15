@@ -29,13 +29,18 @@ const buttonVariants = cva(
         "icon-xs": "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3",
         "icon-sm": "size-9",
         "icon-lg": "size-12",
-        // Floating action button: the one round, raised control on a screen.
-        fab: "size-14 rounded-full shadow-lg [&_svg:not([class*='size-'])]:size-6",
+        // The floating action button; pair with shape="round".
+        "icon-xl": "size-14 [&_svg:not([class*='size-'])]:size-6",
+      },
+      shape: {
+        default: "",
+        round: "rounded-full",
       },
     },
     defaultVariants: {
       variant: "default",
       size: "default",
+      shape: "default",
     },
   }
 );
@@ -44,6 +49,7 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  shape = "default",
   asChild = false,
   ...props
 }: React.ComponentProps<"button"> &
@@ -57,7 +63,8 @@ function Button({
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      className={cn(buttonVariants({ variant, size, className }))}
+      data-shape={shape}
+      className={cn(buttonVariants({ variant, size, shape, className }))}
       {...props}
     />
   );

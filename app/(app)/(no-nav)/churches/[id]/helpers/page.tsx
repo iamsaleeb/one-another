@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { HelpersHeader } from "@/domains/access-requests/components/helpers-header";
+import { BackHeader } from "@/components/back-header";
 import { getChurchById } from "@/domains/churches/actions/data";
 import { getAbility, churchSubject } from "@/domains/roles";
 import {
@@ -32,9 +32,9 @@ export default async function ChurchHelpersPage({ params }: Props) {
 
   return (
     <div className="bg-background min-h-dvh">
-      <HelpersHeader backHref={`/churches/${id}`} backLabel="Back to church">
+      <BackHeader backHref={`/churches/${id}`} backLabel="Back to church">
         {church.name}
-      </HelpersHeader>
+      </BackHeader>
       <HelpersTabs
         pendingRequests={pendingRequests}
         resolvedRequests={resolvedRequests}

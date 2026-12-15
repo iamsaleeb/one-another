@@ -10,10 +10,10 @@ export default function OnboardingLoading() {
       <Skeleton className="h-2 w-full rounded-full" />
       <div className="flex flex-col gap-4">
         <Skeleton className="h-4 w-3/4" />
-        <Skeleton className="h-10 w-full rounded-lg" />
-        <Skeleton className="h-10 w-full rounded-lg" />
+        <Skeleton variant="control" className="w-full" />
+        <Skeleton variant="control" className="w-full" />
       </div>
-      <Skeleton className="h-10 w-full rounded-lg" />
+      <Skeleton variant="control" className="w-full" />
     </div>
   );
 }

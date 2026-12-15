@@ -108,7 +108,7 @@ export function StepQuestions({ libraryItems, locked }: StepQuestionsProps) {
               </div>
             </ItemContent>
 
-            <ItemActions className="gap-1">
+            <ItemActions>
               <Button
                 type="button"
                 variant="ghost"

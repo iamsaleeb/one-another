@@ -80,7 +80,7 @@ function InputGroupAddon({
 }
 
 const inputGroupButtonVariants = cva(
-  "touch-hitbox flex items-center gap-2 text-sm shadow-none",
+  "flex items-center gap-2 text-sm shadow-none",
   {
     variants: {
       size: {
@@ -90,9 +90,15 @@ const inputGroupButtonVariants = cva(
           "size-8 rounded-[calc(var(--radius)-5px)] p-0 has-[>svg]:p-0",
         "icon-sm": "size-9 p-0 has-[>svg]:p-0",
       },
+      // Mirrors Button's shape, which the size radii above would override.
+      shape: {
+        default: "",
+        round: "rounded-full",
+      },
     },
     defaultVariants: {
       size: "xs",
+      shape: "default",
     },
   }
 );
@@ -102,15 +108,17 @@ function InputGroupButton({
   type = "button",
   variant = "ghost",
   size = "xs",
+  shape = "default",
   ...props
-}: Omit<React.ComponentProps<typeof Button>, "size"> &
+}: Omit<React.ComponentProps<typeof Button>, "size" | "shape"> &
   VariantProps<typeof inputGroupButtonVariants>) {
   return (
     <Button
       type={type}
       data-size={size}
       variant={variant}
-      className={cn(inputGroupButtonVariants({ size }), className)}
+      shape={shape}
+      className={cn(inputGroupButtonVariants({ size, shape }), className)}
       {...props}
     />
   );

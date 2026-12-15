@@ -53,7 +53,7 @@ export function TopNav({ user }: TopNavProps) {
         ) : (
           <Link
             href="/"
-            className="text-primary-foreground text-xl font-bold tracking-tight"
+            className="touch-hitbox text-primary-foreground text-xl font-bold tracking-tight"
           >
             1Another
           </Link>
@@ -62,7 +62,8 @@ export function TopNav({ user }: TopNavProps) {
           <Button
             variant="ghost"
             size="icon"
-            className="hover:bg-primary/80 rounded-full"
+            shape="round"
+            className="hover:bg-primary/80"
             asChild
           >
             <Link href="/profile" aria-label="Profile">

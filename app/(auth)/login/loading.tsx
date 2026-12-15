@@ -9,8 +9,8 @@ export default function LoginLoading() {
       <Skeleton className="h-4 w-48" />
       <div className="flex w-full flex-col gap-3">
         <Skeleton className="h-4 w-16" />
-        <Skeleton className="h-10 w-full rounded-lg" />
-        <Skeleton className="h-10 w-full rounded-lg" />
+        <Skeleton variant="control" className="w-full" />
+        <Skeleton variant="control" className="w-full" />
       </div>
     </Card>
   );

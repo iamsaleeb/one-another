@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { HelpersHeader } from "@/domains/access-requests/components/helpers-header";
+import { BackHeader } from "@/components/back-header";
 import { getEventById } from "@/domains/events/actions/data";
 import { getAbility, eventSubject } from "@/domains/roles";
 import {
@@ -32,9 +32,9 @@ export default async function EventHelpersPage({ params }: Props) {
 
   return (
     <div className="bg-background min-h-dvh">
-      <HelpersHeader backHref={`/events/${id}`} backLabel="Back to event">
+      <BackHeader backHref={`/events/${id}`} backLabel="Back to event">
         {event.title}
-      </HelpersHeader>
+      </BackHeader>
       <HelpersTabs
         pendingRequests={pendingRequests}
         resolvedRequests={resolvedRequests}

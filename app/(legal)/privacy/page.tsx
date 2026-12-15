@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TextLink } from "@/components/ui/text-link";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -76,14 +77,14 @@ export default function PrivacyPage() {
           <strong>Google Firebase:</strong> your device push token is
           transmitted to Google Firebase Cloud Messaging to deliver
           notifications, subject to{" "}
-          <a
+          <TextLink
             href="https://policies.google.com/privacy"
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:text-primary underline underline-offset-4"
+            variant="subtle"
           >
             Google&apos;s Privacy Policy
-          </a>
+          </TextLink>
         </li>
         <li>
           <strong>Legal requirements:</strong> if required by law or to protect
@@ -110,12 +111,9 @@ export default function PrivacyPage() {
       </ul>
       <p className="mt-2">
         To exercise these rights, contact us at{" "}
-        <a
-          href="mailto:support@oneanother.app"
-          className="hover:text-primary underline underline-offset-4"
-        >
+        <TextLink href="mailto:support@oneanother.app" variant="subtle">
           support@oneanother.app
-        </a>
+        </TextLink>
         .
       </p>
 
@@ -147,12 +145,9 @@ export default function PrivacyPage() {
       <h2 className="mt-6 mb-2 text-lg font-semibold">9. Contact</h2>
       <p>
         Questions or concerns about your privacy? Contact us at{" "}
-        <a
-          href="mailto:support@oneanother.app"
-          className="hover:text-primary underline underline-offset-4"
-        >
+        <TextLink href="mailto:support@oneanother.app" variant="subtle">
           support@oneanother.app
-        </a>
+        </TextLink>
         .
       </p>
     </article>

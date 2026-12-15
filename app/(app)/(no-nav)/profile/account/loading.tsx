@@ -13,8 +13,8 @@ export default function DeleteAccountLoading() {
         <Skeleton className="h-36 w-full rounded-2xl" />
         <Card className="gap-4 p-4">
           <Skeleton className="h-4 w-3/4" />
-          <Skeleton className="h-10 w-full rounded-lg" />
-          <Skeleton className="h-10 w-full rounded-lg" />
+          <Skeleton variant="control" className="w-full" />
+          <Skeleton variant="control" className="w-full" />
         </Card>
       </div>
     </div>

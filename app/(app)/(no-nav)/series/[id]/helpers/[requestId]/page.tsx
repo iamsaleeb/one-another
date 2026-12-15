@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { HelpersHeader } from "@/domains/access-requests/components/helpers-header";
+import { BackHeader } from "@/components/back-header";
 import { formatDistanceToNow } from "date-fns";
 import { getSeriesById } from "@/domains/series/actions/data";
 import { getAbility, seriesSubject } from "@/domains/roles";
@@ -41,9 +41,9 @@ export default async function SeriesHelperDetailPage({ params }: Props) {
 
   return (
     <div className="bg-background min-h-dvh">
-      <HelpersHeader backHref={backHref} backLabel="Back to helpers">
+      <BackHeader backHref={backHref} backLabel="Back to helpers">
         Request detail
-      </HelpersHeader>
+      </BackHeader>
 
       <div className="flex flex-col gap-5 px-4 pt-4">
         <div className="flex items-center gap-4">

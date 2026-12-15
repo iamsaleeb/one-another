@@ -6,10 +6,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 // screen responds the moment it is tapped while its data streams in.
 
 /** The small back-arrow header of the Helpers screens. */
-function HelpersHeaderSkeleton({ titleWidth }: { titleWidth: string }) {
+function BackHeaderSkeleton({ titleWidth }: { titleWidth: string }) {
   return (
-    <div className="flex items-center gap-2 px-4 pt-4 pb-2">
-      <Skeleton className="size-5 rounded" />
+    <div className="flex items-center gap-1 px-4 pt-4 pb-2">
+      <div className="size-touch -ml-3 flex shrink-0 items-center justify-center">
+        <Skeleton className="size-6 rounded" />
+      </div>
       <Skeleton className={`h-6 ${titleWidth}`} />
     </div>
   );
@@ -19,9 +21,9 @@ function HelpersHeaderSkeleton({ titleWidth }: { titleWidth: string }) {
 export function HelpersListSkeleton() {
   return (
     <div className="bg-background min-h-dvh">
-      <HelpersHeaderSkeleton titleWidth="w-40" />
+      <BackHeaderSkeleton titleWidth="w-40" />
       <div className="flex flex-col gap-3 px-4">
-        <Skeleton className="h-9 w-full rounded-lg" />
+        <Skeleton variant="tabs" className="w-full" />
         {Array.from({ length: 4 }, (_, i) => (
           <Card key={i} className="flex-row items-center gap-3 p-4">
             <Skeleton className="size-10 shrink-0 rounded-full" />
@@ -40,7 +42,7 @@ export function HelpersListSkeleton() {
 export function HelperRequestSkeleton() {
   return (
     <div className="bg-background min-h-dvh">
-      <HelpersHeaderSkeleton titleWidth="w-32" />
+      <BackHeaderSkeleton titleWidth="w-32" />
       <div className="flex flex-col gap-5 px-4 pt-4">
         <div className="flex items-center gap-4">
           <Skeleton className="size-16 shrink-0 rounded-full" />
@@ -52,8 +54,8 @@ export function HelperRequestSkeleton() {
         </div>
         <Skeleton className="h-28 w-full rounded-xl" />
         <div className="flex gap-2">
-          <Skeleton className="h-10 flex-1 rounded-md" />
-          <Skeleton className="h-10 flex-1 rounded-md" />
+          <Skeleton variant="control" className="flex-1" />
+          <Skeleton variant="control" className="flex-1" />
         </div>
       </div>
     </div>
@@ -65,7 +67,7 @@ export function FieldSkeleton() {
   return (
     <div className="flex flex-col gap-2">
       <Skeleton className="h-4 w-24" />
-      <Skeleton className="h-10 w-full rounded-lg" />
+      <Skeleton variant="control" className="w-full" />
     </div>
   );
 }
@@ -74,9 +76,12 @@ export function FieldSkeleton() {
 export function FormCardSkeleton({
   title,
   fields,
+  multiline = false,
 }: {
   title: string;
   fields: number;
+  /** Ends the form with a description box. */
+  multiline?: boolean;
 }) {
   return (
     <div className="mx-auto max-w-lg">
@@ -86,7 +91,13 @@ export function FormCardSkeleton({
           {Array.from({ length: fields }, (_, i) => (
             <FieldSkeleton key={i} />
           ))}
-          <Skeleton className="h-10 w-full rounded-lg" />
+          {multiline && (
+            <div className="flex flex-col gap-2">
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-24 w-full" />
+            </div>
+          )}
+          <Skeleton variant="control" className="w-full" />
         </Card>
       </div>
     </div>

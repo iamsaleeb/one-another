@@ -6,10 +6,7 @@ export default function ManageLoading() {
     <div className="flex flex-col">
       <PageHeader title="Manage" />
       <div className="flex flex-col gap-3 px-4 py-4">
-        <div className="flex gap-2">
-          <Skeleton className="h-9 w-28 rounded-full" />
-          <Skeleton className="h-9 w-28 rounded-full" />
-        </div>
+        <Skeleton variant="tabs" className="w-full" />
         <Skeleton className="h-20 w-full rounded-2xl" />
         <Skeleton className="h-20 w-full rounded-2xl" />
         <Skeleton className="h-20 w-full rounded-2xl" />

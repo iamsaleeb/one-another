@@ -46,7 +46,7 @@ interface SearchOverrides {
   type?: TypeFilter;
 }
 
-// Filter chips: a selected chip is filled; selecting it again clears it.
+// An active filter, shown under the search bar with a button to clear it.
 
 function ActivePill({
   label,
@@ -65,7 +65,8 @@ function ActivePill({
         size="icon-xs"
         onClick={onRemove}
         aria-label={`Remove ${label} filter`}
-        className="rounded-full opacity-70 hover:bg-transparent hover:opacity-100"
+        shape="round"
+        className="opacity-70 hover:bg-transparent hover:opacity-100"
       >
         <X />
       </Button>
@@ -191,7 +192,7 @@ export function SearchBar({
                   <InputGroupButton
                     size="icon-xs"
                     onClick={handleClear}
-                    className="rounded-full"
+                    shape="round"
                     aria-label="Clear search"
                   >
                     <X />
@@ -201,7 +202,7 @@ export function SearchBar({
                   type="submit"
                   variant="default"
                   size="icon-sm"
-                  className="rounded-full"
+                  shape="round"
                   aria-label="Search"
                 >
                   <Search />

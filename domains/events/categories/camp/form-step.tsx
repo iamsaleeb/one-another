@@ -61,8 +61,8 @@ export function CampFormStep() {
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
-                className="text-destructive hover:text-destructive size-7"
+                size="icon-sm"
+                className="text-destructive hover:text-destructive"
                 onClick={() => remove(index)}
                 aria-label={`Remove item ${index + 1}`}
               >

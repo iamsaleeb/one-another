@@ -178,7 +178,7 @@ export function SearchBar({
       <PopoverAnchor asChild>
         <div ref={anchorRef} className="w-full">
           <form onSubmit={handleSubmit}>
-            <InputGroup className="bg-muted/60 h-10 rounded-full border-0 shadow-none has-[[data-slot=input-group-control]:focus-visible]:ring-0">
+            <InputGroup className="bg-muted/60 rounded-full border-0 shadow-none has-[[data-slot=input-group-control]:focus-visible]:ring-0">
               <InputGroupAddon>
                 <Search />
               </InputGroupAddon>

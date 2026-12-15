@@ -112,8 +112,7 @@ export function StepQuestions({ libraryItems, locked }: StepQuestionsProps) {
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
-                className="size-8"
+                size="icon-sm"
                 disabled={locked || index === 0}
                 onClick={() => move(index, index - 1)}
                 aria-label="Move up"
@@ -123,8 +122,7 @@ export function StepQuestions({ libraryItems, locked }: StepQuestionsProps) {
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
-                className="size-8"
+                size="icon-sm"
                 disabled={locked || index === fields.length - 1}
                 onClick={() => move(index, index + 1)}
                 aria-label="Move down"
@@ -134,8 +132,7 @@ export function StepQuestions({ libraryItems, locked }: StepQuestionsProps) {
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
-                className="size-8"
+                size="icon-sm"
                 disabled={locked}
                 onClick={() => openEdit(index)}
                 aria-label="Edit question"
@@ -145,8 +142,8 @@ export function StepQuestions({ libraryItems, locked }: StepQuestionsProps) {
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
-                className="text-destructive hover:text-destructive size-8"
+                size="icon-sm"
+                className="text-destructive hover:text-destructive"
                 disabled={locked}
                 onClick={() => remove(index)}
                 aria-label="Delete question"

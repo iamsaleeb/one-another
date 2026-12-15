@@ -62,12 +62,7 @@ export function AccessMenuTrigger({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-9"
-            aria-label="More options"
-          >
+          <Button variant="ghost" size="icon" aria-label="More options">
             <MoreHorizontal className="size-5" />
           </Button>
         </DropdownMenuTrigger>

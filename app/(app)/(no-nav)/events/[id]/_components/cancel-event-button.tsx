@@ -52,7 +52,7 @@ export function CancelEventButton({ eventId }: { eventId: string }) {
           variant="outline"
           size="icon"
           aria-label="Cancel event"
-          className="text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive size-9"
+          className="text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
         >
           <Ban />
         </Button>

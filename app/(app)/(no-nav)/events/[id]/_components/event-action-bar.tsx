@@ -312,7 +312,7 @@ export function EventActionBar({
                 variant="outline"
                 size="icon"
                 aria-label="View attendees"
-                className="size-9 shrink-0"
+                className="shrink-0"
                 onClick={() => setAttendeesDrawerOpen(true)}
               >
                 <Users className="size-4" />

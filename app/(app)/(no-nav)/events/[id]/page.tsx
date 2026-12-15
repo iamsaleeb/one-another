@@ -202,12 +202,7 @@ export default async function EventDetailPage({ params }: Props) {
                 <div className="flex items-center gap-2">
                   {/* An Event that has happened is read-only. */}
                   {!happened && (
-                    <Button
-                      asChild
-                      variant="outline"
-                      size="icon"
-                      className="size-9"
-                    >
+                    <Button asChild variant="outline" size="icon">
                       <Link href={`/events/${id}/edit`} aria-label="Edit event">
                         <Pencil className="size-4" />
                       </Link>

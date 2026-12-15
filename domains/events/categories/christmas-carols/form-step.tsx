@@ -50,8 +50,7 @@ export function CarolsFormStep() {
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon"
-                  className="size-7"
+                  size="icon-sm"
                   disabled={index === 0}
                   onClick={() => move(index, index - 1)}
                   aria-label={`Move stop ${index + 1} up`}
@@ -61,8 +60,7 @@ export function CarolsFormStep() {
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon"
-                  className="size-7"
+                  size="icon-sm"
                   disabled={index === fields.length - 1}
                   onClick={() => move(index, index + 1)}
                   aria-label={`Move stop ${index + 1} down`}
@@ -72,8 +70,8 @@ export function CarolsFormStep() {
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon"
-                  className="text-destructive hover:text-destructive size-7"
+                  size="icon-sm"
+                  className="text-destructive hover:text-destructive"
                   onClick={() => remove(index)}
                   aria-label={`Remove stop ${index + 1}`}
                 >

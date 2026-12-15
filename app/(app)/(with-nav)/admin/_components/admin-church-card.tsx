@@ -105,8 +105,8 @@ export function AdminChurchCard({ church }: AdminChurchCardProps) {
                   <Button
                     type="button"
                     variant="ghost"
-                    size="icon"
-                    className="text-destructive hover:text-destructive size-8 shrink-0"
+                    size="icon-sm"
+                    className="text-destructive hover:text-destructive shrink-0"
                     disabled={removePending}
                     onClick={() => handleRemove(manager.id)}
                     aria-label={`Remove ${manager.name ?? manager.email}`}

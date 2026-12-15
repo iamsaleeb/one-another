@@ -80,12 +80,7 @@ export default async function OrganiserPage({ params }: Props) {
             <h1 className="text-xl leading-snug font-bold">{organiser.name}</h1>
             <div className="flex shrink-0 items-center gap-2">
               {canEdit && (
-                <Button
-                  asChild
-                  variant="outline"
-                  size="icon"
-                  className="size-9"
-                >
+                <Button asChild variant="outline" size="icon">
                   <Link
                     href={`/organisers/${id}/edit`}
                     aria-label="Edit organiser"

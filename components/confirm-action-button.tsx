@@ -47,7 +47,6 @@ export function ConfirmActionButton({
           size="icon"
           aria-label={label}
           className={cn(
-            "size-9",
             destructive &&
               "text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
           )}

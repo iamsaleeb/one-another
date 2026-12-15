@@ -103,12 +103,7 @@ export default async function SeriesDetailPage({ params }: Props) {
                 {CADENCE_LABELS[series.cadence] ?? series.cadence}
               </Badge>
               {canEdit && (
-                <Button
-                  asChild
-                  variant="outline"
-                  size="icon"
-                  className="size-9"
-                >
+                <Button asChild variant="outline" size="icon">
                   <Link href={`/series/${series.id}/edit`}>
                     <Pencil className="size-4" />
                   </Link>

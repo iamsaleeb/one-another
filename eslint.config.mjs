@@ -123,6 +123,26 @@ const eslintConfig = defineConfig([
     },
   },
 
+  // ── Touch sizing ────────────────────────────────────────────────────────────
+  // Base controls own their sizes, so every tappable control stays at least
+  // 44px (ADR 0004). Pick a size/variant prop, or add one in components/ui,
+  // instead of overriding height or size with a class.
+  {
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...[
+          "Literal[value=/(^|\\s)(h|size|min-h|max-h)-(\\d|\\[|touch)/]",
+          "TemplateElement[value.raw=/(^|\\s)(h|size|min-h|max-h)-(\\d|\\[|touch)/]",
+        ].map((classes) => ({
+          selector: `JSXOpeningElement[name.name=/^(Button|Input|InputGroup|InputGroupButton|InputGroupInput|SelectTrigger|SelectItem|NativeSelect|Toggle|ToggleGroupItem|TabsList|TabsTrigger|Switch|Checkbox|RadioGroupItem|InputOTPSlot|DropdownMenuItem|TextLink)$/] > JSXAttribute[name.name="className"] ${classes}`,
+          message:
+            "Don't override a base control's height or size: use its size/variant prop, or add one in components/ui (ADR 0004).",
+        })),
+      ],
+    },
+  },
+
   // ── Script overrides ────────────────────────────────────────────────────────
   // Node.js scripts (cron workers, seeder, etc.) legitimately write to stdout
   // and run outside the browser bundle, so console.log is appropriate here.

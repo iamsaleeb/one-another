@@ -4,6 +4,7 @@ import { Separator } from "@/components/ui/separator";
 import { InfoField } from "@/components/info-field";
 import type { getChurchById } from "@/domains/churches/actions/data";
 import { formatFullAddress } from "@/lib/address";
+import { TextLink } from "@/components/ui/text-link";
 
 type ChurchWithDetails = NonNullable<Awaited<ReturnType<typeof getChurchById>>>;
 
@@ -51,14 +52,13 @@ export function AboutTab({ church }: AboutTabProps) {
             )}
             {church.website && (
               <InfoField icon={Globe} label="Website" iconClassName={muted}>
-                <a
+                <TextLink
                   href={`https://${church.website}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-primary py-3 hover:underline"
                 >
                   {church.website}
-                </a>
+                </TextLink>
               </InfoField>
             )}
           </CardContent>

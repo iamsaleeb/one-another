@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export default function LegalLayout({
   children,
@@ -10,13 +11,16 @@ export default function LegalLayout({
     <div className="bg-background min-h-svh">
       <header className="bg-background/95 pt-safe sticky top-0 z-10 border-b backdrop-blur">
         <div className="mx-auto flex h-14 max-w-2xl items-center px-4">
-          <Link
-            href="/login"
-            className="text-muted-foreground hover:text-foreground -ml-2 flex h-11 items-center gap-1 px-2 text-base"
+          <Button
+            asChild
+            variant="ghost"
+            className="text-muted-foreground -ml-3 gap-1 px-2 has-[>svg]:px-2"
           >
-            <ChevronLeft className="size-5" />
-            Back
-          </Link>
+            <Link href="/login">
+              <ChevronLeft className="size-5" />
+              Back
+            </Link>
+          </Button>
           <span className="text-primary ml-4 font-semibold">1Another</span>
         </div>
       </header>

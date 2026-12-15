@@ -9,6 +9,7 @@ import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { cn } from "@/lib/utils";
 import { safeRedirectPath } from "@/lib/app-path";
 import { Button } from "@/components/ui/button";
+import { TextLink } from "@/components/ui/text-link";
 import {
   Card,
   CardContent,
@@ -312,21 +313,13 @@ export function UnifiedAuthForm({
       </div>
       <div className="text-muted-foreground text-center text-xs text-balance">
         By continuing, you agree to our{" "}
-        <Link
-          href="/terms"
-          target="_blank"
-          className="hover:text-primary py-3 underline underline-offset-4"
-        >
+        <TextLink href="/terms" target="_blank" variant="subtle">
           Terms of Service
-        </Link>{" "}
+        </TextLink>{" "}
         and{" "}
-        <Link
-          href="/privacy"
-          target="_blank"
-          className="hover:text-primary py-3 underline underline-offset-4"
-        >
+        <TextLink href="/privacy" target="_blank" variant="subtle">
           Privacy Policy
-        </Link>
+        </TextLink>
         .
       </div>
     </div>

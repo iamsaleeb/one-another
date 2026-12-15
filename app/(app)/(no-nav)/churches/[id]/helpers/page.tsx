@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
+import { HelpersHeader } from "@/domains/access-requests/components/helpers-header";
 import { getChurchById } from "@/domains/churches/actions/data";
 import { getAbility, churchSubject } from "@/domains/roles";
 import {
@@ -33,16 +32,9 @@ export default async function ChurchHelpersPage({ params }: Props) {
 
   return (
     <div className="bg-background min-h-dvh">
-      <div className="flex items-center gap-1 px-4 pt-4 pb-2">
-        <Link
-          href={`/churches/${id}`}
-          className="text-muted-foreground hover:text-foreground -ml-3 flex size-11 shrink-0 items-center justify-center"
-          aria-label="Back to church"
-        >
-          <ChevronLeft className="size-6" />
-        </Link>
-        <h1 className="text-lg font-semibold">{church.name}</h1>
-      </div>
+      <HelpersHeader backHref={`/churches/${id}`} backLabel="Back to church">
+        {church.name}
+      </HelpersHeader>
       <HelpersTabs
         pendingRequests={pendingRequests}
         resolvedRequests={resolvedRequests}

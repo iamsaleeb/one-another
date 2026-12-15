@@ -47,8 +47,6 @@ interface SearchOverrides {
 }
 
 // Filter chips: a selected chip is filled; selecting it again clears it.
-const chipClassName =
-  "relative h-9 min-w-0 shrink-0 rounded-full border px-4 text-sm after:absolute after:-inset-1 data-[state=on]:border-transparent";
 
 function ActivePill({
   label,
@@ -67,7 +65,7 @@ function ActivePill({
         size="icon-xs"
         onClick={onRemove}
         aria-label={`Remove ${label} filter`}
-        className="size-5 rounded-full opacity-70 hover:bg-transparent hover:opacity-100"
+        className="rounded-full opacity-70 hover:bg-transparent hover:opacity-100"
       >
         <X />
       </Button>
@@ -274,18 +272,13 @@ export function SearchBar({
             type="single"
             value={when ?? ""}
             onValueChange={handleWhenChange}
+            variant="chip"
+            size="sm"
             spacing={2}
-            className="-m-1 w-[calc(100%+0.5rem)] overflow-x-auto p-1"
+            className="-my-1 w-full overflow-x-auto py-1"
           >
             {WHEN_OPTIONS.map((opt) => (
-              <ToggleGroupItem
-                key={opt.value}
-                value={opt.value}
-                className={cn(
-                  chipClassName,
-                  "data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-                )}
-              >
+              <ToggleGroupItem key={opt.value} value={opt.value}>
                 {opt.label}
               </ToggleGroupItem>
             ))}
@@ -304,6 +297,8 @@ export function SearchBar({
             type="single"
             value={category}
             onValueChange={handleCategoryChange}
+            variant="chip"
+            size="sm"
             spacing={2}
             className="flex-wrap"
           >
@@ -311,7 +306,7 @@ export function SearchBar({
               <ToggleGroupItem
                 key={cat.id}
                 value={cat.id}
-                className={cn(chipClassName, cat.colors.on)}
+                className={cat.colors.on}
               >
                 {cat.label}
               </ToggleGroupItem>

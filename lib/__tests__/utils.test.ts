@@ -1,6 +1,12 @@
 import { cn } from "@/lib/utils";
 
 describe("cn", () => {
+  it("lets a size override the touch token", () => {
+    expect(cn("h-touch px-4", "size-9")).toBe("px-4 size-9");
+    expect(cn("size-touch", "size-14")).toBe("size-14");
+    expect(cn("min-h-touch", "min-h-0")).toBe("min-h-0");
+  });
+
   it("returns a single class name unchanged", () => {
     expect(cn("foo")).toBe("foo");
   });

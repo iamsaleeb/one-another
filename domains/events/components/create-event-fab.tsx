@@ -27,11 +27,11 @@ export function CreateEventFAB({
       <DropdownMenu open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger asChild>
           <Button
-            size="icon"
+            size="fab"
             aria-label={open ? "Close menu" : "Create new"}
-            className="size-14 rounded-full shadow-lg transition-transform hover:scale-105 active:scale-95"
+            className="transition-transform hover:scale-105 active:scale-95"
           >
-            {open ? <X className="size-6" /> : <Plus className="size-6" />}
+            {open ? <X /> : <Plus />}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent side="top" align="end" sideOffset={12}>

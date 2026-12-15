@@ -3,6 +3,10 @@ import { extendTailwindMerge } from "tailwind-merge";
 
 const twMerge = extendTailwindMerge({
   extend: {
+    // --spacing-touch (ADR 0004), so h-touch, size-touch etc. merge like h-11.
+    theme: {
+      spacing: ["touch"],
+    },
     classGroups: {
       shadow: ["shadow-card"],
     },

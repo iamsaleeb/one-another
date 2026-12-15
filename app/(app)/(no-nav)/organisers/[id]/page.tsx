@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { TextLink } from "@/components/ui/text-link";
 import { Church, Pencil, Plus, Repeat } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -98,12 +99,9 @@ export default async function OrganiserPage({ params }: Props) {
             </div>
           </div>
           <InfoField icon={Church} label="Part of">
-            <Link
-              href={`/churches/${organiser.church.id}`}
-              className="text-primary py-3 hover:underline"
-            >
+            <TextLink href={`/churches/${organiser.church.id}`}>
               {organiser.church.name}
-            </Link>
+            </TextLink>
           </InfoField>
           <p className="text-foreground text-sm leading-relaxed whitespace-pre-line">
             {organiser.description}

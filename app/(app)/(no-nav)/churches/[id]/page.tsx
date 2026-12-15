@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Globe, MapPin, Bell } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -88,28 +89,38 @@ export default async function ChurchDetailPage({ params }: Props) {
             {/* Icon Link Buttons */}
             <div className="flex items-center gap-5">
               {church.website && (
-                <a
-                  href={`https://${church.website}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Website"
+                <Button
+                  asChild
+                  variant="outline"
+                  size="icon"
+                  className="hover:border-primary rounded-full border-2"
                 >
-                  <div className="border-border hover:border-primary flex h-11 w-11 items-center justify-center rounded-full border-2 transition-colors">
-                    <Globe className="text-foreground h-5 w-5" />
-                  </div>
-                </a>
+                  <a
+                    href={`https://${church.website}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Website"
+                  >
+                    <Globe className="size-5" />
+                  </a>
+                </Button>
               )}
               {fullAddress && (
-                <a
-                  href={`https://maps.google.com?q=${encodeURIComponent(fullAddress)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Location"
+                <Button
+                  asChild
+                  variant="outline"
+                  size="icon"
+                  className="hover:border-primary rounded-full border-2"
                 >
-                  <div className="border-border hover:border-primary flex h-11 w-11 items-center justify-center rounded-full border-2 transition-colors">
-                    <MapPin className="text-foreground h-5 w-5" />
-                  </div>
-                </a>
+                  <a
+                    href={`https://maps.google.com?q=${encodeURIComponent(fullAddress)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Location"
+                  >
+                    <MapPin className="size-5" />
+                  </a>
+                </Button>
               )}
             </div>
 

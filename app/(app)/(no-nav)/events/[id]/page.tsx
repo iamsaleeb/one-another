@@ -2,6 +2,7 @@ import { HostedBy } from "@/domains/organisers";
 import { Card } from "@/components/ui/card";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { TextLink } from "@/components/ui/text-link";
 import {
   AlertTriangle,
   Calendar,
@@ -253,12 +254,9 @@ export default async function EventDetailPage({ params }: Props) {
             </InfoField>
             {event.series && (
               <InfoField icon={Repeat} label="Part of Series">
-                <Link
-                  href={`/series/${event.series.id}`}
-                  className="text-primary py-3 hover:underline"
-                >
+                <TextLink href={`/series/${event.series.id}`}>
                   {event.series.name}
-                </Link>
+                </TextLink>
               </InfoField>
             )}
           </div>

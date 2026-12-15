@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
+import { HelpersHeader } from "@/domains/access-requests/components/helpers-header";
 import { getEventById } from "@/domains/events/actions/data";
 import { getAbility, eventSubject } from "@/domains/roles";
 import {
@@ -33,16 +32,9 @@ export default async function EventHelpersPage({ params }: Props) {
 
   return (
     <div className="bg-background min-h-dvh">
-      <div className="flex items-center gap-1 px-4 pt-4 pb-2">
-        <Link
-          href={`/events/${id}`}
-          className="text-muted-foreground hover:text-foreground -ml-3 flex size-11 shrink-0 items-center justify-center"
-          aria-label="Back to event"
-        >
-          <ChevronLeft className="size-6" />
-        </Link>
-        <h1 className="text-lg font-semibold">{event.title}</h1>
-      </div>
+      <HelpersHeader backHref={`/events/${id}`} backLabel="Back to event">
+        {event.title}
+      </HelpersHeader>
       <HelpersTabs
         pendingRequests={pendingRequests}
         resolvedRequests={resolvedRequests}

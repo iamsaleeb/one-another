@@ -123,6 +123,29 @@
   --sidebar-ring: oklch(0.408 0.123 38.172);
 }
 
+/* Touch sizing (ADR 0004). The app runs only in the iOS/Android shell, so
+   every tappable control is at least 44px: Apple's 44pt minimum.
+   --spacing-touch gives h-touch, size-touch, min-h-touch and friends. */
+@theme {
+  --spacing-touch: 2.75rem;
+}
+
+/* Grows an element's tap area to at least --spacing-touch without changing
+   how it looks. Centred, so it works for any size; a no-op on controls that
+   are already big enough. Uses ::after and sets position: relative. */
+@utility touch-hitbox {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--spacing-touch));
+    height: max(100%, var(--spacing-touch));
+    translate: -50% -50%;
+  }
+}
+
 @utility pt-safe {
   padding-top: env(safe-area-inset-top, 0px);
 }

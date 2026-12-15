@@ -15,7 +15,7 @@ function InputGroup({ className, ...props }: React.ComponentProps<"div">) {
       role="group"
       className={cn(
         "group/input-group border-input dark:bg-input/30 relative flex w-full items-center rounded-md border shadow-xs transition-[color,box-shadow] outline-none",
-        "h-11 min-w-0 has-[>textarea]:h-auto",
+        "h-touch min-w-0 has-[>textarea]:h-auto",
 
         // Variants based on alignment.
         "has-[>[data-align=inline-start]]:[&>input]:pl-2",
@@ -80,7 +80,7 @@ function InputGroupAddon({
 }
 
 const inputGroupButtonVariants = cva(
-  "relative flex items-center gap-2 text-sm shadow-none after:absolute after:-inset-1.5",
+  "touch-hitbox flex items-center gap-2 text-sm shadow-none",
   {
     variants: {
       size: {

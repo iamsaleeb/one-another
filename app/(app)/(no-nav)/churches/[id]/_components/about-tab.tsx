@@ -5,6 +5,7 @@ import { InfoField } from "@/components/info-field";
 import type { getChurchById } from "@/domains/churches/actions/data";
 import { formatFullAddress } from "@/lib/address";
 import { TextLink } from "@/components/ui/text-link";
+import { BodyText } from "@/components/body-text";
 
 type ChurchWithDetails = NonNullable<Awaited<ReturnType<typeof getChurchById>>>;
 
@@ -20,9 +21,7 @@ export function AboutTab({ church }: AboutTabProps) {
       {/* Description */}
       <section>
         <h2 className="mb-2 text-lg font-bold">About</h2>
-        <p className="text-muted-foreground text-sm leading-relaxed whitespace-pre-line">
-          {church.description}
-        </p>
+        <BodyText tone="muted">{church.description}</BodyText>
       </section>
 
       <Separator />

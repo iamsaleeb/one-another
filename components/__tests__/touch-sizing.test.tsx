@@ -6,16 +6,18 @@ import { skeletonVariants } from "@/components/ui/skeleton";
 import { InputGroupButton } from "@/components/ui/input-group";
 import { TextLink } from "@/components/ui/text-link";
 import { BackHeader } from "@/components/back-header";
+import { BodyText } from "@/components/body-text";
+import { Item, ItemTitle } from "@/components/ui/item";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 // ADR 0004: every tappable control is at least 44px to tap.
 describe("touch sizing", () => {
   it.each([
     "default",
-    "xs",
     "sm",
     "lg",
     "icon",
-    "icon-xs",
     "icon-sm",
     "icon-lg",
     "icon-xl",
@@ -52,6 +54,45 @@ describe("touch sizing", () => {
     );
     expect(classes).not.toContain("px-4");
     expect(classes).not.toContain("text-sm");
+  });
+
+  it("Tabs triggers are at least 44px in either variant", () => {
+    render(
+      <Tabs defaultValue="a">
+        <TabsList>
+          <TabsTrigger value="a">A</TabsTrigger>
+        </TabsList>
+      </Tabs>
+    );
+    expect(screen.getByRole("tab", { name: "A" })).toHaveClass("min-h-touch");
+  });
+
+  it("Switch has one size, with the touch hitbox", () => {
+    render(<Switch aria-label="Notify" />);
+    const control = screen.getByRole("switch", { name: "Notify" });
+    expect(control).toHaveClass("h-8", "w-13", "touch-hitbox");
+    expect(control).not.toHaveAttribute("data-size");
+  });
+
+  it("a tappable Item row is at least 48px; its title is 16px", () => {
+    render(
+      <Item asChild>
+        <a href="/profile/edit">
+          <ItemTitle>Edit profile</ItemTitle>
+        </a>
+      </Item>
+    );
+    expect(screen.getByRole("link")).toHaveClass("[a]:min-h-12");
+    expect(screen.getByText("Edit profile")).toHaveClass("text-base");
+  });
+
+  it("BodyText is 16px and keeps line breaks", () => {
+    render(<BodyText tone="muted">Line one</BodyText>);
+    expect(screen.getByText("Line one")).toHaveClass(
+      "text-base",
+      "whitespace-pre-line",
+      "text-muted-foreground"
+    );
   });
 
   it("a control Skeleton is as tall as the control it stands in for", () => {

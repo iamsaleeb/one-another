@@ -1,6 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { SectionLabel } from "@/components/section-label";
 import type { CarolsDetails } from "./definition";
+import { BodyText } from "@/components/body-text";
 
 function formatStopTime(time: string): string {
   const [h, m] = time.split(":").map(Number);
@@ -44,9 +45,7 @@ export function CarolsDetailsSection({ details }: { details: CarolsDetails }) {
           <SectionLabel variant="framed" className="text-sm">
             What to bring
           </SectionLabel>
-          <p className="text-muted-foreground text-sm leading-relaxed whitespace-pre-line">
-            {bring}
-          </p>
+          <BodyText tone="muted">{bring}</BodyText>
         </div>
       )}
     </Card>

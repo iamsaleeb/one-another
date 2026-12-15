@@ -92,6 +92,16 @@ describe("SearchBar — active filter pills", () => {
     expect(screen.queryByText("All")).not.toBeInTheDocument();
   });
 
+  it("makes the whole pill the button, sized to tap (ADR 0004)", () => {
+    setup({ initialWhen: "tomorrow" });
+    const pill = screen.getByRole("button", {
+      name: /remove tomorrow filter/i,
+    });
+    expect(pill).toHaveTextContent("Tomorrow");
+    expect(pill).toHaveClass("touch-hitbox");
+    expect(pill.closest("[data-slot=badge]")).toBeNull();
+  });
+
   it("removes the when pill and navigates on its X button click", async () => {
     setup({ initialWhen: "tomorrow" });
     await userEvent.click(

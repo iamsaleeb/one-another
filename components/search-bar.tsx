@@ -3,8 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FieldLegend, FieldSet } from "@/components/ui/field";
 import {
@@ -46,7 +44,7 @@ interface SearchOverrides {
   type?: TypeFilter;
 }
 
-// An active filter, shown under the search bar with a button to clear it.
+// An active filter, shown under the search bar. Tapping it clears it.
 
 function ActivePill({
   label,
@@ -58,19 +56,17 @@ function ActivePill({
   className?: string;
 }) {
   return (
-    <Badge variant="soft" className={cn("gap-0.5 pr-0.5", className)}>
+    <Button
+      variant="soft"
+      size="sm"
+      shape="round"
+      onClick={onRemove}
+      aria-label={`Remove ${label} filter`}
+      className={className}
+    >
       {label}
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        onClick={onRemove}
-        aria-label={`Remove ${label} filter`}
-        shape="round"
-        className="opacity-70 hover:bg-transparent hover:opacity-100"
-      >
-        <X />
-      </Button>
-    </Badge>
+      <X className="opacity-70" />
+    </Button>
   );
 }
 
@@ -213,7 +209,7 @@ export function SearchBar({
 
           {/* Active filter pills */}
           {hasActiveFilters && (
-            <div className="mt-2 flex flex-wrap gap-1.5 px-1">
+            <div className="mt-2 flex flex-wrap gap-3 px-1">
               {when && (
                 <ActivePill
                   label={WHEN_LABELS[when]}
@@ -275,7 +271,7 @@ export function SearchBar({
             onValueChange={handleWhenChange}
             variant="chip"
             size="sm"
-            spacing={2}
+            spacing={3}
             className="-my-1 w-full overflow-x-auto py-1"
           >
             {WHEN_OPTIONS.map((opt) => (
@@ -300,7 +296,7 @@ export function SearchBar({
             onValueChange={handleCategoryChange}
             variant="chip"
             size="sm"
-            spacing={2}
+            spacing={3}
             className="flex-wrap"
           >
             {categories.map((cat) => (

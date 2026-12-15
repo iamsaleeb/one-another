@@ -11,6 +11,7 @@ import { Separator } from "@/components/ui/separator";
 import { cancelRequestAction } from "@/domains/access-requests/actions/requests";
 import { RequestTimeline } from "./request-timeline";
 import { RequestForm } from "./request-form";
+import { BodyText } from "@/components/body-text";
 
 interface MyRequest {
   id: string;
@@ -88,7 +89,7 @@ export function MyRequestView({
           <Separator />
           <div className="bg-muted/50 rounded-lg p-3">
             <p className="text-muted-foreground mb-1 text-xs">Your message</p>
-            <p className="text-sm italic">{myRequest.message}</p>
+            <BodyText className="italic">{myRequest.message}</BodyText>
           </div>
         </>
       )}

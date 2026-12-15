@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { RequestTimeline } from "@/domains/access-requests/components/request-timeline";
 import { RequestDetailActions } from "@/domains/access-requests/components/request-detail-actions";
+import { BodyText } from "@/components/body-text";
 
 interface Props {
   params: Promise<{ id: string; requestId: string }>;
@@ -83,7 +84,7 @@ export default async function SeriesHelperDetailPage({ params }: Props) {
             <Separator />
             <div className="bg-muted/50 rounded-lg p-3">
               <p className="text-muted-foreground mb-1 text-xs">Message</p>
-              <p className="text-sm italic">{request.message}</p>
+              <BodyText className="italic">{request.message}</BodyText>
             </div>
           </>
         )}

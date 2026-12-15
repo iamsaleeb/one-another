@@ -21,6 +21,7 @@ import {
 } from "@/domains/access-requests";
 import { CADENCE_LABELS } from "@/lib/types/search";
 import { DeleteOrganiserButton } from "./_components/delete-organiser-button";
+import { BodyText } from "@/components/body-text";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -103,9 +104,7 @@ export default async function OrganiserPage({ params }: Props) {
               {organiser.church.name}
             </TextLink>
           </InfoField>
-          <p className="text-foreground text-sm leading-relaxed whitespace-pre-line">
-            {organiser.description}
-          </p>
+          <BodyText>{organiser.description}</BodyText>
         </Card>
 
         <section className="flex flex-col gap-3">

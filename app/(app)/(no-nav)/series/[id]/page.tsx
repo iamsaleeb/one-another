@@ -27,6 +27,7 @@ import {
   getPendingRequestsForResource,
   AccessMenuTrigger,
 } from "@/domains/access-requests";
+import { BodyText } from "@/components/body-text";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -128,9 +129,7 @@ export default async function SeriesDetailPage({ params }: Props) {
 
         {/* Description card */}
         <Card className="gap-0 p-5">
-          <p className="text-foreground text-sm leading-relaxed whitespace-pre-line">
-            {series.description}
-          </p>
+          <BodyText>{series.description}</BodyText>
         </Card>
 
         {/* Upcoming sessions */}

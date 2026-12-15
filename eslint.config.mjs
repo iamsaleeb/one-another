@@ -167,6 +167,13 @@ const eslintConfig = defineConfig([
           message:
             "Don't override a base control's height or size: use its size/variant prop, or add one in components/ui (ADR 0004).",
         })),
+        {
+          // Badge and Avatar are overflow-hidden, which clips a control's
+          // touch-hitbox to their small box.
+          selector: `JSXElement[openingElement.name.name=/^(Badge|Avatar)$/] JSXOpeningElement[name.name=/^(${TOUCH_CONTROLS.join("|")})$/]`,
+          message:
+            "Don't put a control inside a Badge or Avatar: their overflow-hidden clips its tap area. Make the control the outer element (ADR 0004).",
+        },
       ],
     },
   },

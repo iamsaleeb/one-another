@@ -19,6 +19,9 @@ const buttonVariants = cva(
         ghost:
           "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
         link: "text-primary underline-offset-4 hover:underline",
+        // A picker trigger (date, time) that looks like an Input beside it.
+        field:
+          "w-full justify-start border border-input bg-transparent text-left text-base font-normal shadow-xs hover:bg-transparent data-[placeholder]:text-muted-foreground dark:bg-input/30",
       },
       size: {
         default: "h-touch px-4 py-2 has-[>svg]:px-3",
@@ -37,6 +40,10 @@ const buttonVariants = cva(
         round: "rounded-full",
       },
     },
+    compoundVariants: [
+      // Match Input's padding, which the default size would otherwise set.
+      { variant: "field", size: "default", class: "px-3 has-[>svg]:px-3" },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",

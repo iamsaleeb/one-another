@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import { toggleVariants } from "@/components/ui/toggle";
 import { skeletonVariants } from "@/components/ui/skeleton";
@@ -41,6 +42,16 @@ describe("touch sizing", () => {
     const button = screen.getByRole("button", { name: "Clear" });
     expect(button).toHaveClass("rounded-full", "touch-hitbox");
     expect(button.className).not.toContain("rounded-[calc");
+  });
+
+  it("Button field looks like an Input: 16px text and its padding", () => {
+    // Button merges with cn(), as here.
+    const classes = cn(buttonVariants({ variant: "field" })).split(" ");
+    expect(classes).toEqual(
+      expect.arrayContaining(["h-touch", "text-base", "border-input", "px-3"])
+    );
+    expect(classes).not.toContain("px-4");
+    expect(classes).not.toContain("text-sm");
   });
 
   it("a control Skeleton is as tall as the control it stands in for", () => {

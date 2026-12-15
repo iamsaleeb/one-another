@@ -100,7 +100,7 @@ export default async function OrganiserPage({ params }: Props) {
           <InfoField icon={Church} label="Part of">
             <Link
               href={`/churches/${organiser.church.id}`}
-              className="text-primary hover:underline"
+              className="text-primary py-3 hover:underline"
             >
               {organiser.church.name}
             </Link>

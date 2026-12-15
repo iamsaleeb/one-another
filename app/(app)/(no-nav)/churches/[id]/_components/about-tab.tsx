@@ -55,7 +55,7 @@ export function AboutTab({ church }: AboutTabProps) {
                   href={`https://${church.website}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-primary hover:underline"
+                  className="text-primary py-3 hover:underline"
                 >
                   {church.website}
                 </a>

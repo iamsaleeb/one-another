@@ -255,7 +255,7 @@ export default async function EventDetailPage({ params }: Props) {
               <InfoField icon={Repeat} label="Part of Series">
                 <Link
                   href={`/series/${event.series.id}`}
-                  className="text-primary hover:underline"
+                  className="text-primary py-3 hover:underline"
                 >
                   {event.series.name}
                 </Link>

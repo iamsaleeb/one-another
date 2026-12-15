@@ -15,7 +15,7 @@ export function HostedBy({ church, organiser }: HostedByProps) {
         <>
           <Link
             href={`/organisers/${organiser.id}`}
-            className="text-primary hover:underline"
+            className="text-primary py-3 hover:underline"
           >
             {organiser.name}
           </Link>
@@ -24,7 +24,7 @@ export function HostedBy({ church, organiser }: HostedByProps) {
       )}
       <Link
         href={`/churches/${church.id}`}
-        className="text-primary hover:underline"
+        className="text-primary py-3 hover:underline"
       >
         {church.name}
       </Link>

@@ -275,7 +275,7 @@ export function SearchBar({
             value={when ?? ""}
             onValueChange={handleWhenChange}
             spacing={2}
-            className="w-full overflow-x-auto pb-0.5"
+            className="-m-1 w-[calc(100%+0.5rem)] overflow-x-auto p-1"
           >
             {WHEN_OPTIONS.map((opt) => (
               <ToggleGroupItem

@@ -80,7 +80,7 @@ function InputGroupAddon({
 }
 
 const inputGroupButtonVariants = cva(
-  "flex items-center gap-2 text-sm shadow-none",
+  "relative flex items-center gap-2 text-sm shadow-none after:absolute after:-inset-1.5",
   {
     variants: {
       size: {

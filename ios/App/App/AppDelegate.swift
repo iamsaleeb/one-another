@@ -14,7 +14,9 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     // token, not the raw APNs token. Hand APNs to Firebase, then pass the FCM
     // token it returns to @capacitor/push-notifications, which accepts a
     // String: its "registration" event then carries the FCM token on iOS,
-    // as it already does on Android.
+    // as it already does on Android. Needs FirebaseAppDelegateProxyEnabled
+    // = NO in Info.plist: with Firebase's swizzling on, the registration
+    // event never fires under Capacitor 9's SwiftUI app.
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         Messaging.messaging().apnsToken = deviceToken
         Messaging.messaging().token { token, error in

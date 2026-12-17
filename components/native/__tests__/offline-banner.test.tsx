@@ -1,64 +1,53 @@
 import { act, render, screen } from "@testing-library/react";
-
-interface Status {
-  connected: boolean;
-}
-let initial: Status = { connected: true };
-let onChange: ((status: Status) => void) | undefined;
-const remove = jest.fn();
-
-jest.mock("@capacitor/network", () => ({
-  Network: {
-    getStatus: jest.fn(() => Promise.resolve(initial)),
-    addListener: jest.fn((_event: string, cb: (status: Status) => void) => {
-      onChange = cb;
-      return Promise.resolve({ remove });
-    }),
-  },
-}));
-
 import { OfflineBanner } from "../offline-banner";
 
-beforeEach(() => {
-  jest.clearAllMocks();
-  initial = { connected: true };
-  onChange = undefined;
+let online = true;
+
+beforeAll(() => {
+  Object.defineProperty(navigator, "onLine", {
+    configurable: true,
+    get: () => online,
+  });
 });
 
-async function renderBanner() {
-  const view = render(<OfflineBanner />);
-  await act(() => Promise.resolve());
-  return view;
+beforeEach(() => {
+  online = true;
+});
+
+function goOffline() {
+  online = false;
+  window.dispatchEvent(new Event("offline"));
 }
 
-it("shows nothing while connected", async () => {
-  await renderBanner();
+function goOnline() {
+  online = true;
+  window.dispatchEvent(new Event("online"));
+}
+
+it("shows nothing while connected", () => {
+  render(<OfflineBanner />);
   expect(screen.queryByText("No connection")).not.toBeInTheDocument();
 });
 
-it("shows the banner when the app starts offline", async () => {
-  initial = { connected: false };
-  await renderBanner();
+it("shows the banner when the app starts offline", () => {
+  online = false;
+  render(<OfflineBanner />);
   expect(screen.getByText("No connection")).toBeInTheDocument();
 });
 
-it("follows connection changes", async () => {
-  await renderBanner();
-  act(() => onChange?.({ connected: false }));
+it("follows connection changes", () => {
+  render(<OfflineBanner />);
+  act(goOffline);
   expect(screen.getByText("No connection")).toBeInTheDocument();
-  act(() => onChange?.({ connected: true }));
+  act(goOnline);
   expect(screen.queryByText("No connection")).not.toBeInTheDocument();
 });
 
-it("removes its listener on unmount", async () => {
-  const { unmount } = await renderBanner();
-  unmount();
-  expect(remove).toHaveBeenCalled();
-});
-
-it("removes a listener that resolves after unmount", async () => {
+it("stops listening on unmount", () => {
+  const remove = jest.spyOn(window, "removeEventListener");
   const { unmount } = render(<OfflineBanner />);
   unmount();
-  await act(() => Promise.resolve());
-  expect(remove).toHaveBeenCalled();
+  expect(remove).toHaveBeenCalledWith("online", expect.any(Function));
+  expect(remove).toHaveBeenCalledWith("offline", expect.any(Function));
+  remove.mockRestore();
 });

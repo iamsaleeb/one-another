@@ -27,7 +27,6 @@ const config: CapacitorConfig = {
       launchShowDuration: 10000,
       launchFadeOutDuration: 200,
       backgroundColor: "#fafafa",
-      showSpinner: false,
     },
     // Capacitor's built-in status and navigation bar API. Its default
     // `insetsHandling: "native"` keeps the WebView edge to edge on Android,

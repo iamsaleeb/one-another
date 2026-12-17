@@ -9,7 +9,7 @@ import {
   useTransition,
 } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, Inbox } from "lucide-react";
+import { Bell } from "lucide-react";
 import { NotificationItem } from "@/domains/notifications/components/notification-item";
 import { useInboxRead } from "@/domains/notifications/components/inbox-read-provider";
 import {
@@ -84,22 +84,6 @@ export function NotificationList({
       setHasMore(result.hasMore);
       setPage(nextPage);
     });
-  }
-
-  if (filter === "requests") {
-    return (
-      <Empty>
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <Inbox />
-          </EmptyMedia>
-          <EmptyTitle>No requests yet</EmptyTitle>
-          <EmptyDescription>
-            Workflow approvals and other requests will appear here
-          </EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-    );
   }
 
   const displayed =

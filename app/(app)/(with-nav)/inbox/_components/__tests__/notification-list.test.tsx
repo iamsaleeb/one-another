@@ -95,20 +95,6 @@ describe("NotificationList", () => {
       expect(screen.queryByTestId("notification-2")).not.toBeInTheDocument();
     });
   });
-
-  describe("filter='requests'", () => {
-    it("renders empty state without calling markReadAction", async () => {
-      render(
-        <NotificationList
-          initialNotifications={[unreadNotification]}
-          hasMore={false}
-          filter="requests"
-        />
-      );
-      expect(mockMarkReadAction).not.toHaveBeenCalled();
-      expect(screen.getByText("No requests yet")).toBeInTheDocument();
-    });
-  });
 });
 
 describe("NotificationList — optimistic read", () => {

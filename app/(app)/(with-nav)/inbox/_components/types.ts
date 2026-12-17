@@ -1,4 +1,4 @@
-export type InboxFilter = "all" | "unread" | "requests";
+export type InboxFilter = "all" | "unread";
 
 export const isInboxFilter = (v: string): v is InboxFilter =>
-  v === "all" || v === "unread" || v === "requests";
+  v === "all" || v === "unread";

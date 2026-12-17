@@ -45,12 +45,6 @@ export function InboxTabs({
           >
             Unread
           </ToggleGroupItem>
-          <ToggleGroupItem
-            value="requests"
-            className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-          >
-            Requests
-          </ToggleGroupItem>
         </ToggleGroup>
       </div>
       <NotificationList

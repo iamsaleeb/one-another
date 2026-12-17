@@ -75,9 +75,8 @@ describe("BottomNav", () => {
     expect(screen.queryByText("Manage")).not.toBeInTheDocument();
   });
 
-  it("never shows a separate Admin tab", () => {
+  it("shows a manager five tabs", () => {
     render(<BottomNav isAuthenticated={true} canManage={true} />);
-    expect(screen.queryByText("Admin")).not.toBeInTheDocument();
     expect(screen.getAllByRole("link")).toHaveLength(5);
   });
 

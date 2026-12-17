@@ -21,6 +21,7 @@ const badgeVariants = cva(
         soft: "bg-primary/10 text-primary [a&]:hover:bg-primary/15",
         success: "bg-success/10 text-success [a&]:hover:bg-success/15",
         warning: "bg-warning/10 text-warning [a&]:hover:bg-warning/15",
+        inverse: "bg-foreground text-background",
       },
     },
     defaultVariants: {

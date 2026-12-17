@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
+import { SystemBarsStyleSetter } from "@/components/native/system-bars-style";
 
 export default function LegalLayout({
   children,
@@ -21,6 +22,7 @@ export default function LegalLayout({
         </div>
       </header>
       <main className="pb-safe mx-auto max-w-2xl px-4 py-8">{children}</main>
+      <SystemBarsStyleSetter statusBar="background" />
     </div>
   );
 }

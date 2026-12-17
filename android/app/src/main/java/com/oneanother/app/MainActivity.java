@@ -1,9 +1,21 @@
 package com.oneanother.app;
 
+import android.os.Bundle;
 import android.webkit.CookieManager;
+import androidx.activity.EdgeToEdge;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        // Draw behind the status and navigation bars on every Android
+        // version, not just 15+. SystemBars (insetsHandling "native") then
+        // hands the real insets to env(safe-area-inset-*) in the WebView.
+        // Capacitor 9 does this itself.
+        EdgeToEdge.enable(this);
+        super.onCreate(savedInstanceState);
+    }
+
     @Override
     public void onStop() {
         super.onStop();

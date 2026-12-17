@@ -11,7 +11,7 @@ public class MainActivity extends BridgeActivity {
         // Draw behind the status and navigation bars on every Android
         // version, not just 15+. SystemBars (insetsHandling "native") then
         // hands the real insets to env(safe-area-inset-*) in the WebView.
-        // Capacitor 9 does this itself.
+        // Capacitor (as of 9.2) doesn't enable this on its own.
         EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
     }

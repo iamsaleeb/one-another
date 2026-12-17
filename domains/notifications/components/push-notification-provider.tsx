@@ -4,7 +4,6 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Capacitor, type PluginListenerHandle } from "@capacitor/core";
 import { PushNotifications } from "@capacitor/push-notifications";
-import { FCM } from "@capacitor-community/fcm";
 import { toast } from "sonner";
 import { isAppPath } from "@/lib/app-path";
 import { rememberDeviceToken } from "../lib/device-token";
@@ -29,17 +28,12 @@ export function PushNotificationProvider() {
       handles.push(
         await PushNotifications.addListener(
           "registration",
-          async (nativeToken) => {
+          async ({ value: fcmToken }) => {
             const platform = Capacitor.getPlatform();
             try {
-              // On Android the registration event carries the FCM token directly.
-              // On iOS it carries an APNs device token — FCM.getToken() exchanges
-              // it for the actual FCM registration token the server needs.
-              const fcmToken =
-                platform === "ios"
-                  ? (await FCM.getToken()).token
-                  : nativeToken.value;
-
+              // The FCM registration token on both platforms. iOS gets an APNs
+              // token natively; AppDelegate.swift swaps it for the FCM token
+              // through Firebase before Capacitor fires this event.
               const res = await fetch("/api/push/register-token", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },

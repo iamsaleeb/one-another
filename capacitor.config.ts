@@ -29,11 +29,11 @@ const config: CapacitorConfig = {
       backgroundColor: "#fafafa",
       showSpinner: false,
     },
-    // Capacitor 8's built-in status and navigation bar API. `native` keeps
-    // the WebView edge to edge on Android 15+, so `env(safe-area-inset-*)`
-    // (the `pt-safe`/`pb-safe` utilities) holds the real insets.
+    // Capacitor's built-in status and navigation bar API. Its default
+    // `insetsHandling: "native"` keeps the WebView edge to edge on Android,
+    // so `env(safe-area-inset-*)` (the `pt-safe`/`pb-safe` utilities) holds
+    // the real insets.
     SystemBars: {
-      insetsHandling: "native",
       initialViewportFitValueHint: "cover",
       // Dark text over the light splash; each layout sets its own style
       // once mounted (SystemBarsStyleSetter).

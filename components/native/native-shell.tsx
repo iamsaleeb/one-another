@@ -17,10 +17,11 @@ export function NativeShell() {
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
 
-    // One frame after mount, so the first screen has painted under it.
-    const frame = requestAnimationFrame(() => {
-      void SplashScreen.hide();
-    });
+    // Straight away, not in requestAnimationFrame: on Android 12+ the splash
+    // blocks the window from drawing until hide() is called, so the WebView
+    // never produces a frame and a rAF callback would wait for the 10s
+    // launchShowDuration fallback. The DOM is committed by now.
+    void SplashScreen.hide();
 
     // iOS shows a prev/next/done bar above the keyboard; native apps don't.
     if (Capacitor.getPlatform() === "ios") {
@@ -46,7 +47,6 @@ export function NativeShell() {
     ];
 
     return () => {
-      cancelAnimationFrame(frame);
       root.classList.remove(KEYBOARD_OPEN_CLASS);
       for (const handle of handles) void handle.then((h) => h.remove());
     };

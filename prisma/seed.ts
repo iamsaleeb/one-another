@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { seedAccess } from "./seed-access";
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString)
@@ -37,6 +38,7 @@ async function main() {
   await prisma.eventAttendee.deleteMany();
   await prisma.eventQuestion.deleteMany();
   await prisma.questionLibraryItem.deleteMany();
+  await prisma.accessRequest.deleteMany();
   await prisma.notification.deleteMany();
   await prisma.notificationPreference.deleteMany();
   await prisma.pushToken.deleteMany();
@@ -2756,6 +2758,10 @@ async function main() {
       onboardingCompleted: true,
     },
   });
+
+  // ── Helpers and Access requests ──────────────────────────────────────────────
+
+  await seedAccess(prisma);
 
   console.warn("Seed completed successfully.");
 }

@@ -78,6 +78,33 @@ npx prisma migrate dev
 npx prisma db seed
 ```
 
+The seed wipes the database and fills it with demo data: six Churches and a
+mission Church with no admin yet, their Organisers, Series and Events, and a
+user for every kind of Grant. With `OTP_DEV_BYPASS=true`, sign in as any of
+them with the code `000000`.
+
+| Sign in as                                              | To see                                                                                                                                                              |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `churchadmin1@example.com`                              | Church admin of St. Mary: both Organisers, and more Access requests than the Manage hub lists at once ("2 more waiting")                                            |
+| `churchadmin2@example.com`                              | Church admin of St. Mark: requests on the Church, a Series and an Event; the Annual Church Family Picnic's Helpers History (approved, declined, withdrawn, revoked) |
+| `churchadmin3@example.com` … `churchadmin6@example.com` | Church admins of St. George, St. Pishoy, St. Anthony and Archangel Michael                                                                                          |
+| `eventmanager@example.com`                              | Church Event manager at St. Mary: every Event and Series there, and their requests, but not the Organisers'                                                         |
+| `eventcreator@example.com`                              | Church Event creator at St. George: creates Events, edits only their own                                                                                            |
+| `youthleader@example.com`                               | Organiser manager of St. Mary Youth, including the Lenten Series it hosts                                                                                           |
+| `youthhelper@example.com`                               | Organiser Event creator in St. Mary Youth                                                                                                                           |
+| `sundayschool@example.com`                              | Organiser manager of St. Mary Sunday School                                                                                                                         |
+| `seriesmanager@example.com`                             | Series manager of Lenten Tasbeha Nights: the Series, its sessions and their requests                                                                                |
+| `seriescreator@example.com`                             | Series session creator in Young Adults Fellowship                                                                                                                   |
+| `eventstaff@example.com`                                | Event manager of one Event (Friday Midnight Praise): its attendees, check-in and Helpers                                                                            |
+| `eventeditor@example.com`                               | Event editor of the picnic, given by an approved Access request                                                                                                     |
+| `user@example.com`                                      | A member with a request under review (Book of Acts — Session 3)                                                                                                     |
+| `user2@example.com`                                     | A member with no Grants and no requests                                                                                                                             |
+
+The platform admin account in `prisma/seed.ts` is asked only about requests
+nobody else can review, here the one at St. Verena. The other demo requesters
+(`abanoub@`, `fady@`, `camp1@` … `camp8@` and so on) are in
+`prisma/seed-access.ts`.
+
 ### 4. Start the development server
 
 ```bash

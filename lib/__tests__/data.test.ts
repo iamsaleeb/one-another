@@ -23,7 +23,6 @@ import {
   getEventAttendees,
   getMyEventsPaged,
   getMyRegistrationsPaged,
-  getEventsNotByCreatorPaged,
   getFollowedChurchEventsPaged,
   getOtherChurchEventsPaged,
   getIsEventSaved,
@@ -38,7 +37,6 @@ import {
   getSeries,
   getSeriesById,
   getMySeriesFollow,
-  getSeriesNotByCreator,
   getSeriesForEvent,
 } from "@/domains/series/actions/data";
 import {
@@ -498,41 +496,6 @@ describe("getMySeriesFollow", () => {
   });
 });
 
-describe("getSeriesNotByCreator", () => {
-  it("returns series not created by the given user", async () => {
-    const seriesWithCount = {
-      ...sampleSeries,
-      _count: { events: 1 },
-      createdBy: { name: "Bob" },
-    };
-    mockSeriesFindMany.mockResolvedValue([seriesWithCount]);
-    const result = await getSeriesNotByCreator("user-1");
-    expect(result).toEqual([seriesWithCount]);
-    expect(mockSeriesFindMany).toHaveBeenCalledWith({
-      where: {
-        OR: [{ createdById: { not: "user-1" } }, { createdById: null }],
-      },
-      orderBy: { createdAt: "desc" },
-      take: 50,
-      include: {
-        _count: {
-          select: {
-            events: {
-              where: { endDatetime: { gt: expect.any(Date) }, isDraft: false },
-            },
-          },
-        },
-        createdBy: { select: { name: true } },
-      },
-    });
-  });
-
-  it("returns empty array when no other series exist", async () => {
-    mockSeriesFindMany.mockResolvedValue([]);
-    expect(await getSeriesNotByCreator("user-1")).toEqual([]);
-  });
-});
-
 describe("getEventAttendees", () => {
   const sampleAttendees = [
     {
@@ -723,20 +686,6 @@ describe("getMyRegistrationsPaged", () => {
     mockEventFindMany.mockResolvedValue([]);
     await getMyRegistrationsPaged("user-1", null);
     expect(cacheTag).toHaveBeenCalledWith("user-events-user-1");
-  });
-});
-
-describe("getEventsNotByCreatorPaged", () => {
-  it("excludes events by the given userId", async () => {
-    mockEventFindMany.mockResolvedValue([pagedEvent]);
-    await getEventsNotByCreatorPaged("user-1", null);
-    expect(mockEventFindMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          OR: [{ createdById: { not: "user-1" } }, { createdById: null }],
-        }),
-      })
-    );
   });
 });
 

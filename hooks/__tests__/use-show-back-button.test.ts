@@ -24,6 +24,8 @@ describe("useShowBackButton", () => {
     ["/organisers/o1/helpers/r1", { id: "o1", requestId: "r1" }],
     ["/events/create", {}],
     ["/profile/edit", {}],
+    ["/manage/events", {}],
+    ["/manage/churches", {}],
   ])("goes back from %s", (pathname, params) => {
     expect(at(pathname, params)).toBe(true);
   });

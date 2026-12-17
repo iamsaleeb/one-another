@@ -119,32 +119,6 @@ export async function getMyRegistrationsPaged(
   });
 }
 
-export async function getEventsNotByCreatorPaged(
-  userId: string,
-  cursor: string | null
-): Promise<{ items: EventCardItem[]; nextCursor: string | null }> {
-  cacheTag("events-list");
-  cacheLife("minutes");
-  const rows = await prisma.event.findMany({
-    where: {
-      ...upcomingPublicEvents(),
-      OR: [{ createdById: { not: userId } }, { createdById: null }],
-    },
-    orderBy: [{ datetime: "asc" }, { id: "asc" }],
-    take: PAGE_SIZE + 1,
-    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-    include: {
-      ...EVENT_CARD_INCLUDE,
-      createdBy: { select: { name: true } },
-    },
-  });
-  const hasMore = rows.length > PAGE_SIZE;
-  return {
-    items: hasMore ? rows.slice(0, PAGE_SIZE) : rows,
-    nextCursor: hasMore ? rows[PAGE_SIZE - 1].id : null,
-  };
-}
-
 export async function getFollowedChurchEventsPaged(
   userId: string,
   cursor: string | null

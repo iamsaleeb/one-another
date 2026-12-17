@@ -5,7 +5,6 @@ import type { EventCardItem } from "@/lib/types/pagination";
 import {
   getMyEventsPaged,
   getMyRegistrationsPaged,
-  getEventsNotByCreatorPaged,
   getFollowedChurchEventsPaged,
   getOtherChurchEventsPaged,
 } from "./data";
@@ -40,14 +39,6 @@ export async function loadMoreManageableEventsAction(
   const session = await auth();
   if (!session?.user?.id) return empty;
   return getManageableEventsPaged(cursor);
-}
-
-export async function loadMoreCommunityEventsAction(
-  cursor: string | null
-): Promise<Page> {
-  const session = await auth();
-  if (!session?.user?.id) return empty;
-  return getEventsNotByCreatorPaged(session.user.id, cursor);
 }
 
 export async function loadMoreFollowedEventsAction(

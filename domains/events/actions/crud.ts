@@ -40,7 +40,7 @@ export async function uncancelEventAction(id: string): Promise<void> {
   if (!(await getSessionUserId())) redirect("/");
 
   const result = await uncancelEvent(id);
-  if ("error" in result) redirect("/manage");
+  if ("error" in result) redirect("/manage/events");
 
   redirect(`/events/${id}`);
 }
@@ -96,7 +96,7 @@ export async function deleteEventAction(id: string): Promise<void> {
   if (!(await getSessionUserId())) redirect("/");
 
   const result = await deleteEvent(id);
-  if ("error" in result) redirect("/manage");
+  if ("error" in result) redirect("/manage/events");
 
-  redirect("/manage");
+  redirect("/manage/events");
 }

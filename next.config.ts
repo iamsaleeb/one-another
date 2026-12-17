@@ -10,6 +10,12 @@ const nextConfig: NextConfig = {
     "10.0.2.2", // Android emulator
     "192.168.0.3", // physical device on LAN
   ],
+  // The Church admin screen moved under the Manage hub.
+  redirects() {
+    return [
+      { source: "/admin", destination: "/manage/churches", permanent: true },
+    ];
+  },
   headers() {
     return [
       {

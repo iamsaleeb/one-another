@@ -31,7 +31,6 @@ async function NavShell() {
   const isAuthenticated = !!session?.user;
   // Subject-type checks ask "somewhere": true if any rule could allow it.
   const canManage = hasAnyGrant(ability);
-  const isAdmin = ability.can("manage_members", "Church");
   const canCreateSeries = ability.can("create", "Series");
   const unreadCount = session?.user?.id
     ? await getCachedUnreadCount(session.user.id)
@@ -42,13 +41,9 @@ async function NavShell() {
       <BottomNav
         isAuthenticated={isAuthenticated}
         canManage={canManage}
-        isAdmin={isAdmin}
         unreadCount={unreadCount}
       />
-      <CreateEventFAB
-        canManage={canManage || isAdmin}
-        canCreateSeries={canCreateSeries}
-      />
+      <CreateEventFAB canManage={canManage} canCreateSeries={canCreateSeries} />
     </>
   );
 }

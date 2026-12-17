@@ -15,5 +15,7 @@ export function useShowBackButton(): boolean {
   const isCreatePage =
     pathname === "/events/create" || pathname === "/series/create";
   const isProfilePage = pathname.startsWith("/profile");
-  return isDetailPage || isCreatePage || isProfilePage;
+  // Screens under the Manage hub lead back to it.
+  const isManageScreen = pathname.startsWith("/manage/");
+  return isDetailPage || isCreatePage || isProfilePage || isManageScreen;
 }

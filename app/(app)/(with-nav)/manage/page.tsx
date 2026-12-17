@@ -1,12 +1,24 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { getAbility, getSessionUserId, hasAnyGrant } from "@/domains/roles";
+import { CalendarDays, Church, UsersRound } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
-import { getEventsNotByCreatorPaged } from "@/domains/events/actions/data";
-import { getManageableEventsPaged } from "@/domains/events/dal/manageable";
-import { getSeriesNotByCreator } from "@/domains/series/actions/data";
-import { getManageableSeries } from "@/domains/series/dal/manageable";
-import { ManageTabs } from "./_components/manage-tabs";
+import {
+  getAbility,
+  getChurchTargets,
+  getSessionUserId,
+  hasAnyGrant,
+  type AppAbility,
+} from "@/domains/roles";
+import { countMyOrganisers } from "@/domains/organisers/dal/mine";
+import { ManageLink } from "./_components/manage-link";
+import {
+  ManageSection,
+  ManageSectionSkeleton,
+} from "./_components/manage-section";
 
+// The Manage hub: one row per screen the user may use, grouped by level of
+// the role cascade (Church, then Organiser, then Events and Series). A row
+// the user has nothing behind is left out.
 export default async function ManagePage() {
   const [userId, ability] = await Promise.all([
     getSessionUserId(),
@@ -14,28 +26,66 @@ export default async function ManagePage() {
   ]);
   if (!userId) redirect("/");
 
-  // Anyone holding a Grant at any level (Church, Series, Event).
+  // Anyone holding a Grant at any level (Church, Organiser, Series, Event).
   if (!hasAnyGrant(ability)) redirect("/");
-
-  const [myEventsPage, mySeries, communityEventsPage, communitySeries] =
-    await Promise.all([
-      getManageableEventsPaged(null, ability),
-      getManageableSeries(ability),
-      getEventsNotByCreatorPaged(userId, null),
-      getSeriesNotByCreator(userId),
-    ]);
 
   return (
     <div className="flex flex-col">
       <PageHeader title="Manage" />
-      <ManageTabs
-        myItems={myEventsPage.items}
-        myCursor={myEventsPage.nextCursor}
-        mySeries={mySeries}
-        communityItems={communityEventsPage.items}
-        communityCursor={communityEventsPage.nextCursor}
-        communitySeries={communitySeries}
-      />
+      <div className="flex flex-col gap-6 px-4 pb-6">
+        <Suspense fallback={<ManageSectionSkeleton />}>
+          <ChurchesSection ability={ability} />
+        </Suspense>
+        <Suspense fallback={<ManageSectionSkeleton />}>
+          <OrganisersSection userId={userId} ability={ability} />
+        </Suspense>
+        <ManageSection title="Events & Series">
+          <ManageLink
+            href="/manage/events"
+            icon={CalendarDays}
+            title="My events & series"
+            description="Events and Series you can edit"
+          />
+        </ManageSection>
+      </div>
     </div>
+  );
+}
+
+async function ChurchesSection({ ability }: { ability: AppAbility }) {
+  const churches = await getChurchTargets("manage_members", ability);
+  if (churches.length === 0) return null;
+  return (
+    <ManageSection title="Churches">
+      <ManageLink
+        href="/manage/churches"
+        icon={Church}
+        title="My churches"
+        description="Event managers of the Churches you run"
+        count={churches.length}
+      />
+    </ManageSection>
+  );
+}
+
+async function OrganisersSection({
+  userId,
+  ability,
+}: {
+  userId: string;
+  ability: AppAbility;
+}) {
+  const count = await countMyOrganisers(userId, ability);
+  if (count === 0) return null;
+  return (
+    <ManageSection title="Organisers">
+      <ManageLink
+        href="/manage/organisers"
+        icon={UsersRound}
+        title="My organiser teams"
+        description="Organisers you belong to or run"
+        count={count}
+      />
+    </ManageSection>
   );
 }

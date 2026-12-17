@@ -2,14 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Home,
-  Church,
-  CalendarDays,
-  Wrench,
-  ShieldCheck,
-  Bell,
-} from "lucide-react";
+import { Home, Church, CalendarDays, Wrench, Bell } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useInboxRead } from "@/domains/notifications/components/inbox-read-provider";
 
@@ -23,38 +16,36 @@ const authTabs = [
   { label: "Inbox", href: "/inbox", icon: Bell },
 ];
 
+// The Manage hub, also active on every screen under it.
 const manageTab = { label: "Manage", href: "/manage", icon: Wrench };
-const adminTab = { label: "Admin", href: "/admin", icon: ShieldCheck };
 
 interface BottomNavProps {
   isAuthenticated?: boolean;
   canManage?: boolean;
-  isAdmin?: boolean;
   unreadCount?: number;
 }
 
 export function BottomNav({
   isAuthenticated,
   canManage,
-  isAdmin,
   unreadCount = 0,
 }: BottomNavProps) {
   const pathname = usePathname();
   const { markingAllRead } = useInboxRead();
 
   const tabs = isAuthenticated
-    ? isAdmin
-      ? [...publicTabs, ...authTabs, manageTab, adminTab]
-      : canManage
-        ? [...publicTabs, ...authTabs, manageTab]
-        : [...publicTabs, ...authTabs]
+    ? canManage
+      ? [...publicTabs, ...authTabs, manageTab]
+      : [...publicTabs, ...authTabs]
     : publicTabs;
 
   return (
     <nav className="pb-safe bg-card fixed right-0 bottom-0 left-0 z-50 shadow-[0px_-2px_31px_0px_#0000001A]">
       <div className="flex h-16 items-center justify-around px-2">
         {tabs.map(({ label, href, icon: Icon }) => {
-          const isActive = pathname === href;
+          const isActive =
+            pathname === href ||
+            (href === manageTab.href && pathname.startsWith(`${href}/`));
           // Hidden while the Inbox marks everything read, before the server's
           // new count arrives; it comes back if marking fails.
           const showDot =

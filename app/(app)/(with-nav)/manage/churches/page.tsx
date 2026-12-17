@@ -4,7 +4,7 @@ import { getChurchesWithEventManagers } from "@/domains/churches/actions/data";
 import { getChurchTargets, getSessionUserId } from "@/domains/roles";
 import { AdminChurchCard } from "./_components/admin-church-card";
 
-export default async function AdminPage() {
+export default async function ManageChurchesPage() {
   if (!(await getSessionUserId())) redirect("/");
 
   // Anyone who may manage the members of at least one Church.
@@ -17,7 +17,7 @@ export default async function AdminPage() {
 
   return (
     <div className="flex flex-col">
-      <PageHeader title="Church Admin" />
+      <PageHeader title="My churches" />
       <div className="flex flex-col gap-4 px-4 pb-6">
         {churchesWithEventManagers.length === 0 ? (
           <p className="text-muted-foreground py-8 text-center text-sm">

@@ -89,3 +89,7 @@ _Avoid_: staff, volunteer
 **Creator Grant**:
 The Event-level Grant a user receives when they create an Event (or move a draft to another Church or Organiser), unless a Church or Organiser Grant already lets them edit every Event there. It is a normal Grant, so it can be removed or handed to someone else.
 _Avoid_: ownership, owner (an Event's owner is its Owning Church)
+
+**Manage hub**:
+The one screen (the Manage tab) from which a user holding any Grant reaches everything they may run, grouped by level of the Role cascade: their Churches, their Organisers, then their Events and Series. It shows only what the user controls or what concerns them; a row with nothing behind it is left out.
+_Avoid_: admin dashboard, mod dashboard, tools

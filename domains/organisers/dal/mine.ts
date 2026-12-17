@@ -10,11 +10,14 @@ import { getAbility } from "@/domains/roles/lib/get-ability";
 // Church. Not cached across requests: the result depends on the user's
 // current Grants.
 function mine(userId: string, ability: AppAbility): Prisma.OrganiserWhereInput {
+  const member: Prisma.OrganiserWhereInput = {
+    memberships: { some: { userId } },
+  };
+  // With no rule, accessibleBy gives `{ OR: [] }`, which Prisma renders
+  // inside this OR as `1=0 AND ...` and so drops the membership branch.
+  if (!ability.can("update", "Organiser")) return member;
   return {
-    OR: [
-      accessibleBy(ability, "update").ofType("Organiser"),
-      { memberships: { some: { userId } } },
-    ],
+    OR: [accessibleBy(ability, "update").ofType("Organiser"), member],
   };
 }
 

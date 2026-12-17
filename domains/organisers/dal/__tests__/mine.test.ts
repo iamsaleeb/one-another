@@ -16,6 +16,7 @@ jest.mock("@/domains/roles/lib/get-ability", () => ({
   getSessionUserId: jest.fn(),
 }));
 
+import { prisma } from "@/lib/db";
 import { countMyOrganisers, getMyOrganisers } from "../mine";
 import { grants, platformAdmin, signInAs } from "@/domains/roles/testing";
 
@@ -31,6 +32,21 @@ describe("My organiser teams", () => {
     );
     expect(ids(await getMyOrganisers("u1"))).toEqual(["o1"]);
     expect(await countMyOrganisers("u1")).toBe(1);
+  });
+
+  it("asks only for memberships when no rule reaches an Organiser", async () => {
+    // Prisma renders a nested `{ OR: [] }` as `1=0 AND ...`, which would
+    // drop the membership branch, so it must not be sent.
+    signInAs(
+      "u1",
+      grants({
+        organiser: [{ organiserId: "o1", role: "ORGANISER_EVENT_CREATOR" }],
+      })
+    );
+    await countMyOrganisers("u1");
+    expect(prisma.organiser.count).toHaveBeenLastCalledWith({
+      where: { memberships: { some: { userId: "u1" } } },
+    });
   });
 
   it("a Church admin sees every Organiser in their Church", async () => {

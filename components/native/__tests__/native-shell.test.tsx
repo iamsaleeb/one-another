@@ -36,12 +36,6 @@ beforeEach(() => {
   native = true;
   platform = "ios";
   root.classList.remove(KEYBOARD_OPEN_CLASS);
-  jest
-    .spyOn(window, "requestAnimationFrame")
-    .mockImplementation((cb: FrameRequestCallback) => {
-      cb(0);
-      return 1;
-    });
 });
 
 it("does nothing in a browser", () => {
@@ -54,6 +48,17 @@ it("does nothing in a browser", () => {
 it("hides the splash once mounted", () => {
   render(<NativeShell />);
   expect(SplashScreen.hide).toHaveBeenCalled();
+});
+
+// On Android 12+ the splash blocks drawing until hide(), so waiting for a
+// frame first would deadlock until the auto-hide fallback.
+it("hides the splash without waiting for an animation frame", () => {
+  const raf = jest
+    .spyOn(window, "requestAnimationFrame")
+    .mockImplementation(() => 1);
+  render(<NativeShell />);
+  expect(SplashScreen.hide).toHaveBeenCalled();
+  raf.mockRestore();
 });
 
 it("hides the keyboard accessory bar on iOS only", () => {

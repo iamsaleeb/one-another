@@ -1,44 +1,43 @@
 import Link from "next/link";
-import { ChevronRight, type LucideIcon } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
   Item,
   ItemActions,
   ItemContent,
   ItemDescription,
-  ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
 
 interface ManageLinkProps {
   href: string;
-  icon: LucideIcon;
   title: string;
   description: string;
-  count?: number;
+  /** An `ItemMedia`: an icon, or a photo. */
+  media?: React.ReactNode;
+  /** A count or short status, shown as a badge. */
+  badge?: React.ReactNode;
 }
 
-// One row of the Manage hub: where it goes, and how many things are there.
+// One tappable row of the Manage hub and the lists under it.
 export function ManageLink({
   href,
-  icon: Icon,
   title,
   description,
-  count,
+  media,
+  badge,
 }: ManageLinkProps) {
   return (
     <div role="listitem">
       <Item asChild variant="outline">
         <Link href={href}>
-          <ItemMedia variant="icon">
-            <Icon />
-          </ItemMedia>
-          <ItemContent>
-            <ItemTitle>{title}</ItemTitle>
+          {media}
+          <ItemContent className="min-w-0">
+            <ItemTitle className="w-full truncate">{title}</ItemTitle>
             <ItemDescription>{description}</ItemDescription>
           </ItemContent>
           <ItemActions>
-            {count !== undefined && <Badge variant="soft">{count}</Badge>}
+            {badge !== undefined && <Badge variant="soft">{badge}</Badge>}
             <ChevronRight className="text-muted-foreground size-4" />
           </ItemActions>
         </Link>

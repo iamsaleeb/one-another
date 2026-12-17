@@ -1,14 +1,12 @@
 import { PageHeader } from "@/components/page-header";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ItemListSkeleton } from "@/components/route-skeletons";
 
 export default function ManageOrganisersLoading() {
   return (
     <div className="flex flex-col">
-      <PageHeader title="My organiser teams" />
-      <div className="flex flex-col gap-2 px-4 pb-6">
-        {Array.from({ length: 3 }, (_, i) => (
-          <Skeleton key={i} className="h-[74px] w-full rounded-md" />
-        ))}
+      <PageHeader title="My Organisers" />
+      <div className="px-4 pb-6">
+        <ItemListSkeleton rows={3} media="avatar" />
       </div>
     </div>
   );

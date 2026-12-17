@@ -9,6 +9,10 @@ import type { EventCardItem } from "@/lib/types/pagination";
 
 const PAGE_SIZE = 10;
 
+function manageable(ability: AppAbility) {
+  return accessibleBy(ability, "update").ofType("Event");
+}
+
 // Events the user may edit, at any level of the role cascade. Not cached
 // across requests: the result depends on the user's current Grants.
 export async function getManageableEventsPaged(
@@ -17,7 +21,7 @@ export async function getManageableEventsPaged(
 ): Promise<{ items: EventCardItem[]; nextCursor: string | null }> {
   const resolved = ability ?? (await getAbility());
   const rows = await prisma.event.findMany({
-    where: accessibleBy(resolved, "update").ofType("Event"),
+    where: manageable(resolved),
     orderBy: [{ datetime: { sort: "asc", nulls: "last" } }, { id: "asc" }],
     take: PAGE_SIZE + 1,
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
@@ -31,4 +35,12 @@ export async function getManageableEventsPaged(
     items: hasMore ? rows.slice(0, PAGE_SIZE) : rows,
     nextCursor: hasMore ? rows[PAGE_SIZE - 1].id : null,
   };
+}
+
+// How many Events the user may edit: the length of the full list above.
+export async function countManageableEvents(
+  ability?: AppAbility
+): Promise<number> {
+  const resolved = ability ?? (await getAbility());
+  return prisma.event.count({ where: manageable(resolved) });
 }

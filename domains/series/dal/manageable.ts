@@ -6,12 +6,16 @@ import type { AppAbility } from "@/domains/roles/lib/ability";
 import { getAbility } from "@/domains/roles/lib/get-ability";
 import { upcomingPublicEvents } from "@/domains/events/lib/visibility";
 
+function manageable(ability: AppAbility) {
+  return accessibleBy(ability, "update").ofType("Series");
+}
+
 // Series the user may edit. Not cached across requests: the result depends on
 // the user's current Grants.
 export async function getManageableSeries(ability?: AppAbility) {
   const resolved = ability ?? (await getAbility());
   return prisma.series.findMany({
-    where: accessibleBy(resolved, "update").ofType("Series"),
+    where: manageable(resolved),
     orderBy: { createdAt: "desc" },
     include: {
       _count: { select: { events: { where: upcomingPublicEvents() } } },
@@ -21,3 +25,10 @@ export async function getManageableSeries(ability?: AppAbility) {
 }
 
 export type ManageableSeries = Awaited<ReturnType<typeof getManageableSeries>>;
+
+export async function countManageableSeries(
+  ability?: AppAbility
+): Promise<number> {
+  const resolved = ability ?? (await getAbility());
+  return prisma.series.count({ where: manageable(resolved) });
+}

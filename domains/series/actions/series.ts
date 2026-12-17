@@ -17,6 +17,7 @@ import {
   unfollowSeries,
 } from "../lifecycle";
 import type { ActionResult } from "@/lib/types/action";
+import { MANAGE_ROUTES } from "@/lib/manage-routes";
 
 export async function createSeriesAction(
   data: CreateSeriesInput
@@ -69,7 +70,7 @@ export async function deleteSeriesAction(id: string): Promise<void> {
   if (!(await getSessionUserId())) redirect("/");
 
   const result = await deleteSeries(id);
-  if ("error" in result) redirect("/manage/events");
+  if ("error" in result) redirect(MANAGE_ROUTES.events);
 
-  redirect("/manage/events");
+  redirect(MANAGE_ROUTES.events);
 }

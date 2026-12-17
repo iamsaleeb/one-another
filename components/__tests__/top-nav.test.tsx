@@ -164,3 +164,15 @@ describe("TopNav — user avatar initials (getInitials)", () => {
     expect(screen.getByText("?")).toBeInTheDocument();
   });
 });
+
+describe("TopNav — screens under the Manage hub", () => {
+  it("links back to the hub instead of going back through history", () => {
+    setupNavMocks({ pathname: "/manage/events" });
+    render(<TopNav />);
+    expect(screen.getByRole("link", { name: /go back/i })).toHaveAttribute(
+      "href",
+      "/manage"
+    );
+    expect(screen.queryByText("1Another")).not.toBeInTheDocument();
+  });
+});

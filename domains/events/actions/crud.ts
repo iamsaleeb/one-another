@@ -17,6 +17,7 @@ import {
   deleteEvent,
 } from "../lifecycle";
 import type { ActionResult } from "@/lib/types/action";
+import { MANAGE_ROUTES } from "@/lib/manage-routes";
 
 // Errors come back to the cancel dialog rather than redirecting, so the
 // creator sees why it was refused.
@@ -40,7 +41,7 @@ export async function uncancelEventAction(id: string): Promise<void> {
   if (!(await getSessionUserId())) redirect("/");
 
   const result = await uncancelEvent(id);
-  if ("error" in result) redirect("/manage/events");
+  if ("error" in result) redirect(MANAGE_ROUTES.events);
 
   redirect(`/events/${id}`);
 }
@@ -96,7 +97,7 @@ export async function deleteEventAction(id: string): Promise<void> {
   if (!(await getSessionUserId())) redirect("/");
 
   const result = await deleteEvent(id);
-  if ("error" in result) redirect("/manage/events");
+  if ("error" in result) redirect(MANAGE_ROUTES.events);
 
-  redirect("/manage/events");
+  redirect(MANAGE_ROUTES.events);
 }

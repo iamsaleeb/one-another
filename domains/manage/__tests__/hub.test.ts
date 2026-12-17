@@ -1,0 +1,70 @@
+jest.mock("server-only", () => ({}));
+jest.mock("@/lib/db", () => {
+  const { fakeTable } = jest.requireActual("@/domains/roles/testing");
+  return {
+    prisma: {
+      church: fakeTable([
+        { id: "c1", name: "St. Mary" },
+        { id: "c2", name: "St. Mark" },
+      ]),
+      organiser: fakeTable([
+        { id: "o1", churchId: "c1", memberships: [{ userId: "u1" }] },
+        { id: "o2", churchId: "c1", memberships: [] },
+      ]),
+      event: fakeTable([
+        { id: "e1", churchId: "c1", organiserId: "o1", seriesId: null },
+        { id: "e2", churchId: "c2", organiserId: null, seriesId: null },
+      ]),
+      series: fakeTable([{ id: "s1", churchId: "c1", organiserId: "o1" }]),
+    },
+  };
+});
+jest.mock("@/domains/roles/lib/get-ability", () => ({
+  getAbility: jest.fn(),
+  getSessionUserId: jest.fn(),
+}));
+
+import { getManageHub, isEmptyHub } from "../hub";
+import { buildAbility } from "@/domains/roles/lib/ability";
+import { grants } from "@/domains/roles/testing";
+
+describe("Manage hub", () => {
+  it("counts everything a Church admin runs", async () => {
+    const ability = buildAbility(
+      grants({ church: [{ churchId: "c1", role: "CHURCH_ADMIN" }] })
+    );
+    expect(await getManageHub("u9", ability)).toEqual({
+      churches: 1,
+      organisers: 2,
+      eventsAndSeries: 2,
+    });
+  });
+
+  it("counts an Organiser member's Organiser and what it hosts", async () => {
+    const ability = buildAbility(
+      grants({
+        organiser: [{ organiserId: "o1", role: "ORGANISER_MANAGER" }],
+      })
+    );
+    expect(await getManageHub("u1", ability)).toEqual({
+      churches: 0,
+      organisers: 1,
+      eventsAndSeries: 2,
+    });
+  });
+
+  it("is empty for a creator who has made nothing yet", async () => {
+    const ability = buildAbility(
+      grants({ church: [{ churchId: "c2", role: "EVENT_CREATOR" }] })
+    );
+    const hub = await getManageHub("u5", ability);
+    expect(hub).toEqual({ churches: 0, organisers: 0, eventsAndSeries: 0 });
+    expect(isEmptyHub(hub)).toBe(true);
+  });
+
+  it("is not empty once any row has something", () => {
+    expect(isEmptyHub({ churches: 0, organisers: 0, eventsAndSeries: 1 })).toBe(
+      false
+    );
+  });
+});

@@ -1,6 +1,6 @@
 import { renderHook } from "@testing-library/react";
 import { useParams, usePathname } from "next/navigation";
-import { useShowBackButton } from "../use-show-back-button";
+import { useBackTarget } from "../use-back-target";
 
 jest.mock("next/navigation", () => ({
   usePathname: jest.fn(),
@@ -10,10 +10,10 @@ jest.mock("next/navigation", () => ({
 function at(pathname: string, params: Record<string, string> = {}) {
   jest.mocked(usePathname).mockReturnValue(pathname);
   jest.mocked(useParams).mockReturnValue(params);
-  return renderHook(() => useShowBackButton()).result.current;
+  return renderHook(() => useBackTarget()).result.current;
 }
 
-describe("useShowBackButton", () => {
+describe("useBackTarget", () => {
   it.each([
     ["/events/e1", { id: "e1" }],
     ["/events/e1/edit", { id: "e1" }],
@@ -24,16 +24,21 @@ describe("useShowBackButton", () => {
     ["/organisers/o1/helpers/r1", { id: "o1", requestId: "r1" }],
     ["/events/create", {}],
     ["/profile/edit", {}],
-    ["/manage/events", {}],
-    ["/manage/churches", {}],
-  ])("goes back from %s", (pathname, params) => {
-    expect(at(pathname, params)).toBe(true);
+  ])("goes back through history from %s", (pathname, params) => {
+    expect(at(pathname, params)).toEqual({ kind: "history" });
   });
+
+  it.each([["/manage/events"], ["/manage/churches"], ["/manage/organisers"]])(
+    "leads %s back to the Manage hub",
+    (pathname) => {
+      expect(at(pathname)).toEqual({ kind: "link", href: "/manage" });
+    }
+  );
 
   it.each([["/"], ["/churches"], ["/series"], ["/manage"]])(
     "shows the home header on %s",
     (pathname) => {
-      expect(at(pathname)).toBe(false);
+      expect(at(pathname)).toBeNull();
     }
   );
 });

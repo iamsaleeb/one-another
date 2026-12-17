@@ -9,7 +9,10 @@ import { getAbility } from "@/domains/roles/lib/get-ability";
 // The Organisers a user belongs to, or may run as a Church admin of their
 // Church. Not cached across requests: the result depends on the user's
 // current Grants.
-function mine(userId: string, ability: AppAbility): Prisma.OrganiserWhereInput {
+function myOrganisersWhere(
+  userId: string,
+  ability: AppAbility
+): Prisma.OrganiserWhereInput {
   const member: Prisma.OrganiserWhereInput = {
     memberships: { some: { userId } },
   };
@@ -24,7 +27,7 @@ function mine(userId: string, ability: AppAbility): Prisma.OrganiserWhereInput {
 export async function getMyOrganisers(userId: string, ability?: AppAbility) {
   const resolved = ability ?? (await getAbility());
   return prisma.organiser.findMany({
-    where: mine(userId, resolved),
+    where: myOrganisersWhere(userId, resolved),
     select: {
       id: true,
       name: true,
@@ -35,12 +38,12 @@ export async function getMyOrganisers(userId: string, ability?: AppAbility) {
   });
 }
 
-export type MyOrganisers = Awaited<ReturnType<typeof getMyOrganisers>>;
-
 export async function countMyOrganisers(
   userId: string,
   ability?: AppAbility
 ): Promise<number> {
   const resolved = ability ?? (await getAbility());
-  return prisma.organiser.count({ where: mine(userId, resolved) });
+  return prisma.organiser.count({
+    where: myOrganisersWhere(userId, resolved),
+  });
 }

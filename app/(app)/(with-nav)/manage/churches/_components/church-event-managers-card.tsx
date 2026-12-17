@@ -35,7 +35,7 @@ interface EventManager {
   email: string;
 }
 
-interface AdminChurchCardProps {
+interface ChurchEventManagersCardProps {
   church: {
     id: string;
     name: string;
@@ -43,7 +43,9 @@ interface AdminChurchCardProps {
   };
 }
 
-export function AdminChurchCard({ church }: AdminChurchCardProps) {
+export function ChurchEventManagersCard({
+  church,
+}: ChurchEventManagersCardProps) {
   const form = useForm<AddEventManagerInput>({
     resolver: zodResolver(addEventManagerSchema),
     defaultValues: { churchId: church.id, email: "" },

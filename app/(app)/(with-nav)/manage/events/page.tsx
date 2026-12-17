@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getAbility, getSessionUserId, hasAnyGrant } from "@/domains/roles";
+import { getAbility, getSessionUserId } from "@/domains/roles";
 import { PageHeader } from "@/components/page-header";
 import { getManageableEventsPaged } from "@/domains/events/dal/manageable";
 import { getManageableSeries } from "@/domains/series/dal/manageable";
@@ -11,7 +11,6 @@ export default async function ManageEventsPage() {
     getAbility(),
   ]);
   if (!userId) redirect("/");
-  if (!hasAnyGrant(ability)) redirect("/");
 
   const [eventsPage, series] = await Promise.all([
     getManageableEventsPaged(null, ability),

@@ -22,7 +22,7 @@ import { grants, platformAdmin, signInAs } from "@/domains/roles/testing";
 
 const ids = (rows: Array<{ id: string }>) => rows.map((r) => r.id).sort();
 
-describe("My organiser teams", () => {
+describe("My Organisers", () => {
   it("a member sees the Organisers they belong to, whatever their role", async () => {
     signInAs(
       "u1",

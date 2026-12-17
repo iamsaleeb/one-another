@@ -1,14 +1,12 @@
 import { PageHeader } from "@/components/page-header";
-import { ManageSectionSkeleton } from "./_components/manage-section";
+import { ItemListSkeleton } from "@/components/route-skeletons";
 
 export default function ManageLoading() {
   return (
     <div className="flex flex-col">
       <PageHeader title="Manage" />
-      <div className="flex flex-col gap-6 px-4 pb-6">
-        <ManageSectionSkeleton />
-        <ManageSectionSkeleton />
-        <ManageSectionSkeleton />
+      <div className="px-4 pb-6">
+        <ItemListSkeleton rows={3} media="icon" />
       </div>
     </div>
   );

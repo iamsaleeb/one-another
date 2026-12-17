@@ -5,12 +5,31 @@ import { Slot } from "radix-ui";
 import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
 
-function ItemGroup({ className, ...props }: React.ComponentProps<"div">) {
+const itemGroupVariants = cva("group/item-group flex flex-col", {
+  variants: {
+    spacing: {
+      // Rows that touch, usually split by ItemSeparator.
+      none: "",
+      // Separate rows, such as outlined Items in a list.
+      sm: "gap-2",
+    },
+  },
+  defaultVariants: {
+    spacing: "none",
+  },
+});
+
+function ItemGroup({
+  className,
+  spacing,
+  ...props
+}: React.ComponentProps<"div"> & VariantProps<typeof itemGroupVariants>) {
   return (
     <div
       role="list"
       data-slot="item-group"
-      className={cn("group/item-group flex flex-col", className)}
+      data-spacing={spacing ?? "none"}
+      className={cn(itemGroupVariants({ spacing, className }))}
       {...props}
     />
   );
@@ -108,7 +127,9 @@ function ItemContent({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="item-content"
       className={cn(
-        "flex flex-1 flex-col gap-1 [&+[data-slot=item-content]]:flex-none",
+        // min-w-0 lets a long title or description shrink instead of
+        // pushing the row's actions off screen.
+        "flex min-w-0 flex-1 flex-col gap-1 [&+[data-slot=item-content]]:flex-none",
         className
       )}
       {...props}
@@ -116,14 +137,29 @@ function ItemContent({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-function ItemTitle({ className, ...props }: React.ComponentProps<"div">) {
+const itemTitleVariants = cva("text-sm leading-snug font-medium", {
+  variants: {
+    variant: {
+      default: "flex w-fit items-center gap-2",
+      // One line, cut with an ellipsis: names that can be any length.
+      truncate: "block w-full truncate",
+    },
+  },
+  defaultVariants: {
+    variant: "default",
+  },
+});
+
+function ItemTitle({
+  className,
+  variant,
+  ...props
+}: React.ComponentProps<"div"> & VariantProps<typeof itemTitleVariants>) {
   return (
     <div
       data-slot="item-title"
-      className={cn(
-        "flex w-fit items-center gap-2 text-sm leading-snug font-medium",
-        className
-      )}
+      data-variant={variant ?? "default"}
+      className={cn(itemTitleVariants({ variant, className }))}
       {...props}
     />
   );

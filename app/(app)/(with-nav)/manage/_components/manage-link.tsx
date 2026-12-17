@@ -32,8 +32,8 @@ export function ManageLink({
       <Item asChild variant="outline">
         <Link href={href}>
           {media}
-          <ItemContent className="min-w-0">
-            <ItemTitle className="w-full truncate">{title}</ItemTitle>
+          <ItemContent>
+            <ItemTitle variant="truncate">{title}</ItemTitle>
             <ItemDescription>{description}</ItemDescription>
           </ItemContent>
           <ItemActions>

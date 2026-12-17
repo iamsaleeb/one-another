@@ -12,7 +12,7 @@ export function ManageSection({
   return (
     <section className="flex flex-col gap-2">
       <SectionLabel>{title}</SectionLabel>
-      <ItemGroup className="gap-2">{children}</ItemGroup>
+      <ItemGroup spacing="sm">{children}</ItemGroup>
     </section>
   );
 }

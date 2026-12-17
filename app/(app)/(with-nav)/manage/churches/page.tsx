@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import { Church } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import {
@@ -8,19 +7,11 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { getChurchesWithEventManagers } from "@/domains/churches/actions/data";
-import {
-  getAbility,
-  getChurchTargets,
-  getSessionUserId,
-} from "@/domains/roles";
+import { getChurchTargets, requireSignedIn } from "@/domains/roles";
 import { ChurchEventManagersCard } from "./_components/church-event-managers-card";
 
 export default async function ManageChurchesPage() {
-  const [userId, ability] = await Promise.all([
-    getSessionUserId(),
-    getAbility(),
-  ]);
-  if (!userId) redirect("/");
+  const { ability } = await requireSignedIn();
 
   // The Churches whose members the user may manage.
   const manageable = await getChurchTargets("manage_members", ability);
@@ -30,7 +21,7 @@ export default async function ManageChurchesPage() {
 
   return (
     <div className="flex flex-col">
-      <PageHeader title="My churches" />
+      <PageHeader title="My Churches" />
       <div className="flex flex-col gap-4 px-4 pb-6">
         {churches.length === 0 ? (
           <Empty>

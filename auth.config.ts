@@ -59,8 +59,8 @@ export const authConfig = {
         return Response.redirect(onboardingUrl);
       }
 
-      // Signed-in and onboarded only. Permission checks (e.g. /organiser,
-      // /admin) happen in pages and writes against the DB-loaded Ability.
+      // Signed-in and onboarded only. Permission checks (e.g. /manage)
+      // happen in pages and writes against the DB-loaded Ability.
       return true;
     },
   },

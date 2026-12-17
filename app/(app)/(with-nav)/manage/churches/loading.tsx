@@ -1,13 +1,13 @@
 import { PageHeader } from "@/components/page-header";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ChurchEventManagersCardSkeleton } from "./_components/church-event-managers-card";
 
 export default function ManageChurchesLoading() {
   return (
     <div className="flex flex-col">
-      <PageHeader title="My churches" />
+      <PageHeader title="My Churches" />
       <div className="flex flex-col gap-4 px-4 pb-6">
-        <Skeleton className="h-48 w-full rounded-2xl" />
-        <Skeleton className="h-48 w-full rounded-2xl" />
+        <ChurchEventManagersCardSkeleton />
+        <ChurchEventManagersCardSkeleton />
       </div>
     </div>
   );

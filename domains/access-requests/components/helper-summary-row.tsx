@@ -55,7 +55,7 @@ export function HelperSummaryRow({
           </Avatar>
         </ItemMedia>
 
-        <ItemContent className="min-w-0 gap-0.5">
+        <ItemContent className="gap-0.5">
           <div className="flex items-center justify-between gap-2">
             <ItemTitle>{requester.name ?? "Unknown"}</ItemTitle>
             {status === "PENDING" ? (

@@ -1,7 +1,7 @@
 import { Card } from "@/components/ui/card";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { getSeriesById } from "@/domains/series/actions/data";
-import { getAbility, getSessionUserId, seriesSubject } from "@/domains/roles";
+import { requireSignedIn, seriesSubject } from "@/domains/roles";
 import { PageHeader } from "@/components/page-header";
 import { EditSeriesForm } from "./_components/edit-series-form";
 
@@ -11,13 +11,11 @@ interface Props {
 
 export default async function EditSeriesPage({ params }: Props) {
   const { id } = await params;
-  const [series, userId, ability] = await Promise.all([
+  const [series, { ability }] = await Promise.all([
     getSeriesById(id),
-    getSessionUserId(),
-    getAbility(),
+    requireSignedIn(),
   ]);
 
-  if (!userId) redirect("/");
   if (!series) notFound();
   if (!ability.can("update", seriesSubject(series))) notFound();
 

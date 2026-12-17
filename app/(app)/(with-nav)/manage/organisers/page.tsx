@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import { UsersRound } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -9,17 +8,13 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { ItemGroup, ItemMedia } from "@/components/ui/item";
-import { getAbility, getSessionUserId } from "@/domains/roles";
+import { requireSignedIn } from "@/domains/roles";
 import { getMyOrganisers } from "@/domains/organisers/dal/mine";
 import { getInitials } from "@/lib/utils";
 import { ManageLink } from "../_components/manage-link";
 
 export default async function ManageOrganisersPage() {
-  const [userId, ability] = await Promise.all([
-    getSessionUserId(),
-    getAbility(),
-  ]);
-  if (!userId) redirect("/");
+  const { userId, ability } = await requireSignedIn();
 
   const organisers = await getMyOrganisers(userId, ability);
 
@@ -37,7 +32,7 @@ export default async function ManageOrganisersPage() {
             </EmptyHeader>
           </Empty>
         ) : (
-          <ItemGroup className="gap-2">
+          <ItemGroup spacing="sm">
             {organisers.map((o) => (
               <ManageLink
                 key={o.id}

@@ -9,7 +9,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { ItemMedia } from "@/components/ui/item";
-import { getAbility, getSessionUserId, hasAnyGrant } from "@/domains/roles";
+import { hasAnyGrant, requireSignedIn } from "@/domains/roles";
 import { getManageHub, isEmptyHub } from "@/domains/manage/hub";
 import { MANAGE_ROUTES } from "@/lib/manage-routes";
 import { ManageLink } from "./_components/manage-link";
@@ -18,11 +18,7 @@ import { ManageSection } from "./_components/manage-section";
 // The Manage hub: one row per screen the user has something on, grouped by
 // level of the Role cascade (see GLOSSARY: Manage hub).
 export default async function ManagePage() {
-  const [userId, ability] = await Promise.all([
-    getSessionUserId(),
-    getAbility(),
-  ]);
-  if (!userId) redirect("/");
+  const { userId, ability } = await requireSignedIn();
   // Anyone holding a Grant at any level (Church, Organiser, Series, Event).
   if (!hasAnyGrant(ability)) redirect("/");
 
@@ -38,9 +34,10 @@ export default async function ManagePage() {
               <EmptyMedia variant="icon">
                 <Wrench />
               </EmptyMedia>
-              <EmptyTitle>Nothing to manage yet</EmptyTitle>
+              <EmptyTitle>Nothing to manage right now</EmptyTitle>
               <EmptyDescription>
-                Events and Series you create show up here.
+                The Churches and Organisers you run, and the Events and Series
+                you can edit, show up here.
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
@@ -55,7 +52,7 @@ export default async function ManagePage() {
                   <Church />
                 </ItemMedia>
               }
-              title="My churches"
+              title="My Churches"
               description="Event managers of your Churches"
               badge={hub.churches}
             />
@@ -87,7 +84,7 @@ export default async function ManagePage() {
                   <CalendarDays />
                 </ItemMedia>
               }
-              title="My events & series"
+              title="My Events & Series"
               description="Events and Series you can edit"
               badge={hub.eventsAndSeries}
             />

@@ -125,7 +125,7 @@ export function ItemListSkeleton({
   media?: "icon" | "avatar" | "none";
 }) {
   return (
-    <ItemGroup className="gap-2">
+    <ItemGroup spacing="sm">
       {Array.from({ length: rows }, (_, i) => (
         <Item key={i} variant="outline">
           {media === "icon" && (

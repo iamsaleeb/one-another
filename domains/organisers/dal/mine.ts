@@ -4,7 +4,6 @@ import { accessibleBy } from "@casl/prisma";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import type { AppAbility } from "@/domains/roles/lib/ability";
-import { getAbility } from "@/domains/roles/lib/get-ability";
 
 // The Organisers a user belongs to, or may run as a Church admin of their
 // Church. Not cached across requests: the result depends on the user's
@@ -24,10 +23,9 @@ function myOrganisersWhere(
   };
 }
 
-export async function getMyOrganisers(userId: string, ability?: AppAbility) {
-  const resolved = ability ?? (await getAbility());
+export async function getMyOrganisers(userId: string, ability: AppAbility) {
   return prisma.organiser.findMany({
-    where: myOrganisersWhere(userId, resolved),
+    where: myOrganisersWhere(userId, ability),
     select: {
       id: true,
       name: true,
@@ -40,10 +38,9 @@ export async function getMyOrganisers(userId: string, ability?: AppAbility) {
 
 export async function countMyOrganisers(
   userId: string,
-  ability?: AppAbility
+  ability: AppAbility
 ): Promise<number> {
-  const resolved = ability ?? (await getAbility());
   return prisma.organiser.count({
-    where: myOrganisersWhere(userId, resolved),
+    where: myOrganisersWhere(userId, ability),
   });
 }

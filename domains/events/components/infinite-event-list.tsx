@@ -2,14 +2,13 @@
 
 import { useState, useEffect, useRef, useTransition } from "react";
 import { CalendarDays } from "lucide-react";
-import { EventCard } from "./event-card";
+import { EventCard, EventCardSkeleton } from "./event-card";
 import {
   Empty,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Skeleton } from "@/components/ui/skeleton";
 import type { EventCardItem, LoadMoreFn } from "@/lib/types/pagination";
 
 interface InfiniteEventListProps {
@@ -102,9 +101,7 @@ export function InfiniteEventList({
         />
       ))}
       {cursor && (
-        <div ref={sentinelRef}>
-          {isPending && <Skeleton className="h-24 w-full rounded-2xl" />}
-        </div>
+        <div ref={sentinelRef}>{isPending && <EventCardSkeleton />}</div>
       )}
     </section>
   );

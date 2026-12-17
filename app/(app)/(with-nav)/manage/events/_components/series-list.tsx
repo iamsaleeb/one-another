@@ -25,7 +25,7 @@ export function SeriesList({ series }: { series: ManageableSeries }) {
   }
 
   return (
-    <ItemGroup className="gap-2">
+    <ItemGroup spacing="sm">
       {series.map((s) => (
         <ManageLink
           key={s.id}

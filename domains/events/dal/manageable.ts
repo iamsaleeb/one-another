@@ -43,8 +43,7 @@ export async function getManageableEventsPaged(
 
 // How many Events the user may edit: the length of the full list above.
 export async function countManageableEvents(
-  ability?: AppAbility
+  ability: AppAbility
 ): Promise<number> {
-  const resolved = ability ?? (await getAbility());
-  return prisma.event.count({ where: manageable(resolved) });
+  return prisma.event.count({ where: manageable(ability) });
 }

@@ -1,13 +1,9 @@
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
 import { getChurchById } from "@/domains/churches/actions/data";
 import { OrganiserForm } from "@/domains/organisers/components/organiser-form";
-import {
-  getAbility,
-  getSessionUserId,
-  organiserSubject,
-} from "@/domains/roles";
+import { organiserSubject, requireSignedIn } from "@/domains/roles";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -18,13 +14,11 @@ export const metadata = { title: "New Organiser" };
 // Only a Church admin creates an Organiser (see Organiser in GLOSSARY.md).
 export default async function NewOrganiserPage({ params }: Props) {
   const { id } = await params;
-  const [church, userId, ability] = await Promise.all([
+  const [church, { ability }] = await Promise.all([
     getChurchById(id),
-    getSessionUserId(),
-    getAbility(),
+    requireSignedIn(),
   ]);
 
-  if (!userId) redirect("/");
   if (!church) notFound();
   if (!ability.can("create", organiserSubject({ churchId: id }))) notFound();
 

@@ -28,11 +28,6 @@ jest.mock("@/lib/db", () => {
           datetime: null,
         },
       ]),
-      series: fakeTable([
-        { id: "s1", churchId: "c1" },
-        { id: "s2", churchId: "c1" },
-        { id: "s3", churchId: "c2" },
-      ]),
     },
   };
 });
@@ -43,16 +38,13 @@ jest.mock("@/domains/roles/lib/get-ability", () => ({
 
 import { prisma } from "@/lib/db";
 import { countManageableEvents, getManageableEventsPaged } from "../manageable";
-import {
-  countManageableSeries,
-  getManageableSeries,
-} from "@/domains/series/dal/manageable";
+import { buildAbility } from "@/domains/roles/lib/ability";
 import { grants, platformAdmin, signInAs } from "@/domains/roles/testing";
 
 const ids = (rows: Array<{ id: string }>) => rows.map((r) => r.id).sort();
 
-describe("'Manage' lists", () => {
-  it("Church manager manages every Event and Series in their Church", async () => {
+describe("Events the user may edit", () => {
+  it("Church manager manages every Event in their Church", async () => {
     signInAs(
       "u1",
       grants({ church: [{ churchId: "c1", role: "EVENT_MANAGER" }] })
@@ -61,16 +53,14 @@ describe("'Manage' lists", () => {
       "e1",
       "e2",
     ]);
-    expect(ids(await getManageableSeries())).toEqual(["s1", "s2"]);
   });
 
-  it("Series manager sees their Series and its sessions only", async () => {
+  it("Series manager sees their Series' sessions only", async () => {
     signInAs(
       "u1",
       grants({ series: [{ seriesId: "s3", role: "SERIES_MANAGER" }] })
     );
     expect(ids((await getManageableEventsPaged(null)).items)).toEqual(["e3"]);
-    expect(ids(await getManageableSeries())).toEqual(["s3"]);
   });
 
   it("Event editor sees just that Event", async () => {
@@ -79,7 +69,6 @@ describe("'Manage' lists", () => {
       grants({ event: [{ eventId: "e2", role: "EVENT_EDITOR" }] })
     );
     expect(ids((await getManageableEventsPaged(null)).items)).toEqual(["e2"]);
-    expect(await getManageableSeries()).toEqual([]);
   });
 
   it("Church EVENT_CREATOR manages nothing they have no Creator Grant on", async () => {
@@ -99,18 +88,15 @@ describe("'Manage' lists", () => {
       "e2",
       "e3",
     ]);
-    expect(ids(await getManageableSeries())).toEqual(["s1", "s2", "s3"]);
   });
 });
 
-describe("what can still be edited", () => {
-  it("counts exactly what the lists show", async () => {
-    signInAs(
-      "u1",
+describe("countManageableEvents", () => {
+  it("counts exactly what the list shows", async () => {
+    const ability = buildAbility(
       grants({ church: [{ churchId: "c1", role: "EVENT_MANAGER" }] })
     );
-    expect(await countManageableEvents()).toBe(2);
-    expect(await countManageableSeries()).toBe(2);
+    expect(await countManageableEvents(ability)).toBe(2);
   });
 });
 

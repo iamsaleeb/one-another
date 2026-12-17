@@ -1,3 +1,5 @@
+import type { Prisma } from "@prisma/client";
+
 // Where an Event is in time. A published Event always has a start and an end;
 // a draft may have neither yet.
 
@@ -5,8 +7,6 @@ interface Timed {
   isDraft: boolean;
   datetime: Date | null;
 }
-
-import type { Prisma } from "@prisma/client";
 
 // An Event has happened once it is published and its start time has passed.
 // From then on it is read-only: it can no longer be edited, cancelled or

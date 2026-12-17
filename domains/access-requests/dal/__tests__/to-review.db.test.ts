@@ -15,11 +15,14 @@ import {
   makeUser,
 } from "@/test/db/factories";
 import { countRequestsToReview, getRequestsToReview } from "../to-review";
+import { askingKey } from "../../lib/asking-key";
 
 // Against real Postgres: Prisma renders an empty accessibleBy branch inside
 // an OR as `1=0 AND ...`, which the in-memory fake does not reproduce.
 
 const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000);
+const DAY = 24 * 60 * 60 * 1000;
+const upcoming = { isDraft: false, datetime: new Date(Date.now() + DAY) };
 
 function ask(
   id: string,
@@ -40,8 +43,27 @@ beforeEach(async () => {
   await makeChurch("c2");
   await makeOrganiser("o1", "c1");
   await makeSeries("s1", "c1", "o1");
-  await makeEvent({ id: "e1", churchId: "c1", organiserId: "o1" });
-  await makeEvent({ id: "e2", churchId: "c2" });
+  // e1 is a session of s1.
+  await makeEvent({
+    id: "e1",
+    churchId: "c1",
+    organiserId: "o1",
+    seriesId: "s1",
+    ...upcoming,
+  });
+  await makeEvent({ id: "e2", churchId: "c2", ...upcoming });
+  await makeEvent({
+    id: "over",
+    churchId: "c1",
+    isDraft: false,
+    datetime: new Date(Date.now() - DAY),
+  });
+  await makeEvent({
+    id: "called-off",
+    churchId: "c1",
+    ...upcoming,
+    cancelledAt: new Date(),
+  });
 
   // Oldest first in the list.
   await ask("on-church", "asker", {
@@ -72,6 +94,12 @@ beforeEach(async () => {
     status: "DENIED",
   });
   await ask("own", "admin", { resourceType: "EVENT", eventId: "e1" });
+  // On Events that no longer take Helpers: wait on nobody.
+  await ask("on-over", "asker", { resourceType: "EVENT", eventId: "over" });
+  await ask("on-called-off", "asker", {
+    resourceType: "EVENT",
+    eventId: "called-off",
+  });
 });
 
 const ids = (rows: Array<{ id: string }>) => rows.map((r) => r.id);
@@ -99,6 +127,45 @@ describe("Access requests to review", () => {
     expect(ids(await getRequestsToReview("admin", ability))).toEqual([
       "on-event",
     ]);
+  });
+
+  it("a Series manager reviews their Series and its sessions", async () => {
+    const { ability } = as("admin", {
+      series: [{ seriesId: "s1", role: "SERIES_MANAGER" }],
+    });
+    expect(ids(await getRequestsToReview("admin", ability))).toEqual([
+      "on-series",
+      "on-event",
+    ]);
+  });
+
+  it("a platform admin sees just the askings they were notified of", async () => {
+    await makeUser("platform");
+    const onEvent = await prisma.accessRequest.findUniqueOrThrow({
+      where: { id: "on-event" },
+    });
+    await prisma.notification.create({
+      data: {
+        userId: "platform",
+        type: "ROLE_REQUEST_RECEIVED",
+        title: "New helper request",
+        body: "",
+        scheduledFor: new Date(),
+        dedupeKey: askingKey(onEvent),
+      },
+    });
+    const { ability } = as("platform", { isPlatformAdmin: true });
+    expect(ids(await getRequestsToReview("platform", ability))).toEqual([
+      "on-event",
+    ]);
+    expect(await countRequestsToReview("platform", ability)).toBe(1);
+
+    // Asked again after a decision, it is a new asking they have not heard of.
+    await prisma.accessRequest.update({
+      where: { id: "on-event" },
+      data: { message: "again" },
+    });
+    expect(await countRequestsToReview("platform", ability)).toBe(0);
   });
 
   it("an Event creator has none to review", async () => {

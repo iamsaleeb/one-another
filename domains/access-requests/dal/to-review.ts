@@ -1,50 +1,21 @@
 import "server-only";
 
 import { accessibleBy } from "@casl/prisma";
-import type { Prisma } from "@prisma/client";
+import {
+  NotificationType,
+  type Prisma,
+  type ResourceType,
+} from "@prisma/client";
 import { prisma } from "@/lib/db";
-import type { AppAbility } from "@/domains/roles/lib/ability";
+import { isPlatformAdmin, type AppAbility } from "@/domains/roles/lib/ability";
+import { takesHelpersWhere } from "@/domains/events/lib/helpers-wanted";
 import { MANAGE_HELPERS, reviewHref } from "../lib/constants";
+import { parseAskingKey } from "../lib/asking-key";
+import { requesterName } from "../lib/labels";
 
-// Pending Access requests the user may approve or deny: those on a resource
-// whose Helpers they may manage, other than their own. Not cached across
-// requests: the result depends on the user's current Grants.
-//
-// Each branch is sent only when some rule allows it: with no rule,
-// accessibleBy gives `{ OR: [] }`, which Prisma renders inside this OR as
-// `1=0 AND ...` and so drops the other branches. Null when no branch is left.
-function toReviewWhere(
-  userId: string,
-  ability: AppAbility
-): Prisma.AccessRequestWhereInput | null {
-  const branches: Prisma.AccessRequestWhereInput[] = [];
-  if (ability.can(MANAGE_HELPERS.EVENT, "Event"))
-    branches.push({
-      event: accessibleBy(ability, MANAGE_HELPERS.EVENT).ofType("Event"),
-    });
-  if (ability.can(MANAGE_HELPERS.SERIES, "Series"))
-    branches.push({
-      series: accessibleBy(ability, MANAGE_HELPERS.SERIES).ofType("Series"),
-    });
-  if (ability.can(MANAGE_HELPERS.CHURCH, "Church"))
-    branches.push({
-      church: accessibleBy(ability, MANAGE_HELPERS.CHURCH).ofType("Church"),
-    });
-  if (ability.can(MANAGE_HELPERS.ORGANISER, "Organiser"))
-    branches.push({
-      organiser: accessibleBy(ability, MANAGE_HELPERS.ORGANISER).ofType(
-        "Organiser"
-      ),
-    });
-  if (branches.length === 0) return null;
-  return {
-    status: "PENDING",
-    requesterId: { not: userId },
-    OR: branches,
-  };
-}
-
-const named = { select: { name: true } } as const;
+// The pending Access requests waiting on a user: the Manage hub's Needs
+// attention. Not cached across requests: the result depends on the user's
+// current Grants.
 
 const toReviewSelect = {
   id: true,
@@ -56,59 +27,154 @@ const toReviewSelect = {
   createdAt: true,
   requester: { select: { name: true, image: true } },
   event: { select: { title: true } },
-  series: named,
-  church: named,
-  organiser: named,
+  series: { select: { name: true } },
+  church: { select: { name: true } },
+  organiser: { select: { name: true } },
 } satisfies Prisma.AccessRequestSelect;
 
 type Row = Prisma.AccessRequestGetPayload<{ select: typeof toReviewSelect }>;
+
+// Per level of the Role cascade: whether any rule lets the user review
+// requests there, which of them, and the resource a request is on.
+const LEVELS: Record<
+  ResourceType,
+  {
+    reviewsAny: (ability: AppAbility) => boolean;
+    reviewable: (ability: AppAbility) => Prisma.AccessRequestWhereInput;
+    resource: (row: Row) => { id: string | null; name: string | undefined };
+  }
+> = {
+  EVENT: {
+    reviewsAny: (a) => a.can(MANAGE_HELPERS.EVENT, "Event"),
+    reviewable: (a) => ({
+      event: accessibleBy(a, MANAGE_HELPERS.EVENT).ofType("Event"),
+    }),
+    resource: (r) => ({ id: r.eventId, name: r.event?.title }),
+  },
+  SERIES: {
+    reviewsAny: (a) => a.can(MANAGE_HELPERS.SERIES, "Series"),
+    reviewable: (a) => ({
+      series: accessibleBy(a, MANAGE_HELPERS.SERIES).ofType("Series"),
+    }),
+    resource: (r) => ({ id: r.seriesId, name: r.series?.name }),
+  },
+  CHURCH: {
+    reviewsAny: (a) => a.can(MANAGE_HELPERS.CHURCH, "Church"),
+    reviewable: (a) => ({
+      church: accessibleBy(a, MANAGE_HELPERS.CHURCH).ofType("Church"),
+    }),
+    resource: (r) => ({ id: r.churchId, name: r.church?.name }),
+  },
+  ORGANISER: {
+    reviewsAny: (a) => a.can(MANAGE_HELPERS.ORGANISER, "Organiser"),
+    reviewable: (a) => ({
+      organiser: accessibleBy(a, MANAGE_HELPERS.ORGANISER).ofType("Organiser"),
+    }),
+    resource: (r) => ({ id: r.organiserId, name: r.organiser?.name }),
+  },
+};
+
+// A request on an Event that no longer takes Helpers (happened or
+// cancelled) waits on nobody.
+function stillMatters(): Prisma.AccessRequestWhereInput {
+  return { OR: [{ eventId: null }, { event: takesHelpersWhere() }] };
+}
+
+// Which requests wait on the user, or null when none can.
+//
+// A platform admin may review anything, but is asked only when nobody else
+// can (see reviewerIds in domains/roles/access.ts); they are shown just the
+// requests they were asked about, so the hub agrees with their notifications.
+//
+// Anyone else sees what their Grants let them review. Each level is sent only
+// when some rule allows it: with no rule, accessibleBy gives `{ OR: [] }`,
+// which Prisma renders inside this OR as `1=0 AND ...` and so drops the other
+// levels.
+async function toReviewWhere(
+  userId: string,
+  ability: AppAbility
+): Promise<Prisma.AccessRequestWhereInput | null> {
+  let mine: Prisma.AccessRequestWhereInput[];
+  if (isPlatformAdmin(ability)) {
+    const asked = await prisma.notification.findMany({
+      where: {
+        userId,
+        type: NotificationType.ROLE_REQUEST_RECEIVED,
+        cancelledAt: null,
+      },
+      select: { dedupeKey: true },
+    });
+    // The asking itself: a request asked again later is a new one.
+    mine = asked.flatMap(({ dedupeKey }) => {
+      const asking = dedupeKey && parseAskingKey(dedupeKey);
+      return asking ? [asking] : [];
+    });
+  } else {
+    mine = (Object.keys(LEVELS) as ResourceType[])
+      .filter((type) => LEVELS[type].reviewsAny(ability))
+      .map((type) => LEVELS[type].reviewable(ability));
+  }
+  if (mine.length === 0) return null;
+  return {
+    status: "PENDING",
+    requesterId: { not: userId },
+    AND: [stillMatters(), { OR: mine }],
+  };
+}
 
 export interface RequestToReview {
   id: string;
   // The request's own review screen.
   href: string;
-  requester: { name: string | null; image: string | null };
+  requester: { name: string; image: string | null };
   // What they asked to help with.
   resourceName: string;
   createdAt: Date;
 }
 
-export function toRequestToReview(row: Row): RequestToReview {
-  const resource = {
-    EVENT: { id: row.eventId, name: row.event?.title },
-    SERIES: { id: row.seriesId, name: row.series?.name },
-    CHURCH: { id: row.churchId, name: row.church?.name },
-    ORGANISER: { id: row.organiserId, name: row.organiser?.name },
-  }[row.resourceType];
+// Null for a row whose resource did not load, which the schema rules out.
+export function toRequestToReview(row: Row): RequestToReview | null {
+  const { id, name } = LEVELS[row.resourceType].resource(row);
+  if (!id || name === undefined) return null;
   return {
     id: row.id,
-    href: reviewHref(row.resourceType, resource.id ?? "", row.id),
-    requester: row.requester,
-    resourceName: resource.name ?? "",
+    href: reviewHref(row.resourceType, id, row.id),
+    requester: {
+      name: requesterName(row.requester.name),
+      image: row.requester.image,
+    },
+    resourceName: name,
     createdAt: row.createdAt,
   };
 }
 
-// Oldest first: the longest waiting comes first.
+// How many the hub lists before saying how many more wait.
+export const TO_REVIEW_SHOWN = 10;
+
+// The longest waiting first.
 export async function getRequestsToReview(
   userId: string,
   ability: AppAbility
 ): Promise<RequestToReview[]> {
-  const where = toReviewWhere(userId, ability);
+  const where = await toReviewWhere(userId, ability);
   if (!where) return [];
   const rows = await prisma.accessRequest.findMany({
     where,
     select: toReviewSelect,
     orderBy: { createdAt: "asc" },
+    take: TO_REVIEW_SHOWN,
   });
-  return rows.map(toRequestToReview);
+  return rows.flatMap((row) => {
+    const request = toRequestToReview(row);
+    return request ? [request] : [];
+  });
 }
 
 export async function countRequestsToReview(
   userId: string,
   ability: AppAbility
 ): Promise<number> {
-  const where = toReviewWhere(userId, ability);
+  const where = await toReviewWhere(userId, ability);
   if (!where) return 0;
   return prisma.accessRequest.count({ where });
 }

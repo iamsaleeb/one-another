@@ -125,11 +125,14 @@ const ORGANISER_RULES = {
   },
 } satisfies Record<OrganiserRole, (can: Can, organiserId: string) => void>;
 
-// Series Grants cascade to every Event in the Series.
+// Series Grants cascade to every Event in the Series. A Series manager also
+// manages each session's Helpers, but not its attendees.
 const SERIES_RULES = {
   SERIES_MANAGER: (can, seriesId) => {
     can(["update", "manage_staff"], "Series", { id: seriesId });
-    can(["create", ...EDIT_EVENT_ACTIONS], "Event", { seriesId });
+    can(["create", ...EDIT_EVENT_ACTIONS, "manage_staff"], "Event", {
+      seriesId,
+    });
     can("create_event", "Series", { id: seriesId });
   },
   SERIES_SESSION_CREATOR: (can, seriesId) => {
@@ -183,6 +186,13 @@ export function organiserSubject(
 
 export function churchSubject(church: Pick<Church, "id">) {
   return subject("Church", church as Church);
+}
+
+// A platform admin may do anything anywhere.
+export function isPlatformAdmin(ability: AppAbility): boolean {
+  return ability.rules.some(
+    (r) => r.action === "manage" && r.subject === "all" && !r.inverted
+  );
 }
 
 // True when the user holds any Grant at all (the Manage gate).

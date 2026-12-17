@@ -79,7 +79,7 @@ A Grant reaches down the hierarchy Church → Organiser → Series → Event: a 
 _Avoid_: inheritance
 
 **Access request**:
-A user asking for a Grant on one Church, Organiser, Series or Event. Someone who may manage that resource's Helpers approves or denies it; approving gives the Grant, and revoking takes back only the Grant it gave.
+A user asking for a Grant on one Church, Organiser, Series or Event. Someone who may manage that resource's Helpers approves or denies it (for an Event, that includes its Series' managers); approving gives the Grant, and revoking takes back only the Grant it gave. An Event that has happened or was cancelled takes no new Access requests, and those still pending on it wait on nobody.
 _Avoid_: approval, application
 
 **Helper**:
@@ -91,5 +91,5 @@ The Event-level Grant a user receives when they create an Event (or move a draft
 _Avoid_: ownership, owner (an Event's owner is its Owning Church)
 
 **Manage hub**:
-The one screen (the Manage tab) from which a user holding any Grant reaches everything they may run, grouped by level of the Role cascade: their Churches, their Organisers, then their Events and Series. It shows only what the user controls or what concerns them; a row with nothing behind it is left out, and a user with nothing to manage yet is told so. Above them, **Needs attention** lists what waits on the user: the pending Access requests they may approve or deny. While anything waits, the Manage tab shows a dot.
+The one screen (the Manage tab) from which a user holding any Grant reaches everything they may run, grouped by level of the Role cascade: their Churches, their Organisers, then their Events and Series. It shows only what the user controls or what concerns them; a row with nothing behind it is left out, and a user with nothing to manage yet is told so. Above them, **Needs attention** lists what waits on the user: the pending Access requests they may approve or deny, oldest first. A platform admin, who may review anything but is asked only when nobody else can, sees just the requests they were asked about. While anything waits, the Manage tab shows a dot.
 _Avoid_: admin dashboard, mod dashboard, tools

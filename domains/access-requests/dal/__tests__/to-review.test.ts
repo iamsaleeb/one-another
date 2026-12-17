@@ -2,6 +2,7 @@ jest.mock("server-only", () => ({}));
 jest.mock("@/lib/db", () => ({
   prisma: {
     accessRequest: { findMany: jest.fn(), count: jest.fn() },
+    notification: { findMany: jest.fn() },
   },
 }));
 jest.mock("@/domains/roles/lib/get-ability", () => ({
@@ -16,17 +17,24 @@ import {
   toRequestToReview,
 } from "../to-review";
 import { buildAbility } from "@/domains/roles/lib/ability";
-import { grants } from "@/domains/roles/testing";
+import { grants, platformAdmin } from "@/domains/roles/testing";
+import { askingKey } from "../../lib/asking-key";
 
 // Which requests match is checked against real Postgres in
 // to-review.db.test.ts: the in-memory fake cannot follow these relations.
 const findMany = prisma.accessRequest.findMany as jest.Mock;
 const count = prisma.accessRequest.count as jest.Mock;
+const asked = prisma.notification.findMany as jest.Mock;
 
 beforeEach(() => {
   findMany.mockReset().mockResolvedValue([]);
   count.mockReset().mockResolvedValue(0);
+  asked.mockReset().mockResolvedValue([]);
 });
+
+// The levels a where asks about, by the relation each one filters on.
+const levels = (where: { AND: Array<{ OR: object[] }> }) =>
+  where.AND[1].OR.map((b) => Object.keys(b)[0]);
 
 describe("Access requests to review", () => {
   it("asks for pending requests on all four levels for a Church admin, not their own", async () => {
@@ -39,12 +47,11 @@ describe("Access requests to review", () => {
       status: "PENDING",
       requesterId: { not: "me" },
     });
-    expect(where.OR.map((b: object) => Object.keys(b)[0])).toEqual([
-      "event",
-      "series",
-      "church",
-      "organiser",
-    ]);
+    expect(levels(where)).toEqual(["event", "series", "church", "organiser"]);
+    // Never a request on an Event that no longer takes Helpers.
+    expect(where.AND[0]).toEqual({
+      OR: [{ eventId: null }, { event: expect.any(Object) }],
+    });
   });
 
   it("sends only the levels some rule allows", async () => {
@@ -54,10 +61,35 @@ describe("Access requests to review", () => {
     );
     await getRequestsToReview("me", ability);
     const { where, orderBy } = findMany.mock.lastCall[0];
-    // A Series manager reviews the Series, not its sessions.
-    expect(where.OR.map((b: object) => Object.keys(b)[0])).toEqual(["series"]);
-    // The longest waiting first.
+    // A Series manager reviews the Series and its sessions.
+    expect(levels(where)).toEqual(["event", "series"]);
+    // The longest waiting first, a page at a time.
     expect(orderBy).toEqual({ createdAt: "asc" });
+    expect(findMany.mock.lastCall[0].take).toBe(10);
+  });
+
+  it("shows a platform admin just the askings they were notified of", async () => {
+    const at = new Date("2026-12-01T10:00:00Z");
+    asked.mockResolvedValue([
+      { dedupeKey: askingKey({ id: "r1", updatedAt: at }) },
+      { dedupeKey: null },
+    ]);
+    await countRequestsToReview("me", buildAbility(platformAdmin()));
+    expect(asked.mock.lastCall[0].where).toMatchObject({
+      userId: "me",
+      type: "ROLE_REQUEST_RECEIVED",
+      cancelledAt: null,
+    });
+    expect(count.mock.lastCall[0].where.AND[1]).toEqual({
+      OR: [{ id: "r1", updatedAt: at }],
+    });
+  });
+
+  it("asks nothing more of a platform admin never notified", async () => {
+    expect(
+      await countRequestsToReview("me", buildAbility(platformAdmin()))
+    ).toBe(0);
+    expect(count).not.toHaveBeenCalled();
   });
 
   it("asks the database nothing when no rule allows reviewing", async () => {
@@ -101,6 +133,28 @@ describe("toRequestToReview", () => {
       resourceName: "Acts",
       createdAt: base.createdAt,
     });
+  });
+
+  it("names an unnamed requester Someone", () => {
+    expect(
+      toRequestToReview({
+        ...base,
+        requester: { name: null, image: null },
+        resourceType: "CHURCH",
+        churchId: "c1",
+        church: { name: "St. Mary" },
+      })
+    ).toMatchObject({ requester: { name: "Someone" } });
+  });
+
+  it("drops a row whose resource did not load", () => {
+    expect(
+      toRequestToReview({
+        ...base,
+        resourceType: "ORGANISER",
+        organiserId: "o1",
+      })
+    ).toBeNull();
   });
 
   it("names an Event by its title", () => {

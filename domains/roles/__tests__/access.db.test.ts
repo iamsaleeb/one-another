@@ -114,6 +114,28 @@ describe("requestAccess", () => {
     });
   });
 
+  it("refuses an Event that no longer takes Helpers", async () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    await makeEvent({
+      id: "happened",
+      churchId: "c1",
+      isDraft: false,
+      datetime: new Date(Date.now() - DAY),
+    });
+    await makeEvent({
+      id: "cancelled",
+      churchId: "c1",
+      isDraft: false,
+      datetime: new Date(Date.now() + DAY),
+      cancelledAt: new Date(),
+    });
+    for (const id of ["happened", "cancelled"])
+      expect(
+        await requestAccess({ type: "EVENT", id }, undefined, as("u1"))
+      ).toEqual({ error: "This Event no longer takes helpers." });
+    expect(await prisma.accessRequest.count()).toBe(0);
+  });
+
   it("refuses a second pending request", async () => {
     await pendingRequest();
     expect(await requestAccess(E1, undefined, as("u1"))).toEqual({
@@ -184,6 +206,14 @@ describe("reviewAccessRequest", () => {
       {}
     );
     expect(await seriesRole("u1")).toBe("SERIES_SESSION_CREATOR");
+  });
+
+  it("lets a Series manager review its sessions' requests", async () => {
+    const id = await pendingRequest({ type: "EVENT", id: "e2" });
+    const seriesManager = as("u2", {
+      series: [{ seriesId: "s1", role: "SERIES_MANAGER" }],
+    });
+    expect(await reviewAccessRequest(id, "DENIED", seriesManager)).toEqual({});
   });
 
   it("refuses the requester reviewing their own request", async () => {

@@ -32,6 +32,9 @@ interface Props {
   myRequest: MyRequest | null;
   pendingCount: number;
   isApprover: boolean;
+  // False when the resource no longer takes Helpers, such as an Event that
+  // has happened or was cancelled.
+  takesHelpers?: boolean;
 }
 
 export function AccessMenuTrigger({
@@ -43,6 +46,7 @@ export function AccessMenuTrigger({
   myRequest,
   pendingCount,
   isApprover,
+  takesHelpers = true,
 }: Props) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const basePath = `/${RESOURCE_PATHS[resourceType]}/${resourceId}`;
@@ -50,6 +54,7 @@ export function AccessMenuTrigger({
 
   const showHelpOut =
     isAuthenticated &&
+    takesHelpers &&
     !hasContributorAccess &&
     (status === null ||
       status === "DENIED" ||

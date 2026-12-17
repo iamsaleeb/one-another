@@ -8,12 +8,14 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ItemMedia } from "@/components/ui/item";
 import { hasAnyGrant, requireSignedIn } from "@/domains/roles";
 import { getManageHub, isEmptyHub } from "@/domains/manage/hub";
-import { getRequestsToReview } from "@/domains/access-requests/dal/to-review";
-import { getInitials } from "@/lib/utils";
+import {
+  countRequestsToReview,
+  getRequestsToReview,
+  TO_REVIEW_SHOWN,
+} from "@/domains/access-requests";
 import { MANAGE_ROUTES } from "@/lib/manage-routes";
 import { ManageLink } from "./_components/manage-link";
 import { ManageSection } from "./_components/manage-section";
@@ -29,28 +31,30 @@ export default async function ManagePage() {
     getManageHub(userId, ability),
     getRequestsToReview(userId, ability),
   ]);
+  // Only a full first page can have more behind it.
+  const waiting =
+    requests.length < TO_REVIEW_SHOWN
+      ? requests.length
+      : await countRequestsToReview(userId, ability);
 
   return (
     <div className="flex flex-col">
       <PageHeader title="Manage" />
       <div className="flex flex-col gap-6 px-4 pb-6">
         {requests.length > 0 && (
-          <ManageSection title="Needs attention">
+          <ManageSection
+            title="Needs attention"
+            note={
+              waiting > requests.length &&
+              `${waiting - requests.length} more waiting`
+            }
+          >
             {requests.map((r) => (
               <ManageLink
                 key={r.id}
                 href={r.href}
-                media={
-                  <ItemMedia>
-                    <Avatar size="lg">
-                      <AvatarImage src={r.requester.image ?? ""} alt="" />
-                      <AvatarFallback>
-                        {getInitials(r.requester.name ?? "")}
-                      </AvatarFallback>
-                    </Avatar>
-                  </ItemMedia>
-                }
-                title={r.requester.name ?? "Someone"}
+                avatar={{ src: r.requester.image, name: r.requester.name }}
+                title={r.requester.name}
                 description={`Asked to help with ${r.resourceName}`}
               />
             ))}

@@ -1,6 +1,11 @@
 import { subject } from "@casl/ability";
 import type { Church, Event, Organiser, Series } from "@prisma/client";
-import { buildAbility, hasAnyGrant, type Action } from "../ability";
+import {
+  buildAbility,
+  hasAnyGrant,
+  isPlatformAdmin,
+  type Action,
+} from "../ability";
 import type { Grants } from "../grants";
 
 // Fixture hierarchy:
@@ -95,6 +100,20 @@ describe("platform admin", () => {
     expect(ability.can("delete", S3)).toBe(true);
     expect(ability.can("manage", "all")).toBe(true);
     expect(hasAnyGrant(ability)).toBe(true);
+    expect(isPlatformAdmin(ability)).toBe(true);
+  });
+});
+
+describe("isPlatformAdmin", () => {
+  it("is false for a guest and for every other Grant", () => {
+    expect(isPlatformAdmin(buildAbility(null))).toBe(false);
+    expect(
+      isPlatformAdmin(
+        buildAbility(
+          grants({ church: [{ churchId: "c1", role: "CHURCH_ADMIN" }] })
+        )
+      )
+    ).toBe(false);
   });
 });
 
@@ -212,9 +231,10 @@ describe("Series SERIES_MANAGER on s1", () => {
       expect(ability.can(action, E2)).toBe(true);
   });
 
-  it("does not manage staff or attendees", () => {
-    expect(ability.can("manage_staff", E2)).toBe(false);
+  it("manages each session's Helpers, but not its attendees", () => {
+    expect(ability.can("manage_staff", E2)).toBe(true);
     expect(ability.can("view_attendees", E2)).toBe(false);
+    expect(ability.can("scan_attendees", E2)).toBe(false);
   });
 
   it("has no reach outside the Series", () => {

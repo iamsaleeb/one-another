@@ -7,5 +7,12 @@ export {
   getAccessRequestById,
 } from "./actions/data";
 
+export {
+  countRequestsToReview,
+  getRequestsToReview,
+  TO_REVIEW_SHOWN,
+} from "./dal/to-review";
+export type { RequestToReview } from "./dal/to-review";
+
 // Components
 export { AccessMenuTrigger } from "./components/access-menu-trigger";

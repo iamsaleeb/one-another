@@ -32,12 +32,16 @@ jest.mock("@/lib/db", () => {
     },
   };
 });
+jest.mock("@/domains/access-requests/dal/to-review", () => ({
+  countRequestsToReview: jest.fn(),
+}));
 jest.mock("@/domains/roles/lib/get-ability", () => ({
   getAbility: jest.fn(),
   getSessionUserId: jest.fn(),
 }));
 
-import { getManageHub, isEmptyHub } from "../hub";
+import { getManageHub, isEmptyHub, needsAttention } from "../hub";
+import { countRequestsToReview } from "@/domains/access-requests/dal/to-review";
 import { buildAbility } from "@/domains/roles/lib/ability";
 import { grants } from "@/domains/roles/testing";
 
@@ -79,5 +83,25 @@ describe("Manage hub", () => {
     expect(isEmptyHub({ churches: 0, organisers: 0, eventsAndSeries: 1 })).toBe(
       false
     );
+  });
+});
+
+describe("needsAttention", () => {
+  const count = countRequestsToReview as jest.Mock;
+  const admin = buildAbility(
+    grants({ church: [{ churchId: "c1", role: "CHURCH_ADMIN" }] })
+  );
+
+  it("is true while any Access request waits on the user", async () => {
+    count.mockResolvedValue(2);
+    expect(await needsAttention("u9", admin)).toBe(true);
+    count.mockResolvedValue(0);
+    expect(await needsAttention("u9", admin)).toBe(false);
+  });
+
+  it("asks nothing for a user without a Grant", async () => {
+    count.mockClear();
+    expect(await needsAttention("u9", buildAbility(grants()))).toBe(false);
+    expect(count).not.toHaveBeenCalled();
   });
 });

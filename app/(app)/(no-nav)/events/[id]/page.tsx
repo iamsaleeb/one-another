@@ -32,6 +32,7 @@ import { getCategoryUi } from "@/domains/events/categories/ui";
 import { getAbility, getSessionUserId, eventSubject } from "@/domains/roles";
 import { EventDatetime } from "@/domains/events/components/event-datetime";
 import { hasEnded, hasHappened } from "@/domains/events/lib/timing";
+import { takesHelpers } from "@/domains/events/lib/helpers-wanted";
 import { LiveBadge } from "@/domains/events/components/live-badge";
 import { getEventDays } from "@/lib/datetime";
 import { InfoField } from "@/components/info-field";
@@ -154,6 +155,7 @@ export default async function EventDetailPage({ params }: Props) {
           myRequest={myAccessRequest ?? null}
           pendingCount={pendingAccessRequests.length}
           isApprover={canManageStaff}
+          takesHelpers={takesHelpers(event)}
         />
       </div>
 

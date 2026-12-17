@@ -17,8 +17,15 @@ import {
   queueNotification,
   queueNotificationForUsers,
 } from "@/domains/notifications/queue";
-import { RESOURCE_PATHS } from "@/domains/access-requests/lib/constants";
+import {
+  MANAGE_HELPERS,
+  RESOURCE_PATHS,
+  reviewHref,
+} from "@/domains/access-requests/lib/constants";
 import { accessRequestTags } from "@/domains/access-requests/lib/tags";
+import { askingKey } from "@/domains/access-requests/lib/asking-key";
+import { takesHelpers } from "@/domains/events/lib/helpers-wanted";
+import { requesterName } from "@/domains/access-requests/lib/labels";
 import {
   buildAbility,
   churchSubject,
@@ -68,14 +75,6 @@ const REQUESTED_ROLE = {
   CHURCH: "EVENT_CREATOR",
   ORGANISER: "ORGANISER_EVENT_CREATOR",
 } as const satisfies Record<ResourceType, Role>;
-
-// The Capability that lets someone manage a resource's Helpers.
-export const MANAGE_HELPERS = {
-  EVENT: "manage_staff",
-  SERIES: "manage_staff",
-  CHURCH: "manage_members",
-  ORGANISER: "manage_members",
-} as const satisfies Record<ResourceType, Action>;
 
 // What the requested role is for. A user who can already do it, through any
 // Grant, has nothing to ask for.
@@ -362,9 +361,7 @@ const REQUEST = {
 // Whoever may review a request hears that it was made, and the requester
 // hears how it was decided. Each is queued in the change's transaction.
 
-// One asking: a request asked again after a decision is news again.
-const askingKey = (request: { id: string; updatedAt: Date }) =>
-  `${request.id}:${request.updatedAt.getTime()}`;
+// Each asking (see askingKey) is news once.
 
 async function nameOf(db: Db, r: AccessResource): Promise<string> {
   switch (r.type) {
@@ -474,10 +471,10 @@ async function notifyReviewers(
     {
       type: NotificationType.ROLE_REQUEST_RECEIVED,
       title: "New helper request",
-      body: `${requester?.name ?? "Someone"} asked to help with ${name}.`,
+      body: `${requesterName(requester?.name)} asked to help with ${name}.`,
       data: {
         type: "access_request",
-        url: `/${RESOURCE_PATHS[r.type]}/${r.id}/helpers/${request.id}`,
+        url: reviewHref(r.type, r.id, request.id),
       },
       dedupeKey: askingKey(request),
     },
@@ -576,6 +573,14 @@ export async function requestAccess(
     if (!subject) return { error: "Resource not found." };
     if (ability.can(HELPER_CAPABILITY[resource.type], subject))
       return { error: "You already have access to this resource." };
+    if (resource.type === "EVENT") {
+      const event = await tx.event.findUnique({
+        where: { id: resource.id },
+        select: { isDraft: true, datetime: true, cancelledAt: true },
+      });
+      if (event && !takesHelpers(event))
+        return { error: "This Event no longer takes helpers." };
+    }
 
     const key = requestKey(resource, userId);
     const existing = await tx.accessRequest.findUnique({

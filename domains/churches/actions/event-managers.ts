@@ -3,7 +3,8 @@
 import { prisma } from "@/lib/db";
 import { churchSubject } from "@/domains/roles/lib/ability";
 import { getAbility, getSessionUserId } from "@/domains/roles/lib/get-ability";
-import { grant, MANAGE_HELPERS, removeGrant } from "@/domains/roles/access";
+import { grant, removeGrant } from "@/domains/roles/access";
+import { MANAGE_HELPERS } from "@/domains/access-requests/lib/constants";
 import {
   addEventManagerSchema,
   removeEventManagerSchema,

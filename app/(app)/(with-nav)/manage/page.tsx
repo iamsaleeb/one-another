@@ -11,6 +11,11 @@ import {
 import { ItemMedia } from "@/components/ui/item";
 import { hasAnyGrant, requireSignedIn } from "@/domains/roles";
 import { getManageHub, isEmptyHub } from "@/domains/manage/hub";
+import {
+  countRequestsToReview,
+  getRequestsToReview,
+  TO_REVIEW_SHOWN,
+} from "@/domains/access-requests";
 import { MANAGE_ROUTES } from "@/lib/manage-routes";
 import { ManageLink } from "./_components/manage-link";
 import { ManageSection } from "./_components/manage-section";
@@ -22,13 +27,41 @@ export default async function ManagePage() {
   // Anyone holding a Grant at any level (Church, Organiser, Series, Event).
   if (!hasAnyGrant(ability)) redirect("/");
 
-  const hub = await getManageHub(userId, ability);
+  const [hub, requests] = await Promise.all([
+    getManageHub(userId, ability),
+    getRequestsToReview(userId, ability),
+  ]);
+  // Only a full first page can have more behind it.
+  const waiting =
+    requests.length < TO_REVIEW_SHOWN
+      ? requests.length
+      : await countRequestsToReview(userId, ability);
 
   return (
     <div className="flex flex-col">
       <PageHeader title="Manage" />
       <div className="flex flex-col gap-6 px-4 pb-6">
-        {isEmptyHub(hub) && (
+        {requests.length > 0 && (
+          <ManageSection
+            title="Needs attention"
+            note={
+              waiting > requests.length &&
+              `${waiting - requests.length} more waiting`
+            }
+          >
+            {requests.map((r) => (
+              <ManageLink
+                key={r.id}
+                href={r.href}
+                avatar={{ src: r.requester.image, name: r.requester.name }}
+                title={r.requester.name}
+                description={`Asked to help with ${r.resourceName}`}
+              />
+            ))}
+          </ManageSection>
+        )}
+
+        {isEmptyHub(hub) && requests.length === 0 && (
           <Empty>
             <EmptyHeader>
               <EmptyMedia variant="icon">

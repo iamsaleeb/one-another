@@ -1,0 +1,28 @@
+import { prismaQuery } from "@casl/prisma";
+import { takesHelpers, takesHelpersWhere } from "../helpers-wanted";
+
+const now = new Date("2030-06-01T10:00:00.000Z");
+const later = new Date("2030-06-02T10:00:00.000Z");
+const earlier = new Date("2030-05-31T10:00:00.000Z");
+
+const cases = [
+  ["upcoming", { isDraft: false, datetime: later, cancelledAt: null }, true],
+  ["a draft", { isDraft: true, datetime: null, cancelledAt: null }, true],
+  ["happened", { isDraft: false, datetime: earlier, cancelledAt: null }, false],
+  [
+    "cancelled",
+    { isDraft: false, datetime: later, cancelledAt: earlier },
+    false,
+  ],
+] as const;
+
+describe("takesHelpers", () => {
+  it.each(cases)("%s: %s", (_label, event, expected) => {
+    expect(takesHelpers(event, now)).toBe(expected);
+  });
+
+  it.each(cases)("the database filter agrees on %s", (_label, event) => {
+    const where = takesHelpersWhere(now) as Record<string, unknown>;
+    expect(Boolean(prismaQuery(where)(event))).toBe(takesHelpers(event, now));
+  });
+});

@@ -91,5 +91,5 @@ The Event-level Grant a user receives when they create an Event (or move a draft
 _Avoid_: ownership, owner (an Event's owner is its Owning Church)
 
 **Manage hub**:
-The one screen (the Manage tab) from which a user holding any Grant reaches everything they may run, grouped by level of the Role cascade: their Churches, their Organisers, then their Events and Series. It shows only what the user controls or what concerns them; a row with nothing behind it is left out, and a user with nothing to manage yet is told so.
+The one screen (the Manage tab) from which a user holding any Grant reaches everything they may run, grouped by level of the Role cascade: their Churches, their Organisers, then their Events and Series. It shows only what the user controls or what concerns them; a row with nothing behind it is left out, and a user with nothing to manage yet is told so. Above them, **Needs attention** lists what waits on the user: the pending Access requests they may approve or deny. While anything waits, the Manage tab shows a dot.
 _Avoid_: admin dashboard, mod dashboard, tools

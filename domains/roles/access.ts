@@ -17,7 +17,11 @@ import {
   queueNotification,
   queueNotificationForUsers,
 } from "@/domains/notifications/queue";
-import { RESOURCE_PATHS } from "@/domains/access-requests/lib/constants";
+import {
+  MANAGE_HELPERS,
+  RESOURCE_PATHS,
+  reviewHref,
+} from "@/domains/access-requests/lib/constants";
 import { accessRequestTags } from "@/domains/access-requests/lib/tags";
 import {
   buildAbility,
@@ -68,14 +72,6 @@ const REQUESTED_ROLE = {
   CHURCH: "EVENT_CREATOR",
   ORGANISER: "ORGANISER_EVENT_CREATOR",
 } as const satisfies Record<ResourceType, Role>;
-
-// The Capability that lets someone manage a resource's Helpers.
-export const MANAGE_HELPERS = {
-  EVENT: "manage_staff",
-  SERIES: "manage_staff",
-  CHURCH: "manage_members",
-  ORGANISER: "manage_members",
-} as const satisfies Record<ResourceType, Action>;
 
 // What the requested role is for. A user who can already do it, through any
 // Grant, has nothing to ask for.
@@ -477,7 +473,7 @@ async function notifyReviewers(
       body: `${requester?.name ?? "Someone"} asked to help with ${name}.`,
       data: {
         type: "access_request",
-        url: `/${RESOURCE_PATHS[r.type]}/${r.id}/helpers/${request.id}`,
+        url: reviewHref(r.type, r.id, request.id),
       },
       dedupeKey: askingKey(request),
     },

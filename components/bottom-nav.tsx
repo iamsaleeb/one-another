@@ -23,12 +23,16 @@ interface BottomNavProps {
   isAuthenticated?: boolean;
   canManage?: boolean;
   unreadCount?: number;
+  // Something on the Manage hub waits for the user, such as an Access
+  // request to review.
+  needsAttention?: boolean;
 }
 
 export function BottomNav({
   isAuthenticated,
   canManage,
   unreadCount = 0,
+  needsAttention = false,
 }: BottomNavProps) {
   const pathname = usePathname();
   const { markingAllRead } = useInboxRead();
@@ -48,12 +52,16 @@ export function BottomNav({
             href === manageTab.href ? isInManage(pathname) : pathname === href;
           // Hidden while the Inbox marks everything read, before the server's
           // new count arrives; it comes back if marking fails.
-          const showDot =
-            href === "/inbox" && unreadCount > 0 && !markingAllRead;
+          const dot =
+            href === "/inbox"
+              ? unreadCount > 0 && !markingAllRead && "unread"
+              : href === manageTab.href && needsAttention && "needs attention";
           return (
             <Link
               key={href}
               href={href}
+              // The dot is drawn, so say it too.
+              aria-label={dot ? `${label}, ${dot}` : undefined}
               className={cn(
                 "flex flex-1 flex-col items-center justify-center gap-1 py-2 text-xs font-medium transition-colors",
                 isActive
@@ -68,7 +76,7 @@ export function BottomNav({
                     isActive && "scale-110"
                   )}
                 />
-                {showDot && (
+                {dot && (
                   <span className="bg-destructive absolute -top-0.5 -right-0.5 size-2 rounded-full" />
                 )}
               </div>

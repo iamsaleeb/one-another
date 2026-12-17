@@ -119,10 +119,10 @@ function MarkAllRead({ until }: { until: Promise<void> }) {
 
 describe("BottomNav — Inbox dot", () => {
   it("shows the dot when there are unread notifications", () => {
-    const { container } = render(
-      <BottomNav isAuthenticated={true} unreadCount={2} />
-    );
-    expect(container.querySelector(".bg-destructive")).not.toBeNull();
+    render(<BottomNav isAuthenticated={true} unreadCount={2} />);
+    expect(
+      screen.getByRole("link", { name: "Inbox, unread" })
+    ).toBeInTheDocument();
   });
 
   it("hides the dot while the Inbox marks everything read, and brings it back if that fails", async () => {
@@ -130,7 +130,7 @@ describe("BottomNav — Inbox dot", () => {
     const until = new Promise<void>((r) => {
       finish = r;
     });
-    const { container } = render(
+    render(
       <InboxReadProvider>
         <BottomNav isAuthenticated={true} unreadCount={2} />
         <MarkAllRead until={until} />
@@ -138,10 +138,26 @@ describe("BottomNav — Inbox dot", () => {
     );
 
     await userEvent.click(screen.getByRole("button", { name: "mark read" }));
-    expect(container.querySelector(".bg-destructive")).toBeNull();
+    expect(screen.getByRole("link", { name: "Inbox" })).toBeInTheDocument();
 
     // The server's count never changed, so the dot returns.
     await act(async () => finish());
-    expect(container.querySelector(".bg-destructive")).not.toBeNull();
+    expect(
+      screen.getByRole("link", { name: "Inbox, unread" })
+    ).toBeInTheDocument();
+  });
+});
+
+describe("BottomNav — Manage dot", () => {
+  it("shows the dot when something on the hub needs attention", () => {
+    render(<BottomNav isAuthenticated canManage needsAttention />);
+    expect(
+      screen.getByRole("link", { name: "Manage, needs attention" })
+    ).toBeInTheDocument();
+  });
+
+  it("shows no dot otherwise", () => {
+    render(<BottomNav isAuthenticated canManage />);
+    expect(screen.getByRole("link", { name: "Manage" })).toBeInTheDocument();
   });
 });

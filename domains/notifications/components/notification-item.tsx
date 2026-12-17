@@ -44,7 +44,7 @@ export function NotificationItem({
       <ItemMedia className="bg-primary/10 size-7 rounded-full">
         <Icon className="text-primary size-3.5" />
       </ItemMedia>
-      <ItemContent className="min-w-0">
+      <ItemContent>
         <ItemTitle className={isUnread ? "font-semibold" : "font-medium"}>
           {notification.title}
         </ItemTitle>

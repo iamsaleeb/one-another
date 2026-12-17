@@ -1,13 +1,9 @@
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
 import { getOrganiserById } from "@/domains/organisers/actions/data";
 import { OrganiserForm } from "@/domains/organisers/components/organiser-form";
-import {
-  getAbility,
-  getSessionUserId,
-  organiserSubject,
-} from "@/domains/roles";
+import { organiserSubject, requireSignedIn } from "@/domains/roles";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -17,13 +13,11 @@ export const metadata = { title: "Edit Organiser" };
 
 export default async function EditOrganiserPage({ params }: Props) {
   const { id } = await params;
-  const [organiser, userId, ability] = await Promise.all([
+  const [organiser, { ability }] = await Promise.all([
     getOrganiserById(id),
-    getSessionUserId(),
-    getAbility(),
+    requireSignedIn(),
   ]);
 
-  if (!userId) redirect("/");
   if (!organiser) notFound();
   if (!ability.can("update", organiserSubject(organiser))) notFound();
 

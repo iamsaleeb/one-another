@@ -94,7 +94,7 @@ export function StepQuestions({ libraryItems, locked }: StepQuestionsProps) {
             size="sm"
             className="bg-card flex-nowrap items-start gap-2 rounded-xl px-3"
           >
-            <ItemContent className="min-w-0">
+            <ItemContent>
               <ItemTitle className="line-clamp-2">{field.label}</ItemTitle>
               <div className="flex items-center gap-1.5">
                 <Badge variant="secondary" className="text-xs">

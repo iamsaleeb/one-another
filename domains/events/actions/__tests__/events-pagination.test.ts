@@ -3,7 +3,6 @@ jest.mock("@/auth", () => ({ auth: jest.fn() }));
 jest.mock("@/domains/events/actions/data", () => ({
   getMyEventsPaged: jest.fn(),
   getMyRegistrationsPaged: jest.fn(),
-  getEventsNotByCreatorPaged: jest.fn(),
 }));
 
 jest.mock("@/domains/events/dal/manageable", () => ({
@@ -14,21 +13,18 @@ import { auth } from "@/auth";
 import {
   getMyEventsPaged,
   getMyRegistrationsPaged,
-  getEventsNotByCreatorPaged,
 } from "@/domains/events/actions/data";
 import { getManageableEventsPaged } from "@/domains/events/dal/manageable";
 import {
   loadMoreMyEventsAction,
   loadMoreMyRegistrationsAction,
   loadMoreManageableEventsAction,
-  loadMoreCommunityEventsAction,
 } from "@/domains/events/actions/pagination";
 
 const mockAuth = auth as jest.Mock;
 const mockGetMyEventsPaged = getMyEventsPaged as jest.Mock;
 const mockGetMyRegistrationsPaged = getMyRegistrationsPaged as jest.Mock;
 const mockGetManageableEventsPaged = getManageableEventsPaged as jest.Mock;
-const mockGetEventsNotByCreatorPaged = getEventsNotByCreatorPaged as jest.Mock;
 
 const fakePage = { items: [], nextCursor: null };
 
@@ -37,7 +33,6 @@ beforeEach(() => {
   mockGetMyEventsPaged.mockResolvedValue(fakePage);
   mockGetMyRegistrationsPaged.mockResolvedValue(fakePage);
   mockGetManageableEventsPaged.mockResolvedValue(fakePage);
-  mockGetEventsNotByCreatorPaged.mockResolvedValue(fakePage);
 });
 
 describe("loadMoreMyEventsAction", () => {
@@ -85,22 +80,5 @@ describe("loadMoreManageableEventsAction", () => {
     mockGetManageableEventsPaged.mockResolvedValue(fakePage);
     await loadMoreManageableEventsAction("cursor-1");
     expect(mockGetManageableEventsPaged).toHaveBeenCalledWith("cursor-1");
-  });
-});
-
-describe("loadMoreCommunityEventsAction", () => {
-  it("returns empty page when unauthenticated", async () => {
-    mockAuth.mockResolvedValue(null);
-    const result = await loadMoreCommunityEventsAction(null);
-    expect(result).toEqual({ items: [], nextCursor: null });
-  });
-
-  it("calls getEventsNotByCreatorPaged with userId and cursor", async () => {
-    mockAuth.mockResolvedValue({ user: { id: "user-1" } });
-    await loadMoreCommunityEventsAction("cursor-z");
-    expect(mockGetEventsNotByCreatorPaged).toHaveBeenCalledWith(
-      "user-1",
-      "cursor-z"
-    );
   });
 });

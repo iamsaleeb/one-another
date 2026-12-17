@@ -1,17 +1,32 @@
 jest.mock("server-only", () => ({}));
 jest.mock("@/lib/db", () => {
   const { fakeTable } = jest.requireActual("@/domains/roles/testing");
+  const DAY = 24 * 60 * 60 * 1000;
+  const soon = new Date(Date.now() + DAY);
+  const ago = new Date(Date.now() - DAY);
+  const upcoming = { isDraft: false, datetime: soon };
   return {
     prisma: {
       event: fakeTable([
-        { id: "e1", churchId: "c1", seriesId: null },
-        { id: "e2", churchId: "c1", seriesId: "s1" },
-        { id: "e3", churchId: "c2", seriesId: "s3" },
-      ]),
-      series: fakeTable([
-        { id: "s1", churchId: "c1" },
-        { id: "s2", churchId: "c1" },
-        { id: "s3", churchId: "c2" },
+        { id: "e1", churchId: "c1", seriesId: null, ...upcoming },
+        { id: "e2", churchId: "c1", seriesId: "s1", ...upcoming },
+        { id: "e3", churchId: "c2", seriesId: "s3", ...upcoming },
+        // Happened: read-only, so never listed.
+        {
+          id: "past",
+          churchId: "c1",
+          seriesId: null,
+          isDraft: false,
+          datetime: ago,
+        },
+        // A draft without a date yet: still editable.
+        {
+          id: "draft",
+          churchId: "c2",
+          seriesId: null,
+          isDraft: true,
+          datetime: null,
+        },
       ]),
     },
   };
@@ -22,14 +37,14 @@ jest.mock("@/domains/roles/lib/get-ability", () => ({
 }));
 
 import { prisma } from "@/lib/db";
-import { getManageableEventsPaged } from "../manageable";
-import { getManageableSeries } from "@/domains/series/dal/manageable";
+import { countManageableEvents, getManageableEventsPaged } from "../manageable";
+import { buildAbility } from "@/domains/roles/lib/ability";
 import { grants, platformAdmin, signInAs } from "@/domains/roles/testing";
 
 const ids = (rows: Array<{ id: string }>) => rows.map((r) => r.id).sort();
 
-describe("'Manage' lists", () => {
-  it("Church manager manages every Event and Series in their Church", async () => {
+describe("Events the user may edit", () => {
+  it("Church manager manages every Event in their Church", async () => {
     signInAs(
       "u1",
       grants({ church: [{ churchId: "c1", role: "EVENT_MANAGER" }] })
@@ -38,16 +53,14 @@ describe("'Manage' lists", () => {
       "e1",
       "e2",
     ]);
-    expect(ids(await getManageableSeries())).toEqual(["s1", "s2"]);
   });
 
-  it("Series manager sees their Series and its sessions only", async () => {
+  it("Series manager sees their Series' sessions only", async () => {
     signInAs(
       "u1",
       grants({ series: [{ seriesId: "s3", role: "SERIES_MANAGER" }] })
     );
     expect(ids((await getManageableEventsPaged(null)).items)).toEqual(["e3"]);
-    expect(ids(await getManageableSeries())).toEqual(["s3"]);
   });
 
   it("Event editor sees just that Event", async () => {
@@ -56,7 +69,6 @@ describe("'Manage' lists", () => {
       grants({ event: [{ eventId: "e2", role: "EVENT_EDITOR" }] })
     );
     expect(ids((await getManageableEventsPaged(null)).items)).toEqual(["e2"]);
-    expect(await getManageableSeries()).toEqual([]);
   });
 
   it("Church EVENT_CREATOR manages nothing they have no Creator Grant on", async () => {
@@ -67,14 +79,24 @@ describe("'Manage' lists", () => {
     expect((await getManageableEventsPaged(null)).items).toEqual([]);
   });
 
-  it("platform admin manages everything", async () => {
+  it("platform admin manages everything that has not happened", async () => {
     signInAs("u1", platformAdmin());
+    // "past" has happened, so it is read-only; the dateless draft stays.
     expect(ids((await getManageableEventsPaged(null)).items)).toEqual([
+      "draft",
       "e1",
       "e2",
       "e3",
     ]);
-    expect(ids(await getManageableSeries())).toEqual(["s1", "s2", "s3"]);
+  });
+});
+
+describe("countManageableEvents", () => {
+  it("counts exactly what the list shows", async () => {
+    const ability = buildAbility(
+      grants({ church: [{ churchId: "c1", role: "EVENT_MANAGER" }] })
+    );
+    expect(await countManageableEvents(ability)).toBe(2);
   });
 });
 

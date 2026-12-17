@@ -7,7 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft } from "lucide-react";
 import { getInitials } from "@/lib/utils";
-import { useShowBackButton } from "@/hooks/use-show-back-button";
+import { useBackTarget, type BackTarget } from "@/hooks/use-back-target";
 import { SearchBar } from "@/components/search-bar";
 import type { WhenFilter, TypeFilter } from "@/lib/types/search";
 
@@ -33,23 +33,42 @@ function SearchBarWithParams() {
   );
 }
 
-export function TopNav({ user }: TopNavProps) {
+function BackButton({ target }: { target: BackTarget }) {
   const router = useRouter();
-  const showBackButton = useShowBackButton();
+  const className =
+    "text-primary-foreground hover:bg-primary/80 hover:text-primary-foreground -ml-2";
+  const icon = <ChevronLeft className="size-6" />;
+
+  if (target.kind === "link") {
+    return (
+      <Button variant="ghost" size="icon" className={className} asChild>
+        <Link href={target.href} aria-label="Go back">
+          {icon}
+        </Link>
+      </Button>
+    );
+  }
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      onClick={() => router.back()}
+      className={className}
+      aria-label="Go back"
+    >
+      {icon}
+    </Button>
+  );
+}
+
+export function TopNav({ user }: TopNavProps) {
+  const backTarget = useBackTarget();
 
   return (
     <header className="bg-primary pt-safe sticky top-0 z-50">
       <div className="flex h-14 items-center justify-between px-4">
-        {showBackButton ? (
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => router.back()}
-            className="text-primary-foreground hover:bg-primary/80 hover:text-primary-foreground -ml-2"
-            aria-label="Go back"
-          >
-            <ChevronLeft className="size-6" />
-          </Button>
+        {backTarget ? (
+          <BackButton target={backTarget} />
         ) : (
           <Link
             href="/"
@@ -84,7 +103,7 @@ export function TopNav({ user }: TopNavProps) {
         )}
       </div>
 
-      {!showBackButton && (
+      {!backTarget && (
         <div className="border-border bg-card border-b px-4 py-2.5">
           <Suspense fallback={<SearchBar />}>
             <SearchBarWithParams />

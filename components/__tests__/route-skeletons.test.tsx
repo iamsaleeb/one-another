@@ -4,6 +4,7 @@ import {
   FormCardSkeleton,
   HelperRequestSkeleton,
   HelpersListSkeleton,
+  ItemListSkeleton,
 } from "@/components/route-skeletons";
 
 jest.mock("@/components/page-header", () => ({
@@ -37,5 +38,15 @@ describe("route skeletons", () => {
   it("ArticleSkeleton draws paragraphs", () => {
     const { container } = render(<ArticleSkeleton />);
     expect(skeletons(container).length).toBeGreaterThan(4);
+  });
+
+  it.each([
+    ["none", 2],
+    ["icon", 3],
+    ["avatar", 3],
+  ] as const)("ItemListSkeleton draws rows with %s media", (media, perRow) => {
+    const { container } = render(<ItemListSkeleton rows={2} media={media} />);
+    expect(container.querySelectorAll('[data-slot="item"]')).toHaveLength(2);
+    expect(skeletons(container)).toHaveLength(2 * perRow);
   });
 });

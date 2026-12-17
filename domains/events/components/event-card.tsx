@@ -3,6 +3,7 @@ import Image from "next/image";
 import { Check } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { EventDatetime } from "./event-datetime";
 import { LiveBadge } from "./live-badge";
 import { categoryLabel, getCategory } from "../categories";
@@ -97,5 +98,22 @@ export function EventCard({ event, priority = false }: EventCardProps) {
         </div>
       </Card>
     </Link>
+  );
+}
+
+// An EventCard while it loads: the same Card and padding, with the date,
+// badge, title and host as placeholders.
+export function EventCardSkeleton() {
+  return (
+    <Card className="overflow-hidden py-0">
+      <CardContent className="flex flex-col gap-1 p-4">
+        <div className="flex items-center justify-between">
+          <Skeleton className="h-4 w-28" />
+          <Skeleton className="h-5 w-20 rounded-full" />
+        </div>
+        <Skeleton className="h-6 w-3/4" />
+        <Skeleton className="h-5 w-1/2" />
+      </CardContent>
+    </Card>
   );
 }

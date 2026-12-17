@@ -1,3 +1,5 @@
+import type { Prisma } from "@prisma/client";
+
 // Where an Event is in time. A published Event always has a start and an end;
 // a draft may have neither yet.
 
@@ -35,4 +37,12 @@ export function hasEnded(
   if (event.isDraft) return false;
   const end = event.endDatetime ?? event.datetime;
   return !!end && end <= now;
+}
+
+// The database form of `!hasHappened`: drafts, and published Events still to
+// start. Those are the only Events anyone can still edit.
+export function notHappened(now = new Date()) {
+  return {
+    OR: [{ isDraft: true }, { datetime: { gt: now } }],
+  } satisfies Prisma.EventWhereInput;
 }

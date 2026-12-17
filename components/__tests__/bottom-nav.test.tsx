@@ -75,33 +75,29 @@ describe("BottomNav", () => {
     expect(screen.queryByText("Manage")).not.toBeInTheDocument();
   });
 
-  it("renders five tabs including Manage and Admin when isAdmin is true", () => {
-    render(<BottomNav isAuthenticated={true} isAdmin={true} />);
-    expect(screen.getByText("Home")).toBeInTheDocument();
-    expect(screen.getByText("Churches")).toBeInTheDocument();
-    expect(screen.getByText("My Events")).toBeInTheDocument();
-    expect(screen.getByText("Manage")).toBeInTheDocument();
-    expect(screen.getByText("Admin")).toBeInTheDocument();
-  });
-
-  it("Admin tab links to /admin", () => {
-    render(<BottomNav isAuthenticated={true} isAdmin={true} />);
-    const links = screen.getAllByRole("link");
-    const adminLink = links.find((l) => l.getAttribute("href") === "/admin");
-    expect(adminLink).toBeDefined();
-  });
-
-  it("does not render Admin tab when isAdmin is false", () => {
-    render(<BottomNav isAuthenticated={true} isAdmin={false} />);
+  it("never shows a separate Admin tab", () => {
+    render(<BottomNav isAuthenticated={true} canManage={true} />);
     expect(screen.queryByText("Admin")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("link")).toHaveLength(5);
   });
 
-  it("shows both Manage and Admin tabs when isAdmin is true", () => {
-    render(
-      <BottomNav isAuthenticated={true} isAdmin={true} canManage={true} />
+  it.each(["/manage", "/manage/events", "/manage/churches"])(
+    "highlights Manage on %s",
+    (pathname) => {
+      mockUsePathname.mockReturnValue(pathname);
+      render(<BottomNav isAuthenticated={true} canManage={true} />);
+      expect(screen.getByText("Manage").closest("a")).toHaveClass(
+        "text-primary"
+      );
+    }
+  );
+
+  it("does not highlight Manage on a lookalike path", () => {
+    mockUsePathname.mockReturnValue("/manager");
+    render(<BottomNav isAuthenticated={true} canManage={true} />);
+    expect(screen.getByText("Manage").closest("a")).not.toHaveClass(
+      "text-primary"
     );
-    expect(screen.getByText("Admin")).toBeInTheDocument();
-    expect(screen.getByText("Manage")).toBeInTheDocument();
   });
 });
 

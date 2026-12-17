@@ -11,7 +11,6 @@ const PRIVATE = [
   "/inbox",
   "/my-events",
   "/manage",
-  "/admin",
   "/events/create",
   "/series/create",
   "/*/edit",

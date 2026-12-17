@@ -1,5 +1,8 @@
 import { act, render, screen } from "@testing-library/react";
-import { EventCard } from "@/domains/events/components/event-card";
+import {
+  EventCard,
+  EventCardSkeleton,
+} from "@/domains/events/components/event-card";
 
 const sampleEvent = {
   id: "evt-1",
@@ -121,5 +124,15 @@ describe("EventCard", () => {
         jest.useRealTimers();
       }
     });
+  });
+});
+
+describe("EventCardSkeleton", () => {
+  it("stands in for the date, badge, title and host", () => {
+    const { container } = render(<EventCardSkeleton />);
+    expect(container.querySelector('[data-slot="card"]')).not.toBeNull();
+    expect(container.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(
+      4
+    );
   });
 });

@@ -49,26 +49,6 @@ export async function getMySeriesFollow(seriesId: string, userId: string) {
   });
 }
 
-export async function getSeriesNotByCreator(userId: string) {
-  cacheTag("series");
-  cacheLife("minutes");
-  return prisma.series.findMany({
-    where: {
-      OR: [{ createdById: { not: userId } }, { createdById: null }],
-    },
-    orderBy: { createdAt: "desc" },
-    take: 50,
-    include: {
-      _count: {
-        select: {
-          events: { where: upcomingPublicEvents() },
-        },
-      },
-      createdBy: { select: { name: true } },
-    },
-  });
-}
-
 // Name and Church only; edits invalidate `series-${id}`.
 export async function getSeriesForEvent(seriesId: string) {
   cacheTag("series", `series-${seriesId}`);

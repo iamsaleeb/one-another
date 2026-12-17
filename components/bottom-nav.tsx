@@ -2,15 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Home,
-  Church,
-  CalendarDays,
-  Wrench,
-  ShieldCheck,
-  Bell,
-} from "lucide-react";
+import { Home, Church, CalendarDays, Wrench, Bell } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { MANAGE_ROUTES, isInManage } from "@/lib/manage-routes";
 import { useInboxRead } from "@/domains/notifications/components/inbox-read-provider";
 
 const publicTabs = [
@@ -23,38 +17,35 @@ const authTabs = [
   { label: "Inbox", href: "/inbox", icon: Bell },
 ];
 
-const manageTab = { label: "Manage", href: "/manage", icon: Wrench };
-const adminTab = { label: "Admin", href: "/admin", icon: ShieldCheck };
+const manageTab = { label: "Manage", href: MANAGE_ROUTES.hub, icon: Wrench };
 
 interface BottomNavProps {
   isAuthenticated?: boolean;
   canManage?: boolean;
-  isAdmin?: boolean;
   unreadCount?: number;
 }
 
 export function BottomNav({
   isAuthenticated,
   canManage,
-  isAdmin,
   unreadCount = 0,
 }: BottomNavProps) {
   const pathname = usePathname();
   const { markingAllRead } = useInboxRead();
 
   const tabs = isAuthenticated
-    ? isAdmin
-      ? [...publicTabs, ...authTabs, manageTab, adminTab]
-      : canManage
-        ? [...publicTabs, ...authTabs, manageTab]
-        : [...publicTabs, ...authTabs]
+    ? canManage
+      ? [...publicTabs, ...authTabs, manageTab]
+      : [...publicTabs, ...authTabs]
     : publicTabs;
 
   return (
     <nav className="pb-safe bg-card fixed right-0 bottom-0 left-0 z-50 shadow-[0px_-2px_31px_0px_#0000001A]">
       <div className="flex h-16 items-center justify-around px-2">
         {tabs.map(({ label, href, icon: Icon }) => {
-          const isActive = pathname === href;
+          // The Manage tab stays active on every screen under the hub.
+          const isActive =
+            href === manageTab.href ? isInManage(pathname) : pathname === href;
           // Hidden while the Inbox marks everything read, before the server's
           // new count arrives; it comes back if marking fails.
           const showDot =

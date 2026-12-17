@@ -1,6 +1,8 @@
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Avatar } from "@/components/ui/avatar";
+import { Item, ItemContent, ItemGroup, ItemMedia } from "@/components/ui/item";
 
 // Skeletons shared by the loading.tsx files of routes that look alike, so a
 // screen responds the moment it is tapped while its data streams in.
@@ -108,5 +110,42 @@ export function ArticleSkeleton() {
         </div>
       ))}
     </div>
+  );
+}
+
+/**
+ * Rows of tappable Items, such as the Manage hub's. Built from the real Item
+ * parts, so each row is exactly as tall as the row it stands in for.
+ */
+export function ItemListSkeleton({
+  rows,
+  media = "none",
+}: {
+  rows: number;
+  media?: "icon" | "avatar" | "none";
+}) {
+  return (
+    <ItemGroup spacing="sm">
+      {Array.from({ length: rows }, (_, i) => (
+        <Item key={i} variant="outline">
+          {media === "icon" && (
+            <ItemMedia variant="icon">
+              <Skeleton className="size-full" />
+            </ItemMedia>
+          )}
+          {media === "avatar" && (
+            <ItemMedia>
+              <Avatar size="lg">
+                <Skeleton className="size-full rounded-full" />
+              </Avatar>
+            </ItemMedia>
+          )}
+          <ItemContent>
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-3 w-48" />
+          </ItemContent>
+        </Item>
+      ))}
+    </ItemGroup>
   );
 }

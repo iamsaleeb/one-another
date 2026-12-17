@@ -1,4 +1,5 @@
-import { hasEnded, hasHappened, isLive } from "../timing";
+import { prismaQuery } from "@casl/prisma";
+import { hasEnded, hasHappened, isLive, notHappened } from "../timing";
 
 const START = new Date("2030-06-01T10:00:00.000Z");
 const END = new Date("2030-06-01T12:00:00.000Z");
@@ -53,5 +54,22 @@ describe("hasEnded", () => {
 
   it("is never true of a draft", () => {
     expect(hasEnded({ ...event, isDraft: true }, at("13:00"))).toBe(false);
+  });
+});
+
+describe("notHappened", () => {
+  // The database filter must agree with hasHappened on every kind of Event.
+  it.each([
+    ["a published Event starting now", { isDraft: false, datetime: START }],
+    [
+      "a published Event still to start",
+      { isDraft: false, datetime: at("10:30") },
+    ],
+    ["a dated draft in the past", { isDraft: true, datetime: at("09:00") }],
+    ["a draft with no date", { isDraft: true, datetime: null }],
+  ])("matches hasHappened for %s", (_name, row) => {
+    const now = at("10:00");
+    const where = notHappened(now) as Record<string, unknown>;
+    expect(Boolean(prismaQuery(where)(row))).toBe(!hasHappened(row, now));
   });
 });

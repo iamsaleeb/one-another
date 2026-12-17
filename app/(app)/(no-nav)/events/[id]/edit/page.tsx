@@ -5,12 +5,7 @@ import {
   hasEventResponses,
 } from "@/domains/events/questions/data";
 import { getQuestionLibraryForUser } from "@/domains/events/questions/dal";
-import {
-  eventSubject,
-  getAbility,
-  getHostTargets,
-  getSessionUserId,
-} from "@/domains/roles";
+import { eventSubject, getHostTargets, requireSignedIn } from "@/domains/roles";
 import { withCurrentHost } from "@/domains/organisers";
 import { getCategory, isCategoryId } from "@/domains/events/categories";
 import { readDetails } from "@/domains/events/categories/details";
@@ -24,13 +19,11 @@ interface Props {
 
 export default async function EditEventPage({ params }: Props) {
   const { id } = await params;
-  const [event, userId, ability] = await Promise.all([
+  const [event, { userId, ability }] = await Promise.all([
     getEventById(id),
-    getSessionUserId(),
-    getAbility(),
+    requireSignedIn(),
   ]);
 
-  if (!userId) redirect("/");
   if (!event) notFound();
   if (!ability.can("update", eventSubject(event))) notFound();
   // An Event that has happened is read-only.

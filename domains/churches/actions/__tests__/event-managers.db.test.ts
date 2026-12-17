@@ -13,7 +13,7 @@ import { makeChurch, makeUser } from "@/test/db/factories";
 import {
   addEventManagerToChurchAction,
   removeEventManagerFromChurchAction,
-} from "../admin";
+} from "../event-managers";
 
 const role = (userId: string) =>
   prisma.churchMembership

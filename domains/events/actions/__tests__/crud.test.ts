@@ -175,7 +175,7 @@ describe.each([
     "deleteEventAction",
     () => deleteEventAction("evt-1"),
     "deleteEvent",
-    "/manage",
+    "/manage/events",
   ],
 ] as const)("%s", (_name, run, fn, success) => {
   it(`redirects to ${success} on success`, async () => {
@@ -183,9 +183,9 @@ describe.each([
     expect(await redirectedTo(run)).toBe(success);
   });
 
-  it("redirects to /manage when refused", async () => {
+  it("redirects to /manage/events when refused", async () => {
     mocked[fn].mockResolvedValue({ error: "Unauthorised." });
-    expect(await redirectedTo(run)).toBe("/manage");
+    expect(await redirectedTo(run)).toBe("/manage/events");
   });
 
   it("redirects a guest home without acting", async () => {

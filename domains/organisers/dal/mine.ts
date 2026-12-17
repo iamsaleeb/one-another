@@ -1,0 +1,46 @@
+import "server-only";
+
+import { accessibleBy } from "@casl/prisma";
+import type { Prisma } from "@prisma/client";
+import { prisma } from "@/lib/db";
+import type { AppAbility } from "@/domains/roles/lib/ability";
+
+// The Organisers a user belongs to, or may run as a Church admin of their
+// Church. Not cached across requests: the result depends on the user's
+// current Grants.
+function myOrganisersWhere(
+  userId: string,
+  ability: AppAbility
+): Prisma.OrganiserWhereInput {
+  const member: Prisma.OrganiserWhereInput = {
+    memberships: { some: { userId } },
+  };
+  // With no rule, accessibleBy gives `{ OR: [] }`, which Prisma renders
+  // inside this OR as `1=0 AND ...` and so drops the membership branch.
+  if (!ability.can("update", "Organiser")) return member;
+  return {
+    OR: [accessibleBy(ability, "update").ofType("Organiser"), member],
+  };
+}
+
+export async function getMyOrganisers(userId: string, ability: AppAbility) {
+  return prisma.organiser.findMany({
+    where: myOrganisersWhere(userId, ability),
+    select: {
+      id: true,
+      name: true,
+      photoUrl: true,
+      church: { select: { name: true } },
+    },
+    orderBy: [{ church: { name: "asc" } }, { name: "asc" }],
+  });
+}
+
+export async function countMyOrganisers(
+  userId: string,
+  ability: AppAbility
+): Promise<number> {
+  return prisma.organiser.count({
+    where: myOrganisersWhere(userId, ability),
+  });
+}

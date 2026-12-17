@@ -6,6 +6,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Trash2, CircleAlert, CircleCheck } from "lucide-react";
 import { SectionLabel } from "@/components/section-label";
 import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { FieldSkeleton } from "@/components/route-skeletons";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
@@ -22,8 +24,8 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import {
   addEventManagerToChurchAction,
   removeEventManagerFromChurchAction,
-  type AdminActionState,
-} from "@/domains/admin/actions/admin";
+  type EventManagerActionState,
+} from "@/domains/churches/actions/event-managers";
 import {
   addEventManagerSchema,
   type AddEventManagerInput,
@@ -35,7 +37,7 @@ interface EventManager {
   email: string;
 }
 
-interface AdminChurchCardProps {
+interface ChurchEventManagersCardProps {
   church: {
     id: string;
     name: string;
@@ -43,7 +45,9 @@ interface AdminChurchCardProps {
   };
 }
 
-export function AdminChurchCard({ church }: AdminChurchCardProps) {
+export function ChurchEventManagersCard({
+  church,
+}: ChurchEventManagersCardProps) {
   const form = useForm<AddEventManagerInput>({
     resolver: zodResolver(addEventManagerSchema),
     defaultValues: { churchId: church.id, email: "" },
@@ -51,7 +55,7 @@ export function AdminChurchCard({ church }: AdminChurchCardProps) {
   const { isSubmitting } = form.formState;
   const [addSuccess, setAddSuccess] = useState<string>();
 
-  const [removeState, setRemoveState] = useState<AdminActionState>({});
+  const [removeState, setRemoveState] = useState<EventManagerActionState>({});
   const [removePending, startRemove] = useTransition();
 
   const onAdd = form.handleSubmit(async (data) => {
@@ -88,11 +92,11 @@ export function AdminChurchCard({ church }: AdminChurchCardProps) {
             No event managers assigned yet.
           </p>
         ) : (
-          <ItemGroup className="gap-2">
+          <ItemGroup spacing="sm">
             {church.eventManagers.map((manager) => (
               <Item key={manager.id} role="listitem" className="gap-2 p-0">
-                <ItemContent className="min-w-0 gap-0">
-                  <ItemTitle className="w-full truncate">
+                <ItemContent className="gap-0">
+                  <ItemTitle variant="truncate">
                     {manager.name ?? manager.email}
                   </ItemTitle>
                   {manager.name && (
@@ -161,6 +165,21 @@ export function AdminChurchCard({ church }: AdminChurchCardProps) {
         />
         {addSuccess && <p className="text-success text-xs">{addSuccess}</p>}
       </form>
+    </Card>
+  );
+}
+
+// The card while it loads: same Card and spacing, placeholders for the
+// Church's name, its Event managers and the add field.
+export function ChurchEventManagersCardSkeleton() {
+  return (
+    <Card className="gap-5 p-5">
+      <Skeleton className="h-6 w-48" />
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-4 w-28" />
+        <Skeleton className="h-5 w-40" />
+      </div>
+      <FieldSkeleton />
     </Card>
   );
 }

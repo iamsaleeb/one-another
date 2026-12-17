@@ -3,24 +3,17 @@ import { EventWizard } from "./_components/event-wizard";
 import { PageHeader } from "@/components/page-header";
 import { getSeriesForEvent } from "@/domains/series/actions/data";
 import { getQuestionLibraryForUser } from "@/domains/events/questions/dal";
-import {
-  eventSubject,
-  getAbility,
-  getHostTargets,
-  getSessionUserId,
-} from "@/domains/roles";
+import { eventSubject, getHostTargets, requireSignedIn } from "@/domains/roles";
 
 interface Props {
   searchParams: Promise<{ seriesId?: string; organiserId?: string }>;
 }
 
 export default async function CreateEventPage({ searchParams }: Props) {
-  const [userId, ability, { seriesId, organiserId }] = await Promise.all([
-    getSessionUserId(),
-    getAbility(),
+  const [{ userId, ability }, { seriesId, organiserId }] = await Promise.all([
+    requireSignedIn(),
     searchParams,
   ]);
-  if (!userId) redirect("/");
 
   const [churches, series, libraryItems] = await Promise.all([
     getHostTargets("create_event", ability),

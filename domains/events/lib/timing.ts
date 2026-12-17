@@ -6,6 +6,8 @@ interface Timed {
   datetime: Date | null;
 }
 
+import type { Prisma } from "@prisma/client";
+
 // An Event has happened once it is published and its start time has passed.
 // From then on it is read-only: it can no longer be edited, cancelled or
 // un-cancelled.
@@ -35,4 +37,12 @@ export function hasEnded(
   if (event.isDraft) return false;
   const end = event.endDatetime ?? event.datetime;
   return !!end && end <= now;
+}
+
+// The database form of `!hasHappened`: drafts, and published Events still to
+// start. Those are the only Events anyone can still edit.
+export function notHappened(now = new Date()) {
+  return {
+    OR: [{ isDraft: true }, { datetime: { gt: now } }],
+  } satisfies Prisma.EventWhereInput;
 }

@@ -1,12 +1,32 @@
 jest.mock("server-only", () => ({}));
 jest.mock("@/lib/db", () => {
   const { fakeTable } = jest.requireActual("@/domains/roles/testing");
+  const DAY = 24 * 60 * 60 * 1000;
+  const soon = new Date(Date.now() + DAY);
+  const ago = new Date(Date.now() - DAY);
+  const upcoming = { isDraft: false, datetime: soon };
   return {
     prisma: {
       event: fakeTable([
-        { id: "e1", churchId: "c1", seriesId: null },
-        { id: "e2", churchId: "c1", seriesId: "s1" },
-        { id: "e3", churchId: "c2", seriesId: "s3" },
+        { id: "e1", churchId: "c1", seriesId: null, ...upcoming },
+        { id: "e2", churchId: "c1", seriesId: "s1", ...upcoming },
+        { id: "e3", churchId: "c2", seriesId: "s3", ...upcoming },
+        // Happened: read-only, so never listed.
+        {
+          id: "past",
+          churchId: "c1",
+          seriesId: null,
+          isDraft: false,
+          datetime: ago,
+        },
+        // A draft without a date yet: still editable.
+        {
+          id: "draft",
+          churchId: "c2",
+          seriesId: null,
+          isDraft: true,
+          datetime: null,
+        },
       ]),
       series: fakeTable([
         { id: "s1", churchId: "c1" },
@@ -22,8 +42,11 @@ jest.mock("@/domains/roles/lib/get-ability", () => ({
 }));
 
 import { prisma } from "@/lib/db";
-import { getManageableEventsPaged } from "../manageable";
-import { getManageableSeries } from "@/domains/series/dal/manageable";
+import { countManageableEvents, getManageableEventsPaged } from "../manageable";
+import {
+  countManageableSeries,
+  getManageableSeries,
+} from "@/domains/series/dal/manageable";
 import { grants, platformAdmin, signInAs } from "@/domains/roles/testing";
 
 const ids = (rows: Array<{ id: string }>) => rows.map((r) => r.id).sort();
@@ -67,14 +90,27 @@ describe("'Manage' lists", () => {
     expect((await getManageableEventsPaged(null)).items).toEqual([]);
   });
 
-  it("platform admin manages everything", async () => {
+  it("platform admin manages everything that has not happened", async () => {
     signInAs("u1", platformAdmin());
+    // "past" has happened, so it is read-only; the dateless draft stays.
     expect(ids((await getManageableEventsPaged(null)).items)).toEqual([
+      "draft",
       "e1",
       "e2",
       "e3",
     ]);
     expect(ids(await getManageableSeries())).toEqual(["s1", "s2", "s3"]);
+  });
+});
+
+describe("what can still be edited", () => {
+  it("counts exactly what the lists show", async () => {
+    signInAs(
+      "u1",
+      grants({ church: [{ churchId: "c1", role: "EVENT_MANAGER" }] })
+    );
+    expect(await countManageableEvents()).toBe(2);
+    expect(await countManageableSeries()).toBe(2);
   });
 });
 

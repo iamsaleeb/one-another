@@ -6,15 +6,19 @@ import { prisma } from "@/lib/db";
 import type { AppAbility } from "@/domains/roles/lib/ability";
 import { getAbility } from "@/domains/roles/lib/get-ability";
 import type { EventCardItem } from "@/lib/types/pagination";
+import { notHappened } from "@/domains/events/lib/timing";
 
 const PAGE_SIZE = 10;
 
+// Events the user may edit, at any level of the role cascade, that have not
+// happened: a happened Event is read-only (see GLOSSARY: Happened).
 function manageable(ability: AppAbility) {
-  return accessibleBy(ability, "update").ofType("Event");
+  return {
+    AND: [accessibleBy(ability, "update").ofType("Event"), notHappened()],
+  };
 }
 
-// Events the user may edit, at any level of the role cascade. Not cached
-// across requests: the result depends on the user's current Grants.
+// Not cached across requests: the result depends on the user's current Grants.
 export async function getManageableEventsPaged(
   cursor: string | null,
   ability?: AppAbility

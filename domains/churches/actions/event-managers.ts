@@ -11,14 +11,15 @@ import {
   type RemoveEventManagerInput,
 } from "@/domains/churches/validations/churches";
 
-export interface AdminActionState {
+// A Church admin adding or removing the Event managers of their Church.
+export interface EventManagerActionState {
   error?: string;
   success?: string;
 }
 
 export async function addEventManagerToChurchAction(
   data: AddEventManagerInput
-): Promise<AdminActionState> {
+): Promise<EventManagerActionState> {
   const actorId = await getSessionUserId();
   if (!actorId) return { error: "Unauthorised." };
 
@@ -53,7 +54,7 @@ export async function addEventManagerToChurchAction(
 
 export async function removeEventManagerFromChurchAction(
   data: RemoveEventManagerInput
-): Promise<AdminActionState> {
+): Promise<EventManagerActionState> {
   const parsed = removeEventManagerSchema.safeParse(data);
   if (!parsed.success) return { error: "Missing required fields." };
 

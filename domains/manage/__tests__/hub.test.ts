@@ -1,6 +1,7 @@
 jest.mock("server-only", () => ({}));
 jest.mock("@/lib/db", () => {
   const { fakeTable } = jest.requireActual("@/domains/roles/testing");
+  const upcoming = { isDraft: false, datetime: new Date(Date.now() + 864e5) };
   return {
     prisma: {
       church: fakeTable([
@@ -12,8 +13,20 @@ jest.mock("@/lib/db", () => {
         { id: "o2", churchId: "c1", memberships: [] },
       ]),
       event: fakeTable([
-        { id: "e1", churchId: "c1", organiserId: "o1", seriesId: null },
-        { id: "e2", churchId: "c2", organiserId: null, seriesId: null },
+        {
+          id: "e1",
+          churchId: "c1",
+          organiserId: "o1",
+          seriesId: null,
+          ...upcoming,
+        },
+        {
+          id: "e2",
+          churchId: "c2",
+          organiserId: null,
+          seriesId: null,
+          ...upcoming,
+        },
       ]),
       series: fakeTable([{ id: "s1", churchId: "c1", organiserId: "o1" }]),
     },

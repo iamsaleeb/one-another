@@ -22,8 +22,8 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import {
   addEventManagerToChurchAction,
   removeEventManagerFromChurchAction,
-  type AdminActionState,
-} from "@/domains/admin/actions/admin";
+  type EventManagerActionState,
+} from "@/domains/churches/actions/event-managers";
 import {
   addEventManagerSchema,
   type AddEventManagerInput,
@@ -53,7 +53,7 @@ export function ChurchEventManagersCard({
   const { isSubmitting } = form.formState;
   const [addSuccess, setAddSuccess] = useState<string>();
 
-  const [removeState, setRemoveState] = useState<AdminActionState>({});
+  const [removeState, setRemoveState] = useState<EventManagerActionState>({});
   const [removePending, startRemove] = useTransition();
 
   const onAdd = form.handleSubmit(async (data) => {

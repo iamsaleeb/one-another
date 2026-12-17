@@ -4,7 +4,6 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Toaster } from "@/components/ui/sonner";
 import { NativeShell } from "@/components/native/native-shell";
-import { OfflineBanner } from "@/components/native/offline-banner";
 import { siteUrl } from "@/lib/site-url";
 import "./globals.css";
 
@@ -42,7 +41,6 @@ export default function RootLayout({
       >
         {children}
         <Toaster />
-        <OfflineBanner />
         <NativeShell />
         <Analytics />
         <SpeedInsights />

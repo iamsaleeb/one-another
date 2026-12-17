@@ -121,13 +121,6 @@
     <button id="retry" type="button">Retry</button>
     <script>
       (function () {
-        var plugins = (window.Capacitor && window.Capacitor.Plugins) || {};
-        // The app's own screens hide the splash; this page has to do it too,
-        // or a launch with no connection sits on the splash.
-        if (plugins.SplashScreen) plugins.SplashScreen.hide();
-        // Dark status bar text on the light background.
-        if (plugins.SystemBars) plugins.SystemBars.setStyle({ style: "LIGHT" });
-
         // The native shell also lands here when the server answers with an
         // error, so don't blame the connection when the phone is online.
         if (navigator.onLine) {

@@ -28,30 +28,9 @@ const config: CapacitorConfig = {
         errorPath,
       }
     : undefined,
-  plugins: {
-    // The app hides the splash once its first screen has mounted
-    // (NativeShell). The auto-hide is only a safety net in case it never does.
-    SplashScreen: {
-      launchAutoHide: true,
-      launchShowDuration: 10000,
-      launchFadeOutDuration: 200,
-      backgroundColor: "#fafafa",
-    },
-    // Capacitor's built-in status and navigation bar API. Its default
-    // `insetsHandling: "native"` keeps the WebView edge to edge on Android,
-    // so `env(safe-area-inset-*)` (the `pt-safe`/`pb-safe` utilities) holds
-    // the real insets.
-    SystemBars: {
-      initialViewportFitValueHint: "cover",
-      // Dark text over the light splash; each layout sets its own style
-      // once mounted (SystemBarsStyleSetter).
-      style: "LIGHT",
-    },
-    // Keyboard: left on its default `resize: "native"`, which shrinks the iOS
-    // WebView above the keyboard so focused inputs and fixed action bars stay
-    // visible. Android resizes through SystemBars. Don't set
-    // `resizeOnFullScreen`: SystemBars warns it conflicts with its insets.
-  },
+  // Plugins run on their defaults. Keyboard's `resize: "native"` shrinks the
+  // iOS WebView above the keyboard so focused inputs stay visible; don't set
+  // `resizeOnFullScreen`, which conflicts with SystemBars' inset handling.
 };
 
 export default config;

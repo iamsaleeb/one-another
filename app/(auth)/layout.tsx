@@ -1,5 +1,3 @@
-import { SystemBarsStyleSetter } from "@/components/native/system-bars-style";
-
 export default function AuthLayout({
   children,
 }: {
@@ -16,7 +14,6 @@ export default function AuthLayout({
         </span>
       </div>
       {children}
-      <SystemBarsStyleSetter statusBar="background" />
     </main>
   );
 }

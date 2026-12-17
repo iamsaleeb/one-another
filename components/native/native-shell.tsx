@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 import { Capacitor, type PluginListenerHandle } from "@capacitor/core";
-import { SplashScreen } from "@capacitor/splash-screen";
 import { Keyboard } from "@capacitor/keyboard";
 
 // Set on <html> while the software keyboard is up; the `keyboard-open:`
@@ -12,16 +11,10 @@ export const KEYBOARD_OPEN_CLASS = "keyboard-open";
 const FIELD = "input, textarea, select, [contenteditable='true']";
 
 // Native-shell setup that belongs to the whole app rather than a screen:
-// hides the splash once the first screen has mounted, and wires the keyboard.
+// wires the software keyboard.
 export function NativeShell() {
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
-
-    // Straight away, not in requestAnimationFrame: on Android 12+ the splash
-    // blocks the window from drawing until hide() is called, so the WebView
-    // never produces a frame and a rAF callback would wait for the 10s
-    // launchShowDuration fallback. The DOM is committed by now.
-    void SplashScreen.hide();
 
     // iOS shows a prev/next/done bar above the keyboard; native apps don't.
     if (Capacitor.getPlatform() === "ios") {

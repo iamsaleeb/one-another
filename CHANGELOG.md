@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.20.0](https://github.com/iamsaleeb/one-another/compare/one-another-v0.19.0...one-another-v0.20.0) (2026-12-19)
+
+
+### Features
+
+* **events:** Categories as a code registry, with Category details and Seasons ([#165](https://github.com/iamsaleeb/one-another/issues/165)) ([ecc177a](https://github.com/iamsaleeb/one-another/commit/ecc177a290956a73447ab6e18e4776ef5deef0a0))
+* **manage:** Needs attention lists Access requests to review ([#174](https://github.com/iamsaleeb/one-another/issues/174)) ([4f5a51b](https://github.com/iamsaleeb/one-another/commit/4f5a51b34a8fcf34faa7caf64a005b54e2a5f06d))
+* **manage:** one Manage hub replaces the Manage and Admin tabs ([#173](https://github.com/iamsaleeb/one-another/issues/173)) ([f71ddcb](https://github.com/iamsaleeb/one-another/commit/f71ddcb7ac3ef22fb1e7487dd9e9d4bd2b4eb14c))
+* **native:** Capacitor 9, FCM without the community plugin, offline page ([#177](https://github.com/iamsaleeb/one-another/issues/177)) ([8a21f25](https://github.com/iamsaleeb/one-another/commit/8a21f25f5e76de9877d3cd9110c376c584752461))
+* **organisers:** Organisers host a Church's Events and Series ([#167](https://github.com/iamsaleeb/one-another/issues/167)) ([3d00be8](https://github.com/iamsaleeb/one-another/commit/3d00be8b01f92fb28b68e4d8aed5a1f166898001))
+* **seed:** demo users for every Grant, and Access requests to review ([#175](https://github.com/iamsaleeb/one-another/issues/175)) ([f07a860](https://github.com/iamsaleeb/one-another/commit/f07a860bf56c04e8fe6733ce0b01295602859bd4))
+* **ui:** dvh units, a skeleton on every route, optimistic follow and register ([#171](https://github.com/iamsaleeb/one-another/issues/171)) ([38023e3](https://github.com/iamsaleeb/one-another/commit/38023e315583653d893f64c8c81630f4eec39702))
+
+
+### Bug Fixes
+
+* harden sign-in and server for launch ([#169](https://github.com/iamsaleeb/one-another/issues/169)) ([7296a09](https://github.com/iamsaleeb/one-another/commit/7296a09211016d82d7eb863f75b42796116cd563))
+
 ## [0.19.0](https://github.com/iamsaleeb/one-another/compare/one-another-v0.18.0...one-another-v0.19.0) (2026-12-04)
 
 

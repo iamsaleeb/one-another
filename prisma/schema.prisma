@@ -202,8 +202,6 @@ model Event {
   // Unset or off unless the Event requires registration. A capacity is
   // positive (a CHECK constraint in the migration); null means no limit.
   capacity             Int?
-  collectPhone         Boolean                @default(false) @map("collect_phone")
-  collectNotes         Boolean                @default(false) @map("collect_notes")
   // Attendees choose which of the Event's days they come to. Only a Category
   // that allows it may turn it on.
   allowPartialDays     Boolean                @default(false) @map("allow_partial_days")
@@ -246,8 +244,6 @@ model EventAttendee {
   id           String                  @id @default(cuid())
   eventId      String                  @map("event_id")
   userId       String                  @map("user_id")
-  phone        String?
-  notes        String?
   // The days (YYYY-MM-DD, in the Event's timezone) this Attendee comes to,
   // when the Event allows partial days; otherwise empty.
   selectedDays String[]                @default([]) @map("selected_days")
@@ -518,6 +514,7 @@ enum Cadence {
 }
 
 enum QuestionType {
+  PHONE
   SHORT_TEXT
   LONG_TEXT
   YES_NO

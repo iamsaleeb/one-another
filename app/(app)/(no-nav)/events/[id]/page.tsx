@@ -19,13 +19,11 @@ import { auth } from "@/auth";
 import {
   getEventById,
   getEventAttendees,
-  getMyEventAttendance,
   getIsEventSaved,
 } from "@/domains/events/actions/data";
-import {
-  getEventQuestions,
-  getMyResponses,
-} from "@/domains/events/questions/data";
+import { getEventQuestions } from "@/domains/events/questions/data";
+import { getMyRegistration } from "@/domains/events/registration/data";
+import { whatItCollects } from "@/domains/events/registration/rules";
 import { categoryLabel } from "@/domains/events/categories";
 import { readDetails } from "@/domains/events/categories/details";
 import { getCategoryUi } from "@/domains/events/categories/ui";
@@ -34,13 +32,13 @@ import { EventDatetime } from "@/domains/events/components/event-datetime";
 import { hasEnded, hasHappened } from "@/domains/events/lib/timing";
 import { takesHelpers } from "@/domains/events/lib/helpers-wanted";
 import { LiveBadge } from "@/domains/events/components/live-badge";
-import { getEventDays } from "@/lib/datetime";
 import { InfoField } from "@/components/info-field";
 import { HeroBanner } from "@/components/hero-banner";
 import { DeleteEventButton } from "./_components/delete-event-button";
 import { CancelEventButton } from "./_components/cancel-event-button";
 import { UncancelEventButton } from "./_components/uncancel-event-button";
 import { EventActionBar } from "./_components/event-action-bar";
+import { getProfileUser } from "@/domains/profile/actions/data";
 import { getMySeriesFollow } from "@/domains/series/actions/data";
 import {
   getMyRequestForResource,
@@ -83,15 +81,15 @@ export default async function EventDetailPage({ params }: Props) {
     auth(),
   ]);
 
-  const [event, myAttendance, isSaved] = await Promise.all([
+  const [event, registration, isSaved, profile] = await Promise.all([
     getEventById(id),
-    userId ? getMyEventAttendance(id, userId) : Promise.resolve(null),
+    userId ? getMyRegistration(id, userId) : Promise.resolve(null),
     userId ? getIsEventSaved(id, userId) : Promise.resolve(false),
+    userId ? getProfileUser(userId) : Promise.resolve(null),
   ]);
 
   if (!event) notFound();
 
-  const isRegistered = myAttendance !== null;
   const myFollow =
     userId && event.series
       ? await getMySeriesFollow(event.series.id, userId)
@@ -118,28 +116,12 @@ export default async function EventDetailPage({ params }: Props) {
 
   if (event.isDraft && !canEdit) notFound();
 
-  const [attendees, myResponses] = await Promise.all([
-    canViewAttendees ? getEventAttendees(id) : Promise.resolve(undefined),
-    userId && questions.length > 0 && isRegistered
-      ? getMyResponses(id, userId)
-      : Promise.resolve(
-          {} as Record<
-            string,
-            { answer: string | null; fileUrl: string | null }
-          >
-        ),
-  ]);
+  const attendees = canViewAttendees ? await getEventAttendees(id) : undefined;
 
   // Its Category details, and the section that shows them. Details that
   // can't be read are reported and left out.
   const details = readDetails(event);
   const DetailsSection = getCategoryUi(event.category)?.DetailsSection;
-  // The days an Event open to partial days can be attended: its start to its
-  // end.
-  const partialDays =
-    event.allowPartialDays && event.datetime && event.endDatetime
-      ? getEventDays(event.datetime, event.endDatetime, event.timezone)
-      : [];
 
   return (
     <div className="bg-background">
@@ -291,30 +273,21 @@ export default async function EventDetailPage({ params }: Props) {
         eventId={event.id}
         eventTitle={event.title}
         requiresRegistration={event.requiresRegistration}
-        isRegistered={isRegistered}
         isSaved={isSaved}
         series={event.series}
         isFollowingSeries={myFollow !== null}
         isAuthenticated={!!userId}
         userName={session?.user?.name ?? ""}
+        profilePhone={profile?.phone}
         capacity={event.capacity}
         spotsUsed={event._count.attendees}
-        collectPhone={event.collectPhone}
-        collectNotes={event.collectNotes}
+        collects={whatItCollects(event, questions)}
+        registration={registration}
         price={event.price}
         isCancelled={!!event.cancelledAt}
         isDraft={event.isDraft}
         isEnded={hasEnded(event)}
         attendees={attendees}
-        partialDays={partialDays}
-        questions={questions}
-        existingResponses={myResponses}
-        existingSelectedDays={
-          // None chosen yet (or chosen before days could be): offer them all.
-          myAttendance?.selectedDays.length
-            ? myAttendance.selectedDays
-            : undefined
-        }
       />
     </div>
   );

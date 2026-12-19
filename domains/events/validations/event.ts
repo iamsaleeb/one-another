@@ -34,8 +34,6 @@ const eventFields = z.object({
     .positive()
     .max(LIMITS.capacity, `Capacity can be at most ${LIMITS.capacity}`)
     .optional(),
-  collectPhone: z.boolean().optional(),
-  collectNotes: z.boolean().optional(),
   // Attendees choose which of its days they come to; only where the Category
   // allows it. An Event's days run from its start to its end.
   allowPartialDays: z.boolean().optional(),
@@ -86,12 +84,6 @@ export const cancelEventSchema = z.object({
 export type CancelEventInput = z.infer<typeof cancelEventSchema>;
 
 export const registrationFormSchema = z.object({
-  phone: text(LIMITS.phone)
-    .transform((v) => v || undefined)
-    .optional(),
-  notes: text(LIMITS.notes)
-    .transform((v) => v || undefined)
-    .optional(),
   selectedDays: z.array(z.string()).optional(),
   responses: z.record(z.string().min(1), responseValueSchema).optional(),
 });

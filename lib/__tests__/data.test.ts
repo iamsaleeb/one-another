@@ -19,7 +19,6 @@ jest.mock("@/lib/db", () => ({
 
 import {
   getEventById,
-  getMyEventAttendance,
   getEventAttendees,
   getMyEventsPaged,
   getMyRegistrationsPaged,
@@ -53,8 +52,6 @@ const mockChurchFindUnique = prisma.church.findUnique as jest.Mock;
 const mockSeriesFindMany = prisma.series.findMany as jest.Mock;
 const mockSeriesFindUnique = prisma.series.findUnique as jest.Mock;
 const mockEventAttendeeFindMany = prisma.eventAttendee.findMany as jest.Mock;
-const mockEventAttendeeFindUnique = prisma.eventAttendee
-  .findUnique as jest.Mock;
 const mockSavedEventFindUnique = prisma.savedEvent.findUnique as jest.Mock;
 const mockChurchFollowerFindMany = prisma.churchFollower.findMany as jest.Mock;
 const mockChurchFollowerFindUnique = prisma.churchFollower
@@ -131,26 +128,6 @@ describe("getEventById", () => {
   it("returns null when the event does not exist", async () => {
     mockEventFindUnique.mockResolvedValue(null);
     expect(await getEventById("not-found")).toBeNull();
-  });
-});
-
-describe("getMyEventAttendance", () => {
-  it("queries eventAttendee with compound key", async () => {
-    const attendanceRecord = { userId: "user-1", selectedDays: [] };
-    mockEventAttendeeFindUnique.mockResolvedValue(attendanceRecord);
-
-    const result = await getMyEventAttendance("evt-1", "user-1");
-
-    expect(result).toEqual(attendanceRecord);
-    expect(mockEventAttendeeFindUnique).toHaveBeenCalledWith({
-      where: { eventId_userId: { eventId: "evt-1", userId: "user-1" } },
-      select: { userId: true, selectedDays: true },
-    });
-  });
-
-  it("returns null when user is not attending", async () => {
-    mockEventAttendeeFindUnique.mockResolvedValue(null);
-    expect(await getMyEventAttendance("evt-1", "user-99")).toBeNull();
   });
 });
 
@@ -500,16 +477,14 @@ describe("getEventAttendees", () => {
   const sampleAttendees = [
     {
       id: "ea-1",
-      phone: "+61400000000",
-      notes: "Vegetarian",
       selectedDays: [],
+      responses: [{ id: "r-1", answer: "+61400000000" }],
       user: { id: "user-1", name: "Alice", email: "alice@example.com" },
     },
     {
       id: "ea-2",
-      phone: null,
-      notes: null,
       selectedDays: [],
+      responses: [],
       user: { id: "user-2", name: "Bob", email: "bob@example.com" },
     },
   ];
@@ -524,10 +499,13 @@ describe("getEventAttendees", () => {
       where: { eventId: "evt-1" },
       select: {
         id: true,
-        phone: true,
-        notes: true,
         selectedDays: true,
         user: { select: { id: true, name: true, email: true } },
+        responses: {
+          where: { answer: { not: null }, question: { type: "PHONE" } },
+          select: { id: true, answer: true },
+          orderBy: { question: { order: "asc" } },
+        },
         _count: { select: { responses: true } },
       },
       orderBy: { createdAt: "asc" },
@@ -544,10 +522,13 @@ describe("getEventAttendees", () => {
       where: { eventId: "evt-empty" },
       select: {
         id: true,
-        phone: true,
-        notes: true,
         selectedDays: true,
         user: { select: { id: true, name: true, email: true } },
+        responses: {
+          where: { answer: { not: null }, question: { type: "PHONE" } },
+          select: { id: true, answer: true },
+          orderBy: { question: { order: "asc" } },
+        },
         _count: { select: { responses: true } },
       },
       orderBy: { createdAt: "asc" },

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { updateTag } from "next/cache";
 import { NotificationType, type Prisma } from "@prisma/client";
 import { prisma, type Db } from "@/lib/db";
-import { getEventDays, isValidTimeZone } from "@/lib/datetime";
+import { isValidTimeZone } from "@/lib/datetime";
 import {
   eventSubject,
   type Action,
@@ -34,6 +34,7 @@ import { isPubliclyVisible, publishedEvent } from "./lib/visibility";
 import { lockedQuestionsError, syncEventQuestions } from "./questions/dal";
 import { checkAnswers, saveAnswers } from "./questions/responses";
 import type { ResponseInput } from "./questions/validations";
+import { chosenDays, openDays } from "./registration/rules";
 import { createEventSchema, type SaveDraftInput } from "./validations/event";
 
 // The Event lifecycle (see GLOSSARY.md): every change to an Event's state, and
@@ -207,8 +208,6 @@ async function normalise(
       description: input.description || "",
       requiresRegistration: registers,
       capacity: registers ? (input.capacity ?? null) : null,
-      collectPhone: registers && (input.collectPhone ?? false),
-      collectNotes: registers && (input.collectNotes ?? false),
       allowPartialDays: partialDays,
       categoryDetails: details.value as Prisma.InputJsonObject,
       price: input.price ?? null,
@@ -444,7 +443,7 @@ export async function createEvent(
         },
         select: { id: true },
       });
-      if (input.questions && input.questions.length > 0)
+      if (n.fields.requiresRegistration && input.questions?.length)
         await syncEventQuestions(id, input.questions, userId, tx);
       await grantCreator(tx, ability, userId, id, { churchId, organiserId });
       if (!isDraft && seriesId) {
@@ -556,8 +555,12 @@ export async function saveEvent(
       )
         return { error: "Unauthorised." };
 
-      if (input.questions !== undefined) {
-        const locked = await lockedQuestionsError(tx, id, input.questions);
+      // Without registration there is nobody to ask, so there are no
+      // questions, answered or not.
+      const { requiresRegistration } = n.fields;
+      const questions = requiresRegistration ? input.questions : [];
+      if (requiresRegistration && questions) {
+        const locked = await lockedQuestionsError(tx, id, questions);
         if (locked) return { error: locked };
       }
 
@@ -591,14 +594,15 @@ export async function saveEvent(
       // As if created there: the mover keeps editing it.
       if (moved)
         await grantCreator(tx, ability, userId, id, { churchId, organiserId });
-      if (input.questions !== undefined)
-        await syncEventQuestions(id, input.questions, userId, tx);
 
       // With registration turned off the Event has no Attendees, and the
       // update above holds its row, so no registration can slip in after.
       // Each one keeps hearing about it as a user who saved it.
-      if (existing.requiresRegistration && !n.fields.requiresRegistration)
+      if (existing.requiresRegistration && !requiresRegistration)
         await registrationsBecomeSaves(tx, id);
+      // After that, as the answers that lock questions go with the Attendees.
+      if (questions !== undefined)
+        await syncEventQuestions(id, questions, userId, tx);
 
       await syncReminders(tx, id);
 
@@ -733,8 +737,6 @@ export async function deleteEvent(
 // needs a Grant, only a signed-in user.
 
 export interface Registration {
-  phone?: string;
-  notes?: string;
   selectedDays?: string[];
   responses?: ResponseInput[];
 }
@@ -752,29 +754,18 @@ async function lockEvent(tx: Db, id: string) {
 // The days an Attendee comes to. An Event open to partial days keeps only the
 // chosen days inside it, and needs at least one; otherwise there are none to
 // keep, so a registration from before partial days were turned off loses its.
-function chosenDays(
-  {
-    datetime,
-    endDatetime,
-    timezone,
-    allowPartialDays,
-  }: {
-    datetime: Date | null;
-    endDatetime: Date | null;
-    timezone: string | null;
-    allowPartialDays: boolean;
-  },
-  selected: string[] = []
+function daysToKeep(
+  event: Parameters<typeof openDays>[0],
+  selected?: string[]
 ): { error: string } | { days: string[] } {
-  if (!allowPartialDays) return { days: [] };
-  if (!datetime || !endDatetime) {
+  if (!event.allowPartialDays) return { days: [] };
+  if (!event.datetime || !event.endDatetime) {
     return {
       error:
         "This event is missing its dates, so choosing days is unavailable.",
     };
   }
-  const open = new Set(getEventDays(datetime, endDatetime, timezone));
-  const days = selected.filter((d) => open.has(d));
+  const days = chosenDays(openDays(event), selected);
   if (days.length === 0) {
     return { error: "Please select at least one valid day to attend." };
   }
@@ -784,13 +775,9 @@ function chosenDays(
 // Only this Attendee's view of the Event changed; public lists carry no
 // attendee counts, so they stay cached.
 function invalidateAttendance(id: string, userId: string) {
-  [
-    `event-${id}`,
-    `event-questions-${id}`,
-    `user-attendance-${userId}-${id}`,
-    `user-events-${userId}`,
-    `user-responses-${id}-${userId}`,
-  ].forEach((tag) => updateTag(tag));
+  [`event-${id}`, `event-questions-${id}`, `user-events-${userId}`].forEach(
+    (tag) => updateTag(tag)
+  );
 }
 
 // Only this user's own lists and their view of the Event changed.
@@ -826,8 +813,6 @@ export async function attendEvent(
           timezone: true,
           requiresRegistration: true,
           capacity: true,
-          collectPhone: true,
-          collectNotes: true,
           allowPartialDays: true,
         },
       });
@@ -844,7 +829,7 @@ export async function attendEvent(
         select: { id: true },
       });
 
-      const chosen = chosenDays(event, registration.selectedDays);
+      const chosen = daysToKeep(event, registration.selectedDays);
       if ("error" in chosen) return chosen;
       const answers = await checkAnswers(
         tx,
@@ -863,12 +848,7 @@ export async function attendEvent(
         return { error: FULLY_BOOKED };
       }
 
-      // Only what the Event collects is kept.
-      const details = {
-        phone: event.collectPhone ? (registration.phone ?? null) : null,
-        notes: event.collectNotes ? (registration.notes ?? null) : null,
-        selectedDays: chosen.days,
-      };
+      const details = { selectedDays: chosen.days };
       const attendee = existing
         ? await tx.eventAttendee.update({
             where: { id: existing.id },

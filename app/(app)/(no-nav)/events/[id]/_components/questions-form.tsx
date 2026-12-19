@@ -30,9 +30,9 @@ import {
 import { type RegistrationFormValues } from "@/domains/events/validations/event";
 
 interface QuestionsFormProps {
+  // The questions on this screen.
   questions: Question[];
   control: Control<RegistrationFormValues>;
-  activeIndex?: number;
   disabled?: boolean;
 }
 
@@ -45,7 +45,6 @@ interface UploadState {
 export function QuestionsForm({
   questions,
   control,
-  activeIndex,
   disabled,
 }: QuestionsFormProps) {
   const userId = useSession().data?.user?.id;
@@ -95,13 +94,11 @@ export function QuestionsForm({
   }
 
   const labelClass =
-    activeIndex !== undefined ? "text-xl font-semibold" : "text-sm font-medium";
+    questions.length === 1 ? "text-xl font-semibold" : "text-sm font-medium";
 
   return (
     <div className="flex flex-col gap-6">
-      {questions.map((q, index) => {
-        if (activeIndex !== undefined && index !== activeIndex) return null;
-
+      {questions.map((q) => {
         return (
           <Field key={q.id}>
             <FieldLabel
@@ -113,7 +110,8 @@ export function QuestionsForm({
               {q.required && <span className="text-destructive ml-1">*</span>}
             </FieldLabel>
 
-            {q.type === QuestionType.SHORT_TEXT && (
+            {(q.type === QuestionType.SHORT_TEXT ||
+              q.type === QuestionType.PHONE) && (
               <Controller
                 control={control}
                 name={`responses.${q.id}.answer`}
@@ -125,8 +123,17 @@ export function QuestionsForm({
                       aria-invalid={fieldState.invalid}
                       value={field.value ?? ""}
                       disabled={disabled}
-                      maxLength={LIMITS.shortAnswer}
-                      placeholder="Your answer..."
+                      {...(q.type === QuestionType.PHONE
+                        ? {
+                            type: "tel",
+                            autoComplete: "tel",
+                            maxLength: LIMITS.phone,
+                            placeholder: "+61 491 570 006",
+                          }
+                        : {
+                            maxLength: LIMITS.shortAnswer,
+                            placeholder: "Your answer...",
+                          })}
                     />
                     <FieldError errors={[fieldState.error]} />
                   </>

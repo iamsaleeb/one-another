@@ -9,7 +9,6 @@ export const LIMITS = {
   description: 5000,
   agendaDescription: 1000,
   message: 500, // cancellation reasons
-  notes: 1000,
   phone: 30,
   shortAnswer: 200,
   longAnswer: 2000,

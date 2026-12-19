@@ -95,12 +95,14 @@ describe("text limits", () => {
     ).toBe(false);
   });
 
-  it("caps cancellation reasons, registration notes and request messages", () => {
+  it("caps cancellation reasons, registration answers and request messages", () => {
     expect(
       cancelEventSchema.safeParse({ reason: long(LIMITS.message) }).success
     ).toBe(false);
     expect(
-      registrationFormSchema.safeParse({ notes: long(LIMITS.notes) }).success
+      registrationFormSchema.safeParse({
+        responses: { q1: { answer: long(LIMITS.longAnswer) } },
+      }).success
     ).toBe(false);
     expect(
       SubmitRequestSchema.safeParse({

@@ -140,7 +140,8 @@ export function ResponsesTable({
                               </a>
                             </Button>
                           )}
-                          {(q.type === QuestionType.SHORT_TEXT ||
+                          {(q.type === QuestionType.PHONE ||
+                            q.type === QuestionType.SHORT_TEXT ||
                             q.type === QuestionType.LONG_TEXT ||
                             q.type === QuestionType.MULTIPLE_CHOICE) && (
                             <span

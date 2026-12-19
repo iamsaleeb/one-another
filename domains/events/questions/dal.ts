@@ -5,7 +5,9 @@ import { prisma, type Db } from "@/lib/db";
 import type { QuestionInput } from "./validations";
 
 export const QUESTIONS_LOCKED =
-  "Questions can't be changed once people have answered them.";
+  "Questions can't be changed once people have answered them. You can still add optional ones after them.";
+export const ADDED_MUST_BE_OPTIONAL =
+  "People have already registered, so questions you add now must be optional.";
 
 async function hasResponses(db: Db, eventId: string): Promise<boolean> {
   const count = await db.eventAttendeeResponse.count({
@@ -15,9 +17,10 @@ async function hasResponses(db: Db, eventId: string): Promise<boolean> {
   return count > 0;
 }
 
-// Questions are locked once anyone has answered them. A save that resends
-// them unchanged is fine; one that changes them gets QUESTIONS_LOCKED, so the
-// caller can refuse it before writing anything.
+// Questions are locked once anyone has answered them: they stay as they are,
+// first and in order. Only optional ones may be added after them, so nobody's
+// Registration becomes incomplete. Anything else is refused here, before the
+// caller writes anything.
 export async function lockedQuestionsError(
   db: Db,
   eventId: string,
@@ -29,19 +32,21 @@ export async function lockedQuestionsError(
     orderBy: { order: "asc" },
     select: { type: true, label: true, options: true, required: true },
   });
-  const unchanged =
-    existing.length === questions.length &&
-    existing.every((e, i) => {
-      const q = questions[i];
-      return (
-        e.type === q.type &&
-        e.label === q.label &&
-        e.required === q.required &&
-        e.options.length === q.options.length &&
-        e.options.every((o, j) => o === q.options[j])
-      );
-    });
-  return unchanged ? null : QUESTIONS_LOCKED;
+  const kept = existing.every((e, i) => {
+    const q = questions.at(i);
+    return (
+      q !== undefined &&
+      e.type === q.type &&
+      e.label === q.label &&
+      e.required === q.required &&
+      e.options.length === q.options.length &&
+      e.options.every((o, j) => o === q.options[j])
+    );
+  });
+  if (!kept) return QUESTIONS_LOCKED;
+  return questions.slice(existing.length).some((q) => q.required)
+    ? ADDED_MUST_BE_OPTIONAL
+    : null;
 }
 
 async function replaceQuestions(
@@ -49,18 +54,23 @@ async function replaceQuestions(
   eventId: string,
   questions: QuestionInput[]
 ) {
-  // Locked: callers check lockedQuestionsError first, so these are unchanged.
-  if (await hasResponses(db, eventId)) return;
+  // Locked: callers check lockedQuestionsError first, so the stored ones are
+  // unchanged and only those after them are new.
+  const kept = (await hasResponses(db, eventId))
+    ? await db.eventQuestion.count({ where: { eventId } })
+    : 0;
+  if (kept === 0) await db.eventQuestion.deleteMany({ where: { eventId } });
 
-  await db.eventQuestion.deleteMany({ where: { eventId } });
+  const added = questions.slice(kept);
+  if (added.length === 0) return;
   await db.eventQuestion.createMany({
-    data: questions.map((q, i) => ({
+    data: added.map((q, i) => ({
       eventId,
       type: q.type,
       label: q.label,
       options: q.options,
       required: q.required,
-      order: i,
+      order: kept + i,
       libraryItemId: q.libraryItemId ?? null,
     })),
   });

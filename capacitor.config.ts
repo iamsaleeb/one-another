@@ -28,7 +28,7 @@ const config: CapacitorConfig = {
   server: serverUrl
     ? {
         url: serverUrl,
-        // Plain HTTP is only allowed for the local dev server.
+        // Plain HTTP is only for a local dev server; use https otherwise.
         cleartext: serverUrl.startsWith("http://"),
         errorPath,
         ...(search && { allowNavigation: [host] }),

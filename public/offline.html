@@ -17,6 +17,7 @@
       Keep it in one file: Android loads nothing else from the bundle here.
     -->
     <style>
+      /* Light theme colours from app/globals.css: keep in sync. */
       :root {
         --background: #fafafa;
         --foreground: #18181b;
@@ -123,8 +124,8 @@
         // (scripts/set-offline-retry-url.mjs).
         var serverUrl = "__SERVER_URL__";
 
-        // The native shell also lands here when the server answers with an
-        // error, so don't blame the connection when the phone is online.
+        // Android also lands here when the server answers with an error, so
+        // don't blame the connection when the phone is online.
         if (navigator.onLine) {
           document.getElementById("title").textContent = "Can't reach 1Another";
           document.getElementById("message").textContent =
@@ -133,6 +134,9 @@
 
         var button = document.getElementById("retry");
         function retry() {
+          // A tap and the `online` event can arrive together. On iOS a second
+          // navigation cancels the first, which would bring this page back.
+          if (button.disabled) return;
           button.disabled = true;
           button.textContent = "Trying…";
           window.location.replace(serverUrl);

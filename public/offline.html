@@ -14,10 +14,8 @@
     <!--
       Shown by the native shell (capacitor.config.ts `server.errorPath`) when
       a page load fails. Bundled with the app, so no network is needed.
-      cap-server.js is written by the capacitor:copy:before hook and sets
-      window.CAP_SERVER_URL, where Retry goes.
+      Keep it in one file: Android loads nothing else from the bundle here.
     -->
-    <script src="cap-server.js"></script>
     <style>
       :root {
         --background: #fafafa;
@@ -121,6 +119,10 @@
     <button id="retry" type="button">Retry</button>
     <script>
       (function () {
+        // Filled in by the capacitor:copy:after hook
+        // (scripts/set-offline-retry-url.mjs).
+        var serverUrl = "__SERVER_URL__";
+
         // The native shell also lands here when the server answers with an
         // error, so don't blame the connection when the phone is online.
         if (navigator.onLine) {
@@ -133,10 +135,7 @@
         function retry() {
           button.disabled = true;
           button.textContent = "Trying…";
-          if (window.CAP_SERVER_URL)
-            window.location.replace(window.CAP_SERVER_URL);
-          else if (window.history.length > 1) window.history.back();
-          else window.location.reload();
+          window.location.replace(serverUrl);
         }
         button.addEventListener("click", retry);
         // Back online: try again without waiting for a tap.

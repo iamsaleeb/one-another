@@ -51,6 +51,3 @@ next-env.d.ts
 
 # Written by `next dev` on every run (Next.js agent rules); not project policy.
 AGENTS.md
-
-# Written by the capacitor:copy:before hook (server URL for the offline page)
-/public/cap-server.js

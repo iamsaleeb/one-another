@@ -234,4 +234,8 @@ npx cap sync ios
 npx cap open ios
 ```
 
-For local development with a physical device, update the `server.url` in `capacitor.config.ts` to your machine's local IP address.
+The app loads the server set by `server.url` in `capacitor.config.ts`. To point a build somewhere else, such as your machine's local IP address or a Vercel preview, set `CAP_SERVER_URL` when syncing:
+
+```bash
+CAP_SERVER_URL="http://192.168.0.10:3000" npx cap sync android
+```

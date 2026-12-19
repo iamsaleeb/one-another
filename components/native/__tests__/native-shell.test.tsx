@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render } from "@testing-library/react";
 
 const listeners: Record<string, () => void> = {};
 const remove = jest.fn();
@@ -60,42 +60,11 @@ it("marks <html> while the keyboard is open", () => {
   expect(root).not.toHaveClass(KEYBOARD_OPEN_CLASS);
 });
 
-it("scrolls the focused field into view once the keyboard is up", () => {
-  render(
-    <>
-      <NativeShell />
-      <input />
-    </>
-  );
-  const input = screen.getByRole("textbox");
-  input.scrollIntoView = jest.fn();
-  input.focus();
-  listeners.keyboardDidShow();
-  expect(input.scrollIntoView).toHaveBeenCalledWith({
-    block: "center",
-    behavior: "smooth",
-  });
-});
-
-it("leaves non-fields alone when the keyboard shows", () => {
-  render(
-    <>
-      <NativeShell />
-      <button />
-    </>
-  );
-  const button = screen.getByRole("button");
-  button.scrollIntoView = jest.fn();
-  button.focus();
-  listeners.keyboardDidShow();
-  expect(button.scrollIntoView).not.toHaveBeenCalled();
-});
-
 it("removes its listeners and the class on unmount", async () => {
   const { unmount } = render(<NativeShell />);
   listeners.keyboardWillShow();
   unmount();
   await Promise.resolve();
-  expect(remove).toHaveBeenCalledTimes(3);
+  expect(remove).toHaveBeenCalledTimes(2);
   expect(root).not.toHaveClass(KEYBOARD_OPEN_CLASS);
 });

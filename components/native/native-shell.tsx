@@ -8,8 +8,6 @@ import { Keyboard } from "@capacitor/keyboard";
 // variant in globals.css hangs off it (e.g. to hide the bottom nav).
 export const KEYBOARD_OPEN_CLASS = "keyboard-open";
 
-const FIELD = "input, textarea, select, [contenteditable='true']";
-
 // Native-shell setup that belongs to the whole app rather than a screen:
 // wires the software keyboard.
 export function NativeShell() {
@@ -25,14 +23,6 @@ export function NativeShell() {
     const handles: Array<Promise<PluginListenerHandle>> = [
       Keyboard.addListener("keyboardWillShow", () => {
         root.classList.add(KEYBOARD_OPEN_CLASS);
-      }),
-      // The WebView has shrunk above the keyboard by now: make sure the
-      // focused field didn't end up under it.
-      Keyboard.addListener("keyboardDidShow", () => {
-        const field = document.activeElement;
-        if (field instanceof HTMLElement && field.matches(FIELD)) {
-          field.scrollIntoView({ block: "center", behavior: "smooth" });
-        }
       }),
       Keyboard.addListener("keyboardWillHide", () => {
         root.classList.remove(KEYBOARD_OPEN_CLASS);

@@ -16,6 +16,11 @@ const serverUrl =
 // `webDir`, so it's bundled with the app and works with no connection.
 const errorPath = "offline.html";
 
+// Android only gives the native bridge to pages matching `server.url` exactly,
+// so a query (a Vercel share token) would leave every plugin unavailable.
+// Allowing the host itself restores it.
+const { host, search } = new URL(serverUrl ?? "https://localhost");
+
 const config: CapacitorConfig = {
   appId: "com.oneanother.app",
   appName: "1Another",
@@ -26,9 +31,15 @@ const config: CapacitorConfig = {
         // Plain HTTP is only allowed for the local dev server.
         cleartext: serverUrl.startsWith("http://"),
         errorPath,
+        ...(search && { allowNavigation: [host] }),
       }
     : undefined,
-  // Plugins run on their defaults. Keyboard's `resize: "native"` shrinks the
+  plugins: {
+    // app/layout.tsx sets `viewport-fit=cover`; saying so up front saves
+    // Android a layout jump on launch, before it has read the page.
+    SystemBars: { initialViewportFitValueHint: "cover" },
+  },
+  // Keyboard runs on its defaults: `resize: "native"` shrinks the
   // iOS WebView above the keyboard so focused inputs stay visible; don't set
   // `resizeOnFullScreen`, which conflicts with SystemBars' inset handling.
 };

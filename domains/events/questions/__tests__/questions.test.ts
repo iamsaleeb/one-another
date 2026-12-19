@@ -1,7 +1,11 @@
 jest.mock("@/lib/db", () => ({
   prisma: {
     eventAttendeeResponse: { count: jest.fn() },
-    eventQuestion: { deleteMany: jest.fn(), createMany: jest.fn() },
+    eventQuestion: {
+      count: jest.fn(),
+      deleteMany: jest.fn(),
+      createMany: jest.fn(),
+    },
     questionLibraryItem: { upsert: jest.fn() },
     $transaction: jest.fn(),
   },
@@ -75,6 +79,7 @@ describe("syncEventQuestions", () => {
 
   it("silently skips sync when responses already exist (questions locked)", async () => {
     mockResponseCount.mockResolvedValue(1);
+    (prisma.eventQuestion.count as jest.Mock).mockResolvedValue(1);
 
     await expect(
       syncEventQuestions("evt-1", [baseQuestion], "user-1")

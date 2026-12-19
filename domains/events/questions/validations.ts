@@ -6,6 +6,7 @@ import { LIMITS, text } from "@/lib/validations/limits";
 export { QuestionType };
 
 export const TYPE_LABELS: Record<QuestionType, string> = {
+  PHONE: "Phone number",
   SHORT_TEXT: "Short text",
   LONG_TEXT: "Long text",
   YES_NO: "Yes / No",
@@ -42,6 +43,24 @@ export const questionSchema = z.object({
 });
 
 export type QuestionInput = z.infer<typeof questionSchema>;
+
+// Commonly asked, so the wizard adds them in one tap.
+export const READY_MADE_QUESTIONS: Array<
+  Pick<QuestionInput, "type" | "label" | "options" | "required">
+> = [
+  {
+    type: QuestionType.PHONE,
+    label: "Phone number",
+    options: [],
+    required: false,
+  },
+  {
+    type: QuestionType.LONG_TEXT,
+    label: "Dietary / accessibility needs",
+    options: [],
+    required: false,
+  },
+];
 
 // The question drawer's form. Options are objects so useFieldArray can key
 // them; blank ones are dropped on save.

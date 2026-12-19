@@ -57,9 +57,8 @@ export function StepReview({
     price,
     requiresRegistration,
     capacity,
-    collectPhone,
-    collectNotes,
     allowPartialDays,
+    questions,
   } = useWatch({ control });
 
   const CategoryReviewSummary = detailsUnreadable
@@ -152,15 +151,9 @@ export function StepReview({
                 </span>
               </p>
               <p className="text-sm">
-                Collect phone:{" "}
+                Questions:{" "}
                 <span className="text-muted-foreground">
-                  {collectPhone ? "Yes" : "No"}
-                </span>
-              </p>
-              <p className="text-sm">
-                Collect notes:{" "}
-                <span className="text-muted-foreground">
-                  {collectNotes ? "Yes" : "No"}
+                  {questions?.map((q) => q.label).join(", ") || "None"}
                 </span>
               </p>
               {getCategory(category)?.partialDays && (

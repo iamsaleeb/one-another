@@ -127,8 +127,6 @@ export function EventWizard({
           seriesId: series?.id ?? undefined,
           requiresRegistration: false,
           capacity: undefined,
-          collectPhone: false,
-          collectNotes: false,
           price: undefined,
           isDraft: false,
           photoUrl: undefined,
@@ -192,14 +190,7 @@ export function EventWizard({
     {
       label: "Registration",
       key: "registration",
-      fields: [
-        "price",
-        "requiresRegistration",
-        "capacity",
-        "collectPhone",
-        "collectNotes",
-        "allowPartialDays",
-      ],
+      fields: ["price", "requiresRegistration", "capacity", "allowPartialDays"],
     },
     ...(requiresRegistration
       ? [
@@ -225,13 +216,6 @@ export function EventWizard({
 
   // Clamp to the last step when steps are removed (e.g. requiresRegistration toggled off)
   const currentStep = Math.min(stepIndex, activeSteps.length - 1);
-
-  // Clear questions from form state when registration is disabled so they aren't persisted
-  useEffect(() => {
-    if (!requiresRegistration) {
-      form.setValue("questions", [], { shouldDirty: false });
-    }
-  }, [requiresRegistration, form]);
 
   const buildData = () => withInstants(form.getValues());
 
@@ -350,7 +334,9 @@ export function EventWizard({
         return (
           <StepQuestions
             libraryItems={libraryItems ?? []}
-            locked={questionsLocked}
+            lockedCount={
+              questionsLocked ? (defaultValues?.questions?.length ?? 0) : 0
+            }
           />
         );
       case "categoryDetails":

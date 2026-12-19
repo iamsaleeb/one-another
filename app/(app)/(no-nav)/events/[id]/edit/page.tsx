@@ -83,8 +83,6 @@ export default async function EditEventPage({ params }: Props) {
             seriesId: event.seriesId ?? undefined,
             requiresRegistration: event.requiresRegistration,
             capacity: event.capacity ?? undefined,
-            collectPhone: event.collectPhone,
-            collectNotes: event.collectNotes,
             price: event.price ?? undefined,
             isDraft: event.isDraft,
             photoUrl: event.photoUrl ?? undefined,

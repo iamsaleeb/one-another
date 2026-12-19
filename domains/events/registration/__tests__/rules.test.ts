@@ -8,7 +8,7 @@ import {
   registrationFormValues,
   registrationSteps,
   registrationSummary,
-  stepProblem,
+  stepProblems,
   whatItCollects,
   type Collects,
   type StoredRegistration,
@@ -24,8 +24,6 @@ const question = (over: Partial<Question> = {}): Question => ({
 });
 
 const collects = (over: Partial<Collects> = {}): Collects => ({
-  phone: false,
-  notes: false,
   days: [],
   questions: [],
   ...over,
@@ -34,8 +32,6 @@ const collects = (over: Partial<Collects> = {}): Collects => ({
 const stored = (
   over: Partial<StoredRegistration> = {}
 ): StoredRegistration => ({
-  phone: null,
-  notes: null,
   selectedDays: [],
   responses: {},
   ...over,
@@ -66,12 +62,7 @@ describe("days", () => {
 
   it("gathers what an Event collects", () => {
     const questions = [question()];
-    expect(
-      whatItCollects(
-        { ...camp, collectPhone: true, collectNotes: false },
-        questions
-      )
-    ).toEqual({ phone: true, notes: false, days: DAYS, questions });
+    expect(whatItCollects(camp, questions)).toEqual({ days: DAYS, questions });
   });
 });
 
@@ -97,6 +88,7 @@ describe("answers", () => {
   });
 
   it.each([
+    ["PHONE", "0491 570 006", "1".repeat(31)],
     ["SHORT_TEXT", "a".repeat(200), "a".repeat(201)],
     ["LONG_TEXT", "a".repeat(2000), "a".repeat(2001)],
     ["YES_NO", "false", "maybe"],
@@ -109,22 +101,45 @@ describe("answers", () => {
 });
 
 describe("registrationSteps", () => {
-  it("has details first, then each question", () => {
-    const q = question();
-    expect(
-      registrationSteps(collects({ phone: true, questions: [q] }))
-    ).toEqual([{ kind: "details" }, { kind: "question", question: q }]);
+  const typed = (id: string) => question({ id });
+  const ids = (questions: Question[]) =>
+    registrationSteps(collects({ questions })).map((step) =>
+      step.kind === "questions" ? step.questions.map((q) => q.id) : step.kind
+    );
+
+  it("asks for days first, on their own", () => {
+    const q = typed("q1");
+    expect(registrationSteps(collects({ days: DAYS, questions: [q] }))).toEqual(
+      [{ kind: "days" }, { kind: "questions", questions: [q] }]
+    );
   });
 
-  it("skips details when only questions are asked", () => {
-    const q = question();
-    expect(registrationSteps(collects({ questions: [q] }))).toEqual([
-      { kind: "question", question: q },
-    ]);
+  it("puts neighbouring typed questions together, at most three", () => {
+    expect(
+      ids([
+        question({ id: "a", type: "PHONE" }),
+        question({ id: "b", type: "LONG_TEXT" }),
+        typed("c"),
+        typed("d"),
+      ])
+    ).toEqual([["a", "b", "c"], ["d"]]);
+  });
+
+  it("gives other questions a screen each, in the order asked", () => {
+    expect(
+      ids([
+        typed("a"),
+        question({ id: "b", type: "YES_NO" }),
+        question({ id: "c", type: "FILE_UPLOAD" }),
+        typed("d"),
+      ])
+    ).toEqual([["a"], ["b"], ["c"], ["d"]]);
   });
 
   it("still has a step to register from when nothing is collected", () => {
-    expect(registrationSteps(collects())).toEqual([{ kind: "details" }]);
+    expect(registrationSteps(collects())).toEqual([
+      { kind: "questions", questions: [] },
+    ]);
     expect(collectsAnything(collects())).toBe(false);
     expect(collectsAnything(collects({ days: DAYS }))).toBe(true);
     expect(collectsAnything(collects({ questions: [question()] }))).toBe(true);
@@ -139,8 +154,6 @@ describe("registrationFormValues", () => {
         null
       )
     ).toEqual({
-      phone: "",
-      notes: "",
       selectedDays: DAYS,
       responses: { q1: { answer: null, fileUrl: null } },
     });
@@ -162,57 +175,72 @@ describe("registrationFormValues", () => {
     expect(form(["2030-05-31", DAYS[1]]).selectedDays).toEqual([DAYS[1]]);
     expect(form(["2030-05-31"]).selectedDays).toEqual([]);
     expect(
-      stepProblem(
-        { kind: "details" },
+      stepProblems(
+        { kind: "days" },
         collects({ days: DAYS }),
         form(["2030-05-31"])
       )
-    ).toMatchObject({ field: "selectedDays" });
+    ).toEqual([expect.objectContaining({ field: "selectedDays" })]);
+    expect(
+      stepProblems({ kind: "days" }, collects({ days: DAYS }), form(DAYS))
+    ).toEqual([]);
+  });
+
+  it("starts a new Registration with the phone number from the profile", () => {
+    const asks = collects({
+      questions: [question({ type: "PHONE" }), question({ id: "q2" })],
+    });
+
+    expect(registrationFormValues(asks, null, "0491").responses).toEqual({
+      q1: { answer: "0491", fileUrl: null },
+      q2: { answer: null, fileUrl: null },
+    });
+    // One they cleared stays cleared.
+    expect(registrationFormValues(asks, stored(), "0491").responses).toEqual({
+      q1: { answer: null, fileUrl: null },
+      q2: { answer: null, fileUrl: null },
+    });
   });
 });
 
-describe("stepProblem", () => {
-  it("names the field a required answer is missing from", () => {
-    const text = question({ required: true });
-    const file = question({ id: "q2", type: "FILE_UPLOAD", required: true });
-    const asks = collects({ questions: [text, file] });
-    const blank = registrationFormValues(asks, null);
+describe("stepProblems", () => {
+  it("names every field on the screen that needs an answer", () => {
+    const questions = [
+      question({ required: true }),
+      question({ id: "q2" }),
+      question({ id: "q3", type: "FILE_UPLOAD", required: true }),
+    ];
+    const asks = collects({ questions });
 
     expect(
-      stepProblem({ kind: "question", question: text }, asks, blank)
-    ).toEqual({
-      field: "responses.q1.answer",
-      message: "This field is required.",
-    });
-    expect(
-      stepProblem({ kind: "question", question: file }, asks, blank)
-    ).toMatchObject({ field: "responses.q2.fileUrl" });
+      stepProblems(
+        { kind: "questions", questions },
+        asks,
+        registrationFormValues(asks, null)
+      )
+    ).toEqual([
+      { field: "responses.q1.answer", message: "This field is required." },
+      { field: "responses.q3.fileUrl", message: "This field is required." },
+    ]);
   });
 
   it("refuses an answer that doesn't fit, and passes one that does", () => {
-    const q = question({ type: "MULTIPLE_CHOICE", options: ["Red"] });
-    const asks = collects({ questions: [q] });
+    const questions = [question({ type: "MULTIPLE_CHOICE", options: ["Red"] })];
     const check = (answer: string) =>
-      stepProblem({ kind: "question", question: q }, asks, {
+      stepProblems({ kind: "questions", questions }, collects({ questions }), {
         responses: { q1: { answer } },
       });
 
-    expect(check("Blue")).toMatchObject({
-      message: "This answer isn't valid.",
-    });
-    expect(check("Red")).toBeNull();
-  });
-
-  it("asks for no day when the Event offers none", () => {
-    expect(stepProblem({ kind: "details" }, collects(), {})).toBeNull();
+    expect(check("Blue")).toEqual([
+      { field: "responses.q1.answer", message: "This answer isn't valid." },
+    ]);
+    expect(check("Red")).toEqual([]);
   });
 });
 
 describe("registrationSummary", () => {
   it("shows everything given, worded for reading", () => {
     const asks = collects({
-      phone: true,
-      notes: true,
       days: DAYS,
       questions: [
         question(),
@@ -224,8 +252,6 @@ describe("registrationSummary", () => {
     const summary = registrationSummary(
       asks,
       stored({
-        phone: "0491 570 006",
-        notes: "Vegetarian",
         selectedDays: [DAYS[0]],
         responses: {
           q1: { answer: "St Mark's", fileUrl: null },
@@ -237,8 +263,6 @@ describe("registrationSummary", () => {
 
     expect(summary.map(({ key, value }) => [key, value])).toEqual([
       ["days", expect.stringContaining("June")],
-      ["phone", "0491 570 006"],
-      ["notes", "Vegetarian"],
       ["q1", "St Mark's"],
       ["q2", "No"],
       ["q3", "File uploaded"],
@@ -249,7 +273,10 @@ describe("registrationSummary", () => {
     expect(
       registrationSummary(
         collects(),
-        stored({ phone: "0491 570 006", selectedDays: [DAYS[0]] })
+        stored({
+          selectedDays: [DAYS[0]],
+          responses: { gone: { answer: "x", fileUrl: null } },
+        })
       )
     ).toEqual([]);
   });

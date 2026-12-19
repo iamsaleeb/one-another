@@ -38,6 +38,7 @@ import { DeleteEventButton } from "./_components/delete-event-button";
 import { CancelEventButton } from "./_components/cancel-event-button";
 import { UncancelEventButton } from "./_components/uncancel-event-button";
 import { EventActionBar } from "./_components/event-action-bar";
+import { getProfileUser } from "@/domains/profile/actions/data";
 import { getMySeriesFollow } from "@/domains/series/actions/data";
 import {
   getMyRequestForResource,
@@ -80,10 +81,11 @@ export default async function EventDetailPage({ params }: Props) {
     auth(),
   ]);
 
-  const [event, registration, isSaved] = await Promise.all([
+  const [event, registration, isSaved, profile] = await Promise.all([
     getEventById(id),
     userId ? getMyRegistration(id, userId) : Promise.resolve(null),
     userId ? getIsEventSaved(id, userId) : Promise.resolve(false),
+    userId ? getProfileUser(userId) : Promise.resolve(null),
   ]);
 
   if (!event) notFound();
@@ -276,6 +278,7 @@ export default async function EventDetailPage({ params }: Props) {
         isFollowingSeries={myFollow !== null}
         isAuthenticated={!!userId}
         userName={session?.user?.name ?? ""}
+        profilePhone={profile?.phone}
         capacity={event.capacity}
         spotsUsed={event._count.attendees}
         collects={whatItCollects(event, questions)}

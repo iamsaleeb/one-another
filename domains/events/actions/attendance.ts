@@ -39,8 +39,6 @@ export async function registerEventAction(
   }));
 
   const result = await attendEvent(eventId, {
-    phone: parsed.data.phone,
-    notes: parsed.data.notes,
     selectedDays: parsed.data.selectedDays,
     responses,
   });

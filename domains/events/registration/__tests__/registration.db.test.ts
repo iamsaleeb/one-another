@@ -13,8 +13,6 @@ import { getMyRegistration } from "../data";
 import { registrationFormValues, type Collects } from "../rules";
 
 const collects: Collects = {
-  phone: true,
-  notes: true,
   days: ["2030-06-01", "2030-06-02", "2030-06-03"],
   questions: [
     {
@@ -31,16 +29,22 @@ const collects: Collects = {
       options: [],
       required: false,
     },
+    {
+      id: "q3",
+      type: "PHONE",
+      label: "Phone number",
+      options: [],
+      required: false,
+    },
   ],
 };
 
 const filled: RegistrationFormValues = {
-  phone: "0491 570 006",
-  notes: "Vegetarian",
   selectedDays: ["2030-06-01", "2030-06-03"],
   responses: {
     q1: { answer: "St Mark's", fileUrl: null },
     q2: { answer: "false", fileUrl: null },
+    q3: { answer: "0491 570 006", fileUrl: null },
   },
 };
 
@@ -54,8 +58,6 @@ beforeEach(async () => {
     endDatetime: new Date("2030-06-03T15:00:00.000Z"),
     requiresRegistration: true,
     allowPartialDays: true,
-    collectPhone: true,
-    collectNotes: true,
   });
   await prisma.eventQuestion.createMany({
     data: collects.questions.map((q, order) => ({
@@ -87,14 +89,11 @@ describe("a Registration's round trip", () => {
 
     await registerEventAction("e1", {
       ...form,
-      phone: "",
-      responses: { ...form.responses, q2: { answer: null, fileUrl: null } },
+      responses: { ...form.responses, q3: { answer: "", fileUrl: null } },
     });
 
     expect(await getMyRegistration("e1", "u1")).toMatchObject({
-      phone: null,
-      notes: "Vegetarian",
-      responses: { q2: { answer: null, fileUrl: null } },
+      responses: { q2: { answer: "false" }, q3: { answer: null } },
     });
   });
 

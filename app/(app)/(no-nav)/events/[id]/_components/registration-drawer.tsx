@@ -8,7 +8,6 @@ import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import {
   Field,
   FieldError,
@@ -18,7 +17,6 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Drawer,
   DrawerContent,
@@ -41,7 +39,7 @@ import {
   registrationFormValues,
   registrationSteps,
   registrationSummary,
-  stepProblem,
+  stepProblems,
   type Collects,
   type StoredRegistration,
 } from "@/domains/events/registration/rules";
@@ -55,6 +53,8 @@ interface RegistrationDrawerProps {
   // The user's own, or null to make a new one.
   registration: StoredRegistration | null;
   userName: string;
+  // Fills in the phone number of a new registration.
+  profilePhone?: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   // Shows the registration as made (or cancelled) before the server answers.
@@ -75,17 +75,18 @@ export function RegistrationDrawer({
   collects,
   registration,
   userName,
+  profilePhone,
   open,
   onOpenChange,
   onOptimisticRegistered,
 }: RegistrationDrawerProps) {
   const isRegistered = registration !== null;
-  const { days, questions } = collects;
+  const { days } = collects;
   const steps = registrationSteps(collects);
 
   const form = useForm<RegistrationFormValues>({
     resolver: zodResolver(registrationFormSchema),
-    defaultValues: registrationFormValues(collects, registration),
+    defaultValues: registrationFormValues(collects, registration, profilePhone),
   });
 
   const [stepIndex, setStepIndex] = useState(0);
@@ -99,16 +100,12 @@ export function RegistrationDrawer({
   const currentIndex = Math.min(stepIndex, steps.length - 1);
   const step = steps[currentIndex];
   const isLastStep = currentIndex === steps.length - 1;
-  const questionIndex =
-    step.kind === "question" ? questions.indexOf(step.question) : -1;
   const selectedDays = useWatch({
     control: form.control,
     name: "selectedDays",
   });
   const needsDay =
-    step.kind === "details" &&
-    days.length > 0 &&
-    !days.some((d) => selectedDays?.includes(d));
+    step.kind === "days" && !days.some((d) => selectedDays?.includes(d));
 
   const summary = registration
     ? registrationSummary(collects, registration)
@@ -116,7 +113,7 @@ export function RegistrationDrawer({
 
   // Back to the first step, filled with what is stored now.
   function startOver() {
-    form.reset(registrationFormValues(collects, registration));
+    form.reset(registrationFormValues(collects, registration, profilePhone));
     setStepIndex(0);
     setServerError(null);
   }
@@ -142,21 +139,17 @@ export function RegistrationDrawer({
   // Moves on, or saves from the last step, once this step is complete.
   async function handleContinue() {
     form.clearErrors();
-    const problem = stepProblem(step, collects, form.getValues());
-    if (problem) {
-      form.setError(problem.field, { message: problem.message });
+    const problems = stepProblems(step, collects, form.getValues());
+    if (problems.length > 0) {
+      problems.forEach(({ field, message }) =>
+        form.setError(field, { message })
+      );
       return;
     }
     if (isLastStep) {
       await form.handleSubmit(onSubmit)();
       return;
     }
-    // Caught here, as a later step couldn't show them.
-    if (
-      step.kind === "details" &&
-      !(await form.trigger(["phone", "notes", "selectedDays"]))
-    )
-      return;
     setStepIndex(currentIndex + 1);
   }
 
@@ -213,18 +206,18 @@ export function RegistrationDrawer({
               : `Registering as ${abbreviateName(userName)}`}
           </DrawerDescription>
 
-          {!showSummary && step.kind === "question" && (
+          {!showSummary && steps.length > 1 && (
             <div className="mt-2 flex items-center gap-1.5">
-              {questions.map((q, i) => (
+              {steps.map((s, i) => (
                 <span
-                  key={q.id}
+                  key={s.kind === "days" ? "days" : s.questions[0]?.id}
                   className={`size-1.5 rounded-full transition-colors ${
-                    i <= questionIndex ? "bg-primary" : "bg-muted"
+                    i <= currentIndex ? "bg-primary" : "bg-muted"
                   }`}
                 />
               ))}
               <span className="text-muted-foreground ml-1 text-xs">
-                Question {questionIndex + 1} of {questions.length}
+                Step {currentIndex + 1} of {steps.length}
               </span>
             </div>
           )}
@@ -289,102 +282,55 @@ export function RegistrationDrawer({
                 </Alert>
               )}
 
-              {step.kind === "details" && (
+              {step.kind === "days" && (
                 <FieldGroup className="gap-4">
-                  {days.length > 0 && (
-                    <Controller
-                      control={form.control}
-                      name="selectedDays"
-                      render={({ field, fieldState }) => (
-                        <FieldSet data-invalid={fieldState.invalid}>
-                          <FieldLegend variant="label">
-                            Which days will you attend?
-                          </FieldLegend>
-                          <FieldGroup
-                            data-slot="checkbox-group"
-                            className="rounded-xl border px-3 py-3"
-                          >
-                            {days.map((day) => (
-                              <Field key={day} orientation="horizontal">
-                                <Checkbox
-                                  id={`day-${day}`}
-                                  checked={(field.value ?? []).includes(day)}
-                                  onCheckedChange={(checked) => {
-                                    const current = field.value ?? [];
-                                    field.onChange(
-                                      checked
-                                        ? [...current, day]
-                                        : current.filter((d) => d !== day)
-                                    );
-                                  }}
-                                  disabled={isPending}
-                                />
-                                <FieldLabel
-                                  htmlFor={`day-${day}`}
-                                  className="font-normal"
-                                >
-                                  {formatDayLabel(day)}
-                                </FieldLabel>
-                              </Field>
-                            ))}
-                          </FieldGroup>
-                          <FieldError errors={[fieldState.error]} />
-                        </FieldSet>
-                      )}
-                    />
-                  )}
-
-                  {collects.phone && (
-                    <Controller
-                      control={form.control}
-                      name="phone"
-                      render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
-                          <FieldLabel htmlFor="phone">Phone number</FieldLabel>
-                          <Input
-                            id="phone"
-                            {...field}
-                            aria-invalid={fieldState.invalid}
-                            type="tel"
-                            placeholder="+61 491 570 006"
-                            disabled={isPending}
-                          />
-                          <FieldError errors={[fieldState.error]} />
-                        </Field>
-                      )}
-                    />
-                  )}
-
-                  {collects.notes && (
-                    <Controller
-                      control={form.control}
-                      name="notes"
-                      render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
-                          <FieldLabel htmlFor="notes">
-                            Dietary / accessibility needs
-                          </FieldLabel>
-                          <Textarea
-                            id="notes"
-                            {...field}
-                            aria-invalid={fieldState.invalid}
-                            rows={3}
-                            placeholder="Let us know if you have any requirements..."
-                            disabled={isPending}
-                          />
-                          <FieldError errors={[fieldState.error]} />
-                        </Field>
-                      )}
-                    />
-                  )}
+                  <Controller
+                    control={form.control}
+                    name="selectedDays"
+                    render={({ field, fieldState }) => (
+                      <FieldSet data-invalid={fieldState.invalid}>
+                        <FieldLegend variant="label">
+                          Which days will you attend?
+                        </FieldLegend>
+                        <FieldGroup
+                          data-slot="checkbox-group"
+                          className="rounded-xl border px-3 py-3"
+                        >
+                          {days.map((day) => (
+                            <Field key={day} orientation="horizontal">
+                              <Checkbox
+                                id={`day-${day}`}
+                                checked={(field.value ?? []).includes(day)}
+                                onCheckedChange={(checked) => {
+                                  const current = field.value ?? [];
+                                  field.onChange(
+                                    checked
+                                      ? [...current, day]
+                                      : current.filter((d) => d !== day)
+                                  );
+                                }}
+                                disabled={isPending}
+                              />
+                              <FieldLabel
+                                htmlFor={`day-${day}`}
+                                className="font-normal"
+                              >
+                                {formatDayLabel(day)}
+                              </FieldLabel>
+                            </Field>
+                          ))}
+                        </FieldGroup>
+                        <FieldError errors={[fieldState.error]} />
+                      </FieldSet>
+                    )}
+                  />
                 </FieldGroup>
               )}
 
-              {step.kind === "question" && (
+              {step.kind === "questions" && (
                 <QuestionsForm
-                  questions={questions}
+                  questions={step.questions}
                   control={form.control}
-                  activeIndex={questionIndex}
                   disabled={isPending}
                 />
               )}

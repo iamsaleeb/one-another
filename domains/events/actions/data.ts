@@ -33,10 +33,14 @@ export async function getEventAttendees(eventId: string) {
     where: { eventId },
     select: {
       id: true,
-      phone: true,
-      notes: true,
       selectedDays: true,
       user: { select: { id: true, name: true, email: true } },
+      // Shown at a glance; the other answers are on the responses page.
+      responses: {
+        where: { answer: { not: null }, question: { type: "PHONE" } },
+        select: { id: true, answer: true },
+        orderBy: { question: { order: "asc" } },
+      },
       _count: { select: { responses: true } },
     },
     orderBy: { createdAt: "asc" },

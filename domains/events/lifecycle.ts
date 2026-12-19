@@ -208,8 +208,6 @@ async function normalise(
       description: input.description || "",
       requiresRegistration: registers,
       capacity: registers ? (input.capacity ?? null) : null,
-      collectPhone: registers && (input.collectPhone ?? false),
-      collectNotes: registers && (input.collectNotes ?? false),
       allowPartialDays: partialDays,
       categoryDetails: details.value as Prisma.InputJsonObject,
       price: input.price ?? null,
@@ -445,7 +443,7 @@ export async function createEvent(
         },
         select: { id: true },
       });
-      if (input.questions && input.questions.length > 0)
+      if (n.fields.requiresRegistration && input.questions?.length)
         await syncEventQuestions(id, input.questions, userId, tx);
       await grantCreator(tx, ability, userId, id, { churchId, organiserId });
       if (!isDraft && seriesId) {
@@ -557,8 +555,12 @@ export async function saveEvent(
       )
         return { error: "Unauthorised." };
 
-      if (input.questions !== undefined) {
-        const locked = await lockedQuestionsError(tx, id, input.questions);
+      // Without registration there is nobody to ask, so there are no
+      // questions, answered or not.
+      const { requiresRegistration } = n.fields;
+      const questions = requiresRegistration ? input.questions : [];
+      if (requiresRegistration && questions) {
+        const locked = await lockedQuestionsError(tx, id, questions);
         if (locked) return { error: locked };
       }
 
@@ -592,14 +594,15 @@ export async function saveEvent(
       // As if created there: the mover keeps editing it.
       if (moved)
         await grantCreator(tx, ability, userId, id, { churchId, organiserId });
-      if (input.questions !== undefined)
-        await syncEventQuestions(id, input.questions, userId, tx);
 
       // With registration turned off the Event has no Attendees, and the
       // update above holds its row, so no registration can slip in after.
       // Each one keeps hearing about it as a user who saved it.
-      if (existing.requiresRegistration && !n.fields.requiresRegistration)
+      if (existing.requiresRegistration && !requiresRegistration)
         await registrationsBecomeSaves(tx, id);
+      // After that, as the answers that lock questions go with the Attendees.
+      if (questions !== undefined)
+        await syncEventQuestions(id, questions, userId, tx);
 
       await syncReminders(tx, id);
 
@@ -734,8 +737,6 @@ export async function deleteEvent(
 // needs a Grant, only a signed-in user.
 
 export interface Registration {
-  phone?: string;
-  notes?: string;
   selectedDays?: string[];
   responses?: ResponseInput[];
 }
@@ -812,8 +813,6 @@ export async function attendEvent(
           timezone: true,
           requiresRegistration: true,
           capacity: true,
-          collectPhone: true,
-          collectNotes: true,
           allowPartialDays: true,
         },
       });
@@ -849,12 +848,7 @@ export async function attendEvent(
         return { error: FULLY_BOOKED };
       }
 
-      // Only what the Event collects is kept.
-      const details = {
-        phone: event.collectPhone ? (registration.phone ?? null) : null,
-        notes: event.collectNotes ? (registration.notes ?? null) : null,
-        selectedDays: chosen.days,
-      };
+      const details = { selectedDays: chosen.days };
       const attendee = existing
         ? await tx.eventAttendee.update({
             where: { id: existing.id },

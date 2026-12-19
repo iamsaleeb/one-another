@@ -13,27 +13,30 @@ export interface Answer {
   answer: string | null;
   fileUrl: string | null;
 }
+// An answer as it arrives, from the form or the server's input.
+interface GivenAnswer {
+  answer?: string | null;
+  fileUrl?: string | null;
+}
 
 // A viewer's whole Registration, as stored. Answers are keyed by question id.
 export interface StoredRegistration {
-  phone: string | null;
-  notes: string | null;
   selectedDays: string[];
   responses: Record<string, Answer>;
 }
 
 // What an Event collects from its Attendees.
 export interface Collects {
-  phone: boolean;
-  notes: boolean;
   // The days an Attendee may choose from; empty unless the Event is open to
   // partial days.
   days: string[];
   questions: Question[];
 }
 
+// One screen of the form. An Event that collects nothing has a single step
+// with no questions, to register from.
 export type RegistrationStep =
-  { kind: "details" } | { kind: "question"; question: Question };
+  { kind: "days" } | { kind: "questions"; questions: Question[] };
 
 export interface StepProblem {
   field: "selectedDays" | `responses.${string}.${"answer" | "fileUrl"}`;
@@ -57,18 +60,10 @@ export function openDays(event: {
 }
 
 export function whatItCollects(
-  event: Parameters<typeof openDays>[0] & {
-    collectPhone: boolean;
-    collectNotes: boolean;
-  },
+  event: Parameters<typeof openDays>[0],
   questions: Question[]
 ): Collects {
-  return {
-    phone: event.collectPhone,
-    notes: event.collectNotes,
-    days: openDays(event),
-    questions,
-  };
+  return { days: openDays(event), questions };
 }
 
 // The chosen days the Event still has, in order, each once.
@@ -84,7 +79,7 @@ type AnswerRules = Pick<Question, "type" | "options" | "required">;
 // Only what the question's type takes: a file link, or trimmed text.
 export function cleanAnswer(
   { type }: Pick<Question, "type">,
-  given?: Partial<Answer>
+  given?: GivenAnswer
 ): Answer {
   return type === QuestionType.FILE_UPLOAD
     ? { answer: null, fileUrl: given?.fileUrl || null }
@@ -93,6 +88,8 @@ export function cleanAnswer(
 
 function fits({ type, options }: AnswerRules, answer: string): boolean {
   switch (type) {
+    case QuestionType.PHONE:
+      return answer.length <= LIMITS.phone;
     case QuestionType.SHORT_TEXT:
       return answer.length <= LIMITS.shortAnswer;
     case QuestionType.LONG_TEXT:
@@ -110,7 +107,7 @@ function fits({ type, options }: AnswerRules, answer: string): boolean {
 // checked on the server.
 export function answerProblem(
   question: AnswerRules,
-  given?: Partial<Answer>
+  given?: GivenAnswer
 ): "missing" | "invalid" | null {
   const { answer, fileUrl } = cleanAnswer(question, given);
   if (answer === null && fileUrl === null)
@@ -122,75 +119,90 @@ export function answerProblem(
 // The form
 
 // Whether an Attendee has anything to edit.
-export function collectsAnything(collects: Collects): boolean {
-  return collectsDetails(collects) || collects.questions.length > 0;
+export function collectsAnything({ days, questions }: Collects): boolean {
+  return days.length > 0 || questions.length > 0;
 }
 
-function collectsDetails({ phone, notes, days }: Collects): boolean {
-  return phone || notes || days.length > 0;
+const MAX_PER_STEP = 3;
+
+// Answers that are simply typed can share a screen; the rest take one each.
+function isTyped({ type }: Question): boolean {
+  return (
+    type === QuestionType.PHONE ||
+    type === QuestionType.SHORT_TEXT ||
+    type === QuestionType.LONG_TEXT
+  );
 }
 
-// Details first, then one step per question. An Event that collects nothing
-// still has the details step, to register from.
-export function registrationSteps(collects: Collects): RegistrationStep[] {
-  const questions = collects.questions.map((question): RegistrationStep => ({
-    kind: "question",
-    question,
+// The days first, then the questions in order, with neighbouring typed ones
+// sharing a screen.
+export function registrationSteps({
+  days,
+  questions,
+}: Collects): RegistrationStep[] {
+  const screens: Question[][] = [];
+  for (const q of questions) {
+    const last = screens.at(-1);
+    if (last && last.length < MAX_PER_STEP && isTyped(q) && last.every(isTyped))
+      last.push(q);
+    else screens.push([q]);
+  }
+  const steps = screens.map((shown): RegistrationStep => ({
+    kind: "questions",
+    questions: shown,
   }));
-  return collectsDetails(collects) || questions.length === 0
-    ? [{ kind: "details" }, ...questions]
-    : questions;
+  if (days.length > 0) return [{ kind: "days" }, ...steps];
+  return steps.length > 0 ? steps : [{ kind: "questions", questions: [] }];
 }
 
-// The form's values for a stored Registration, or for a new one.
+// The form's values for a stored Registration, or for a new one, which starts
+// with the phone number from the user's profile.
 export function registrationFormValues(
   collects: Collects,
-  stored: StoredRegistration | null
+  stored: StoredRegistration | null,
+  profilePhone?: string | null
 ): RegistrationFormValues {
+  const given = (q: Question) =>
+    stored
+      ? stored.responses[q.id]
+      : { answer: q.type === QuestionType.PHONE ? profilePhone : null };
   return {
-    phone: stored?.phone ?? "",
-    notes: stored?.notes ?? "",
     // No days stored means they signed up for the whole Event, so all are
     // ticked. Days that were stored but are gone must be chosen again.
     selectedDays: stored?.selectedDays.length
       ? chosenDays(collects.days, stored.selectedDays)
       : collects.days,
     responses: Object.fromEntries(
-      collects.questions.map((q) => [
-        q.id,
-        cleanAnswer(q, stored?.responses[q.id]),
-      ])
+      collects.questions.map((q) => [q.id, cleanAnswer(q, given(q))])
     ),
   };
 }
 
-// What stops the user leaving a step, and the field to show it on.
-export function stepProblem(
+// Everything that stops the user leaving a step, and where to show it.
+export function stepProblems(
   step: RegistrationStep,
   collects: Collects,
   values: RegistrationFormValues
-): StepProblem | null {
-  if (step.kind === "details") {
-    return collects.days.length > 0 &&
-      chosenDays(collects.days, values.selectedDays).length === 0
-      ? { field: "selectedDays", message: "Select at least one day." }
-      : null;
+): StepProblem[] {
+  if (step.kind === "days") {
+    return chosenDays(collects.days, values.selectedDays).length === 0
+      ? [{ field: "selectedDays", message: "Select at least one day." }]
+      : [];
   }
-  const { question: q } = step;
-  const given = values.responses?.[q.id];
-  const problem = answerProblem(q, {
-    answer: given?.answer ?? null,
-    fileUrl: given?.fileUrl ?? null,
+  return step.questions.flatMap((q): StepProblem[] => {
+    const problem = answerProblem(q, values.responses?.[q.id]);
+    if (!problem) return [];
+    const part = q.type === QuestionType.FILE_UPLOAD ? "fileUrl" : "answer";
+    return [
+      {
+        field: `responses.${q.id}.${part}`,
+        message:
+          problem === "missing"
+            ? "This field is required."
+            : "This answer isn't valid.",
+      },
+    ];
   });
-  if (!problem) return null;
-  const part = q.type === QuestionType.FILE_UPLOAD ? "fileUrl" : "answer";
-  return {
-    field: `responses.${q.id}.${part}`,
-    message:
-      problem === "missing"
-        ? "This field is required."
-        : "This answer isn't valid.",
-  };
 }
 
 // ---------------------------------------------------------------------------
@@ -216,16 +228,6 @@ export function registrationSummary(
       key: "days",
       label: "Days",
       value: days.map(formatDayLabel).join("\n"),
-    },
-    {
-      key: "phone",
-      label: "Phone number",
-      value: collects.phone ? stored.phone : null,
-    },
-    {
-      key: "notes",
-      label: "Dietary / accessibility needs",
-      value: collects.notes ? stored.notes : null,
     },
     ...collects.questions.map((q) => ({
       key: q.id,

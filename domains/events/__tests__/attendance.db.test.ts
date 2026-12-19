@@ -54,8 +54,6 @@ function makeRegistrationEvent(
     endDatetime: CAMP_END,
     requiresRegistration: true,
     capacity,
-    collectPhone: true,
-    collectNotes: true,
     ...extra,
   });
 }
@@ -253,8 +251,6 @@ describe("attendEvent on an Event that requires registration", () => {
       await attendEvent(
         "e1",
         {
-          phone: "07700000000",
-          notes: "Vegetarian",
           responses: [{ questionId: "q1", answer: "Yes", fileUrl: null }],
         },
         as("u1")
@@ -264,8 +260,6 @@ describe("attendEvent on an Event that requires registration", () => {
     expect(await attendees()).toEqual([
       expect.objectContaining({
         userId: "u1",
-        phone: "07700000000",
-        notes: "Vegetarian",
         responses: [
           expect.objectContaining({ questionId: "q1", answer: "Yes" }),
         ],
@@ -401,7 +395,6 @@ describe("attendEvent on an Event that requires registration", () => {
     await attendEvent(
       "e1",
       {
-        phone: "1",
         responses: [{ questionId: "q1", answer: "A", fileUrl: null }],
       },
       as("u1")
@@ -411,7 +404,6 @@ describe("attendEvent on an Event that requires registration", () => {
       await attendEvent(
         "e1",
         {
-          phone: "2",
           responses: [{ questionId: "q1", answer: "B", fileUrl: null }],
         },
         as("u1")
@@ -420,7 +412,6 @@ describe("attendEvent on an Event that requires registration", () => {
 
     expect(await attendees()).toEqual([
       expect.objectContaining({
-        phone: "2",
         responses: [expect.objectContaining({ answer: "B" })],
       }),
     ]);
@@ -522,14 +513,6 @@ describe("attendEvent on an Event that requires registration", () => {
 
     const [attendee] = await attendees();
     expect(attendee.selectedDays).toEqual([]);
-  });
-
-  it("keeps only the details the Event collects", async () => {
-    await makeRegistrationEvent(null, { collectPhone: false });
-    await attendEvent("e1", { phone: "0400", notes: "Vegan" }, as("u1"));
-
-    const [attendee] = await attendees();
-    expect(attendee).toMatchObject({ phone: null, notes: "Vegan" });
   });
 });
 

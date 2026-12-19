@@ -65,15 +65,11 @@ function deferred<T>() {
 }
 
 const NOTHING: Collects = {
-  phone: false,
-  notes: false,
   days: [],
   questions: [],
 };
 
 const EMPTY: StoredRegistration = {
-  phone: null,
-  notes: null,
   selectedDays: [],
   responses: {},
 };
@@ -81,9 +77,14 @@ const EMPTY: StoredRegistration = {
 interface BarProps {
   collects?: Collects;
   registration?: StoredRegistration | null;
+  profilePhone?: string;
 }
 
-const bar = ({ collects = NOTHING, registration = null }: BarProps = {}) => (
+const bar = ({
+  collects = NOTHING,
+  registration = null,
+  profilePhone,
+}: BarProps = {}) => (
   <EventActionBar
     eventId="ev-1"
     eventTitle="Youth Night"
@@ -94,6 +95,7 @@ const bar = ({ collects = NOTHING, registration = null }: BarProps = {}) => (
     series={null}
     isFollowingSeries={false}
     userName="Sam Lee"
+    profilePhone={profilePhone}
     capacity={10}
     spotsUsed={3}
     isAuthenticated={true}
@@ -181,8 +183,21 @@ describe("EventActionBar — optimistic registration", () => {
 describe("EventActionBar — a Registration's details and answers", () => {
   const collects: Collects = {
     ...NOTHING,
-    phone: true,
     questions: [
+      {
+        id: "phone",
+        type: "PHONE",
+        label: "Phone number",
+        options: [],
+        required: false,
+      },
+      {
+        id: "driving",
+        type: "YES_NO",
+        label: "Driving?",
+        options: [],
+        required: false,
+      },
       {
         id: "q1",
         type: "SHORT_TEXT",
@@ -194,8 +209,11 @@ describe("EventActionBar — a Registration's details and answers", () => {
   };
   const registration: StoredRegistration = {
     ...EMPTY,
-    phone: "0491 570 006",
-    responses: { q1: { answer: "St Mark's", fileUrl: null } },
+    responses: {
+      phone: { answer: "0491 570 006", fileUrl: null },
+      driving: { answer: "true", fileUrl: null },
+      q1: { answer: "St Mark's", fileUrl: null },
+    },
   };
   const click = (name: string | RegExp) =>
     userEvent.click(screen.getByRole("button", { name }));
@@ -212,12 +230,11 @@ describe("EventActionBar — a Registration's details and answers", () => {
     expect(screen.getByText("0491 570 006")).toBeInTheDocument();
     await click("Edit registration");
     await click("Continue");
+    await click("Continue");
     await click("Save changes");
 
     await waitFor(() => expect(mockRegister).toHaveBeenCalledTimes(1));
     expect(mockRegister).toHaveBeenCalledWith("ev-1", {
-      phone: "0491 570 006",
-      notes: undefined,
       selectedDays: [],
       responses: registration.responses,
     });
@@ -230,6 +247,7 @@ describe("EventActionBar — a Registration's details and answers", () => {
     renderBar({ collects });
 
     await click("Register");
+    await click("Continue");
     await click("Continue");
     await clickInDrawer("Register");
 
@@ -246,6 +264,7 @@ describe("EventActionBar — a Registration's details and answers", () => {
     await click("Register");
     await userEvent.type(screen.getByLabelText("Phone number"), "0491");
     await click("Continue");
+    await click("Continue");
     await userEvent.type(screen.getByLabelText(/Which church/), "Grace");
     await clickInDrawer("Register");
 
@@ -255,6 +274,7 @@ describe("EventActionBar — a Registration's details and answers", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "Continue" })
     );
+    await click("Continue");
     expect(screen.getByLabelText(/Which church/)).toHaveValue("Grace");
   });
 
@@ -277,17 +297,7 @@ describe("EventActionBar — a Registration's details and answers", () => {
     expect(screen.getByLabelText("Phone number")).toHaveValue("");
   });
 
-  it("edits details on an Event with no questions, and nothing where none are collected", async () => {
-    const { unmount } = renderBar({
-      collects: { ...collects, questions: [] },
-      registration,
-    });
-    await click(/registered/i);
-    expect(
-      screen.getByRole("button", { name: "Edit registration" })
-    ).toBeInTheDocument();
-    unmount();
-
+  it("has nothing to edit where nothing is collected", async () => {
     renderBar({ registration: EMPTY });
     await click(/registered/i);
     expect(
@@ -295,13 +305,11 @@ describe("EventActionBar — a Registration's details and answers", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("stops on a phone number that is too long before the questions", async () => {
-    renderBar({ collects });
+  it("starts a new Registration with the profile's phone number", async () => {
+    renderBar({ collects, profilePhone: "0400 000 000" });
 
     await click("Register");
-    await userEvent.type(screen.getByLabelText("Phone number"), "1".repeat(31));
-    await click("Continue");
 
-    expect(screen.getByLabelText("Phone number")).toBeInvalid();
+    expect(screen.getByLabelText("Phone number")).toHaveValue("0400 000 000");
   });
 });

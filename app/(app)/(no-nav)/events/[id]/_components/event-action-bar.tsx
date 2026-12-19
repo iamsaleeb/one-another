@@ -48,6 +48,7 @@ interface EventActionBarProps {
   series: { id: string; name: string } | null;
   isFollowingSeries: boolean;
   userName: string;
+  profilePhone?: string | null;
   capacity?: number | null;
   spotsUsed: number;
   price?: string | null;
@@ -69,6 +70,7 @@ export function EventActionBar({
   series,
   isFollowingSeries,
   userName,
+  profilePhone,
   capacity,
   spotsUsed,
   price,
@@ -331,6 +333,7 @@ export function EventActionBar({
           collects={collects}
           registration={registration}
           userName={userName}
+          profilePhone={profilePhone}
           open={drawerOpen}
           onOpenChange={setDrawerOpen}
           onOptimisticRegistered={setOptimisticRegistered}
@@ -341,8 +344,6 @@ export function EventActionBar({
         <AttendeesDrawer
           attendees={attendees}
           requiresRegistration={requiresRegistration}
-          collectPhone={collects.phone}
-          collectNotes={collects.notes}
           open={attendeesDrawerOpen}
           onOpenChange={setAttendeesDrawerOpen}
           questionCount={collects.questions.length}

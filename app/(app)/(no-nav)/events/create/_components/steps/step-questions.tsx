@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/item";
 import { QuestionDrawer } from "./question-drawer";
 import {
+  READY_MADE_QUESTIONS,
   TYPE_LABELS,
   type QuestionType,
   type QuestionInput,
@@ -31,10 +32,16 @@ import type { CreateEventInput } from "@/domains/events/validations/event";
 
 interface StepQuestionsProps {
   libraryItems: LibraryItem[];
-  locked?: boolean;
+  // How many questions, from the first, people have already answered. They
+  // stay as they are, and only optional ones may follow.
+  lockedCount?: number;
 }
 
-export function StepQuestions({ libraryItems, locked }: StepQuestionsProps) {
+export function StepQuestions({
+  libraryItems,
+  lockedCount = 0,
+}: StepQuestionsProps) {
+  const locked = lockedCount > 0;
   const form = useFormContext<CreateEventInput>();
   const { fields, append, remove, update, move } = useFieldArray({
     control: form.control,
@@ -66,20 +73,24 @@ export function StepQuestions({ libraryItems, locked }: StepQuestionsProps) {
     setDrawerOpen(true);
   }
 
+  const readyMade = READY_MADE_QUESTIONS.filter(
+    (q) => !fields.some((f) => f.type === q.type && f.label === q.label)
+  );
+
   return (
     <div className="flex flex-col gap-5">
       {locked && (
         <Alert>
           <Lock className="size-4" />
           <AlertDescription>
-            Questions are locked because attendees have already submitted
-            responses. To change questions, you must first remove all responses.
+            People have already answered these questions, so they can&apos;t be
+            changed. You can still add optional ones.
           </AlertDescription>
         </Alert>
       )}
 
       <div className="flex flex-col gap-3 rounded-xl border px-4 py-3">
-        <p className="text-sm font-medium">Custom Questions</p>
+        <p className="text-sm font-medium">Questions</p>
 
         {fields.length === 0 && (
           <p className="text-muted-foreground text-xs">
@@ -114,7 +125,7 @@ export function StepQuestions({ libraryItems, locked }: StepQuestionsProps) {
                 variant="ghost"
                 size="icon"
                 className="size-8"
-                disabled={locked || index === 0}
+                disabled={index <= lockedCount}
                 onClick={() => move(index, index - 1)}
                 aria-label="Move up"
               >
@@ -125,7 +136,7 @@ export function StepQuestions({ libraryItems, locked }: StepQuestionsProps) {
                 variant="ghost"
                 size="icon"
                 className="size-8"
-                disabled={locked || index === fields.length - 1}
+                disabled={index < lockedCount || index === fields.length - 1}
                 onClick={() => move(index, index + 1)}
                 aria-label="Move down"
               >
@@ -136,7 +147,7 @@ export function StepQuestions({ libraryItems, locked }: StepQuestionsProps) {
                 variant="ghost"
                 size="icon"
                 className="size-8"
-                disabled={locked}
+                disabled={index < lockedCount}
                 onClick={() => openEdit(index)}
                 aria-label="Edit question"
               >
@@ -147,7 +158,7 @@ export function StepQuestions({ libraryItems, locked }: StepQuestionsProps) {
                 variant="ghost"
                 size="icon"
                 className="text-destructive hover:text-destructive size-8"
-                disabled={locked}
+                disabled={index < lockedCount}
                 onClick={() => remove(index)}
                 aria-label="Delete question"
               >
@@ -157,7 +168,20 @@ export function StepQuestions({ libraryItems, locked }: StepQuestionsProps) {
           </Item>
         ))}
 
-        {!locked && (
+        <div className="flex flex-col gap-2">
+          {readyMade.map((q) => (
+            <Button
+              key={q.label}
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full"
+              onClick={() => append({ ...q, order: fields.length })}
+            >
+              <Plus className="mr-1 size-4" />
+              {q.label}
+            </Button>
+          ))}
           <Button
             type="button"
             variant="outline"
@@ -168,7 +192,7 @@ export function StepQuestions({ libraryItems, locked }: StepQuestionsProps) {
             <Plus className="mr-1 size-4" />
             Add question
           </Button>
-        )}
+        </div>
       </div>
 
       <QuestionDrawer
@@ -182,6 +206,7 @@ export function StepQuestions({ libraryItems, locked }: StepQuestionsProps) {
           editingIndex !== null ? (fields[editingIndex] as QuestionInput) : null
         }
         libraryItems={libraryItems}
+        optionalOnly={locked}
         onSave={handleSave}
       />
     </div>

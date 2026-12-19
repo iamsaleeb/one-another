@@ -41,6 +41,7 @@ import {
   saveEvent,
   uncancelEvent,
 } from "../lifecycle";
+import { ADDED_MUST_BE_OPTIONAL, QUESTIONS_LOCKED } from "../questions/dal";
 
 const staleTags = () => (updateTag as jest.Mock).mock.calls.map((c) => c[0]);
 
@@ -169,6 +170,7 @@ describe("createEvent", () => {
     const result = await createEvent(
       input({
         isDraft: true,
+        requiresRegistration: true,
         questions: [
           {
             type: "SHORT_TEXT",
@@ -347,6 +349,7 @@ describe("saveEvent", () => {
     await saveEvent(
       "e1",
       input({
+        requiresRegistration: true,
         questions: [
           {
             type: "SHORT_TEXT",
@@ -374,8 +377,24 @@ describe("saveEvent", () => {
       order: 0,
     };
 
+    const added = { ...allergies, label: "Phone", required: false };
+    const save = (over: Partial<CreateEventInput>) =>
+      saveEvent("e1", input({ requiresRegistration: true, ...over }), admin());
+    const labels = async () =>
+      (
+        await prisma.eventQuestion.findMany({
+          where: { eventId: "e1" },
+          orderBy: { order: "asc" },
+          select: { label: true },
+        })
+      ).map((q) => q.label);
+
     beforeEach(async () => {
-      await makeEvent({ id: "e1", churchId: "c1" });
+      await makeEvent({
+        id: "e1",
+        churchId: "c1",
+        requiresRegistration: true,
+      });
       const q = await prisma.eventQuestion.create({
         data: {
           eventId: "e1",
@@ -394,34 +413,54 @@ describe("saveEvent", () => {
     });
 
     it("refuses a save that changes them, and writes nothing", async () => {
-      const result = await saveEvent(
-        "e1",
-        input({
-          title: "Renamed",
-          questions: [{ ...allergies, label: "Diet" }],
-        }),
-        admin()
-      );
-      expect(result).toEqual({
-        error: "Questions can't be changed once people have answered them.",
+      const result = await save({
+        title: "Renamed",
+        questions: [{ ...allergies, label: "Diet" }],
       });
+      expect(result).toEqual({ error: QUESTIONS_LOCKED });
       const event = await prisma.event.findUniqueOrThrow({
         where: { id: "e1" },
       });
       expect(event.title).not.toBe("Renamed");
-      const labels = await prisma.eventQuestion.findMany({
-        where: { eventId: "e1" },
-        select: { label: true },
+      expect(await labels()).toEqual(["Allergies"]);
+    });
+
+    it("refuses one that removes or moves them", async () => {
+      expect(await save({ questions: [] })).toEqual({
+        error: QUESTIONS_LOCKED,
       });
-      expect(labels).toEqual([{ label: "Allergies" }]);
+      expect(await save({ questions: [added, allergies] })).toEqual({
+        error: QUESTIONS_LOCKED,
+      });
+      expect(await labels()).toEqual(["Allergies"]);
+    });
+
+    it("adds optional ones after them, keeping the answers", async () => {
+      expect(await save({ questions: [allergies, added] })).toEqual({});
+      expect(await labels()).toEqual(["Allergies", "Phone"]);
+      expect(await prisma.eventAttendeeResponse.count()).toBe(1);
+    });
+
+    it("refuses to add a required one", async () => {
+      expect(
+        await save({ questions: [allergies, { ...added, required: true }] })
+      ).toEqual({ error: ADDED_MUST_BE_OPTIONAL });
+      expect(await labels()).toEqual(["Allergies"]);
+    });
+
+    it("drops them, and their answers, when registration is turned off", async () => {
+      expect(
+        await save({ requiresRegistration: false, questions: [allergies] })
+      ).toEqual({});
+      expect(await labels()).toEqual([]);
+      expect(await prisma.eventAttendee.count()).toBe(0);
+      expect(
+        await prisma.savedEvent.findMany({ select: { userId: true } })
+      ).toEqual([{ userId: "u1" }]);
     });
 
     it("accepts a save that resends them unchanged", async () => {
-      const result = await saveEvent(
-        "e1",
-        input({ title: "Renamed", questions: [allergies] }),
-        admin()
-      );
+      const result = await save({ title: "Renamed", questions: [allergies] });
       expect(result).not.toHaveProperty("error");
       const event = await prisma.event.findUniqueOrThrow({
         where: { id: "e1" },
@@ -706,15 +745,11 @@ describe("registration rules", () => {
       input({
         requiresRegistration: false,
         capacity: 30,
-        collectPhone: true,
-        collectNotes: true,
       }),
       admin()
     );
     expect(await stored()).toMatchObject({
       capacity: null,
-      collectPhone: false,
-      collectNotes: false,
       allowPartialDays: false,
     });
   });
@@ -725,16 +760,12 @@ describe("registration rules", () => {
       input({
         requiresRegistration: true,
         capacity: 30,
-        collectPhone: true,
-        collectNotes: false,
       }),
       admin()
     );
     expect(await stored()).toMatchObject({
       requiresRegistration: true,
       capacity: 30,
-      collectPhone: true,
-      collectNotes: false,
     });
   });
 

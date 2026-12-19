@@ -477,16 +477,14 @@ describe("getEventAttendees", () => {
   const sampleAttendees = [
     {
       id: "ea-1",
-      phone: "+61400000000",
-      notes: "Vegetarian",
       selectedDays: [],
+      responses: [{ id: "r-1", answer: "+61400000000" }],
       user: { id: "user-1", name: "Alice", email: "alice@example.com" },
     },
     {
       id: "ea-2",
-      phone: null,
-      notes: null,
       selectedDays: [],
+      responses: [],
       user: { id: "user-2", name: "Bob", email: "bob@example.com" },
     },
   ];
@@ -501,10 +499,13 @@ describe("getEventAttendees", () => {
       where: { eventId: "evt-1" },
       select: {
         id: true,
-        phone: true,
-        notes: true,
         selectedDays: true,
         user: { select: { id: true, name: true, email: true } },
+        responses: {
+          where: { answer: { not: null }, question: { type: "PHONE" } },
+          select: { id: true, answer: true },
+          orderBy: { question: { order: "asc" } },
+        },
         _count: { select: { responses: true } },
       },
       orderBy: { createdAt: "asc" },
@@ -521,10 +522,13 @@ describe("getEventAttendees", () => {
       where: { eventId: "evt-empty" },
       select: {
         id: true,
-        phone: true,
-        notes: true,
         selectedDays: true,
         user: { select: { id: true, name: true, email: true } },
+        responses: {
+          where: { answer: { not: null }, question: { type: "PHONE" } },
+          select: { id: true, answer: true },
+          orderBy: { question: { order: "asc" } },
+        },
         _count: { select: { responses: true } },
       },
       orderBy: { createdAt: "asc" },

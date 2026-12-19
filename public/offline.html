@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en-AU">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;"
+    />
+    <title>No connection — 1Another</title>
+    <!--
+      Shown by the native shell (capacitor.config.ts `server.errorPath`) when
+      a page load fails. Bundled with the app, so no network is needed.
+      Keep it in one file: Android loads nothing else from the bundle here.
+    -->
+    <style>
+      /* Light theme colours from app/globals.css: keep in sync. */
+      :root {
+        --background: #fafafa;
+        --foreground: #18181b;
+        --muted-foreground: #66666e;
+        --primary: #c61200;
+        --primary-foreground: #fff8f0;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1.5rem;
+        padding: calc(1.5rem + env(safe-area-inset-top, 0px)) 1.5rem
+          calc(1.5rem + env(safe-area-inset-bottom, 0px));
+        background: var(--background);
+        color: var(--foreground);
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        text-align: center;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      .brand {
+        color: var(--primary);
+        font-size: 1.875rem;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+      }
+      .icon {
+        width: 3rem;
+        height: 3rem;
+        color: var(--muted-foreground);
+      }
+      h1 {
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 600;
+      }
+      p {
+        margin: 0.5rem 0 0;
+        max-width: 20rem;
+        color: var(--muted-foreground);
+        font-size: 1rem;
+        line-height: 1.5;
+      }
+      button {
+        min-width: 10rem;
+        height: 3rem;
+        padding: 0 1.5rem;
+        border: 0;
+        border-radius: 0.65rem;
+        background: var(--primary);
+        color: var(--primary-foreground);
+        font: inherit;
+        font-weight: 600;
+        touch-action: manipulation;
+      }
+      button:active {
+        opacity: 0.7;
+      }
+      button:disabled {
+        opacity: 0.5;
+      }
+    </style>
+  </head>
+  <body>
+    <span class="brand">1Another</span>
+    <svg
+      class="icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 20h.01" />
+      <path d="M8.5 16.429a5 5 0 0 1 7 0" />
+      <path d="M5 12.859a10 10 0 0 1 5.17-2.69" />
+      <path d="M19 12.859a10 10 0 0 0-2.007-1.523" />
+      <path d="M2 8.82a15 15 0 0 1 4.177-2.643" />
+      <path d="M22 8.82a15 15 0 0 0-11.288-3.764" />
+      <path d="m2 2 20 20" />
+    </svg>
+    <div role="status">
+      <h1 id="title">No connection</h1>
+      <p id="message">Check your internet connection and try again.</p>
+    </div>
+    <button id="retry" type="button">Retry</button>
+    <script>
+      (function () {
+        // Filled in by the capacitor:copy:after hook
+        // (scripts/set-offline-retry-url.mjs).
+        var serverUrl = "__SERVER_URL__";
+
+        // Android also lands here when the server answers with an error, so
+        // don't blame the connection when the phone is online.
+        if (navigator.onLine) {
+          document.getElementById("title").textContent = "Can't reach 1Another";
+          document.getElementById("message").textContent =
+            "Something went wrong on our side. Try again in a moment.";
+        }
+
+        var button = document.getElementById("retry");
+        function retry() {
+          // A tap and the `online` event can arrive together. On iOS a second
+          // navigation cancels the first, which would bring this page back.
+          if (button.disabled) return;
+          button.disabled = true;
+          button.textContent = "Trying…";
+          window.location.replace(serverUrl);
+        }
+        button.addEventListener("click", retry);
+        // Back online: try again without waiting for a tap.
+        window.addEventListener("online", retry);
+      })();
+    </script>
+  </body>
+</html>

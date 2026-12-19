@@ -32,7 +32,7 @@ A church event discovery and management platform. Browse events from local churc
 
 ## Prerequisites
 
-- Node.js 20+
+- Node.js 24+
 - PostgreSQL database
 - Android Studio or Xcode (for mobile development)
 - Firebase project (for push notifications)
@@ -234,4 +234,10 @@ npx cap sync ios
 npx cap open ios
 ```
 
-For local development with a physical device, update the `server.url` in `capacitor.config.ts` to your machine's local IP address.
+Development builds load the server set by `server.url` in `capacitor.config.ts`. Production builds have no server yet, so they need `CAP_SERVER_URL` too. To point a build somewhere else, such as your machine's local IP address or a Vercel preview, set `CAP_SERVER_URL` when syncing:
+
+```bash
+CAP_SERVER_URL="http://192.168.0.10:3000" npx cap sync android
+```
+
+For a local IP address, also add the host to `allowedDevOrigins` in `next.config.ts`. Otherwise the page loads but buttons don't respond.

@@ -1,9 +1,24 @@
 package com.oneanother.app;
 
+import android.os.Bundle;
 import android.webkit.CookieManager;
+import androidx.activity.EdgeToEdge;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        // Draw behind the status and navigation bars on every Android
+        // version, not just 15+. SystemBars (insetsHandling "native") needs
+        // this, and then hands the real insets to env(safe-area-inset-*) in
+        // the WebView. Capacitor 9's template does the same in MainActivity.
+        // It must come after super.onCreate(): BridgeActivity switches to
+        // AppTheme.NoActionBar there, and enabling edge-to-edge first builds
+        // the window under the default theme, leaving a blank action bar.
+        super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
+    }
+
     @Override
     public void onStop() {
         super.onStop();

@@ -8,12 +8,6 @@ const mockAddListener = jest.fn();
 const mockRegister = jest.fn();
 const mockRouterPush = jest.fn();
 
-jest.mock("@capacitor-community/fcm", () => ({
-  FCM: {
-    getToken: jest.fn().mockResolvedValue({ token: "fcm-token-123" }),
-  },
-}));
-
 jest.mock("@capacitor/core", () => ({
   Capacitor: {
     isNativePlatform: jest.fn().mockReturnValue(false),
@@ -169,67 +163,33 @@ describe("PushNotificationProvider", () => {
     expect(mockRemoveHandle).toHaveBeenCalledTimes(4);
   });
 
-  it("uses token.value directly on Android (no FCM.getToken call)", async () => {
-    const { FCM } = jest.requireMock("@capacitor-community/fcm") as {
-      FCM: { getToken: jest.Mock };
-    };
-    Capacitor.isNativePlatform.mockReturnValue(true);
-    Capacitor.getPlatform.mockReturnValue("android");
-    mockCheckPermissions.mockResolvedValue({ receive: "granted" });
-    mockRegister.mockResolvedValue(undefined);
-    global.fetch = jest.fn().mockResolvedValue({ ok: true } as Response);
+  it.each(["android", "ios"])(
+    "registers the token from the registration event on %s",
+    async (platform) => {
+      Capacitor.isNativePlatform.mockReturnValue(true);
+      Capacitor.getPlatform.mockReturnValue(platform);
+      mockCheckPermissions.mockResolvedValue({ receive: "granted" });
+      mockRegister.mockResolvedValue(undefined);
+      global.fetch = jest.fn().mockResolvedValue({ ok: true } as Response);
 
-    render(<PushNotificationProvider />);
-    await new Promise((resolve) => setTimeout(resolve, 0));
+      render(<PushNotificationProvider />);
+      await new Promise((resolve) => setTimeout(resolve, 0));
 
-    const registrationCall = mockAddListener.mock.calls.find(
-      ([event]) => event === "registration"
-    );
-    const callback = registrationCall?.[1] as (t: {
-      value: string;
-    }) => Promise<void>;
-    await callback({ value: "android-fcm-token" });
+      const registrationCall = mockAddListener.mock.calls.find(
+        ([event]) => event === "registration"
+      );
+      const callback = registrationCall?.[1] as (t: {
+        value: string;
+      }) => Promise<void>;
+      await callback({ value: "fcm-token-123" });
 
-    expect(FCM.getToken).not.toHaveBeenCalled();
-    expect(global.fetch).toHaveBeenCalledWith(
-      "/api/push/register-token",
-      expect.objectContaining({
+      expect(global.fetch).toHaveBeenCalledWith("/api/push/register-token", {
         method: "POST",
-        body: expect.stringContaining("android-fcm-token"),
-      })
-    );
-  });
-
-  it("calls FCM.getToken() on iOS to exchange APNs token for FCM token", async () => {
-    const { FCM } = jest.requireMock("@capacitor-community/fcm") as {
-      FCM: { getToken: jest.Mock };
-    };
-    Capacitor.isNativePlatform.mockReturnValue(true);
-    Capacitor.getPlatform.mockReturnValue("ios");
-    mockCheckPermissions.mockResolvedValue({ receive: "granted" });
-    mockRegister.mockResolvedValue(undefined);
-    global.fetch = jest.fn().mockResolvedValue({ ok: true } as Response);
-
-    render(<PushNotificationProvider />);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-
-    const registrationCall = mockAddListener.mock.calls.find(
-      ([event]) => event === "registration"
-    );
-    const callback = registrationCall?.[1] as (t: {
-      value: string;
-    }) => Promise<void>;
-    await callback({ value: "apns-device-token" });
-
-    expect(FCM.getToken).toHaveBeenCalled();
-    expect(global.fetch).toHaveBeenCalledWith(
-      "/api/push/register-token",
-      expect.objectContaining({
-        method: "POST",
-        body: expect.stringContaining("fcm-token-123"),
-      })
-    );
-  });
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: "fcm-token-123", platform }),
+      });
+    }
+  );
 
   it("logs an error with status and body when token registration returns a non-ok response", async () => {
     const consoleSpy = jest

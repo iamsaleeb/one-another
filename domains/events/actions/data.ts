@@ -26,16 +26,6 @@ export async function getEventById(id: string) {
   return event;
 }
 
-// Per-user attendance — short TTL, separate cache key space
-export async function getMyEventAttendance(eventId: string, userId: string) {
-  cacheTag(`event-${eventId}`, `user-attendance-${userId}-${eventId}`);
-  cacheLife("seconds");
-  return prisma.eventAttendee.findUnique({
-    where: { eventId_userId: { eventId, userId } },
-    select: { userId: true, selectedDays: true },
-  });
-}
-
 export async function getEventAttendees(eventId: string) {
   cacheTag(`event-${eventId}`);
   cacheLife("minutes");

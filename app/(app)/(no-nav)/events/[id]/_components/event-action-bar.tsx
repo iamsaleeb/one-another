@@ -27,7 +27,10 @@ import { pendingDelta } from "@/hooks/use-optimistic-toggle";
 import { RegistrationDrawer } from "./registration-drawer";
 import { AttendeesDrawer } from "./attendees-drawer";
 import type { getEventAttendees } from "@/domains/events/actions/data";
-import type { Question } from "@/domains/events/questions/validations";
+import type {
+  Collects,
+  StoredRegistration,
+} from "@/domains/events/registration/rules";
 
 type SaveChoice = "none" | "one" | "all";
 
@@ -35,7 +38,9 @@ interface EventActionBarProps {
   eventId: string;
   eventTitle: string;
   requiresRegistration: boolean;
-  isRegistered: boolean;
+  collects: Collects;
+  // The user's own, or null when they aren't an Attendee.
+  registration: StoredRegistration | null;
   // Saved by the user themselves, not through registering or a Series follow.
   isSaved: boolean;
   // The Series this Event is a session of, if any, and whether the user
@@ -45,8 +50,6 @@ interface EventActionBarProps {
   userName: string;
   capacity?: number | null;
   spotsUsed: number;
-  collectPhone: boolean;
-  collectNotes: boolean;
   price?: string | null;
   isCancelled?: boolean;
   isDraft?: boolean;
@@ -54,40 +57,28 @@ interface EventActionBarProps {
   isEnded?: boolean;
   isAuthenticated: boolean;
   attendees?: Awaited<ReturnType<typeof getEventAttendees>>;
-  // The days an Event open to partial days can be attended; empty otherwise.
-  partialDays: string[];
-  questions?: Question[];
-  existingResponses?: Record<
-    string,
-    { answer: string | null; fileUrl: string | null }
-  >;
-  existingSelectedDays?: string[];
 }
 
 export function EventActionBar({
   eventId,
   eventTitle,
   requiresRegistration,
-  isRegistered,
+  collects,
+  registration,
   isSaved,
   series,
   isFollowingSeries,
   userName,
   capacity,
   spotsUsed,
-  collectPhone,
-  collectNotes,
   price,
   isCancelled,
   isDraft,
   isEnded,
   isAuthenticated,
   attendees,
-  partialDays,
-  questions,
-  existingResponses,
-  existingSelectedDays,
 }: EventActionBarProps) {
+  const isRegistered = registration !== null;
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [attendeesDrawerOpen, setAttendeesDrawerOpen] = useState(false);
   const router = useRouter();
@@ -332,19 +323,17 @@ export function EventActionBar({
 
       {requiresRegistration && (
         <RegistrationDrawer
+          // Joining or leaving starts the form over from what is now stored.
+          // A refused registration does neither, so its answers stay.
+          key={isRegistered ? "registered" : "new"}
           eventId={eventId}
           eventTitle={eventTitle}
-          isRegistered={isRegistered}
+          collects={collects}
+          registration={registration}
           userName={userName}
-          collectPhone={collectPhone}
-          collectNotes={collectNotes}
           open={drawerOpen}
           onOpenChange={setDrawerOpen}
           onOptimisticRegistered={setOptimisticRegistered}
-          partialDays={partialDays}
-          questions={questions}
-          existingResponses={existingResponses}
-          existingSelectedDays={existingSelectedDays}
         />
       )}
 
@@ -352,12 +341,12 @@ export function EventActionBar({
         <AttendeesDrawer
           attendees={attendees}
           requiresRegistration={requiresRegistration}
-          collectPhone={collectPhone}
-          collectNotes={collectNotes}
+          collectPhone={collects.phone}
+          collectNotes={collects.notes}
           open={attendeesDrawerOpen}
           onOpenChange={setAttendeesDrawerOpen}
-          questionCount={questions?.length ?? 0}
-          partialDays={partialDays}
+          questionCount={collects.questions.length}
+          partialDays={collects.days}
         />
       )}
     </>

@@ -224,9 +224,7 @@ describe("attendEvent", () => {
       expect.arrayContaining([
         "event-e1",
         "event-questions-e1",
-        "user-attendance-u1-e1",
         "user-events-u1",
-        "user-responses-e1-u1",
       ])
     );
     expect(staleTags()).not.toContain("events-list");
@@ -560,7 +558,7 @@ describe("unattendEvent", () => {
       expect.objectContaining({ userId: "u2" }),
     ]);
     expect(staleTags()).toEqual(
-      expect.arrayContaining(["event-e1", "user-attendance-u1-e1"])
+      expect.arrayContaining(["event-e1", "user-events-u1"])
     );
   });
 

@@ -19,7 +19,6 @@ jest.mock("@/lib/db", () => ({
 
 import {
   getEventById,
-  getMyEventAttendance,
   getEventAttendees,
   getMyEventsPaged,
   getMyRegistrationsPaged,
@@ -53,8 +52,6 @@ const mockChurchFindUnique = prisma.church.findUnique as jest.Mock;
 const mockSeriesFindMany = prisma.series.findMany as jest.Mock;
 const mockSeriesFindUnique = prisma.series.findUnique as jest.Mock;
 const mockEventAttendeeFindMany = prisma.eventAttendee.findMany as jest.Mock;
-const mockEventAttendeeFindUnique = prisma.eventAttendee
-  .findUnique as jest.Mock;
 const mockSavedEventFindUnique = prisma.savedEvent.findUnique as jest.Mock;
 const mockChurchFollowerFindMany = prisma.churchFollower.findMany as jest.Mock;
 const mockChurchFollowerFindUnique = prisma.churchFollower
@@ -131,26 +128,6 @@ describe("getEventById", () => {
   it("returns null when the event does not exist", async () => {
     mockEventFindUnique.mockResolvedValue(null);
     expect(await getEventById("not-found")).toBeNull();
-  });
-});
-
-describe("getMyEventAttendance", () => {
-  it("queries eventAttendee with compound key", async () => {
-    const attendanceRecord = { userId: "user-1", selectedDays: [] };
-    mockEventAttendeeFindUnique.mockResolvedValue(attendanceRecord);
-
-    const result = await getMyEventAttendance("evt-1", "user-1");
-
-    expect(result).toEqual(attendanceRecord);
-    expect(mockEventAttendeeFindUnique).toHaveBeenCalledWith({
-      where: { eventId_userId: { eventId: "evt-1", userId: "user-1" } },
-      select: { userId: true, selectedDays: true },
-    });
-  });
-
-  it("returns null when user is not attending", async () => {
-    mockEventAttendeeFindUnique.mockResolvedValue(null);
-    expect(await getMyEventAttendance("evt-1", "user-99")).toBeNull();
   });
 });
 

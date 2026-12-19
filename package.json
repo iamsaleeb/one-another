@@ -22,7 +22,6 @@
     "@capacitor/app": "^9.0.2",
     "@capacitor/core": "^9.2.0",
     "@capacitor/ios": "^9.2.0",
-    "@capacitor/keyboard": "^9.0.0",
     "@capacitor/push-notifications": "^9.0.2",
     "@casl/ability": "^7.0.2",
     "@casl/prisma": "^2.0.2",

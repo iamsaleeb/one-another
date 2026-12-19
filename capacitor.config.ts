@@ -39,9 +39,6 @@ const config: CapacitorConfig = {
     // Android a layout jump on launch, before it has read the page.
     SystemBars: { initialViewportFitValueHint: "cover" },
   },
-  // Keyboard runs on its defaults: `resize: "native"` shrinks the
-  // iOS WebView above the keyboard so focused inputs stay visible; don't set
-  // `resizeOnFullScreen`, which conflicts with SystemBars' inset handling.
 };
 
 export default config;

@@ -44,6 +44,7 @@ import {
 } from "@/domains/profile/actions/data";
 import { cacheTag } from "next/cache";
 import { prisma } from "@/lib/db";
+import { EVENT_CARD_SELECT } from "@/domains/events/lib/card-select";
 
 const mockEventFindMany = prisma.event.findMany as jest.Mock;
 const mockEventFindUnique = prisma.event.findUnique as jest.Mock;
@@ -199,7 +200,7 @@ describe("getChurchById", () => {
           where: { endDatetime: { gt: expect.any(Date) }, isDraft: false },
           orderBy: { datetime: "asc" },
           take: 20,
-          include: { organiser: { select: { name: true } } },
+          select: EVENT_CARD_SELECT,
         },
         series: {
           orderBy: { createdAt: "desc" },
@@ -443,7 +444,7 @@ describe("getSeriesById", () => {
         events: {
           where: { endDatetime: { gt: expect.any(Date) }, isDraft: false },
           orderBy: { datetime: "asc" },
-          include: { organiser: { select: { name: true } } },
+          select: EVENT_CARD_SELECT,
         },
         _count: { select: { followers: true } },
       },
@@ -657,7 +658,7 @@ describe("getMyEventsPaged", () => {
     expect(result.items[0].isRegistered).toBe(true);
     expect(mockEventFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        include: expect.objectContaining({
+        select: expect.objectContaining({
           attendees: {
             where: { userId: "user-1" },
             select: { id: true },

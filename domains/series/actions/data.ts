@@ -2,6 +2,7 @@
 
 import { cacheTag, cacheLife } from "next/cache";
 import { prisma } from "@/lib/db";
+import { EVENT_CARD_SELECT } from "@/domains/events/lib/card-select";
 import { upcomingPublicEvents } from "@/domains/events/lib/visibility";
 
 // Lists count upcoming Events, which change as time passes as well as on
@@ -32,7 +33,7 @@ export async function getSeriesById(id: string) {
       events: {
         where: upcomingPublicEvents(),
         orderBy: { datetime: "asc" },
-        include: { organiser: { select: { name: true } } },
+        select: EVENT_CARD_SELECT,
       },
       _count: { select: { followers: true } },
     },

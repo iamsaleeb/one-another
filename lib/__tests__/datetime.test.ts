@@ -10,19 +10,15 @@ import {
 } from "@/lib/datetime";
 
 describe("formatEventDatetime", () => {
-  it("formats a UTC date into the expected display string using local timezone", () => {
-    // Use a fixed date and verify the structure of the output
+  it("formats a UTC date into the expected display string in the timezone", () => {
     const date = new Date("2025-03-16T09:00:00.000Z");
-    const result = formatEventDatetime(date);
-    // Output is uppercase and matches "DAY, D MON | H:MM AM/PM"
-    expect(result).toMatch(
-      /^[A-Z]{3}, \d{1,2} [A-Z]{3} \| \d{1,2}:\d{2} (AM|PM)$/
-    );
+    const result = formatEventDatetime(date, "Australia/Sydney");
+    expect(result).toBe("SUN, 16 MAR | 8:00 PM");
   });
 
   it("outputs uppercase text", () => {
     const date = new Date("2025-06-01T14:30:00.000Z");
-    const result = formatEventDatetime(date);
+    const result = formatEventDatetime(date, "Australia/Sydney");
     expect(result).toBe(result.toUpperCase());
   });
 });

@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useRef, useTransition } from "react";
 import { CalendarDays } from "lucide-react";
-import { EventCard, EventCardSkeleton } from "./event-card";
+import { EventCardSkeleton } from "./event-card";
+import { EventDayList } from "./event-day-list";
 import {
   Empty,
   EmptyHeader,
@@ -15,7 +16,6 @@ interface InfiniteEventListProps {
   initialItems: EventCardItem[];
   initialCursor: string | null;
   loadMore: LoadMoreFn;
-  title?: string;
   emptyMessage?: string;
 }
 
@@ -23,7 +23,6 @@ export function InfiniteEventList({
   initialItems,
   initialCursor,
   loadMore,
-  title,
   emptyMessage = "No events",
 }: InfiniteEventListProps) {
   const [extraItems, setExtraItems] = useState<EventCardItem[]>([]);
@@ -89,17 +88,7 @@ export function InfiniteEventList({
 
   return (
     <section className="flex flex-col gap-3">
-      {title && <h2 className="text-base font-semibold">{title}</h2>}
-      {items.map((item, index) => (
-        <EventCard
-          key={item.id}
-          priority={index === 0}
-          event={{
-            ...item,
-            churchName: item.church?.name ?? "",
-          }}
-        />
-      ))}
+      <EventDayList priority events={items} />
       {cursor && (
         <div ref={sentinelRef}>{isPending && <EventCardSkeleton />}</div>
       )}

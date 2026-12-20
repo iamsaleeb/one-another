@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { InfiniteEventList } from "@/domains/events/components/infinite-event-list";
 import { EventCardSkeleton } from "@/domains/events/components/event-card";
@@ -55,6 +56,7 @@ export function ManageEventsTabsSkeleton() {
   return (
     <EventsSeriesTabs>
       <TabsContent value="events" className="flex flex-col gap-3">
+        <Skeleton className="h-6 w-40" />
         <EventCardSkeleton />
         <EventCardSkeleton />
         <EventCardSkeleton />

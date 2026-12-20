@@ -1,7 +1,7 @@
 "use cache: remote";
 
 import { cacheTag, cacheLife } from "next/cache";
-import { EVENT_CARD_INCLUDE } from "@/domains/events/lib/card-include";
+import { EVENT_CARD_SELECT } from "@/domains/events/lib/card-select";
 import { prisma } from "@/lib/db";
 import { upcomingPublicEvents } from "@/domains/events/lib/visibility";
 import type { Prisma } from "@prisma/client";
@@ -88,7 +88,7 @@ export async function searchEventsAndChurches(filters: SearchFilters) {
     shouldFetchEvents
       ? prisma.event.findMany({
           where: eventWhere,
-          include: EVENT_CARD_INCLUDE,
+          select: EVENT_CARD_SELECT,
           orderBy: { datetime: "asc" },
         })
       : Promise.resolve([]),

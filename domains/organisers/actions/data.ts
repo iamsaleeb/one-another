@@ -2,6 +2,7 @@
 
 import { cacheTag, cacheLife } from "next/cache";
 import { prisma } from "@/lib/db";
+import { EVENT_CARD_SELECT } from "@/domains/events/lib/card-select";
 import { upcomingPublicEvents } from "@/domains/events/lib/visibility";
 
 // An Organiser's public page: its profile, its Church, and what it hosts
@@ -19,6 +20,7 @@ export async function getOrganiserById(id: string) {
         where: upcomingPublicEvents(),
         orderBy: { datetime: "asc" },
         take: 20,
+        select: EVENT_CARD_SELECT,
       },
       series: {
         orderBy: { createdAt: "desc" },

@@ -1,5 +1,5 @@
 import { CalendarDays } from "lucide-react";
-import { EventCard } from "@/domains/events/components/event-card";
+import { EventDayList } from "@/domains/events/components/event-day-list";
 import {
   Empty,
   EmptyHeader,
@@ -12,10 +12,9 @@ type ChurchWithDetails = NonNullable<Awaited<ReturnType<typeof getChurchById>>>;
 
 interface EventsTabProps {
   events: ChurchWithDetails["events"];
-  churchName: string;
 }
 
-export function EventsTab({ events, churchName }: EventsTabProps) {
+export function EventsTab({ events }: EventsTabProps) {
   return (
     <div>
       <h2 className="mb-3 text-lg font-bold">Upcoming Events</h2>
@@ -30,11 +29,7 @@ export function EventsTab({ events, churchName }: EventsTabProps) {
           </EmptyHeader>
         </Empty>
       ) : (
-        <div className="flex flex-col gap-3">
-          {events.map((event) => (
-            <EventCard key={event.id} event={{ ...event, churchName }} />
-          ))}
-        </div>
+        <EventDayList headingLevel="h3" events={events} />
       )}
     </div>
   );

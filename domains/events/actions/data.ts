@@ -1,7 +1,7 @@
 "use cache: remote";
 
 import { cacheTag, cacheLife } from "next/cache";
-import { EVENT_CARD_INCLUDE } from "@/domains/events/lib/card-include";
+import { EVENT_CARD_SELECT } from "@/domains/events/lib/card-select";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { upcomingPublicEvents } from "@/domains/events/lib/visibility";
@@ -71,8 +71,8 @@ async function myEventsPage(
     orderBy: [{ datetime: "asc" }, { id: "asc" }],
     take: PAGE_SIZE + 1,
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-    include: {
-      ...EVENT_CARD_INCLUDE,
+    select: {
+      ...EVENT_CARD_SELECT,
       attendees: { where: { userId }, select: { id: true }, take: 1 },
     },
   });
@@ -133,7 +133,7 @@ export async function getFollowedChurchEventsPaged(
     orderBy: [{ datetime: "asc" }, { id: "asc" }],
     take: PAGE_SIZE + 1,
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-    include: EVENT_CARD_INCLUDE,
+    select: EVENT_CARD_SELECT,
   });
   const hasMore = rows.length > PAGE_SIZE;
   return {
@@ -157,7 +157,7 @@ export async function getOtherChurchEventsPaged(
       orderBy: [{ datetime: "asc" }, { id: "asc" }],
       take: PAGE_SIZE + 1,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-      include: EVENT_CARD_INCLUDE,
+      select: EVENT_CARD_SELECT,
     });
     const hasMore = rows.length > PAGE_SIZE;
     return {
@@ -173,7 +173,7 @@ export async function getOtherChurchEventsPaged(
     orderBy: [{ datetime: "asc" }, { id: "asc" }],
     take: PAGE_SIZE + 1,
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-    include: EVENT_CARD_INCLUDE,
+    select: EVENT_CARD_SELECT,
   });
   const hasMore = rows.length > PAGE_SIZE;
   return {

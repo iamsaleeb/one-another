@@ -54,18 +54,6 @@ describe("InfiniteEventList", () => {
     expect(screen.getAllByTestId("event-card")).toHaveLength(2);
   });
 
-  it("renders the title when provided", () => {
-    render(
-      <InfiniteEventList
-        initialItems={[makeItem("1")]}
-        initialCursor={null}
-        loadMore={jest.fn()}
-        title="Upcoming Events"
-      />
-    );
-    expect(screen.getByText("Upcoming Events")).toBeInTheDocument();
-  });
-
   it("shows empty state when no items and no cursor", () => {
     render(
       <InfiniteEventList
@@ -155,6 +143,38 @@ describe("InfiniteEventList", () => {
     await waitFor(() => {
       expect(screen.getAllByTestId("event-card")).toHaveLength(3);
     });
+  });
+
+  it("adds a next page's Events to the day they share with the last", async () => {
+    const on = (id: string, datetime: string) => ({
+      ...makeItem(id),
+      datetime: new Date(datetime),
+    });
+    const loadMore = jest.fn().mockResolvedValue({
+      items: [on("2", "2030-03-16T13:00"), on("3", "2030-03-17T09:00")],
+      nextCursor: null,
+    });
+    render(
+      <InfiniteEventList
+        initialItems={[on("1", "2030-03-16T09:00")]}
+        initialCursor="cursor-1"
+        loadMore={loadMore}
+      />
+    );
+    act(() => {
+      intersectionCallback([
+        { isIntersecting: true } as IntersectionObserverEntry,
+      ]);
+    });
+    await waitFor(() =>
+      expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual([
+        "Sat 16 March",
+        "Sun 17 March",
+      ])
+    );
+    expect(
+      screen.getAllByTestId("event-card").map((c) => c.textContent)
+    ).toEqual(["Event 1", "Event 2", "Event 3"]);
   });
 
   it("does not call loadMore when isIntersecting is false", async () => {

@@ -1,13 +1,14 @@
 "use client";
 
 import { formatEventDatetime } from "@/lib/datetime";
+import { useTimeZone } from "@/hooks/use-visitor-time";
 
-/**
- * Renders a datetime string formatted in the user's local browser timezone.
- * `suppressHydrationWarning` is set so that the SSR-rendered value (server
- * timezone) is silently replaced by the correct client value on hydration.
- */
+/** Renders a datetime in the visitor's timezone (UTC until hydration). */
 export function EventDatetime({ datetime }: { datetime: Date | null }) {
-  if (!datetime) return <span>Date TBD</span>;
-  return <span suppressHydrationWarning>{formatEventDatetime(datetime)}</span>;
+  const timeZone = useTimeZone();
+  return (
+    <span>
+      {datetime ? formatEventDatetime(datetime, timeZone) : "Date TBD"}
+    </span>
+  );
 }

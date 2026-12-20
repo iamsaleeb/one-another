@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { InfoField } from "@/components/info-field";
 import { HeroBanner } from "@/components/hero-banner";
-import { EventCard } from "@/domains/events/components/event-card";
+import { EventDayList } from "@/domains/events/components/event-day-list";
 import { getOrganiserById } from "@/domains/organisers/actions/data";
 import {
   getAbility,
@@ -132,16 +132,7 @@ export default async function OrganiserPage({ params }: Props) {
               No upcoming events
             </p>
           ) : (
-            organiser.events.map((event) => (
-              <EventCard
-                key={event.id}
-                event={{
-                  ...event,
-                  churchName: organiser.church.name,
-                  organiser: { name: organiser.name },
-                }}
-              />
-            ))
+            <EventDayList headingLevel="h3" events={organiser.events} />
           )}
         </section>
 

@@ -1,6 +1,9 @@
 export type WhenFilter = "today" | "tomorrow" | "weekend";
 export type TypeFilter = "all" | "events" | "churches";
 
+// The most Events, and the most Churches, one search shows.
+export const SEARCH_LIMIT = 50;
+
 export const WHEN_OPTIONS: Array<{ value: WhenFilter; label: string }> = [
   { value: "today", label: "Today" },
   { value: "tomorrow", label: "Tomorrow" },

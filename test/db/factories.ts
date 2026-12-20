@@ -9,15 +9,22 @@ export function makeUser(id: string) {
   return prisma.user.create({ data: { id, email: `${id}@test.local` } });
 }
 
-export function makeChurch(id: string) {
+export function makeChurch(
+  id: string,
+  data: Partial<Prisma.ChurchCreateInput> = {}
+) {
   return prisma.church.create({
-    data: { id, name: `Church ${id}`, description: "" },
+    data: { id, name: `Church ${id}`, description: "", ...data },
   });
 }
 
-export function makeOrganiser(id: string, churchId: string) {
+export function makeOrganiser(
+  id: string,
+  churchId: string,
+  name = `Organiser ${id}`
+) {
   return prisma.organiser.create({
-    data: { id, churchId, name: `Organiser ${id}`, description: "" },
+    data: { id, churchId, name, description: "" },
   });
 }
 

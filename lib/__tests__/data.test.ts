@@ -14,6 +14,11 @@ jest.mock("@/lib/db", () => ({
     seriesFollower: { findUnique: jest.fn() },
     eventAttendee: { findMany: jest.fn(), findUnique: jest.fn() },
     savedEvent: { findMany: jest.fn(), findUnique: jest.fn() },
+    organiser: { findMany: jest.fn().mockResolvedValue([{ id: "org-1" }]) },
+    // Search's spelling guess, finding nothing.
+    $transaction: jest.fn().mockResolvedValue([0, []]),
+    $executeRaw: jest.fn(),
+    $queryRaw: jest.fn(),
   },
 }));
 
@@ -284,11 +289,7 @@ describe("searchEventsAndChurches", () => {
           OR: [
             { title: { contains: "worship", mode: "insensitive" } },
             { location: { contains: "worship", mode: "insensitive" } },
-            {
-              organiser: {
-                name: { contains: "worship", mode: "insensitive" },
-              },
-            },
+            { organiserId: { in: ["org-1"] } },
             { category: { in: [] } },
           ],
         }),
@@ -351,6 +352,8 @@ describe("searchEventsAndChurches", () => {
         name: true,
         address: { select: { suburb: true, city: true } },
       },
+      orderBy: [{ name: "asc" }, { id: "asc" }],
+      take: 50,
     });
   });
 
@@ -358,7 +361,9 @@ describe("searchEventsAndChurches", () => {
     mockEventFindMany.mockResolvedValue([]);
     mockChurchFindMany.mockResolvedValue([]);
 
-    expect(await searchEventsAndChurches({ query: "zzznomatch" })).toEqual({
+    expect(
+      await searchEventsAndChurches({ query: "zzznomatch" })
+    ).toMatchObject({
       events: [],
       churches: [],
     });

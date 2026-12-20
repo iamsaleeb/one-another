@@ -237,6 +237,9 @@ model Event {
   @@index([seriesId])
   @@index([createdById])
   @@index([category])
+  // Trigram indexes, so search can look inside text without reading every row.
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "events_title_trgm_idx")
+  @@index([location(ops: raw("gin_trgm_ops"))], type: Gin, map: "events_location_trgm_idx")
   @@map("events")
 }
 

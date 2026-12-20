@@ -19,7 +19,13 @@ import {
   loadMoreOtherEventsAction,
 } from "@/domains/events/actions/pagination";
 import { PageHeader } from "@/components/page-header";
-import { WHEN_LABELS, TYPE_LABELS, type WhenFilter } from "@/lib/types/search";
+import {
+  SEARCH_LIMIT,
+  TYPE_LABELS,
+  WHEN_LABELS,
+  type WhenFilter,
+} from "@/lib/types/search";
+import { LIMITS } from "@/lib/validations/limits";
 import { searchParamsSchema } from "@/lib/validations/search";
 import { categoryLabel } from "@/domains/events/categories";
 import { HomeEventTabs } from "@/domains/events/components/home-event-tabs";
@@ -27,6 +33,11 @@ import { formatLocality } from "@/lib/address";
 import { cookies } from "next/headers";
 import { auth } from "@/auth";
 import { TIME_ZONE_COOKIE } from "@/lib/search-range";
+
+// A full list may have been cut short, so it does not claim to be everything.
+function resultCount(shown: number): string {
+  return shown < SEARCH_LIMIT ? String(shown) : `first ${shown}`;
+}
 
 export default async function Home({
   searchParams,
@@ -41,7 +52,8 @@ export default async function Home({
   const { q, type, when, category } = searchParamsSchema
     .catch({ q: undefined, type: "all", when: undefined, category: undefined })
     .parse(await searchParams);
-  const query = q?.trim() ?? "";
+  // No title or location is longer, so more text could only slow the search.
+  const query = q?.trim().slice(0, LIMITS.shortText) ?? "";
   const hasFilters = !!(query || type !== "all" || when || category);
 
   const userId = (await auth())?.user?.id ?? null;
@@ -106,12 +118,17 @@ export default async function Home({
             </Empty>
           ) : (
             <>
+              {searchResults?.similar && (
+                <p className="text-muted-foreground text-sm">
+                  No exact matches. Showing similar results.
+                </p>
+              )}
               {filteredEvents && filteredEvents.length > 0 && (
                 <section className="flex flex-col gap-3">
                   <h2 className="text-base font-semibold">
                     Events{" "}
                     <span className="text-muted-foreground text-sm font-normal">
-                      ({filteredEvents.length})
+                      ({resultCount(filteredEvents.length)})
                     </span>
                   </h2>
                   {filteredEvents.map((event, index) => (
@@ -132,7 +149,7 @@ export default async function Home({
                   <h2 className="text-base font-semibold">
                     Churches{" "}
                     <span className="text-muted-foreground text-sm font-normal">
-                      ({filteredChurches.length})
+                      ({resultCount(filteredChurches.length)})
                     </span>
                   </h2>
                   {filteredChurches.map((church) => (

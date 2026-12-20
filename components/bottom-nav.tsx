@@ -1,8 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, Church, CalendarDays, Wrench, Bell } from "lucide-react";
+import {
+  BottomNavigation,
+  BottomNavigationHighlight,
+  BottomNavigationHighlightItem,
+  BottomNavigationItem,
+} from "@animate-ui/react/primitives/bottom-navigation";
 import { cn } from "@/lib/utils";
 import { MANAGE_ROUTES, isInManage } from "@/lib/manage-routes";
 import { useInboxRead } from "@/domains/notifications/components/inbox-read-provider";
@@ -37,6 +44,15 @@ export function BottomNav({
   const pathname = usePathname();
   const { markingAllRead } = useInboxRead();
 
+  // The tab just tapped, shown as active while its screen loads. The route
+  // takes over as soon as it changes.
+  const [tapped, setTapped] = useState<string | null>(null);
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (prevPathname !== pathname) {
+    setPrevPathname(pathname);
+    setTapped(null);
+  }
+
   // A tab with a dot names what it marks, so the dot is spoken too. The
   // Inbox's hides while it marks everything read, before the server's new
   // count arrives; it comes back if marking fails.
@@ -51,42 +67,64 @@ export function BottomNav({
       : [...publicTabs, ...authTabs]
     : publicTabs;
 
+  const current = tabs.find(({ href }) =>
+    // The Manage tab stays active on every screen under the hub.
+    href === manageTab.href ? isInManage(pathname) : pathname === href
+  )?.href;
+  const active = tapped ?? current;
+
   return (
-    <nav className="pb-safe bg-card fixed right-0 bottom-0 left-0 z-50 shadow-[0px_-2px_31px_0px_#0000001A]">
-      <div className="flex h-16 items-center justify-around px-2">
-        {tabs.map(({ label, href, icon: Icon }) => {
-          // The Manage tab stays active on every screen under the hub.
-          const isActive =
-            href === manageTab.href ? isInManage(pathname) : pathname === href;
-          const dot = dots[href];
-          return (
-            <Link
-              key={href}
-              href={href}
-              aria-label={dot ? `${label}, ${dot}` : undefined}
-              className={cn(
-                "flex flex-1 flex-col items-center justify-center gap-1 py-2 text-xs font-medium transition-colors",
-                isActive
-                  ? "text-primary"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <div className="relative">
-                <Icon
-                  className={cn(
-                    "size-5 transition-transform",
-                    isActive && "scale-110"
-                  )}
-                />
-                {dot && (
-                  <span className="bg-destructive absolute -top-0.5 -right-0.5 size-2 rounded-full" />
-                )}
-              </div>
-              <span>{label}</span>
-            </Link>
-          );
-        })}
-      </div>
-    </nav>
+    <BottomNavigation
+      value={active ?? ""}
+      aria-label="Main"
+      className="pb-safe bg-card vt-bottom-nav fixed right-0 bottom-0 left-0 z-50 shadow-[0px_-2px_31px_0px_#0000001A]"
+    >
+      <BottomNavigationHighlight
+        // Placed within the bar. The default mode works from the position on
+        // the page, so going back to a scrolled screen sends it flying.
+        mode="parent"
+        className="bg-primary/10 rounded-xl"
+      >
+        <ul className="flex h-16 items-stretch px-2">
+          {tabs.map(({ label, href, icon: Icon }) => {
+            const dot = dots[href];
+            return (
+              <li key={href} className="flex flex-1">
+                <BottomNavigationHighlightItem
+                  value={href}
+                  className="mx-1 my-1.5 flex-1"
+                >
+                  <BottomNavigationItem asChild value={href}>
+                    <Link
+                      href={href}
+                      transitionTypes={["fade"]}
+                      // Not BottomNavigation's onValueChange: it ignores clicks
+                      // that Link has handled.
+                      onNavigate={() => setTapped(href)}
+                      aria-label={dot ? `${label}, ${dot}` : undefined}
+                      className={cn(
+                        // The highlight is inset; `after` keeps the whole tab tappable.
+                        "flex h-full w-full flex-col items-center justify-center gap-1 text-xs font-medium transition-colors after:absolute after:-inset-x-1 after:-inset-y-1.5",
+                        active === href
+                          ? "text-primary"
+                          : "text-muted-foreground"
+                      )}
+                    >
+                      <div className="relative">
+                        <Icon className="size-5" />
+                        {dot && (
+                          <span className="bg-destructive absolute -top-0.5 -right-0.5 size-2 rounded-full" />
+                        )}
+                      </div>
+                      <span>{label}</span>
+                    </Link>
+                  </BottomNavigationItem>
+                </BottomNavigationHighlightItem>
+              </li>
+            );
+          })}
+        </ul>
+      </BottomNavigationHighlight>
+    </BottomNavigation>
   );
 }

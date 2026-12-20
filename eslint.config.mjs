@@ -157,6 +157,7 @@ const eslintConfig = defineConfig([
     "node_modules/**",
     // shadcn/ui primitives — third-party generated components, not authored by us
     "components/ui/**",
+    "components/animate-ui/**",
     // Android/native build output
     "android/**",
   ]),

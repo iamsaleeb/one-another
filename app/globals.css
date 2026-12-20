@@ -161,4 +161,167 @@
   body {
     @apply bg-background text-foreground;
   }
+  /* Controls answer a touch like native ones: no grey flash, no wait for a
+     double tap, and no text selection or link preview on a long press. */
+  a,
+  button,
+  [role="button"],
+  label {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+  }
+  button,
+  [role="button"] {
+    user-select: none;
+  }
+}
+
+/* ── Screen changes ──────────────────────────────────────────────────────────
+   PageTransition animates the screen. The bars around it are named, so the
+   browser lifts them out of the moving screen and they stay put on top. */
+
+@utility vt-top-nav {
+  view-transition-name: top-nav;
+}
+
+@utility vt-bottom-nav {
+  view-transition-name: bottom-nav;
+}
+
+@utility vt-fab {
+  view-transition-name: fab;
+}
+
+[data-sonner-toaster] {
+  view-transition-name: toaster;
+}
+
+/* Taps during a change reach the new screen. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(top-nav),
+::view-transition-group(bottom-nav),
+::view-transition-group(fab) {
+  z-index: 10;
+  animation: none;
+}
+
+::view-transition-group(toaster) {
+  z-index: 20;
+}
+
+/* On both screens: show the new bar at once, with no crossfade. */
+::view-transition-old(top-nav),
+::view-transition-old(bottom-nav),
+::view-transition-old(fab) {
+  display: none;
+}
+
+::view-transition-new(top-nav),
+::view-transition-new(bottom-nav),
+::view-transition-new(fab) {
+  animation: none;
+}
+
+/* On one screen only: the tab bar slides through the bottom edge, and the
+   create button fades. These pseudo-elements accept :only-child but not
+   :not(:only-child), which would drop the whole rule. */
+::view-transition-old(bottom-nav):only-child {
+  display: block;
+  animation: bar-out 0.2s cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+::view-transition-new(bottom-nav):only-child {
+  animation: bar-in 0.3s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+::view-transition-old(fab):only-child {
+  display: block;
+  animation: fab-out 0.15s ease-out both;
+}
+
+::view-transition-new(fab):only-child {
+  animation: fab-in 0.2s ease-out both;
+}
+
+@keyframes fab-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes fab-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes bar-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes bar-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* Back through history (lib/go-back.ts). React doesn't animate these, so the
+   outermost screen is named here, and moves like PageTransition's "slide". The
+   two screens need different names: sharing one would draw the leaving screen
+   at the arriving one's scroll position. */
+[data-history-back]
+  [data-slot="page-transition"]:not(
+    [data-slot="page-transition"] [data-slot="page-transition"]
+  ) {
+  view-transition-name: page-leaving;
+}
+
+[data-history-back="arriving"]
+  [data-slot="page-transition"]:not(
+    [data-slot="page-transition"] [data-slot="page-transition"]
+  ) {
+  view-transition-name: page-arriving;
+}
+
+[data-history-back]::view-transition-old(root) {
+  display: none;
+}
+
+[data-history-back]::view-transition-new(root) {
+  animation: none;
+}
+
+[data-history-back]::view-transition-old(page-leaving) {
+  animation: page-back-out 0.2s cubic-bezier(0, 0, 0.58, 1) both;
+}
+
+[data-history-back]::view-transition-new(page-arriving) {
+  animation: page-back-in 0.4s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+@keyframes page-back-out {
+  to {
+    opacity: 0;
+    transform: translateX(60px);
+  }
+}
+
+@keyframes page-back-in {
+  from {
+    opacity: 0;
+    transform: translateX(-60px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(bottom-nav):only-child,
+  ::view-transition-new(bottom-nav):only-child {
+    animation: none;
+  }
 }

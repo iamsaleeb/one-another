@@ -42,7 +42,7 @@ export function RequestDetailActions({ requestId, status, backHref }: Props) {
         setError(result.error);
         return;
       }
-      router.push(backHref);
+      router.push(backHref, { transitionTypes: ["nav-back"] });
     });
   }
 
@@ -54,7 +54,7 @@ export function RequestDetailActions({ requestId, status, backHref }: Props) {
         setError(result.error);
         return;
       }
-      router.push(backHref);
+      router.push(backHref, { transitionTypes: ["nav-back"] });
     });
   }
 

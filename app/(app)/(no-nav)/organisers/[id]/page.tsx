@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { InfoField } from "@/components/info-field";
 import { HeroBanner } from "@/components/hero-banner";
 import { EventDayList } from "@/domains/events/components/event-day-list";
-import { cardFields } from "@/domains/events/lib/card-fields";
 import { getOrganiserById } from "@/domains/organisers/actions/data";
 import {
   getAbility,
@@ -133,16 +132,7 @@ export default async function OrganiserPage({ params }: Props) {
               No upcoming events
             </p>
           ) : (
-            <EventDayList
-              headingLevel="h3"
-              events={organiser.events.map((event) =>
-                cardFields({
-                  ...event,
-                  churchName: organiser.church.name,
-                  organiser: { name: organiser.name },
-                })
-              )}
-            />
+            <EventDayList headingLevel="h3" events={organiser.events} />
           )}
         </section>
 

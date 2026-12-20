@@ -1,5 +1,5 @@
 import "server-only";
-import { EVENT_CARD_INCLUDE } from "@/domains/events/lib/card-include";
+import { EVENT_CARD_SELECT } from "@/domains/events/lib/card-select";
 
 import { accessibleBy } from "@casl/prisma";
 import { prisma } from "@/lib/db";
@@ -29,10 +29,7 @@ export async function getManageableEventsPaged(
     orderBy: [{ datetime: { sort: "asc", nulls: "last" } }, { id: "asc" }],
     take: PAGE_SIZE + 1,
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-    include: {
-      ...EVENT_CARD_INCLUDE,
-      createdBy: { select: { name: true } },
-    },
+    select: EVENT_CARD_SELECT,
   });
   const hasMore = rows.length > PAGE_SIZE;
   return {

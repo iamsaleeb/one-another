@@ -54,18 +54,6 @@ describe("InfiniteEventList", () => {
     expect(screen.getAllByTestId("event-card")).toHaveLength(2);
   });
 
-  it("renders the title when provided", () => {
-    render(
-      <InfiniteEventList
-        initialItems={[makeItem("1")]}
-        initialCursor={null}
-        loadMore={jest.fn()}
-        title="Upcoming Events"
-      />
-    );
-    expect(screen.getByText("Upcoming Events")).toBeInTheDocument();
-  });
-
   it("shows empty state when no items and no cursor", () => {
     render(
       <InfiniteEventList

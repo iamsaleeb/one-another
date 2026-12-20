@@ -9,7 +9,6 @@ import {
 } from "@/components/ui/empty";
 import { MapPin, SearchX } from "lucide-react";
 import { EventDayList } from "@/domains/events/components/event-day-list";
-import { cardFields } from "@/domains/events/lib/card-fields";
 import { searchEventsAndChurches } from "@/domains/profile/actions/data";
 import {
   getFollowedChurchEventsPaged,
@@ -118,12 +117,7 @@ export default async function Home({
                   <EventDayList
                     priority
                     headingLevel="h3"
-                    events={filteredEvents.map((event) =>
-                      cardFields({
-                        ...event,
-                        churchName: event.church?.name ?? "",
-                      })
-                    )}
+                    events={filteredEvents}
                   />
                 </section>
               )}

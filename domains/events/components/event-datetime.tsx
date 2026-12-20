@@ -1,20 +1,14 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import { formatEventDatetime } from "@/lib/datetime";
+import { useTimeZone } from "@/hooks/use-visitor-time";
 
-const subscribe = () => () => {};
-
-/**
- * Renders a datetime in the user's local browser timezone. The server can't
- * know that timezone, so it renders UTC, and the browser replaces it as soon
- * as the page hydrates.
- */
+/** Renders a datetime in the visitor's timezone (UTC until hydration). */
 export function EventDatetime({ datetime }: { datetime: Date | null }) {
-  const text = useSyncExternalStore(
-    subscribe,
-    () => datetime && formatEventDatetime(datetime),
-    () => datetime && formatEventDatetime(datetime, "UTC")
+  const timeZone = useTimeZone();
+  return (
+    <span>
+      {datetime ? formatEventDatetime(datetime, timeZone) : "Date TBD"}
+    </span>
   );
-  return <span>{text ?? "Date TBD"}</span>;
 }

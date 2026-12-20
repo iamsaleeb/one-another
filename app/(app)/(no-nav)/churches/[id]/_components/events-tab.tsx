@@ -12,10 +12,9 @@ type ChurchWithDetails = NonNullable<Awaited<ReturnType<typeof getChurchById>>>;
 
 interface EventsTabProps {
   events: ChurchWithDetails["events"];
-  churchName: string;
 }
 
-export function EventsTab({ events, churchName }: EventsTabProps) {
+export function EventsTab({ events }: EventsTabProps) {
   return (
     <div>
       <h2 className="mb-3 text-lg font-bold">Upcoming Events</h2>
@@ -30,10 +29,7 @@ export function EventsTab({ events, churchName }: EventsTabProps) {
           </EmptyHeader>
         </Empty>
       ) : (
-        <EventDayList
-          headingLevel="h3"
-          events={events.map((event) => ({ ...event, churchName }))}
-        />
+        <EventDayList headingLevel="h3" events={events} />
       )}
     </div>
   );

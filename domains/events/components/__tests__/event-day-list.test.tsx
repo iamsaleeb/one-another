@@ -4,15 +4,10 @@ import { renderToString } from "react-dom/server.edge";
 import { EventDayList } from "@/domains/events/components/event-day-list";
 
 // A visitor in Sydney, wherever the tests run.
-jest.mock("@/lib/datetime", () => {
-  const actual = jest.requireActual("@/lib/datetime");
-  return {
-    ...actual,
-    browserTimeZone: () => "Australia/Sydney",
-    formatEventDatetime: (date: Date, timeZone = "Australia/Sydney") =>
-      actual.formatEventDatetime(date, timeZone),
-  };
-});
+jest.mock("@/lib/datetime", () => ({
+  ...jest.requireActual("@/lib/datetime"),
+  browserTimeZone: () => "Australia/Sydney",
+}));
 
 const makeEvent = (id: string, start: string, hours = 2) => ({
   id,
@@ -20,7 +15,7 @@ const makeEvent = (id: string, start: string, hours = 2) => ({
   datetime: new Date(start),
   endDatetime: new Date(Date.parse(start) + hours * 3_600_000),
   category: "BIBLE_STUDY",
-  churchName: "Grace Church",
+  church: { name: "Grace Church" },
 });
 
 const events = [

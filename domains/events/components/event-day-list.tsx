@@ -1,29 +1,28 @@
 "use client";
 
-import { browserTimeZone } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
-import { useToday } from "@/hooks/use-today";
+import type { EventCardItem } from "@/lib/types/pagination";
+import { useTimeZone, useToday } from "@/hooks/use-visitor-time";
 import { dayHeading, groupByDay } from "../lib/by-day";
-import { EventCard, type EventCardProps } from "./event-card";
+import { EventCard } from "./event-card";
 
 interface EventDayListProps {
   // In the order to show them: by start time.
-  events: Array<EventCardProps["event"]>;
+  events: EventCardItem[];
   // "h3" where the list sits under a section's own heading.
   headingLevel?: "h2" | "h3";
   // Loads the first card's photo early, for a list at the top of its screen.
   priority?: boolean;
 }
 
-// Event cards under a heading for each day, on the visitor's calendar. The
-// server renders UTC days, as it does the cards' times (see EventDatetime).
+// Event cards under a heading for each day, on the visitor's calendar.
 export function EventDayList({
   events,
   headingLevel: Heading = "h2",
   priority = false,
 }: EventDayListProps) {
   const today = useToday();
-  const days = groupByDay(events, today ? browserTimeZone() : "UTC", today);
+  const days = groupByDay(events, useTimeZone(), today);
 
   return (
     <div className="flex flex-col gap-6">

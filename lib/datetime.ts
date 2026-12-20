@@ -1,13 +1,12 @@
 import { format, subHours } from "date-fns";
 
 /**
- * Format a Date for display in `timeZone`, or in the runtime's own when left
- * out: in the browser, the user's. The server's is not the user's, so render
- * it through EventDatetime, which keeps the two renders in step.
+ * Format a Date for display in `timeZone`. Render it through EventDatetime,
+ * which uses the visitor's.
  *
  * Output: "MON, 16 MAR | 9:00 AM"
  */
-export function formatEventDatetime(date: Date, timeZone?: string): string {
+export function formatEventDatetime(date: Date, timeZone: string): string {
   const fmt = new Intl.DateTimeFormat("en", {
     timeZone,
     weekday: "short",

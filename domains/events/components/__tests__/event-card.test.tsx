@@ -9,7 +9,7 @@ const sampleEvent = {
   datetime: new Date("2026-03-16T09:00"),
   endDatetime: new Date("2026-03-16T11:00"),
   title: "Sunday Worship Service",
-  churchName: "Grace Church",
+  church: { name: "Grace Church" },
   category: "YOUTH_MEETING",
 };
 

@@ -2,6 +2,7 @@
 
 import { cacheTag, cacheLife } from "next/cache";
 import { prisma } from "@/lib/db";
+import { EVENT_CARD_SELECT } from "@/domains/events/lib/card-select";
 import { upcomingPublicEvents } from "@/domains/events/lib/visibility";
 
 // TTL policy: church list → hours (churches rarely added/removed)
@@ -43,7 +44,7 @@ export async function getChurchById(id: string) {
         where: upcomingPublicEvents(),
         orderBy: { datetime: "asc" },
         take: 20,
-        include: { organiser: { select: { name: true } } },
+        select: EVENT_CARD_SELECT,
       },
       series: {
         orderBy: { createdAt: "desc" },

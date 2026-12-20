@@ -8,24 +8,10 @@ import { EventDatetime } from "./event-datetime";
 import { LiveBadge } from "./live-badge";
 import { categoryLabel, getCategory } from "../categories";
 import { hostedByLabel } from "@/domains/organisers";
+import type { EventCardItem } from "@/lib/types/pagination";
 
-export interface EventCardProps {
-  event: {
-    id: string;
-    datetime: Date | null;
-    endDatetime: Date | null;
-    title: string;
-    churchName: string;
-    // Who hosts it within its Church, if not the Church itself.
-    organiser?: { name: string } | null;
-    // A Category id.
-    category: string;
-    cancelledAt?: Date | null;
-    isDraft?: boolean;
-    photoUrl?: string | null;
-    // Set on the user's own lists, where it marks a registration.
-    isRegistered?: boolean;
-  };
+interface EventCardProps {
+  event: EventCardItem;
   priority?: boolean;
 }
 
@@ -84,7 +70,7 @@ export function EventCard({ event, priority = false }: EventCardProps) {
             </div>
             <p className="text-lg leading-snug font-bold">{event.title}</p>
             <p className="text-muted-foreground text-sm font-semibold">
-              {hostedByLabel(event.churchName, event.organiser?.name)}
+              {hostedByLabel(event.church?.name ?? "", event.organiser?.name)}
             </p>
             {event.isRegistered && (
               <div className="flex items-center justify-end gap-2">

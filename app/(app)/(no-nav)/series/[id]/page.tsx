@@ -17,7 +17,6 @@ import {
 import { InfoField } from "@/components/info-field";
 import { HeroBanner } from "@/components/hero-banner";
 import { EventDayList } from "@/domains/events/components/event-day-list";
-import { cardFields } from "@/domains/events/lib/card-fields";
 import { Button } from "@/components/ui/button";
 import { DeleteSeriesButton } from "./_components/delete-series-button";
 import { FollowSeriesButton } from "./_components/follow-series-button";
@@ -157,15 +156,7 @@ export default async function SeriesDetailPage({ params }: Props) {
               No upcoming sessions
             </p>
           ) : (
-            <EventDayList
-              headingLevel="h3"
-              events={series.events.map((event) =>
-                cardFields({
-                  ...event,
-                  churchName: series.church?.name ?? "",
-                })
-              )}
-            />
+            <EventDayList headingLevel="h3" events={series.events} />
           )}
         </section>
       </div>

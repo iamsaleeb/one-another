@@ -17,6 +17,7 @@ export const authConfig = {
         nextUrl.pathname === "/series" ||
         (nextUrl.pathname !== "/series/create" &&
           /^\/series\/[^/]+$/.test(nextUrl.pathname)) ||
+        /^\/organisers\/[^/]+$/.test(nextUrl.pathname) ||
         (nextUrl.pathname !== "/events/create" &&
           /^\/events\/[^/]+$/.test(nextUrl.pathname));
       const isOnboardingPage = nextUrl.pathname.startsWith("/onboarding");

@@ -115,6 +115,19 @@ describe("getEventById", () => {
     });
   });
 
+  it("goes stale with the Series and Organiser whose names it shows", async () => {
+    mockEventFindUnique.mockResolvedValue({
+      ...sampleEvent,
+      seriesId: "s-1",
+      organiserId: "o-1",
+    });
+    await getEventById("evt-1");
+    const tags = (cacheTag as jest.Mock).mock.calls.flat();
+    expect(tags).toEqual(
+      expect.arrayContaining(["event-evt-1", "series-s-1", "organiser-o-1"])
+    );
+  });
+
   it("does not include attendees in the query", async () => {
     mockEventFindUnique.mockResolvedValue(sampleEvent);
     await getEventById("evt-1");

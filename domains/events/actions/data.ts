@@ -21,8 +21,9 @@ export async function getEventById(id: string) {
       _count: { select: { attendees: true } },
     },
   });
-  // It shows its Organiser's name.
+  // It shows its Organiser's and its Series' names.
   if (event?.organiserId) cacheTag(`organiser-${event.organiserId}`);
+  if (event?.seriesId) cacheTag(`series-${event.seriesId}`);
   return event;
 }
 

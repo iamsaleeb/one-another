@@ -170,6 +170,9 @@ export function EventActionBar({
     showCapacity && isFull ? "text-destructive" : "text-foreground";
 
   const canAct = !isCancelled && !isDraft && !isEnded;
+  // A cancelled Event can still be left, but not joined or changed.
+  const canOnlyLeave =
+    isCancelled && requiresRegistration && isRegistered && optimisticRegistered;
   const saveDone = choice !== "none";
   const saveLabel =
     choice === "all" ? "Saved all sessions" : saveDone ? "Saved" : "Save";
@@ -319,6 +322,7 @@ export function EventActionBar({
             )}
 
             {canAct && action}
+            {canOnlyLeave && registerButton}
           </div>
         </div>
       </div>
@@ -334,6 +338,7 @@ export function EventActionBar({
           registration={registration}
           userName={userName}
           profilePhone={profilePhone}
+          canEdit={!isCancelled}
           open={drawerOpen}
           onOpenChange={setDrawerOpen}
           onOptimisticRegistered={setOptimisticRegistered}

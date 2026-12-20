@@ -10,7 +10,7 @@ export function DeleteSeriesButton({ seriesId }: { seriesId: string }) {
       icon={Trash2}
       label="Delete series"
       title="Delete this series?"
-      description="This series and all its sessions will be permanently deleted and cannot be undone."
+      description="Its sessions stay, as standalone events. People who saved the series stop hearing about sessions they haven't saved or registered for themselves. This can't be undone."
       destructive
       action={deleteSeriesAction.bind(null, seriesId)}
     />

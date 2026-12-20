@@ -14,6 +14,7 @@ import { safeRedirectPath } from "@/lib/app-path";
 import { generateOtp, storeOtp } from "../email/otp";
 import { isRateLimited, SIGN_IN_LIMITS } from "../lib/rate-limit";
 import { sendLoginOtp } from "../email/send-login-otp";
+import { accountDeleted } from "@/domains/events/lifecycle";
 import { deleteUserUploads } from "@/domains/upload/lib/delete-user-uploads";
 import { headers } from "next/headers";
 import { DEV_SIGN_IN_CODE, devSignInEnabled } from "../lib/dev-sign-in";
@@ -150,7 +151,12 @@ export async function deleteAccountAction(): Promise<ActionResult> {
     };
   }
 
-  await prisma.user.delete({ where: { id: userId } });
+  const afterCommit = await prisma.$transaction(async (tx) => {
+    const leaveEvents = await accountDeleted(tx, userId);
+    await tx.user.delete({ where: { id: userId } });
+    return leaveEvents;
+  });
+  afterCommit();
   // Best effort: a storage outage must not keep the account alive.
   await deleteUserUploads(userId).catch((e) =>
     console.error("[deleteAccount] blob cleanup failed", e)

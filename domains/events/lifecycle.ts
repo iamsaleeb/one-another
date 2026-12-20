@@ -1032,6 +1032,20 @@ export async function organiserDeleted(
     );
 }
 
+// The user's account is about to be deleted, and their registrations with it:
+// each of those Events has one Attendee fewer, and no longer lists them.
+export async function accountDeleted(
+  tx: Db,
+  userId: string
+): Promise<AfterCommit> {
+  const attended = await tx.eventAttendee.findMany({
+    where: { userId },
+    select: { eventId: true },
+  });
+  return () =>
+    attended.forEach(({ eventId }) => invalidateAttendance(eventId, userId));
+}
+
 // The Series is about to be deleted: its Events stay, as standalone Events in
 // the same Church, and its followers hear nothing more about them.
 export async function seriesDeleted(

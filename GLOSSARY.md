@@ -52,6 +52,14 @@ _Avoid_: series DAL, series cache
 A user registered for an Event. Only an Event that requires registration has Attendees: its capacity, the days it lets them choose and its required questions decide whether they may join. Registering again updates the registration; it never counts twice.
 _Avoid_: RSVP, registrant (as a separate concept), guest
 
+**Registration**:
+What an Attendee gave when joining an Event: the days they chose and their answers to its Questions. An Attendee has exactly one per Event, and only what the Event collects is kept. Changing it replaces it whole, so whatever the Attendee clears is gone.
+_Avoid_: RSVP, sign-up, response (when meaning the whole Registration)
+
+**Question**:
+Something an Event asks everyone who registers, required or not. A phone number or dietary needs are Questions like any other; the days an Attendee comes to are not, since the app enforces those. Once anyone has answered a Question it can't be changed or removed, and once anyone has registered, new or changed ones must be optional. An Event that doesn't require registration has none.
+_Avoid_: custom field, registration option
+
 **Saved**:
 A user's "keep me posted" on one published Event, registration or not. It takes no spot and tells those running the Event nothing. Registering for an Event, or following its Series, counts as saving it, so those users are never asked to save it as well. In the app, following a Series reads as "Save series" or saving "All sessions"; "follow" there is kept for Churches, where following saves nothing.
 _Avoid_: bookmark, interested, going

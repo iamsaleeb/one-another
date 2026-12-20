@@ -1,5 +1,9 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type {
+  Collects,
+  StoredRegistration,
+} from "@/domains/events/registration/rules";
 import { EventActionBar } from "../event-action-bar";
 
 jest.mock("next/navigation", () => ({
@@ -48,7 +52,9 @@ jest.mock("@/components/ui/drawer", () => {
 });
 
 jest.mock("../attendees-drawer", () => ({ AttendeesDrawer: () => null }));
-jest.mock("../questions-form", () => ({ QuestionsForm: () => null }));
+// Only file uploads need these; the questions themselves are real.
+jest.mock("@vercel/blob/client", () => ({ upload: jest.fn() }));
+jest.mock("next-auth/react", () => ({ useSession: () => ({ data: null }) }));
 
 function deferred<T>() {
   let resolve: (v: T) => void = () => {};
@@ -58,26 +64,45 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-function renderBar(props: { isRegistered?: boolean } = {}) {
-  return render(
-    <EventActionBar
-      eventId="ev-1"
-      eventTitle="Youth Night"
-      requiresRegistration={true}
-      isRegistered={props.isRegistered ?? false}
-      isSaved={false}
-      series={null}
-      isFollowingSeries={false}
-      userName="Sam Lee"
-      capacity={10}
-      spotsUsed={3}
-      collectPhone={false}
-      collectNotes={false}
-      isAuthenticated={true}
-      partialDays={[]}
-    />
-  );
+const NOTHING: Collects = {
+  days: [],
+  questions: [],
+};
+
+const EMPTY: StoredRegistration = {
+  selectedDays: [],
+  responses: {},
+};
+
+interface BarProps {
+  collects?: Collects;
+  registration?: StoredRegistration | null;
+  profilePhone?: string;
 }
+
+const bar = ({
+  collects = NOTHING,
+  registration = null,
+  profilePhone,
+}: BarProps = {}) => (
+  <EventActionBar
+    eventId="ev-1"
+    eventTitle="Youth Night"
+    requiresRegistration={true}
+    collects={collects}
+    registration={registration}
+    isSaved={false}
+    series={null}
+    isFollowingSeries={false}
+    userName="Sam Lee"
+    profilePhone={profilePhone}
+    capacity={10}
+    spotsUsed={3}
+    isAuthenticated={true}
+  />
+);
+
+const renderBar = (props?: BarProps) => render(bar(props));
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -122,7 +147,7 @@ describe("EventActionBar — optimistic registration", () => {
   it("shows Register again at once when cancelling", async () => {
     const pending = deferred<object>();
     mockUnattend.mockReturnValue(pending.promise);
-    renderBar({ isRegistered: true });
+    renderBar({ registration: EMPTY });
 
     await userEvent.click(screen.getByRole("button", { name: /registered/i }));
     await userEvent.click(
@@ -139,7 +164,7 @@ describe("EventActionBar — optimistic registration", () => {
 
   it("toasts when cancelling fails", async () => {
     mockUnattend.mockResolvedValue({ error: "Could not cancel." });
-    renderBar({ isRegistered: true });
+    renderBar({ registration: EMPTY });
 
     await userEvent.click(screen.getByRole("button", { name: /registered/i }));
     await userEvent.click(
@@ -152,5 +177,139 @@ describe("EventActionBar — optimistic registration", () => {
     expect(
       await screen.findByRole("button", { name: /registered/i })
     ).toBeEnabled();
+  });
+});
+
+describe("EventActionBar — a Registration's details and answers", () => {
+  const collects: Collects = {
+    ...NOTHING,
+    questions: [
+      {
+        id: "phone",
+        type: "PHONE",
+        label: "Phone number",
+        options: [],
+        required: false,
+      },
+      {
+        id: "driving",
+        type: "YES_NO",
+        label: "Driving?",
+        options: [],
+        required: false,
+      },
+      {
+        id: "q1",
+        type: "SHORT_TEXT",
+        label: "Which church?",
+        options: [],
+        required: true,
+      },
+    ],
+  };
+  const registration: StoredRegistration = {
+    ...EMPTY,
+    responses: {
+      phone: { answer: "0491 570 006", fileUrl: null },
+      driving: { answer: "true", fileUrl: null },
+      q1: { answer: "St Mark's", fileUrl: null },
+    },
+  };
+  const click = (name: string | RegExp) =>
+    userEvent.click(screen.getByRole("button", { name }));
+  const clickInDrawer = (name: string) =>
+    userEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name })
+    );
+
+  it("saves an unchanged Registration whole", async () => {
+    mockRegister.mockResolvedValue({ success: true });
+    renderBar({ collects, registration });
+
+    await click(/registered/i);
+    expect(screen.getByText("0491 570 006")).toBeInTheDocument();
+    await click("Edit registration");
+    await click("Continue");
+    await click("Continue");
+    await click("Save changes");
+
+    await waitFor(() => expect(mockRegister).toHaveBeenCalledTimes(1));
+    expect(mockRegister).toHaveBeenCalledWith("ev-1", {
+      selectedDays: [],
+      responses: registration.responses,
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    );
+  });
+
+  it("holds the last question until its required answer is given", async () => {
+    renderBar({ collects });
+
+    await click("Register");
+    await click("Continue");
+    await click("Continue");
+    await clickInDrawer("Register");
+
+    expect(
+      await screen.findByText("This field is required.")
+    ).toBeInTheDocument();
+    expect(mockRegister).not.toHaveBeenCalled();
+  });
+
+  it("keeps the answers when registering is refused", async () => {
+    mockRegister.mockResolvedValue({ error: "This event is full." });
+    renderBar({ collects });
+
+    await click("Register");
+    await userEvent.type(screen.getByLabelText("Phone number"), "0491");
+    await click("Continue");
+    await click("Continue");
+    await userEvent.type(screen.getByLabelText(/Which church/), "Grace");
+    await clickInDrawer("Register");
+
+    expect(await screen.findByText("This event is full.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Phone number")).toHaveValue("0491");
+    // Held as "Loading" until the refused save has settled.
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Continue" })
+    );
+    await click("Continue");
+    expect(screen.getByLabelText(/Which church/)).toHaveValue("Grace");
+  });
+
+  it("edits what was just registered, not the blank form", async () => {
+    const { rerender } = renderBar({ collects });
+    rerender(bar({ collects, registration }));
+
+    await click(/registered/i);
+    await click("Edit registration");
+
+    expect(screen.getByLabelText("Phone number")).toHaveValue("0491 570 006");
+  });
+
+  it("starts blank again after cancelling", async () => {
+    const { rerender } = renderBar({ collects, registration });
+    rerender(bar({ collects }));
+
+    await click("Register");
+
+    expect(screen.getByLabelText("Phone number")).toHaveValue("");
+  });
+
+  it("has nothing to edit where nothing is collected", async () => {
+    renderBar({ registration: EMPTY });
+    await click(/registered/i);
+    expect(
+      screen.queryByRole("button", { name: "Edit registration" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("starts a new Registration with the profile's phone number", async () => {
+    renderBar({ collects, profilePhone: "0400 000 000" });
+
+    await click("Register");
+
+    expect(screen.getByLabelText("Phone number")).toHaveValue("0400 000 000");
   });
 });

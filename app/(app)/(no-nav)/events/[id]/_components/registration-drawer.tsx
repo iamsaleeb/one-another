@@ -1,14 +1,13 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useForm, useWatch, Controller, type Path } from "react-hook-form";
+import { useForm, useWatch, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Check } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import {
   Field,
   FieldError,
@@ -18,7 +17,6 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Drawer,
   DrawerContent,
@@ -37,33 +35,32 @@ import {
   type RegistrationFormValues,
 } from "@/domains/events/validations/event";
 import {
-  QuestionType,
-  type Question,
-} from "@/domains/events/questions/validations";
+  collectsAnything,
+  registrationFormValues,
+  registrationSteps,
+  registrationSummary,
+  stepProblems,
+  type Collects,
+  type StoredRegistration,
+} from "@/domains/events/registration/rules";
 import { formatDayLabel } from "@/lib/datetime";
 import { QuestionsForm } from "./questions-form";
 
 interface RegistrationDrawerProps {
   eventId: string;
   eventTitle: string;
-  isRegistered: boolean;
+  collects: Collects;
+  // The user's own, or null to make a new one.
+  registration: StoredRegistration | null;
   userName: string;
-  collectPhone: boolean;
-  collectNotes: boolean;
+  // Fills in the phone number of a new registration.
+  profilePhone?: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   // Shows the registration as made (or cancelled) before the server answers.
   // Called inside this drawer's transitions, so it can be a useOptimistic
   // setter: the server's value takes over when the transition ends.
   onOptimisticRegistered?: (registered: boolean) => void;
-  // The days an Event open to partial days can be attended; empty otherwise.
-  partialDays: string[];
-  questions?: Question[];
-  existingResponses?: Record<
-    string,
-    { answer: string | null; fileUrl: string | null }
-  >;
-  existingSelectedDays?: string[];
 }
 
 function abbreviateName(name: string): string {
@@ -72,168 +69,93 @@ function abbreviateName(name: string): string {
   return `${parts[0]} ${parts[parts.length - 1][0]}.`;
 }
 
-function buildDefaultResponses(
-  questions: Question[],
-  existing:
-    | Record<string, { answer: string | null; fileUrl: string | null }>
-    | undefined
-): RegistrationFormValues["responses"] {
-  if (!questions.length) return {};
-  const out: RegistrationFormValues["responses"] = {};
-  for (const q of questions) {
-    const prev = existing?.[q.id];
-    out[q.id] = {
-      answer: prev?.answer ?? null,
-      fileUrl: prev?.fileUrl ?? null,
-    };
-  }
-  return out;
-}
-
-function getDefaultValues(
-  questions: Question[],
-  existingResponses:
-    | Record<string, { answer: string | null; fileUrl: string | null }>
-    | undefined,
-  allDays: string[],
-  existingSelectedDays: string[] | undefined
-): RegistrationFormValues {
-  return {
-    phone: "",
-    notes: "",
-    selectedDays: existingSelectedDays ?? allDays,
-    responses: buildDefaultResponses(questions, existingResponses),
-  };
-}
-
-function getDisplayAnswer(
-  q: Question,
-  resp: { answer: string | null; fileUrl: string | null } | undefined
-): string | null {
-  if (!resp) return null;
-  if (q.type === QuestionType.FILE_UPLOAD)
-    return resp.fileUrl ? "File uploaded" : null;
-  if (q.type === QuestionType.YES_NO) {
-    if (resp.answer === null || resp.answer === undefined) return null;
-    return resp.answer === "true" ? "Yes" : "No";
-  }
-  return resp.answer || null;
-}
-
 export function RegistrationDrawer({
   eventId,
   eventTitle,
-  isRegistered,
+  collects,
+  registration,
   userName,
-  collectPhone,
-  collectNotes,
+  profilePhone,
   open,
   onOpenChange,
   onOptimisticRegistered,
-  partialDays,
-  questions,
-  existingResponses,
-  existingSelectedDays,
 }: RegistrationDrawerProps) {
-  const safeQuestions = questions ?? [];
-
-  const showPartialDays = partialDays.length > 0;
-  const allDays = partialDays;
-
-  const hasQuestions = safeQuestions.length > 0;
-  const hasOptionalFields = collectPhone || collectNotes || showPartialDays;
-  const skipDetailsStep = !hasOptionalFields && hasQuestions;
+  const isRegistered = registration !== null;
+  const { days } = collects;
+  const steps = registrationSteps(collects);
 
   const form = useForm<RegistrationFormValues>({
     resolver: zodResolver(registrationFormSchema),
-    defaultValues: getDefaultValues(
-      safeQuestions,
-      existingResponses,
-      allDays,
-      existingSelectedDays
-    ),
+    defaultValues: registrationFormValues(collects, registration, profilePhone),
   });
 
-  const [step, setStep] = useState<"details" | number>(
-    skipDetailsStep ? 0 : "details"
-  );
+  const [stepIndex, setStepIndex] = useState(0);
   const [isEditing, setIsEditing] = useState(false);
   const showSummary = isRegistered && !isEditing;
   const [serverError, setServerError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const [unattendPending, startUnattendTransition] = useTransition();
 
-  const onQuestionStep = typeof step === "number";
-  const isLastQuestion = onQuestionStep && step === safeQuestions.length - 1;
+  // Clamped, in case questions are removed while the drawer is open.
+  const currentIndex = Math.min(stepIndex, steps.length - 1);
+  const step = steps[currentIndex];
+  const isLastStep = currentIndex === steps.length - 1;
   const selectedDays = useWatch({
     control: form.control,
     name: "selectedDays",
   });
+  const needsDay =
+    step.kind === "days" && !days.some((d) => selectedDays?.includes(d));
 
-  const answeredQuestions = safeQuestions.filter(
-    (q) => getDisplayAnswer(q, existingResponses?.[q.id]) !== null
-  );
+  const summary = registration
+    ? registrationSummary(collects, registration)
+    : [];
+
+  // Back to the first step, filled with what is stored now.
+  function startOver() {
+    form.reset(registrationFormValues(collects, registration, profilePhone));
+    setStepIndex(0);
+    setServerError(null);
+  }
+
+  function handleEdit() {
+    startOver();
+    setIsEditing(true);
+  }
 
   function handleOpenChange(isOpen: boolean) {
     if (!isOpen) {
-      form.reset(
-        getDefaultValues(
-          safeQuestions,
-          existingResponses,
-          allDays,
-          existingSelectedDays
-        )
-      );
-      setStep(skipDetailsStep ? 0 : "details");
+      startOver();
       setIsEditing(false);
-      setServerError(null);
     }
     onOpenChange(isOpen);
   }
 
   function getSubmitLabel() {
-    if (isPending) return isRegistered ? "Updating..." : "Registering...";
-    return isRegistered ? "Update responses" : "Register";
+    if (isPending) return isRegistered ? "Saving..." : "Registering...";
+    return isRegistered ? "Save changes" : "Register";
   }
 
-  function handleNext() {
-    if (step === "details") {
-      setStep(0);
+  // Moves on, or saves from the last step, once this step is complete.
+  async function handleContinue() {
+    form.clearErrors();
+    const problems = stepProblems(step, collects, form.getValues());
+    if (problems.length > 0) {
+      problems.forEach(({ field, message }) =>
+        form.setError(field, { message })
+      );
       return;
     }
-
-    const currentQ = safeQuestions[step as number];
-    if (!currentQ) return;
-
-    if (currentQ.required) {
-      const responses = form.getValues("responses") ?? {};
-      const response = responses[currentQ.id];
-      const hasValue =
-        currentQ.type === QuestionType.FILE_UPLOAD
-          ? !!response?.fileUrl
-          : !!response?.answer?.trim();
-
-      if (!hasValue) {
-        const fieldName = (
-          currentQ.type === QuestionType.FILE_UPLOAD
-            ? `responses.${currentQ.id}.fileUrl`
-            : `responses.${currentQ.id}.answer`
-        ) as Path<RegistrationFormValues>;
-        form.setError(fieldName, {
-          type: "required",
-          message: "This field is required.",
-        });
-        return;
-      }
+    if (isLastStep) {
+      await form.handleSubmit(onSubmit)();
+      return;
     }
-
-    form.clearErrors();
-    setStep((s) => (s as number) + 1);
+    setStepIndex(currentIndex + 1);
   }
 
   function handleBack() {
     form.clearErrors();
-    setStep((s) => ((s as number) > 0 ? (s as number) - 1 : "details"));
+    setStepIndex(currentIndex - 1);
   }
 
   function handleUnregister() {
@@ -259,7 +181,7 @@ export function RegistrationDrawer({
       const result = await registerEventAction(eventId, data);
       if (result.error) {
         setServerError(result.error);
-        setStep(skipDetailsStep ? 0 : "details");
+        setStepIndex(0);
         // Back to the form, answers intact, with the error showing.
         if (isNew) onOpenChange(true);
       } else {
@@ -284,18 +206,18 @@ export function RegistrationDrawer({
               : `Registering as ${abbreviateName(userName)}`}
           </DrawerDescription>
 
-          {!showSummary && onQuestionStep && hasQuestions && (
+          {!showSummary && steps.length > 1 && (
             <div className="mt-2 flex items-center gap-1.5">
-              {safeQuestions.map((q, i) => (
+              {steps.map((s, i) => (
                 <span
-                  key={q.id}
+                  key={s.kind === "days" ? "days" : s.questions[0]?.id}
                   className={`size-1.5 rounded-full transition-colors ${
-                    i <= (step as number) ? "bg-primary" : "bg-muted"
+                    i <= currentIndex ? "bg-primary" : "bg-muted"
                   }`}
                 />
               ))}
               <span className="text-muted-foreground ml-1 text-xs">
-                Question {(step as number) + 1} of {safeQuestions.length}
+                Step {currentIndex + 1} of {steps.length}
               </span>
             </div>
           )}
@@ -313,13 +235,13 @@ export function RegistrationDrawer({
                 </p>
               </div>
 
-              {answeredQuestions.length > 0 && (
+              {summary.length > 0 && (
                 <div className="flex flex-col gap-3 rounded-xl border px-4 py-3">
-                  {answeredQuestions.map((q) => (
-                    <div key={q.id} className="flex flex-col gap-0.5">
-                      <p className="text-muted-foreground text-xs">{q.label}</p>
-                      <p className="text-sm">
-                        {getDisplayAnswer(q, existingResponses?.[q.id])}
+                  {summary.map(({ key, label, value }) => (
+                    <div key={key} className="flex flex-col gap-0.5">
+                      <p className="text-muted-foreground text-xs">{label}</p>
+                      <p className="text-sm break-words whitespace-pre-line">
+                        {value}
                       </p>
                     </div>
                   ))}
@@ -328,14 +250,14 @@ export function RegistrationDrawer({
             </div>
 
             <DrawerFooter className="shrink-0">
-              {hasQuestions && (
+              {collectsAnything(collects) && (
                 <Button
                   type="button"
                   variant="outline"
                   className="w-full"
-                  onClick={() => setIsEditing(true)}
+                  onClick={handleEdit}
                 >
-                  Update responses
+                  Edit registration
                 </Button>
               )}
               <Button
@@ -360,176 +282,87 @@ export function RegistrationDrawer({
                 </Alert>
               )}
 
-              {!onQuestionStep && (
+              {step.kind === "days" && (
                 <FieldGroup className="gap-4">
-                  {showPartialDays && allDays.length > 0 && (
-                    <Controller
-                      control={form.control}
-                      name="selectedDays"
-                      render={({ field, fieldState }) => (
-                        <FieldSet data-invalid={fieldState.invalid}>
-                          <FieldLegend variant="label">
-                            Which days will you attend?
-                          </FieldLegend>
-                          <FieldGroup
-                            data-slot="checkbox-group"
-                            className="rounded-xl border px-3 py-3"
-                          >
-                            {allDays.map((day) => (
-                              <Field key={day} orientation="horizontal">
-                                <Checkbox
-                                  id={`day-${day}`}
-                                  checked={(field.value ?? []).includes(day)}
-                                  onCheckedChange={(checked) => {
-                                    const current = field.value ?? [];
-                                    field.onChange(
-                                      checked
-                                        ? [...current, day]
-                                        : current.filter((d) => d !== day)
-                                    );
-                                  }}
-                                  disabled={isPending}
-                                />
-                                <FieldLabel
-                                  htmlFor={`day-${day}`}
-                                  className="font-normal"
-                                >
-                                  {formatDayLabel(day)}
-                                </FieldLabel>
-                              </Field>
-                            ))}
-                          </FieldGroup>
-                          <FieldError errors={[fieldState.error]} />
-                        </FieldSet>
-                      )}
-                    />
-                  )}
-
-                  {collectPhone && (
-                    <Controller
-                      control={form.control}
-                      name="phone"
-                      render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
-                          <FieldLabel htmlFor="phone">Phone number</FieldLabel>
-                          <Input
-                            id="phone"
-                            {...field}
-                            aria-invalid={fieldState.invalid}
-                            type="tel"
-                            placeholder="+61 491 570 006"
-                            disabled={isPending}
-                          />
-                          <FieldError errors={[fieldState.error]} />
-                        </Field>
-                      )}
-                    />
-                  )}
-
-                  {collectNotes && (
-                    <Controller
-                      control={form.control}
-                      name="notes"
-                      render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
-                          <FieldLabel htmlFor="notes">
-                            Dietary / accessibility needs
-                          </FieldLabel>
-                          <Textarea
-                            id="notes"
-                            {...field}
-                            aria-invalid={fieldState.invalid}
-                            rows={3}
-                            placeholder="Let us know if you have any requirements..."
-                            disabled={isPending}
-                          />
-                          <FieldError errors={[fieldState.error]} />
-                        </Field>
-                      )}
-                    />
-                  )}
+                  <Controller
+                    control={form.control}
+                    name="selectedDays"
+                    render={({ field, fieldState }) => (
+                      <FieldSet data-invalid={fieldState.invalid}>
+                        <FieldLegend variant="label">
+                          Which days will you attend?
+                        </FieldLegend>
+                        <FieldGroup
+                          data-slot="checkbox-group"
+                          className="rounded-xl border px-3 py-3"
+                        >
+                          {days.map((day) => (
+                            <Field key={day} orientation="horizontal">
+                              <Checkbox
+                                id={`day-${day}`}
+                                checked={(field.value ?? []).includes(day)}
+                                onCheckedChange={(checked) => {
+                                  const current = field.value ?? [];
+                                  field.onChange(
+                                    checked
+                                      ? [...current, day]
+                                      : current.filter((d) => d !== day)
+                                  );
+                                }}
+                                disabled={isPending}
+                              />
+                              <FieldLabel
+                                htmlFor={`day-${day}`}
+                                className="font-normal"
+                              >
+                                {formatDayLabel(day)}
+                              </FieldLabel>
+                            </Field>
+                          ))}
+                        </FieldGroup>
+                        <FieldError errors={[fieldState.error]} />
+                      </FieldSet>
+                    )}
+                  />
                 </FieldGroup>
               )}
 
-              {onQuestionStep && hasQuestions && (
+              {step.kind === "questions" && (
                 <QuestionsForm
-                  questions={safeQuestions}
+                  questions={step.questions}
                   control={form.control}
-                  activeIndex={step as number}
                   disabled={isPending}
                 />
               )}
             </div>
 
             <DrawerFooter className="shrink-0">
-              {!onQuestionStep && (
-                <>
-                  {hasQuestions ? (
-                    <Button
-                      type="button"
-                      onClick={handleNext}
-                      disabled={
-                        isPending ||
-                        (showPartialDays && (selectedDays ?? []).length === 0)
-                      }
-                      className="w-full"
-                    >
-                      {isPending && <Spinner />}
-                      Continue
-                    </Button>
-                  ) : (
-                    <Button
-                      type="button"
-                      onClick={() => form.handleSubmit(onSubmit)()}
-                      disabled={isPending}
-                      className="w-full"
-                    >
-                      {isPending && <Spinner />}
-                      {getSubmitLabel()}
-                    </Button>
-                  )}
-                  {showPartialDays && (selectedDays ?? []).length === 0 && (
-                    <p className="text-muted-foreground text-center text-xs">
-                      Select at least one day to continue.
-                    </p>
-                  )}
-                </>
-              )}
-
-              {onQuestionStep && (
-                <div className="flex gap-2">
-                  {(step > 0 || !skipDetailsStep) && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={handleBack}
-                      disabled={isPending}
-                      className="flex-1"
-                    >
-                      Back
-                    </Button>
-                  )}
-                  {isLastQuestion ? (
-                    <Button
-                      type="button"
-                      onClick={() => form.handleSubmit(onSubmit)()}
-                      disabled={isPending}
-                      className="flex-1"
-                    >
-                      {isPending && <Spinner />}
-                      {getSubmitLabel()}
-                    </Button>
-                  ) : (
-                    <Button
-                      type="button"
-                      onClick={handleNext}
-                      disabled={isPending}
-                      className="flex-1"
-                    >
-                      Next
-                    </Button>
-                  )}
-                </div>
+              <div className="flex gap-2">
+                {currentIndex > 0 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleBack}
+                    disabled={isPending}
+                    className="flex-1"
+                  >
+                    Back
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  onClick={handleContinue}
+                  disabled={isPending || needsDay}
+                  className="flex-1"
+                >
+                  {isPending && <Spinner />}
+                  {isLastStep ? getSubmitLabel() : "Continue"}
+                </Button>
+              </div>
+              {needsDay && (
+                <p className="text-muted-foreground text-center text-xs">
+                  Select at least one day to continue.
+                </p>
               )}
             </DrawerFooter>
           </>

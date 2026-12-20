@@ -29,8 +29,6 @@ import { formatDayShort } from "@/lib/datetime";
 interface AttendeesDrawerProps {
   attendees: Awaited<ReturnType<typeof getEventAttendees>>;
   requiresRegistration: boolean;
-  collectPhone: boolean;
-  collectNotes: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   questionCount?: number;
@@ -41,8 +39,6 @@ interface AttendeesDrawerProps {
 export function AttendeesDrawer({
   attendees,
   requiresRegistration,
-  collectPhone,
-  collectNotes,
   open,
   onOpenChange,
   questionCount,
@@ -97,27 +93,18 @@ export function AttendeesDrawer({
                       {a.user.email}
                     </ItemDescription>
                     {questionCount != null && questionCount > 0 && (
-                      <Badge
-                        variant={
-                          a._count.responses >= questionCount
-                            ? "default"
-                            : "outline"
-                        }
-                        className="w-fit text-xs"
-                      >
-                        {a._count.responses >= questionCount
-                          ? "Answered"
-                          : "Partial"}
+                      <Badge variant="outline" className="w-fit text-xs">
+                        {a.answerCount} of {questionCount} answered
                       </Badge>
                     )}
-                    {collectPhone && a.phone && (
-                      <p className="text-muted-foreground text-xs">{a.phone}</p>
-                    )}
-                    {collectNotes && a.notes && (
-                      <p className="text-foreground/70 mt-1 text-xs italic">
-                        {a.notes}
+                    {a.phones.map((phone) => (
+                      <p
+                        key={phone.id}
+                        className="text-muted-foreground text-xs"
+                      >
+                        {phone.answer}
                       </p>
-                    )}
+                    ))}
                     {showDays && (
                       <div className="mt-1.5 flex flex-col gap-1">
                         <p className="text-muted-foreground text-xs font-medium">

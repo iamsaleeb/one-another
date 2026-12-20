@@ -26,31 +26,30 @@ export async function getEventById(id: string) {
   return event;
 }
 
-// Per-user attendance — short TTL, separate cache key space
-export async function getMyEventAttendance(eventId: string, userId: string) {
-  cacheTag(`event-${eventId}`, `user-attendance-${userId}-${eventId}`);
-  cacheLife("seconds");
-  return prisma.eventAttendee.findUnique({
-    where: { eventId_userId: { eventId, userId } },
-    select: { userId: true, selectedDays: true },
-  });
-}
-
 export async function getEventAttendees(eventId: string) {
   cacheTag(`event-${eventId}`);
   cacheLife("minutes");
-  return prisma.eventAttendee.findMany({
+  const attendees = await prisma.eventAttendee.findMany({
     where: { eventId },
     select: {
       id: true,
-      phone: true,
-      notes: true,
       selectedDays: true,
       user: { select: { id: true, name: true, email: true } },
+      // Shown at a glance; the other answers are on the responses page.
+      responses: {
+        where: { answer: { not: null }, question: { type: "PHONE" } },
+        select: { id: true, answer: true },
+        orderBy: { question: { order: "asc" } },
+      },
       _count: { select: { responses: true } },
     },
     orderBy: { createdAt: "asc" },
   });
+  return attendees.map(({ responses, _count, ...attendee }) => ({
+    ...attendee,
+    phones: responses,
+    answerCount: _count.responses,
+  }));
 }
 
 // A personal list goes stale whenever one of its Events changes, and every

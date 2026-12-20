@@ -5,65 +5,110 @@ import { prisma, type Db } from "@/lib/db";
 import type { QuestionInput } from "./validations";
 
 export const QUESTIONS_LOCKED =
-  "Questions can't be changed once people have answered them.";
+  "Questions people have answered can't be changed or removed.";
+export const MUST_BE_OPTIONAL =
+  "People have already registered, so new or changed questions must be optional.";
 
-async function hasResponses(db: Db, eventId: string): Promise<boolean> {
-  const count = await db.eventAttendeeResponse.count({
-    where: { question: { eventId } },
-    take: 1,
+const sameQuestion = (
+  a: Pick<QuestionInput, "type" | "label" | "options" | "required">,
+  b: Pick<QuestionInput, "type" | "label" | "options" | "required">
+) =>
+  a.type === b.type &&
+  a.label === b.label &&
+  a.required === b.required &&
+  a.options.length === b.options.length &&
+  a.options.every((o, i) => o === b.options[i]);
+
+// Pairs each question sent with the stored one it leaves unchanged, if any.
+// Stored ones left over are to be removed.
+async function matchStored(
+  db: Db,
+  eventId: string,
+  questions: QuestionInput[]
+) {
+  const stored = await db.eventQuestion.findMany({
+    where: { eventId },
+    orderBy: { order: "asc" },
+    select: {
+      id: true,
+      type: true,
+      label: true,
+      options: true,
+      required: true,
+      _count: { select: { responses: true } },
+    },
   });
-  return count > 0;
+  const isAnswered = (q: (typeof stored)[number]) => q._count.responses > 0;
+  // Answered ones first, so that they are the ones kept among duplicates.
+  const left = [
+    ...stored.filter(isAnswered),
+    ...stored.filter((q) => !isAnswered(q)),
+  ];
+  const matched = questions.map((question) => {
+    const i = left.findIndex((s) => sameQuestion(s, question));
+    return { question, storedId: i < 0 ? null : left.splice(i, 1)[0].id };
+  });
+  return {
+    matched,
+    removedIds: left.map((q) => q.id),
+    removesAnswered: left.some(isAnswered),
+  };
 }
 
-// Questions are locked once anyone has answered them. A save that resends
-// them unchanged is fine; one that changes them gets QUESTIONS_LOCKED, so the
-// caller can refuse it before writing anything.
+// Once people have registered, the questions they answered stay as they are,
+// and nothing new or changed may be required, so nobody's Registration becomes
+// incomplete. Refused here, before the caller writes anything; the caller
+// holds the Event's row, so no registration can slip in after.
 export async function lockedQuestionsError(
   db: Db,
   eventId: string,
   questions: QuestionInput[]
 ): Promise<string | null> {
-  if (!(await hasResponses(db, eventId))) return null;
-  const existing = await db.eventQuestion.findMany({
-    where: { eventId },
-    orderBy: { order: "asc" },
-    select: { type: true, label: true, options: true, required: true },
-  });
-  const unchanged =
-    existing.length === questions.length &&
-    existing.every((e, i) => {
-      const q = questions[i];
-      return (
-        e.type === q.type &&
-        e.label === q.label &&
-        e.required === q.required &&
-        e.options.length === q.options.length &&
-        e.options.every((o, j) => o === q.options[j])
-      );
-    });
-  return unchanged ? null : QUESTIONS_LOCKED;
+  const registered = await db.eventAttendee.count({ where: { eventId } });
+  if (registered === 0) return null;
+  const { matched, removesAnswered } = await matchStored(
+    db,
+    eventId,
+    questions
+  );
+  if (removesAnswered) return QUESTIONS_LOCKED;
+  return matched.some((m) => m.storedId === null && m.question.required)
+    ? MUST_BE_OPTIONAL
+    : null;
 }
 
+// Unchanged questions keep their row, and so their answers.
 async function replaceQuestions(
   db: Db,
   eventId: string,
   questions: QuestionInput[]
 ) {
-  // Locked: callers check lockedQuestionsError first, so these are unchanged.
-  if (await hasResponses(db, eventId)) return;
+  const { matched, removedIds } = await matchStored(db, eventId, questions);
+  if (removedIds.length > 0)
+    await db.eventQuestion.deleteMany({ where: { id: { in: removedIds } } });
 
-  await db.eventQuestion.deleteMany({ where: { eventId } });
-  await db.eventQuestion.createMany({
-    data: questions.map((q, i) => ({
-      eventId,
-      type: q.type,
-      label: q.label,
-      options: q.options,
-      required: q.required,
-      order: i,
-      libraryItemId: q.libraryItemId ?? null,
-    })),
-  });
+  const added = [];
+  for (const [order, { question, storedId }] of matched.entries()) {
+    const libraryItemId = question.libraryItemId ?? null;
+    if (storedId) {
+      await db.eventQuestion.update({
+        where: { id: storedId },
+        data: { order, libraryItemId },
+      });
+    } else {
+      const { type, label, options, required } = question;
+      added.push({
+        eventId,
+        type,
+        label,
+        options,
+        required,
+        order,
+        libraryItemId,
+      });
+    }
+  }
+  if (added.length > 0) await db.eventQuestion.createMany({ data: added });
 }
 
 export async function syncEventQuestions(

@@ -1,13 +1,13 @@
 import "server-only";
 
-import { QuestionType } from "@prisma/client";
 import type { Db } from "@/lib/db";
-import { LIMITS } from "@/lib/validations/limits";
 import { uploadUrlOwner } from "@/domains/upload/lib/paths";
+import { answerProblem, cleanAnswer } from "../registration/rules";
 import type { ResponseInput } from "./validations";
 
 // Answers that passed checkAnswers: each belongs to one of the Event's
-// questions, fits that question's type, and every required question has one.
+// questions and fits that question's type, and every required question has one.
+// Questions left blank have none.
 export interface Answers {
   readonly checked: ResponseInput[];
 }
@@ -18,27 +18,6 @@ const MISSING_REQUIRED =
 const invalid = (label: string) => ({
   error: `Your answer to "${label}" isn't valid.`,
 });
-
-interface Question {
-  type: QuestionType;
-  options: string[];
-}
-
-// Whether a non-empty text answer fits its question.
-function fits(q: Question, answer: string): boolean {
-  switch (q.type) {
-    case QuestionType.SHORT_TEXT:
-      return answer.length <= LIMITS.shortAnswer;
-    case QuestionType.LONG_TEXT:
-      return answer.length <= LIMITS.longAnswer;
-    case QuestionType.YES_NO:
-      return answer === "true" || answer === "false";
-    case QuestionType.MULTIPLE_CHOICE:
-      return q.options.some((o) => o.trim() === answer);
-    case QuestionType.FILE_UPLOAD:
-      return false;
-  }
-}
 
 // Checked before anything is written, so a registration with a bad or missing
 // answer leaves nothing behind. Client-side checks are bypassable; these are
@@ -65,40 +44,38 @@ export async function checkAnswers(
   });
   const byId = new Map(questions.map((q) => [q.id, q]));
 
-  const checked: ResponseInput[] = [];
+  const checked = new Map<string, ResponseInput>();
   for (const r of responses) {
     const q = byId.get(r.questionId);
     if (!q) continue;
 
-    if (q.type === QuestionType.FILE_UPLOAD) {
-      const fileUrl = r.fileUrl ?? null;
-      if (fileUrl && uploadUrlOwner(fileUrl, "response") !== userId)
-        return invalid(q.label);
-      checked.push({ questionId: q.id, answer: null, fileUrl });
-      continue;
-    }
-
-    const answer = r.answer?.trim() || null;
-    if (answer !== null && !fits(q, answer)) return invalid(q.label);
-    checked.push({ questionId: q.id, answer, fileUrl: null });
+    const given = cleanAnswer(q, r);
+    if (given.fileUrl && uploadUrlOwner(given.fileUrl, "response") !== userId)
+      return invalid(q.label);
+    if (answerProblem(q, given) === "invalid") return invalid(q.label);
+    if (given.answer === null && given.fileUrl === null) checked.delete(q.id);
+    else checked.set(q.id, { questionId: q.id, ...given });
   }
 
-  const answeredIds = new Set(
-    checked
-      .filter((r) => r.answer != null || r.fileUrl != null)
-      .map((r) => r.questionId)
-  );
-  if (questions.some((q) => q.required && !answeredIds.has(q.id))) {
+  // Asked of every question, as one left out altogether is missing too.
+  if (questions.some((q) => answerProblem(q, checked.get(q.id)) === "missing"))
     return { error: MISSING_REQUIRED };
-  }
-  return { checked };
+  return { checked: [...checked.values()] };
 }
 
+// Replaces all of an Attendee's answers, so a question left blank or not sent
+// has none stored.
 export async function saveAnswers(
   db: Db,
   eventAttendeeId: string,
   { checked }: Answers
 ): Promise<void> {
+  await db.eventAttendeeResponse.deleteMany({
+    where: {
+      eventAttendeeId,
+      questionId: { notIn: checked.map((r) => r.questionId) },
+    },
+  });
   for (const r of checked) {
     const values = { answer: r.answer ?? null, fileUrl: r.fileUrl ?? null };
     await db.eventAttendeeResponse.upsert({

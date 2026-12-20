@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/item";
 import { QuestionDrawer } from "./question-drawer";
 import {
+  READY_MADE_QUESTIONS,
   TYPE_LABELS,
   type QuestionType,
   type QuestionInput,
@@ -31,15 +32,26 @@ import type { CreateEventInput } from "@/domains/events/validations/event";
 
 interface StepQuestionsProps {
   libraryItems: LibraryItem[];
-  locked?: boolean;
+  // Questions someone has answered: these can't be changed or removed.
+  answeredIds?: string[];
+  // Once anyone has registered, new or changed questions must be optional.
+  hasAttendees?: boolean;
 }
 
-export function StepQuestions({ libraryItems, locked }: StepQuestionsProps) {
+export function StepQuestions({
+  libraryItems,
+  answeredIds = [],
+  hasAttendees = false,
+}: StepQuestionsProps) {
   const form = useFormContext<CreateEventInput>();
   const { fields, append, remove, update, move } = useFieldArray({
     control: form.control,
     name: "questions",
+    // Its default, "id", would hide each question's own id.
+    keyName: "key",
   });
+  const isAnswered = (q: { id?: string }) =>
+    q.id !== undefined && answeredIds.includes(q.id);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
@@ -66,20 +78,25 @@ export function StepQuestions({ libraryItems, locked }: StepQuestionsProps) {
     setDrawerOpen(true);
   }
 
+  const readyMade = READY_MADE_QUESTIONS.filter(
+    (q) => !fields.some((f) => f.type === q.type && f.label === q.label)
+  );
+
   return (
     <div className="flex flex-col gap-5">
-      {locked && (
+      {hasAttendees && (
         <Alert>
           <Lock className="size-4" />
           <AlertDescription>
-            Questions are locked because attendees have already submitted
-            responses. To change questions, you must first remove all responses.
+            People have already registered. Questions they&apos;ve answered
+            can&apos;t be changed or removed, and new or changed ones must be
+            optional.
           </AlertDescription>
         </Alert>
       )}
 
       <div className="flex flex-col gap-3 rounded-xl border px-4 py-3">
-        <p className="text-sm font-medium">Custom Questions</p>
+        <p className="text-sm font-medium">Questions</p>
 
         {fields.length === 0 && (
           <p className="text-muted-foreground text-xs">
@@ -89,7 +106,7 @@ export function StepQuestions({ libraryItems, locked }: StepQuestionsProps) {
 
         {fields.map((field, index) => (
           <Item
-            key={field.id}
+            key={field.key}
             variant="outline"
             size="sm"
             className="bg-card flex-nowrap items-start gap-2 rounded-xl px-3"
@@ -114,7 +131,7 @@ export function StepQuestions({ libraryItems, locked }: StepQuestionsProps) {
                 variant="ghost"
                 size="icon"
                 className="size-8"
-                disabled={locked || index === 0}
+                disabled={index === 0}
                 onClick={() => move(index, index - 1)}
                 aria-label="Move up"
               >
@@ -125,7 +142,7 @@ export function StepQuestions({ libraryItems, locked }: StepQuestionsProps) {
                 variant="ghost"
                 size="icon"
                 className="size-8"
-                disabled={locked || index === fields.length - 1}
+                disabled={index === fields.length - 1}
                 onClick={() => move(index, index + 1)}
                 aria-label="Move down"
               >
@@ -136,7 +153,7 @@ export function StepQuestions({ libraryItems, locked }: StepQuestionsProps) {
                 variant="ghost"
                 size="icon"
                 className="size-8"
-                disabled={locked}
+                disabled={isAnswered(field)}
                 onClick={() => openEdit(index)}
                 aria-label="Edit question"
               >
@@ -147,7 +164,7 @@ export function StepQuestions({ libraryItems, locked }: StepQuestionsProps) {
                 variant="ghost"
                 size="icon"
                 className="text-destructive hover:text-destructive size-8"
-                disabled={locked}
+                disabled={isAnswered(field)}
                 onClick={() => remove(index)}
                 aria-label="Delete question"
               >
@@ -157,7 +174,20 @@ export function StepQuestions({ libraryItems, locked }: StepQuestionsProps) {
           </Item>
         ))}
 
-        {!locked && (
+        <div className="flex flex-col gap-2">
+          {readyMade.map((q) => (
+            <Button
+              key={q.label}
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full"
+              onClick={() => append({ ...q, order: fields.length })}
+            >
+              <Plus className="mr-1 size-4" />
+              {q.label}
+            </Button>
+          ))}
           <Button
             type="button"
             variant="outline"
@@ -168,7 +198,7 @@ export function StepQuestions({ libraryItems, locked }: StepQuestionsProps) {
             <Plus className="mr-1 size-4" />
             Add question
           </Button>
-        )}
+        </div>
       </div>
 
       <QuestionDrawer
@@ -182,6 +212,7 @@ export function StepQuestions({ libraryItems, locked }: StepQuestionsProps) {
           editingIndex !== null ? (fields[editingIndex] as QuestionInput) : null
         }
         libraryItems={libraryItems}
+        optionalOnly={hasAttendees}
         onSave={handleSave}
       />
     </div>

@@ -116,56 +116,6 @@ export function StepRegistration() {
             )}
           />
 
-          <Controller
-            control={form.control}
-            name="collectPhone"
-            render={({ field, fieldState }) => (
-              <Field
-                data-invalid={fieldState.invalid}
-                orientation="horizontal"
-                className="items-center justify-between gap-3"
-              >
-                <FieldLabel
-                  htmlFor={field.name}
-                  className="text-muted-foreground font-normal"
-                >
-                  Ask for phone number
-                </FieldLabel>
-                <Switch
-                  id={field.name}
-                  aria-invalid={fieldState.invalid}
-                  checked={field.value ?? false}
-                  onCheckedChange={field.onChange}
-                />
-              </Field>
-            )}
-          />
-
-          <Controller
-            control={form.control}
-            name="collectNotes"
-            render={({ field, fieldState }) => (
-              <Field
-                data-invalid={fieldState.invalid}
-                orientation="horizontal"
-                className="items-center justify-between gap-3"
-              >
-                <FieldLabel
-                  htmlFor={field.name}
-                  className="text-muted-foreground font-normal"
-                >
-                  Ask for dietary / accessibility needs
-                </FieldLabel>
-                <Switch
-                  id={field.name}
-                  aria-invalid={fieldState.invalid}
-                  checked={field.value ?? false}
-                  onCheckedChange={field.onChange}
-                />
-              </Field>
-            )}
-          />
-
           {partialDaysAllowed && (
             <Controller
               control={form.control}

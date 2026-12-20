@@ -1,8 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { getEventById } from "@/domains/events/actions/data";
 import {
+  getAnsweredQuestionIds,
   getEventQuestions,
-  hasEventResponses,
 } from "@/domains/events/questions/data";
 import { getQuestionLibraryForUser } from "@/domains/events/questions/dal";
 import { eventSubject, getHostTargets, requireSignedIn } from "@/domains/roles";
@@ -31,14 +31,12 @@ export default async function EditEventPage({ params }: Props) {
 
   // A published Event stays in its Church and with its Organiser; a draft may
   // move to anywhere the user may create an Event, or stay where it is.
-  const [targets, questions, libraryItems, questionsLocked] = await Promise.all(
-    [
-      event.isDraft ? getHostTargets("create_event", ability) : [],
-      getEventQuestions(id),
-      getQuestionLibraryForUser(userId),
-      hasEventResponses(id),
-    ]
-  );
+  const [targets, questions, libraryItems, answeredIds] = await Promise.all([
+    event.isDraft ? getHostTargets("create_event", ability) : [],
+    getEventQuestions(id),
+    getQuestionLibraryForUser(userId),
+    getAnsweredQuestionIds(id),
+  ]);
   const churches = withCurrentHost(targets, event.church, event.organiser);
 
   const datetimeISO = event.datetime?.toISOString() ?? "";
@@ -58,7 +56,8 @@ export default async function EditEventPage({ params }: Props) {
           fixedChurch={event.isDraft ? null : event.church}
           fixedOrganiser={event.organiser}
           libraryItems={libraryItems}
-          questionsLocked={questionsLocked}
+          answeredIds={answeredIds}
+          hasAttendees={event._count.attendees > 0}
           series={
             event.seriesId && event.series?.name
               ? {
@@ -83,8 +82,6 @@ export default async function EditEventPage({ params }: Props) {
             seriesId: event.seriesId ?? undefined,
             requiresRegistration: event.requiresRegistration,
             capacity: event.capacity ?? undefined,
-            collectPhone: event.collectPhone,
-            collectNotes: event.collectNotes,
             price: event.price ?? undefined,
             isDraft: event.isDraft,
             photoUrl: event.photoUrl ?? undefined,

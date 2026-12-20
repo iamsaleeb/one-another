@@ -53,6 +53,9 @@ interface QuestionDrawerProps {
   onOpenChange: (open: boolean) => void;
   initial?: QuestionInput | null;
   libraryItems: LibraryItem[];
+  // People have registered already, so a new or changed question can't
+  // be required.
+  optionalOnly?: boolean;
   onSave: (question: Omit<QuestionInput, "order">) => void;
 }
 
@@ -64,6 +67,7 @@ export function QuestionDrawer({
   onOpenChange,
   initial,
   libraryItems,
+  optionalOnly,
   onSave,
 }: QuestionDrawerProps) {
   const form = useForm<QuestionFormInput>({
@@ -73,7 +77,7 @@ export function QuestionDrawer({
       type: initial?.type ?? QuestionType.SHORT_TEXT,
       label: initial?.label ?? "",
       options: toOptionFields(initial?.options),
-      required: initial?.required ?? false,
+      required: !optionalOnly && (initial?.required ?? false),
       libraryItemId: initial?.libraryItemId,
     },
   });
@@ -243,11 +247,14 @@ export function QuestionDrawer({
                     <FieldContent className="gap-0.5">
                       <FieldLabel htmlFor="q-required">Required</FieldLabel>
                       <FieldDescription className="text-xs">
-                        Attendee must answer this question
+                        {optionalOnly
+                          ? "People have already registered, so it must be optional"
+                          : "Attendee must answer this question"}
                       </FieldDescription>
                     </FieldContent>
                     <Switch
                       id="q-required"
+                      disabled={optionalOnly}
                       checked={field.value}
                       onCheckedChange={field.onChange}
                     />

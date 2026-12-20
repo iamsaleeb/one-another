@@ -16,10 +16,8 @@ beforeEach(() => {
 });
 
 describe("registerEventAction", () => {
-  it("attends with the form's details and trimmed answers", async () => {
+  it("attends with trimmed answers", async () => {
     const result = await registerEventAction("evt-1", {
-      phone: "07700000000",
-      notes: "Vegetarian",
       responses: {
         q1: { answer: "  yes ", fileUrl: null },
         q2: { answer: "   ", fileUrl: "https://example.com/file.pdf" },
@@ -27,8 +25,6 @@ describe("registerEventAction", () => {
     });
 
     expect(mockAttendEvent).toHaveBeenCalledWith("evt-1", {
-      phone: "07700000000",
-      notes: "Vegetarian",
       selectedDays: undefined,
       responses: [
         { questionId: "q1", answer: "yes", fileUrl: null },

@@ -35,12 +35,14 @@ import {
 } from "@/test/categories";
 import type { CreateEventInput } from "../validations/event";
 import {
+  attendEvent,
   cancelEvent,
   createEvent,
   deleteEvent,
   saveEvent,
   uncancelEvent,
 } from "../lifecycle";
+import { MUST_BE_OPTIONAL, QUESTIONS_LOCKED } from "../questions/dal";
 
 const staleTags = () => (updateTag as jest.Mock).mock.calls.map((c) => c[0]);
 
@@ -169,6 +171,7 @@ describe("createEvent", () => {
     const result = await createEvent(
       input({
         isDraft: true,
+        requiresRegistration: true,
         questions: [
           {
             type: "SHORT_TEXT",
@@ -347,6 +350,7 @@ describe("saveEvent", () => {
     await saveEvent(
       "e1",
       input({
+        requiresRegistration: true,
         questions: [
           {
             type: "SHORT_TEXT",
@@ -374,8 +378,24 @@ describe("saveEvent", () => {
       order: 0,
     };
 
+    const added = { ...allergies, label: "Phone", required: false };
+    const save = (over: Partial<CreateEventInput>) =>
+      saveEvent("e1", input({ requiresRegistration: true, ...over }), admin());
+    const labels = async () =>
+      (
+        await prisma.eventQuestion.findMany({
+          where: { eventId: "e1" },
+          orderBy: { order: "asc" },
+          select: { label: true },
+        })
+      ).map((q) => q.label);
+
     beforeEach(async () => {
-      await makeEvent({ id: "e1", churchId: "c1" });
+      await makeEvent({
+        id: "e1",
+        churchId: "c1",
+        requiresRegistration: true,
+      });
       const q = await prisma.eventQuestion.create({
         data: {
           eventId: "e1",
@@ -394,34 +414,134 @@ describe("saveEvent", () => {
     });
 
     it("refuses a save that changes them, and writes nothing", async () => {
-      const result = await saveEvent(
-        "e1",
-        input({
-          title: "Renamed",
-          questions: [{ ...allergies, label: "Diet" }],
-        }),
-        admin()
-      );
-      expect(result).toEqual({
-        error: "Questions can't be changed once people have answered them.",
+      const result = await save({
+        title: "Renamed",
+        questions: [{ ...allergies, label: "Diet" }],
       });
+      expect(result).toEqual({ error: QUESTIONS_LOCKED });
       const event = await prisma.event.findUniqueOrThrow({
         where: { id: "e1" },
       });
       expect(event.title).not.toBe("Renamed");
-      const labels = await prisma.eventQuestion.findMany({
-        where: { eventId: "e1" },
-        select: { label: true },
+      expect(await labels()).toEqual(["Allergies"]);
+    });
+
+    it("refuses one that removes them", async () => {
+      expect(await save({ questions: [] })).toEqual({
+        error: QUESTIONS_LOCKED,
       });
-      expect(labels).toEqual([{ label: "Allergies" }]);
+      expect(await labels()).toEqual(["Allergies"]);
+    });
+
+    it("adds optional ones around them, keeping the answers", async () => {
+      expect(await save({ questions: [added, allergies] })).toEqual({});
+      expect(await labels()).toEqual(["Phone", "Allergies"]);
+      expect(await prisma.eventAttendeeResponse.count()).toBe(1);
+    });
+
+    it("lets one nobody answered change or go, but not become required", async () => {
+      await save({ questions: [allergies, added] });
+
+      expect(
+        await save({ questions: [allergies, { ...added, required: true }] })
+      ).toEqual({ error: MUST_BE_OPTIONAL });
+      expect(
+        await save({ questions: [allergies, { ...added, label: "Mobile" }] })
+      ).toEqual({});
+      expect(await labels()).toEqual(["Allergies", "Mobile"]);
+      expect(await save({ questions: [allergies] })).toEqual({});
+      expect(await labels()).toEqual(["Allergies"]);
+      expect(await prisma.eventAttendeeResponse.count()).toBe(1);
+    });
+
+    it("doesn't count a question left blank as answered", async () => {
+      await save({ questions: [allergies, added] });
+      const [first, second] = await prisma.eventQuestion.findMany({
+        where: { eventId: "e1" },
+        orderBy: { order: "asc" },
+      });
+      expect(
+        await attendEvent(
+          "e1",
+          {
+            responses: [
+              { questionId: first.id, answer: "Nuts" },
+              { questionId: second.id, answer: "" },
+            ],
+          },
+          as("u2")
+        )
+      ).toEqual({});
+
+      expect(await save({ questions: [allergies] })).toEqual({});
+      expect(await labels()).toEqual(["Allergies"]);
+    });
+
+    it("keeps the answered one of two identical questions", async () => {
+      await prisma.eventQuestion.create({
+        data: {
+          eventId: "e1",
+          type: "SHORT_TEXT",
+          label: "Allergies",
+          required: true,
+          order: -1,
+        },
+      });
+
+      expect(await save({ questions: [allergies] })).toEqual({});
+      expect(await labels()).toEqual(["Allergies"]);
+      expect(await prisma.eventAttendeeResponse.count()).toBe(1);
+    });
+
+    it("refuses a change when someone registers during the save", async () => {
+      await prisma.eventAttendee.deleteMany({ where: { eventId: "e1" } });
+      const [question] = await prisma.eventQuestion.findMany({
+        where: { eventId: "e1" },
+      });
+
+      let saving: ReturnType<typeof save> | undefined;
+      await prisma.$transaction(async (tx) => {
+        // As registering does: holds the Event's row until it has finished.
+        await tx.$queryRaw`SELECT 1 FROM events WHERE id = 'e1' FOR UPDATE`;
+        const a = await tx.eventAttendee.create({
+          data: { eventId: "e1", userId: "u1" },
+        });
+        await tx.eventAttendeeResponse.create({
+          data: {
+            eventAttendeeId: a.id,
+            questionId: question.id,
+            answer: "None",
+          },
+        });
+        saving = save({ questions: [{ ...allergies, label: "Diet" }] });
+        // Long enough for the save to reach the row and wait for it.
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      });
+
+      expect(await saving).toEqual({ error: QUESTIONS_LOCKED });
+      expect(await labels()).toEqual(["Allergies"]);
+    });
+
+    it("refuses to add a required one", async () => {
+      expect(
+        await save({ questions: [allergies, { ...added, required: true }] })
+      ).toEqual({ error: MUST_BE_OPTIONAL });
+      expect(await labels()).toEqual(["Allergies"]);
+    });
+
+    it("drops them, and their answers, when registration is turned off", async () => {
+      expect(
+        await save({ requiresRegistration: false, questions: [allergies] })
+      ).toEqual({});
+      expect(await labels()).toEqual([]);
+      expect(await prisma.eventAttendee.count()).toBe(0);
+      expect(
+        await prisma.savedEvent.findMany({ select: { userId: true } })
+      ).toEqual([{ userId: "u1" }]);
     });
 
     it("accepts a save that resends them unchanged", async () => {
-      const result = await saveEvent(
-        "e1",
-        input({ title: "Renamed", questions: [allergies] }),
-        admin()
-      );
+      const result = await save({ title: "Renamed", questions: [allergies] });
       expect(result).not.toHaveProperty("error");
       const event = await prisma.event.findUniqueOrThrow({
         where: { id: "e1" },
@@ -706,15 +826,11 @@ describe("registration rules", () => {
       input({
         requiresRegistration: false,
         capacity: 30,
-        collectPhone: true,
-        collectNotes: true,
       }),
       admin()
     );
     expect(await stored()).toMatchObject({
       capacity: null,
-      collectPhone: false,
-      collectNotes: false,
       allowPartialDays: false,
     });
   });
@@ -725,16 +841,12 @@ describe("registration rules", () => {
       input({
         requiresRegistration: true,
         capacity: 30,
-        collectPhone: true,
-        collectNotes: false,
       }),
       admin()
     );
     expect(await stored()).toMatchObject({
       requiresRegistration: true,
       capacity: 30,
-      collectPhone: true,
-      collectNotes: false,
     });
   });
 

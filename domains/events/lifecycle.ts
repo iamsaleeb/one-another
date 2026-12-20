@@ -479,6 +479,8 @@ export async function saveEvent(
 
   const result = await prisma.$transaction(
     async (tx): Promise<LifecycleError | Stale> => {
+      // Held throughout, so nobody registers between the checks and the save.
+      await lockEvent(tx, id);
       const existing = await findForAction(tx, ability, "update", id, {
         churchId: true,
         organiserId: true,
@@ -595,9 +597,8 @@ export async function saveEvent(
       if (moved)
         await grantCreator(tx, ability, userId, id, { churchId, organiserId });
 
-      // With registration turned off the Event has no Attendees, and the
-      // update above holds its row, so no registration can slip in after.
-      // Each one keeps hearing about it as a user who saved it.
+      // With registration turned off the Event has no Attendees. Each one
+      // keeps hearing about it as a user who saved it.
       if (existing.requiresRegistration && !requiresRegistration)
         await registrationsBecomeSaves(tx, id);
       // After that, as the answers that lock questions go with the Attendees.

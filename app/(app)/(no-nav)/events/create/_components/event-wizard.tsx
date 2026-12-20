@@ -65,7 +65,9 @@ interface EventWizardProps {
   libraryItems?: LibraryItem[];
   // Where a new Event starts, such as when created from an Organiser's page.
   initialHost?: { churchId: string; organiserId: string };
-  questionsLocked?: boolean;
+  // The questions someone has answered, and whether anyone has registered.
+  answeredIds?: string[];
+  hasAttendees?: boolean;
 }
 
 type StepKey =
@@ -90,7 +92,8 @@ export function EventWizard({
   defaultValues,
   libraryItems,
   initialHost,
-  questionsLocked,
+  answeredIds,
+  hasAttendees,
 }: EventWizardProps) {
   const router = useRouter();
   const [stepIndex, setStepIndex] = useState(0);
@@ -334,9 +337,8 @@ export function EventWizard({
         return (
           <StepQuestions
             libraryItems={libraryItems ?? []}
-            lockedCount={
-              questionsLocked ? (defaultValues?.questions?.length ?? 0) : 0
-            }
+            answeredIds={answeredIds}
+            hasAttendees={hasAttendees}
           />
         );
       case "categoryDetails":

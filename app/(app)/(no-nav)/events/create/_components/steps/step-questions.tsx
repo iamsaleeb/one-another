@@ -32,21 +32,26 @@ import type { CreateEventInput } from "@/domains/events/validations/event";
 
 interface StepQuestionsProps {
   libraryItems: LibraryItem[];
-  // How many questions, from the first, people have already answered. They
-  // stay as they are, and only optional ones may follow.
-  lockedCount?: number;
+  // Questions someone has answered: these can't be changed or removed.
+  answeredIds?: string[];
+  // Once anyone has registered, new or changed questions must be optional.
+  hasAttendees?: boolean;
 }
 
 export function StepQuestions({
   libraryItems,
-  lockedCount = 0,
+  answeredIds = [],
+  hasAttendees = false,
 }: StepQuestionsProps) {
-  const locked = lockedCount > 0;
   const form = useFormContext<CreateEventInput>();
   const { fields, append, remove, update, move } = useFieldArray({
     control: form.control,
     name: "questions",
+    // Its default, "id", would hide each question's own id.
+    keyName: "key",
   });
+  const isAnswered = (q: { id?: string }) =>
+    q.id !== undefined && answeredIds.includes(q.id);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
@@ -79,12 +84,13 @@ export function StepQuestions({
 
   return (
     <div className="flex flex-col gap-5">
-      {locked && (
+      {hasAttendees && (
         <Alert>
           <Lock className="size-4" />
           <AlertDescription>
-            People have already answered these questions, so they can&apos;t be
-            changed. You can still add optional ones.
+            People have already registered. Questions they&apos;ve answered
+            can&apos;t be changed or removed, and new or changed ones must be
+            optional.
           </AlertDescription>
         </Alert>
       )}
@@ -100,7 +106,7 @@ export function StepQuestions({
 
         {fields.map((field, index) => (
           <Item
-            key={field.id}
+            key={field.key}
             variant="outline"
             size="sm"
             className="bg-card flex-nowrap items-start gap-2 rounded-xl px-3"
@@ -125,7 +131,7 @@ export function StepQuestions({
                 variant="ghost"
                 size="icon"
                 className="size-8"
-                disabled={index <= lockedCount}
+                disabled={index === 0}
                 onClick={() => move(index, index - 1)}
                 aria-label="Move up"
               >
@@ -136,7 +142,7 @@ export function StepQuestions({
                 variant="ghost"
                 size="icon"
                 className="size-8"
-                disabled={index < lockedCount || index === fields.length - 1}
+                disabled={index === fields.length - 1}
                 onClick={() => move(index, index + 1)}
                 aria-label="Move down"
               >
@@ -147,7 +153,7 @@ export function StepQuestions({
                 variant="ghost"
                 size="icon"
                 className="size-8"
-                disabled={index < lockedCount}
+                disabled={isAnswered(field)}
                 onClick={() => openEdit(index)}
                 aria-label="Edit question"
               >
@@ -158,7 +164,7 @@ export function StepQuestions({
                 variant="ghost"
                 size="icon"
                 className="text-destructive hover:text-destructive size-8"
-                disabled={index < lockedCount}
+                disabled={isAnswered(field)}
                 onClick={() => remove(index)}
                 aria-label="Delete question"
               >
@@ -206,7 +212,7 @@ export function StepQuestions({
           editingIndex !== null ? (fields[editingIndex] as QuestionInput) : null
         }
         libraryItems={libraryItems}
-        optionalOnly={locked}
+        optionalOnly={hasAttendees}
         onSave={handleSave}
       />
     </div>

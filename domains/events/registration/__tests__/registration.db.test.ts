@@ -92,8 +92,22 @@ describe("a Registration's round trip", () => {
       responses: { ...form.responses, q3: { answer: "", fileUrl: null } },
     });
 
-    expect(await getMyRegistration("e1", "u1")).toMatchObject({
-      responses: { q2: { answer: "false" }, q3: { answer: null } },
+    expect((await getMyRegistration("e1", "u1"))?.responses).toEqual({
+      q1: { answer: "St Mark's", fileUrl: null },
+      q2: { answer: "false", fileUrl: null },
+    });
+  });
+
+  it("keeps no answer that wasn't sent again", async () => {
+    await registerEventAction("e1", filled);
+
+    await registerEventAction("e1", {
+      ...filled,
+      responses: { q1: { answer: "St Luke's", fileUrl: null } },
+    });
+
+    expect((await getMyRegistration("e1", "u1"))?.responses).toEqual({
+      q1: { answer: "St Luke's", fileUrl: null },
     });
   });
 

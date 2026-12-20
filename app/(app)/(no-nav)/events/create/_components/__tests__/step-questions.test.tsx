@@ -8,6 +8,7 @@ import { StepQuestions } from "../steps/step-questions";
 jest.mock("../steps/question-drawer", () => ({ QuestionDrawer: () => null }));
 
 const allergies = {
+  id: "q1",
   type: "SHORT_TEXT" as const,
   label: "Allergies",
   options: [],
@@ -15,13 +16,17 @@ const allergies = {
   order: 0,
 };
 
-function Step({ lockedCount }: { lockedCount?: number }) {
+function Step({ answeredIds }: { answeredIds?: string[] }) {
   const form = useForm<CreateEventInput>({
     defaultValues: { questions: [allergies] },
   });
   return (
     <FormProvider {...form}>
-      <StepQuestions libraryItems={[]} lockedCount={lockedCount} />
+      <StepQuestions
+        libraryItems={[]}
+        answeredIds={answeredIds}
+        hasAttendees={answeredIds !== undefined}
+      />
     </FormProvider>
   );
 }
@@ -40,8 +45,8 @@ describe("StepQuestions", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("keeps answered questions as they are, but lets new ones change", async () => {
-    render(<Step lockedCount={1} />);
+  it("keeps answered questions as they are, but lets the others change", async () => {
+    render(<Step answeredIds={["q1"]} />);
 
     await userEvent.click(
       screen.getByRole("button", { name: "Dietary / accessibility needs" })
@@ -51,8 +56,15 @@ describe("StepQuestions", () => {
     expect(answered).toBeDisabled();
     expect(added).toBeEnabled();
     expect(button("Edit question")[0]).toBeDisabled();
-    // A new one can't move above an answered one, nor an answered one down.
-    expect(button("Move up")[1]).toBeDisabled();
-    expect(button("Move down")[0]).toBeDisabled();
+    expect(button("Edit question")[1]).toBeEnabled();
+  });
+
+  it("lets an unanswered question go once people have registered", async () => {
+    render(<Step answeredIds={[]} />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(/already registered/);
+    await userEvent.click(button("Delete question")[0]);
+
+    expect(screen.getByText("No questions added yet.")).toBeInTheDocument();
   });
 });

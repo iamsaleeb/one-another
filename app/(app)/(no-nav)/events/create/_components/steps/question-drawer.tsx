@@ -53,7 +53,8 @@ interface QuestionDrawerProps {
   onOpenChange: (open: boolean) => void;
   initial?: QuestionInput | null;
   libraryItems: LibraryItem[];
-  // People have registered already, so a new question can't be required.
+  // People have registered already, so a new or changed question can't
+  // be required.
   optionalOnly?: boolean;
   onSave: (question: Omit<QuestionInput, "order">) => void;
 }
@@ -76,7 +77,7 @@ export function QuestionDrawer({
       type: initial?.type ?? QuestionType.SHORT_TEXT,
       label: initial?.label ?? "",
       options: toOptionFields(initial?.options),
-      required: initial?.required ?? false,
+      required: !optionalOnly && (initial?.required ?? false),
       libraryItemId: initial?.libraryItemId,
     },
   });

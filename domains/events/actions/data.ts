@@ -29,7 +29,7 @@ export async function getEventById(id: string) {
 export async function getEventAttendees(eventId: string) {
   cacheTag(`event-${eventId}`);
   cacheLife("minutes");
-  return prisma.eventAttendee.findMany({
+  const attendees = await prisma.eventAttendee.findMany({
     where: { eventId },
     select: {
       id: true,
@@ -45,6 +45,11 @@ export async function getEventAttendees(eventId: string) {
     },
     orderBy: { createdAt: "asc" },
   });
+  return attendees.map(({ responses, _count, ...attendee }) => ({
+    ...attendee,
+    phones: responses,
+    answerCount: _count.responses,
+  }));
 }
 
 // A personal list goes stale whenever one of its Events changes, and every

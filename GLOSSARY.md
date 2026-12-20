@@ -57,7 +57,7 @@ What an Attendee gave when joining an Event: the days they chose and their answe
 _Avoid_: RSVP, sign-up, response (when meaning the whole Registration)
 
 **Question**:
-Something an Event asks everyone who registers, required or not. A phone number or dietary needs are Questions like any other; the days an Attendee comes to are not, since the app enforces those. Once anyone has answered, an Event's Questions are fixed, and only optional ones may be added after them. An Event that doesn't require registration has none.
+Something an Event asks everyone who registers, required or not. A phone number or dietary needs are Questions like any other; the days an Attendee comes to are not, since the app enforces those. Once anyone has answered a Question it can't be changed or removed, and once anyone has registered, new or changed ones must be optional. An Event that doesn't require registration has none.
 _Avoid_: custom field, registration option
 
 **Saved**:

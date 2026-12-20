@@ -46,11 +46,15 @@ export async function getEventResponses(eventId: string) {
   return { questions, attendees };
 }
 
-export async function hasEventResponses(eventId: string): Promise<boolean> {
+// The questions someone has answered, which can't be changed any more.
+export async function getAnsweredQuestionIds(
+  eventId: string
+): Promise<string[]> {
   cacheTag(`event-questions-${eventId}`);
   cacheLife("minutes");
-  const count = await prisma.eventAttendeeResponse.count({
-    where: { question: { eventId } },
+  const answered = await prisma.eventQuestion.findMany({
+    where: { eventId, responses: { some: {} } },
+    select: { id: true },
   });
-  return count > 0;
+  return answered.map((q) => q.id);
 }

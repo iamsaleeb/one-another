@@ -479,12 +479,14 @@ describe("getEventAttendees", () => {
       id: "ea-1",
       selectedDays: [],
       responses: [{ id: "r-1", answer: "+61400000000" }],
+      _count: { responses: 2 },
       user: { id: "user-1", name: "Alice", email: "alice@example.com" },
     },
     {
       id: "ea-2",
       selectedDays: [],
       responses: [],
+      _count: { responses: 0 },
       user: { id: "user-2", name: "Bob", email: "bob@example.com" },
     },
   ];
@@ -494,7 +496,22 @@ describe("getEventAttendees", () => {
 
     const result = await getEventAttendees("evt-1");
 
-    expect(result).toEqual(sampleAttendees);
+    expect(result).toEqual([
+      {
+        id: "ea-1",
+        selectedDays: [],
+        user: sampleAttendees[0].user,
+        phones: [{ id: "r-1", answer: "+61400000000" }],
+        answerCount: 2,
+      },
+      {
+        id: "ea-2",
+        selectedDays: [],
+        user: sampleAttendees[1].user,
+        phones: [],
+        answerCount: 0,
+      },
+    ]);
     expect(mockEventAttendeeFindMany).toHaveBeenCalledWith({
       where: { eventId: "evt-1" },
       select: {

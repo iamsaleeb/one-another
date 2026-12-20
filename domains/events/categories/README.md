@@ -51,8 +51,9 @@ checked by the registry, not by the database.
 - `partialDays: true`: Attendees may choose which of an Event's days they come
   to.
 
-A rule the app enforces (capacity, who may attend, what is collected) is a
-column every Event has, which a Category switches on. If a new Category needs a
+A rule the app enforces (capacity, who may attend, which days they may choose)
+is a column every Event has, which a Category switches on. Anything else to ask
+Attendees is a Question. If a new Category needs a
 rule no column holds yet, add the column with a migration; don't put it in
 Category details.
 

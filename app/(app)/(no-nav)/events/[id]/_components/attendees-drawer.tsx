@@ -93,20 +93,11 @@ export function AttendeesDrawer({
                       {a.user.email}
                     </ItemDescription>
                     {questionCount != null && questionCount > 0 && (
-                      <Badge
-                        variant={
-                          a._count.responses >= questionCount
-                            ? "default"
-                            : "outline"
-                        }
-                        className="w-fit text-xs"
-                      >
-                        {a._count.responses >= questionCount
-                          ? "Answered"
-                          : "Partial"}
+                      <Badge variant="outline" className="w-fit text-xs">
+                        {a.answerCount} of {questionCount} answered
                       </Badge>
                     )}
-                    {a.responses.map((phone) => (
+                    {a.phones.map((phone) => (
                       <p
                         key={phone.id}
                         className="text-muted-foreground text-xs"

@@ -35,13 +35,14 @@ import {
 } from "@/test/categories";
 import type { CreateEventInput } from "../validations/event";
 import {
+  attendEvent,
   cancelEvent,
   createEvent,
   deleteEvent,
   saveEvent,
   uncancelEvent,
 } from "../lifecycle";
-import { ADDED_MUST_BE_OPTIONAL, QUESTIONS_LOCKED } from "../questions/dal";
+import { MUST_BE_OPTIONAL, QUESTIONS_LOCKED } from "../questions/dal";
 
 const staleTags = () => (updateTag as jest.Mock).mock.calls.map((c) => c[0]);
 
@@ -425,26 +426,106 @@ describe("saveEvent", () => {
       expect(await labels()).toEqual(["Allergies"]);
     });
 
-    it("refuses one that removes or moves them", async () => {
+    it("refuses one that removes them", async () => {
       expect(await save({ questions: [] })).toEqual({
-        error: QUESTIONS_LOCKED,
-      });
-      expect(await save({ questions: [added, allergies] })).toEqual({
         error: QUESTIONS_LOCKED,
       });
       expect(await labels()).toEqual(["Allergies"]);
     });
 
-    it("adds optional ones after them, keeping the answers", async () => {
-      expect(await save({ questions: [allergies, added] })).toEqual({});
-      expect(await labels()).toEqual(["Allergies", "Phone"]);
+    it("adds optional ones around them, keeping the answers", async () => {
+      expect(await save({ questions: [added, allergies] })).toEqual({});
+      expect(await labels()).toEqual(["Phone", "Allergies"]);
       expect(await prisma.eventAttendeeResponse.count()).toBe(1);
+    });
+
+    it("lets one nobody answered change or go, but not become required", async () => {
+      await save({ questions: [allergies, added] });
+
+      expect(
+        await save({ questions: [allergies, { ...added, required: true }] })
+      ).toEqual({ error: MUST_BE_OPTIONAL });
+      expect(
+        await save({ questions: [allergies, { ...added, label: "Mobile" }] })
+      ).toEqual({});
+      expect(await labels()).toEqual(["Allergies", "Mobile"]);
+      expect(await save({ questions: [allergies] })).toEqual({});
+      expect(await labels()).toEqual(["Allergies"]);
+      expect(await prisma.eventAttendeeResponse.count()).toBe(1);
+    });
+
+    it("doesn't count a question left blank as answered", async () => {
+      await save({ questions: [allergies, added] });
+      const [first, second] = await prisma.eventQuestion.findMany({
+        where: { eventId: "e1" },
+        orderBy: { order: "asc" },
+      });
+      expect(
+        await attendEvent(
+          "e1",
+          {
+            responses: [
+              { questionId: first.id, answer: "Nuts" },
+              { questionId: second.id, answer: "" },
+            ],
+          },
+          as("u2")
+        )
+      ).toEqual({});
+
+      expect(await save({ questions: [allergies] })).toEqual({});
+      expect(await labels()).toEqual(["Allergies"]);
+    });
+
+    it("keeps the answered one of two identical questions", async () => {
+      await prisma.eventQuestion.create({
+        data: {
+          eventId: "e1",
+          type: "SHORT_TEXT",
+          label: "Allergies",
+          required: true,
+          order: -1,
+        },
+      });
+
+      expect(await save({ questions: [allergies] })).toEqual({});
+      expect(await labels()).toEqual(["Allergies"]);
+      expect(await prisma.eventAttendeeResponse.count()).toBe(1);
+    });
+
+    it("refuses a change when someone registers during the save", async () => {
+      await prisma.eventAttendee.deleteMany({ where: { eventId: "e1" } });
+      const [question] = await prisma.eventQuestion.findMany({
+        where: { eventId: "e1" },
+      });
+
+      let saving: ReturnType<typeof save> | undefined;
+      await prisma.$transaction(async (tx) => {
+        // As registering does: holds the Event's row until it has finished.
+        await tx.$queryRaw`SELECT 1 FROM events WHERE id = 'e1' FOR UPDATE`;
+        const a = await tx.eventAttendee.create({
+          data: { eventId: "e1", userId: "u1" },
+        });
+        await tx.eventAttendeeResponse.create({
+          data: {
+            eventAttendeeId: a.id,
+            questionId: question.id,
+            answer: "None",
+          },
+        });
+        saving = save({ questions: [{ ...allergies, label: "Diet" }] });
+        // Long enough for the save to reach the row and wait for it.
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      });
+
+      expect(await saving).toEqual({ error: QUESTIONS_LOCKED });
+      expect(await labels()).toEqual(["Allergies"]);
     });
 
     it("refuses to add a required one", async () => {
       expect(
         await save({ questions: [allergies, { ...added, required: true }] })
-      ).toEqual({ error: ADDED_MUST_BE_OPTIONAL });
+      ).toEqual({ error: MUST_BE_OPTIONAL });
       expect(await labels()).toEqual(["Allergies"]);
     });
 

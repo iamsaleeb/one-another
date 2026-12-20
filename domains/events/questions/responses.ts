@@ -6,7 +6,8 @@ import { answerProblem, cleanAnswer } from "../registration/rules";
 import type { ResponseInput } from "./validations";
 
 // Answers that passed checkAnswers: each belongs to one of the Event's
-// questions, fits that question's type, and every required question has one.
+// questions and fits that question's type, and every required question has one.
+// Questions left blank have none.
 export interface Answers {
   readonly checked: ResponseInput[];
 }
@@ -52,7 +53,8 @@ export async function checkAnswers(
     if (given.fileUrl && uploadUrlOwner(given.fileUrl, "response") !== userId)
       return invalid(q.label);
     if (answerProblem(q, given) === "invalid") return invalid(q.label);
-    checked.set(q.id, { questionId: q.id, ...given });
+    if (given.answer === null && given.fileUrl === null) checked.delete(q.id);
+    else checked.set(q.id, { questionId: q.id, ...given });
   }
 
   // Asked of every question, as one left out altogether is missing too.
@@ -61,11 +63,19 @@ export async function checkAnswers(
   return { checked: [...checked.values()] };
 }
 
+// Replaces all of an Attendee's answers, so a question left blank or not sent
+// has none stored.
 export async function saveAnswers(
   db: Db,
   eventAttendeeId: string,
   { checked }: Answers
 ): Promise<void> {
+  await db.eventAttendeeResponse.deleteMany({
+    where: {
+      eventAttendeeId,
+      questionId: { notIn: checked.map((r) => r.questionId) },
+    },
+  });
   for (const r of checked) {
     const values = { answer: r.answer ?? null, fileUrl: r.fileUrl ?? null };
     await db.eventAttendeeResponse.upsert({

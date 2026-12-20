@@ -1,8 +1,8 @@
 jest.mock("@/lib/db", () => ({
   prisma: {
-    eventAttendeeResponse: { count: jest.fn() },
     eventQuestion: {
-      count: jest.fn(),
+      findMany: jest.fn(),
+      update: jest.fn(),
       deleteMany: jest.fn(),
       createMany: jest.fn(),
     },
@@ -16,7 +16,7 @@ import { prisma } from "@/lib/db";
 import { QuestionType } from "@prisma/client";
 
 const mockTransaction = prisma.$transaction as jest.Mock;
-const mockResponseCount = prisma.eventAttendeeResponse.count as jest.Mock;
+const mockQuestionFindMany = prisma.eventQuestion.findMany as jest.Mock;
 const mockQuestionDeleteMany = prisma.eventQuestion.deleteMany as jest.Mock;
 const mockQuestionCreateMany = prisma.eventQuestion.createMany as jest.Mock;
 const mockLibraryUpsert = prisma.questionLibraryItem.upsert as jest.Mock;
@@ -37,13 +37,12 @@ beforeEach(() => {
     async (fn: (tx: typeof prisma) => Promise<void>) => {
       // Provide a tx that delegates to the same mocks
       const tx = {
-        eventAttendeeResponse: prisma.eventAttendeeResponse,
         eventQuestion: prisma.eventQuestion,
       };
       return fn(tx as unknown as typeof prisma);
     }
   );
-  mockResponseCount.mockResolvedValue(0);
+  mockQuestionFindMany.mockResolvedValue([]);
   mockQuestionDeleteMany.mockResolvedValue({ count: 0 });
   mockQuestionCreateMany.mockResolvedValue({ count: 1 });
   mockLibraryUpsert.mockResolvedValue({});
@@ -51,10 +50,13 @@ beforeEach(() => {
 
 describe("syncEventQuestions", () => {
   it("deletes existing questions and creates new ones", async () => {
+    mockQuestionFindMany.mockResolvedValue([
+      { ...baseQuestion, id: "old", label: "Age?", _count: { responses: 0 } },
+    ]);
     await syncEventQuestions("evt-1", [baseQuestion], "user-1");
 
     expect(mockQuestionDeleteMany).toHaveBeenCalledWith({
-      where: { eventId: "evt-1" },
+      where: { id: { in: ["old"] } },
     });
     expect(mockQuestionCreateMany).toHaveBeenCalledWith({
       data: [
@@ -77,16 +79,19 @@ describe("syncEventQuestions", () => {
     expect(mockLibraryUpsert).not.toHaveBeenCalled();
   });
 
-  it("silently skips sync when responses already exist (questions locked)", async () => {
-    mockResponseCount.mockResolvedValue(1);
-    (prisma.eventQuestion.count as jest.Mock).mockResolvedValue(1);
+  it("keeps the row of a question that hasn't changed", async () => {
+    mockQuestionFindMany.mockResolvedValue([
+      { ...baseQuestion, _count: { responses: 1 } },
+    ]);
 
-    await expect(
-      syncEventQuestions("evt-1", [baseQuestion], "user-1")
-    ).resolves.toBeUndefined();
+    await syncEventQuestions("evt-1", [baseQuestion], "user-1");
 
     expect(mockQuestionDeleteMany).not.toHaveBeenCalled();
     expect(mockQuestionCreateMany).not.toHaveBeenCalled();
+    expect(prisma.eventQuestion.update).toHaveBeenCalledWith({
+      where: { id: "q-1" },
+      data: { order: 0, libraryItemId: null },
+    });
   });
 
   it("upserts unique (label, type) pairs into the library", async () => {

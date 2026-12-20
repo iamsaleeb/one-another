@@ -1,0 +1,150 @@
+name: Checks
+
+# Every check a commit must pass. Called for PRs (preview-deploy.yml) and for
+# master (ci.yml), so the two can never drift apart.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  # The Postgres service in the jobs that have one; elsewhere only parsed
+  DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+  # Not a real secret: NextAuth needs a value at import time, in tests and build
+  AUTH_SECRET: ci-test-secret-not-real
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  format:
+    name: Format
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: npm run format:check
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: npm run lint
+
+  typecheck:
+    name: Type check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: npm run typecheck
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      # Reads the lockfile only, so nothing is installed first
+      - run: npm run audit:check
+
+  test:
+    name: Test (coverage)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The db Jest project clones per-worker databases from a migrated template
+    services:
+      postgres: &postgres
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Run tests with coverage
+        run: npm run test:coverage
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v7
+        # Upload even on failure so devs can inspect under-covered files
+        if: always()
+        with:
+          name: coverage-report
+          path: coverage/
+          retention-days: 7
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Prerendered pages such as /series query the database during the build
+    services:
+      postgres: *postgres
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Apply all migrations
+        run: npx prisma migrate deploy
+      # Cache Next.js build output — recommended by Next.js official CI guide
+      - name: Cache Next.js build
+        uses: actions/cache@v6
+        with:
+          path: .next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: |
+            nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+            nextjs-${{ runner.os }}-
+      - name: Build Next.js
+        run: npm run build
+
+  migrate-check:
+    name: Migration check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres: *postgres
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Validate Prisma schema syntax
+        run: npx prisma validate
+      - name: Apply all migrations
+        run: npx prisma migrate deploy
+      # Detects drift: schema.prisma describes state that the applied migrations don't produce.
+      # After migrate deploy above, the live DB reflects all migrations — diff that against the schema.
+      # Exit code 2 = drift found (fails job). Exit code 0 = clean.
+      - name: Check for schema drift
+        run: |
+          npx prisma migrate diff \
+            --from-config-datasource \
+            --to-schema ./prisma/schema.prisma \
+            --exit-code
+
+  # The one check to require in branch protection. Runs always(): a skipped
+  # required check counts as passed, so this must fail instead of being skipped.
+  passed:
+    name: CI passed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: always()
+    needs: [format, lint, typecheck, audit, test, build, migrate-check]
+    steps:
+      - name: Fail unless every check succeeded
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        run: exit 1
+      - run: echo "All checks passed"

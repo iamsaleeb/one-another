@@ -17,81 +17,15 @@ env:
   NODE_VERSION: "24"
 
 jobs:
-  lint:
-    name: Lint
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: "npm"
-      - run: npm ci
-      - run: npm run lint
-
-  typecheck:
-    name: Type check
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: "npm"
-      - run: npm ci
-      - name: Generate Prisma client
-        run: npx prisma generate
-        env:
-          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-      - name: TypeScript type check
-        run: npx tsc --noEmit
-
-  test:
-    name: Test (coverage)
-    runs-on: ubuntu-latest
-    # The db Jest project clones per-worker databases from a migrated template
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: ci
-          POSTGRES_PASSWORD: ci
-          POSTGRES_DB: ci
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U ci"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: "npm"
-      - run: npm ci
-      - name: Generate Prisma client
-        run: npx prisma generate
-        env:
-          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-      - name: Run tests with coverage
-        run: npm run test:coverage
-        env:
-          AUTH_SECRET: ci-test-secret-not-real
-          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-      - name: Upload coverage report
-        uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: coverage-report
-          path: coverage/
-          retention-days: 7
+  checks:
+    name: Checks
+    uses: ./.github/workflows/checks.yml
 
   deploy:
     name: Deploy preview
     runs-on: ubuntu-latest
-    needs: [lint, typecheck, test]
+    timeout-minutes: 20
+    needs: checks
     environment: preview
     permissions:
       contents: read
@@ -127,10 +61,11 @@ jobs:
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
+          # The step runs with bash -e: catch a failure here, or it exits unexplained
+          DEPLOY_EXIT=0
           # The seeded test accounts sign in with 000000 (see devSignInEnabled).
           DEPLOY_OUTPUT=$(vercel deploy --token="$VERCEL_TOKEN" \
-            --env OTP_DEV_BYPASS=true 2>&1)
-          DEPLOY_EXIT=$?
+            --env OTP_DEV_BYPASS=true 2>&1) || DEPLOY_EXIT=$?
           if [ $DEPLOY_EXIT -ne 0 ]; then
             echo "::error::Vercel deployment failed (exit $DEPLOY_EXIT)"
             echo "$DEPLOY_OUTPUT"

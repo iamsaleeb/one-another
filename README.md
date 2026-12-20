@@ -120,12 +120,19 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `npm run dev`           | Start the Next.js development server |
 | `npm run build`         | Create a production build            |
 | `npm run start`         | Start the production server          |
-| `npm run lint`          | Run ESLint                           |
+| `npm run format`        | Format every file with Prettier      |
+| `npm run format:check`  | Check formatting                     |
+| `npm run lint`          | Run ESLint; warnings fail too        |
+| `npm run typecheck`     | Type check with TypeScript           |
+| `npm run audit:check`   | Fail on any known vulnerability      |
 | `npm test`              | Run the test suite                   |
 | `npm run test:unit`     | Run only the mocked unit tests       |
 | `npm run test:db`       | Run only the database tests          |
 | `npm run test:watch`    | Run tests in watch mode              |
 | `npm run test:coverage` | Run tests with coverage report       |
+
+CI runs all of these on every PR and on `master`
+(`.github/workflows/checks.yml`). The `CI passed` check sums them up.
 
 ### Database tests
 

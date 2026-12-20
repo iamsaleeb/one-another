@@ -1,0 +1,17 @@
+name: Set up
+description: Install Node and dependencies, and generate the Prisma client
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: .nvmrc
+        cache: "npm"
+    - run: npm ci
+      shell: bash
+    # Reads DATABASE_URL through prisma.config.ts but never connects to it
+    - run: npx prisma generate
+      shell: bash
+      env:
+        DATABASE_URL: postgresql://ci:ci@localhost:5432/ci

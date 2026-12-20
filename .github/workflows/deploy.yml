@@ -22,6 +22,7 @@ jobs:
   migrate:
     name: Run migrations (${{ inputs.environment }})
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     environment: ${{ inputs.environment }}
     steps:
       - uses: actions/checkout@v7
@@ -44,6 +45,7 @@ jobs:
   deploy:
     name: Deploy to Vercel (${{ inputs.environment }})
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: migrate
     environment: ${{ inputs.environment }}
     steps:
@@ -63,12 +65,12 @@ jobs:
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
           npm install -g vercel@65.1.0
+          # The step runs with bash -e: catch a failure here, or it exits unexplained
+          DEPLOY_EXIT=0
           if [ "${{ inputs.environment }}" = "production" ]; then
-            DEPLOY_OUTPUT=$(vercel deploy --prod --token="$VERCEL_TOKEN" 2>&1)
-            DEPLOY_EXIT=$?
+            DEPLOY_OUTPUT=$(vercel deploy --prod --token="$VERCEL_TOKEN" 2>&1) || DEPLOY_EXIT=$?
           else
-            DEPLOY_OUTPUT=$(vercel deploy --token="$VERCEL_TOKEN" 2>&1)
-            DEPLOY_EXIT=$?
+            DEPLOY_OUTPUT=$(vercel deploy --token="$VERCEL_TOKEN" 2>&1) || DEPLOY_EXIT=$?
           fi
           if [ $DEPLOY_EXIT -ne 0 ]; then
             echo "::error::Vercel deployment failed (exit $DEPLOY_EXIT)"

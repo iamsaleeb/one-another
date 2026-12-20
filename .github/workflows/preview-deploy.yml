@@ -17,81 +17,14 @@ env:
   NODE_VERSION: "24"
 
 jobs:
-  lint:
-    name: Lint
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: "npm"
-      - run: npm ci
-      - run: npm run lint
-
-  typecheck:
-    name: Type check
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: "npm"
-      - run: npm ci
-      - name: Generate Prisma client
-        run: npx prisma generate
-        env:
-          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-      - name: TypeScript type check
-        run: npx tsc --noEmit
-
-  test:
-    name: Test (coverage)
-    runs-on: ubuntu-latest
-    # The db Jest project clones per-worker databases from a migrated template
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: ci
-          POSTGRES_PASSWORD: ci
-          POSTGRES_DB: ci
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U ci"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: "npm"
-      - run: npm ci
-      - name: Generate Prisma client
-        run: npx prisma generate
-        env:
-          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-      - name: Run tests with coverage
-        run: npm run test:coverage
-        env:
-          AUTH_SECRET: ci-test-secret-not-real
-          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-      - name: Upload coverage report
-        uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: coverage-report
-          path: coverage/
-          retention-days: 7
+  checks:
+    name: Checks
+    uses: ./.github/workflows/checks.yml
 
   deploy:
     name: Deploy preview
     runs-on: ubuntu-latest
-    needs: [lint, typecheck, test]
+    needs: checks
     environment: preview
     permissions:
       contents: read

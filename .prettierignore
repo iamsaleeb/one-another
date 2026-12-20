@@ -7,3 +7,6 @@ coverage
 *.lock
 prisma/migrations
 CHANGELOG.md
+# Written by `cap sync`, not tracked by git
+ios/App/App/capacitor.config.json
+ios/App/App/public

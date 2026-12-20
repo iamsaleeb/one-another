@@ -14,7 +14,10 @@ const unit = createJestConfig({
   ...shared,
   displayName: "unit",
   testEnvironment: "jsdom",
-  setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
+  setupFilesAfterEnv: [
+    "<rootDir>/test/console-guard.ts",
+    "<rootDir>/jest.setup.ts",
+  ],
   testPathIgnorePatterns: [
     ...shared.testPathIgnorePatterns,
     "\\.db\\.test\\.ts$",
@@ -30,7 +33,10 @@ const db = createJestConfig({
   testMatch: ["**/*.db.test.ts"],
   globalSetup: "<rootDir>/test/db/global-setup.js",
   setupFiles: ["<rootDir>/test/db/env.js"],
-  setupFilesAfterEnv: ["<rootDir>/test/db/setup.ts"],
+  setupFilesAfterEnv: [
+    "<rootDir>/test/console-guard.ts",
+    "<rootDir>/test/db/setup.ts",
+  ],
 });
 
 /** @type {() => Promise<import('jest').Config>} */

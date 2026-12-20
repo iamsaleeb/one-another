@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // The behaviour so far, now stated. `true` prefetches one shell per route and
+  // changes how navigation feels; Next.js 17 makes it the only option.
+  partialPrefetching: false,
   // Allow Capacitor dev origins so the Android emulator (10.0.2.2) and iOS
   // simulator (localhost) can load JS bundles from the Next.js dev server.
   // Without this, Next.js 15+ blocks requests with non-localhost Host headers,

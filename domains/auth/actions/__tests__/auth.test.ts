@@ -184,9 +184,12 @@ describe("requestOtpAction", () => {
   });
 
   it("says so when the email can't be sent", async () => {
-    mockSendLoginOtp.mockRejectedValue(new Error("SMTP error"));
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
+    const failure = new Error("SMTP error");
+    mockSendLoginOtp.mockRejectedValue(failure);
     const result = await requestOtpAction({ email: "user@example.com" });
     expect(result.error).toMatch(/couldn't send your code/i);
+    expect(error).toHaveBeenCalledWith("Failed to send OTP email:", failure);
   });
 
   describe("dev code", () => {

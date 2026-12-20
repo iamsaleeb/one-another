@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const mockPush = jest.fn();
@@ -128,7 +128,7 @@ describe("FollowButton — optimistic", () => {
       "aria-pressed",
       "true"
     );
-    resolve({});
+    await act(async () => resolve({}));
   });
 
   it("goes back to 'Follow' and toasts when the server refuses", async () => {

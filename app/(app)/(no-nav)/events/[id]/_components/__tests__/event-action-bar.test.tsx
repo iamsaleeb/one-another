@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type {
   Collects,
@@ -128,7 +128,7 @@ describe("EventActionBar — optimistic registration", () => {
     expect(registered).toBeDisabled();
     expect(screen.getByText("6 / 10 spots")).toBeInTheDocument();
 
-    pending.resolve({ success: true });
+    await act(async () => pending.resolve({ success: true }));
   });
 
   it("reopens the drawer with the error when registering fails", async () => {
@@ -162,7 +162,7 @@ describe("EventActionBar — optimistic registration", () => {
     expect(screen.getByRole("button", { name: "Register" })).toBeDisabled();
     expect(screen.getByText("8 / 10 spots")).toBeInTheDocument();
 
-    pending.resolve({});
+    await act(async () => pending.resolve({}));
   });
 
   it("toasts when cancelling fails", async () => {
@@ -314,7 +314,7 @@ describe("EventActionBar — a Registration's details and answers", () => {
     expect(mockUnattend).toHaveBeenCalledWith("ev-1");
     // Gone at once, with no way to register again.
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
-    pending.resolve({});
+    await act(async () => pending.resolve({}));
   });
 
   it("offers nothing on a cancelled Event to a user who isn't registered", () => {

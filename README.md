@@ -134,6 +134,11 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 CI runs all of these on every PR and on `master`
 (`.github/workflows/checks.yml`). The `CI passed` check sums them up.
 
+### Console output in tests
+
+Any console output fails the test that caused it. Fix the cause, or if the
+output is the point, expect it with `jest.spyOn` (see `test/console-guard.ts`).
+
 ### Database tests
 
 Files named `*.db.test.ts` run against a real Postgres on the same server as

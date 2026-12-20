@@ -27,7 +27,13 @@ jest.mock("@/lib/db", () => ({
     },
     pushToken: { deleteMany: jest.fn() },
     church: { findMany: jest.fn().mockResolvedValue([]) },
+    $transaction: jest.fn(),
   },
+}));
+
+const mockAfterCommit = jest.fn();
+jest.mock("@/domains/events/lifecycle", () => ({
+  accountDeleted: jest.fn(async () => mockAfterCommit),
 }));
 
 jest.mock("next/headers", () => ({ headers: jest.fn() }));
@@ -63,6 +69,7 @@ import { prisma } from "@/lib/db";
 import { generateOtp, storeOtp, verifyOtp } from "@/domains/auth/email/otp";
 import { isRateLimited, SIGN_IN_LIMITS } from "@/domains/auth/lib/rate-limit";
 import { sendLoginOtp } from "@/domains/auth/email/send-login-otp";
+import { accountDeleted } from "@/domains/events/lifecycle";
 import { deleteUserUploads } from "@/domains/upload/lib/delete-user-uploads";
 import { headers } from "next/headers";
 
@@ -358,6 +365,23 @@ describe("signOutAction", () => {
 // deleteAccountAction
 // ─────────────────────────────────────────────────────────────────────────────
 describe("deleteAccountAction", () => {
+  beforeEach(() => {
+    (prisma.$transaction as jest.Mock).mockImplementation(
+      (fn: (tx: typeof prisma) => unknown) => fn(prisma)
+    );
+  });
+
+  it("refreshes the Events they had registered for once deleted", async () => {
+    mockAuth.mockResolvedValue({ user: { id: "u1" } });
+    mockDelete.mockImplementation(async () => {
+      expect(mockAfterCommit).not.toHaveBeenCalled();
+    });
+    mockSignOut.mockResolvedValue(undefined);
+    await deleteAccountAction();
+    expect(accountDeleted).toHaveBeenCalledWith(prisma, "u1");
+    expect(mockAfterCommit).toHaveBeenCalledTimes(1);
+  });
+
   it("calls signOut when not authenticated", async () => {
     mockAuth.mockResolvedValue(null);
     mockSignOut.mockResolvedValue(undefined);

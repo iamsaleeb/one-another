@@ -13,11 +13,9 @@ interface Props {
   params: Promise<{ id: string }>;
 }
 
-export async function generateMetadata({ params }: Props) {
-  const { id } = await params;
-  const event = await getEventById(id);
-  return { title: event ? `Helpers — ${event.title}` : "Helpers" };
-}
+// Static on purpose: metadata renders before the permission check below, so
+// the title must not name the Event, which may be a draft.
+export const metadata = { title: "Helpers" };
 
 export default async function EventHelpersPage({ params }: Props) {
   const [{ id }, ability] = await Promise.all([params, getAbility()]);

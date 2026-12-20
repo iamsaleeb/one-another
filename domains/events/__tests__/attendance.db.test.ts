@@ -22,6 +22,7 @@ import {
   unfollowSeries,
 } from "@/domains/series/lifecycle";
 import {
+  accountDeleted,
   attendEvent,
   cancelEvent,
   saveEventForUser,
@@ -566,6 +567,27 @@ describe("unattendEvent", () => {
       error: "You must be signed in.",
     });
     expect(await attendees()).toHaveLength(2);
+  });
+});
+
+describe("accountDeleted", () => {
+  it("refreshes every Event the user had registered for, once called", async () => {
+    await makeEvent({ id: "e1", churchId: "c1", datetime: START });
+    await makeEvent({ id: "e2", churchId: "c1", datetime: START });
+    await attend("e1", "u1");
+    await attend("e2", "u2");
+
+    const afterCommit = await prisma.$transaction((tx) =>
+      accountDeleted(tx, "u1")
+    );
+    expect(updateTag).not.toHaveBeenCalled();
+    afterCommit();
+
+    const tags = (updateTag as jest.Mock).mock.calls.map(([tag]) => tag);
+    expect(tags).toEqual(
+      expect.arrayContaining(["event-e1", "event-questions-e1"])
+    );
+    expect(tags).not.toContain("event-e2");
   });
 });
 

@@ -55,6 +55,8 @@ interface RegistrationDrawerProps {
   userName: string;
   // Fills in the phone number of a new registration.
   profilePhone?: string | null;
+  // False once the Event is cancelled: then it can only be left.
+  canEdit: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   // Shows the registration as made (or cancelled) before the server answers.
@@ -76,6 +78,7 @@ export function RegistrationDrawer({
   registration,
   userName,
   profilePhone,
+  canEdit,
   open,
   onOpenChange,
   onOptimisticRegistered,
@@ -250,7 +253,7 @@ export function RegistrationDrawer({
             </div>
 
             <DrawerFooter className="shrink-0">
-              {collectsAnything(collects) && (
+              {canEdit && collectsAnything(collects) && (
                 <Button
                   type="button"
                   variant="outline"

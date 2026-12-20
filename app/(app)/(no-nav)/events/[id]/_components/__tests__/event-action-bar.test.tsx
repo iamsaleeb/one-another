@@ -78,12 +78,14 @@ interface BarProps {
   collects?: Collects;
   registration?: StoredRegistration | null;
   profilePhone?: string;
+  isCancelled?: boolean;
 }
 
 const bar = ({
   collects = NOTHING,
   registration = null,
   profilePhone,
+  isCancelled,
 }: BarProps = {}) => (
   <EventActionBar
     eventId="ev-1"
@@ -99,6 +101,7 @@ const bar = ({
     capacity={10}
     spotsUsed={3}
     isAuthenticated={true}
+    isCancelled={isCancelled}
   />
 );
 
@@ -295,6 +298,28 @@ describe("EventActionBar — a Registration's details and answers", () => {
     await click("Register");
 
     expect(screen.getByLabelText("Phone number")).toHaveValue("");
+  });
+
+  it("can only be left once the Event is cancelled", async () => {
+    const pending = deferred<object>();
+    mockUnattend.mockReturnValue(pending.promise);
+    renderBar({ collects, registration, isCancelled: true });
+
+    await click(/registered/i);
+    expect(
+      screen.queryByRole("button", { name: "Edit registration" })
+    ).not.toBeInTheDocument();
+    await click("Cancel registration");
+
+    expect(mockUnattend).toHaveBeenCalledWith("ev-1");
+    // Gone at once, with no way to register again.
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    pending.resolve({});
+  });
+
+  it("offers nothing on a cancelled Event to a user who isn't registered", () => {
+    renderBar({ collects, isCancelled: true });
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("has nothing to edit where nothing is collected", async () => {

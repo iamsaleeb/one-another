@@ -46,6 +46,9 @@ import { MUST_BE_OPTIONAL, QUESTIONS_LOCKED } from "../questions/dal";
 
 const staleTags = () => (updateTag as jest.Mock).mock.calls.map((c) => c[0]);
 
+// All a draft makes stale: its own pages.
+const draftTags = (id: string) => [`event-${id}`, `event-questions-${id}`];
+
 const START = new Date("2030-06-01T10:00:00.000Z");
 const REMINDER_AT = new Date("2030-06-01T08:00:00.000Z"); // default 2h before
 
@@ -112,11 +115,8 @@ describe("createEvent", () => {
     ).toEqual([
       expect.objectContaining({ userId: "creator", role: "EVENT_EDITOR" }),
     ]);
-    // A draft joins no public list.
-    expect(staleTags()).toEqual(
-      expect.arrayContaining([`event-${result.id}`, "church-c1"])
-    );
-    expect(staleTags()).not.toContain("churches");
+    // A draft is on no public page.
+    expect(staleTags()).toEqual(draftTags(result.id));
   });
 
   it("gives a Church EVENT_MANAGER no redundant Creator Grant", async () => {
@@ -323,9 +323,7 @@ describe("saveEvent", () => {
       ).toEqual([
         expect.objectContaining({ userId: "u1", role: "EVENT_EDITOR" }),
       ]);
-      expect(staleTags()).toEqual(
-        expect.arrayContaining(["church-c1", "church-c2"])
-      );
+      expect(staleTags()).toEqual(draftTags("e1"));
     });
 
     it("refuses to move a draft where the user may not create Events", async () => {
@@ -1113,6 +1111,92 @@ describe("Christmas Carols", () => {
   });
 });
 
+describe("public pages", () => {
+  const PUBLIC = ["events-list", "church-c1", "series", "series-s1"];
+  const makeSession = (isDraft: boolean) =>
+    makeEvent({
+      id: "e1",
+      churchId: "c1",
+      seriesId: "s1",
+      datetime: START,
+      isDraft,
+    });
+
+  it("stay cached while a draft is saved, cancelled and un-cancelled", async () => {
+    await makeSession(true);
+    const changes = [
+      () => saveEvent("e1", input({ isDraft: true }), admin()),
+      // Left out, isDraft stays as it was.
+      () => saveEvent("e1", input(), admin()),
+      () => cancelEvent("e1", "Rain", admin()),
+      () => uncancelEvent("e1", admin()),
+    ];
+    for (const change of changes) {
+      jest.clearAllMocks();
+      expect(await change()).toEqual({});
+      expect(staleTags()).toEqual(draftTags("e1"));
+    }
+  });
+
+  it("refresh when an Event is created published", async () => {
+    expect(
+      await createEvent(input({ seriesId: "s1" }), admin())
+    ).toHaveProperty("id");
+    expect(staleTags()).toEqual(
+      expect.arrayContaining([...PUBLIC, "churches"])
+    );
+  });
+
+  it("refresh when a draft is published, and on every change after", async () => {
+    await makeSession(true);
+    const changes = [
+      () => saveEvent("e1", input({ isDraft: false }), admin()),
+      () => saveEvent("e1", input({ title: "Renamed" }), admin()),
+      () => cancelEvent("e1", "Rain", admin()),
+      () => uncancelEvent("e1", admin()),
+    ];
+    for (const change of changes) {
+      jest.clearAllMocks();
+      expect(await change()).toEqual({});
+      expect(staleTags()).toEqual(expect.arrayContaining(PUBLIC));
+    }
+  });
+});
+
+describe("a draft published while another change is under way", () => {
+  // Starts the change once the publish has written, but before it commits.
+  async function duringPublish<T>(change: () => Promise<T>): Promise<T> {
+    await makeEvent({
+      id: "e1",
+      churchId: "c1",
+      isDraft: true,
+      datetime: START,
+    });
+    let changing!: Promise<T>;
+    await prisma.$transaction(async (tx) => {
+      await tx.event.update({ where: { id: "e1" }, data: { isDraft: false } });
+      changing = change();
+      // Long enough for the change to reach the row and wait for it.
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    });
+    return changing;
+  }
+
+  it("is not deleted", async () => {
+    expect(await duringPublish(() => deleteEvent("e1", admin()))).toEqual({
+      error: "A published event cannot be deleted.",
+    });
+    expect(await prisma.event.count()).toBe(1);
+  });
+
+  it("refreshes public pages when cancelled", async () => {
+    expect(
+      await duringPublish(() => cancelEvent("e1", "Rain", admin()))
+    ).toEqual({});
+    expect(staleTags()).toContain("events-list");
+  });
+});
+
 describe("an Event that has happened", () => {
   const PAST = new Date("2020-06-01T10:00:00.000Z");
 
@@ -1331,9 +1415,7 @@ describe("deleteEvent", () => {
     expect(await deleteEvent("e1", admin())).toEqual({});
 
     expect(await prisma.event.count()).toBe(0);
-    expect(staleTags()).toEqual(
-      expect.arrayContaining(["event-e1", "church-c1", "series-s1"])
-    );
+    expect(staleTags()).toEqual(draftTags("e1"));
   });
 
   it("never deletes a published Event", async () => {

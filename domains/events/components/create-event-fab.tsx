@@ -29,7 +29,7 @@ export function CreateEventFAB({
           <Button
             size="icon"
             aria-label={open ? "Close menu" : "Create new"}
-            className="size-14 rounded-full shadow-lg transition-transform hover:scale-105 active:scale-95"
+            className="size-14 rounded-full shadow-lg"
           >
             {open ? <X className="size-6" /> : <Plus className="size-6" />}
           </Button>

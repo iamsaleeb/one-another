@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { CreateEventFAB } from "@/domains/events/components/create-event-fab";
 
@@ -31,7 +31,9 @@ describe("CreateEventFAB", () => {
       screen.getByRole("button", { name: /close menu/i, hidden: true })
     ).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
-    expect(screen.queryByText("New Series")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText("New Series")).not.toBeInTheDocument()
+    );
   });
 
   it("New Series link points to /series/create", async () => {

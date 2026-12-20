@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 jest.mock("next/navigation", () => ({
@@ -158,7 +158,9 @@ describe("SearchBar — dropdown", () => {
     await userEvent.click(screen.getByPlaceholderText(/search events/i));
     expect(screen.getByText("When")).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
-    expect(screen.queryByText("When")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText("When")).not.toBeInTheDocument()
+    );
   });
 
   it("closes when pressing outside", async () => {
@@ -166,7 +168,9 @@ describe("SearchBar — dropdown", () => {
     await userEvent.click(screen.getByPlaceholderText(/search events/i));
     expect(screen.getByText("When")).toBeInTheDocument();
     await userEvent.click(document.body);
-    expect(screen.queryByText("When")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText("When")).not.toBeInTheDocument()
+    );
   });
 
   it("stays open when the input is pressed again", async () => {
@@ -188,7 +192,9 @@ describe("SearchBar — dropdown", () => {
     setup();
     await userEvent.click(screen.getByPlaceholderText(/search events/i));
     await userEvent.click(screen.getByRole("button", { name: /^search$/i }));
-    expect(screen.queryByText("When")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText("When")).not.toBeInTheDocument()
+    );
   });
 });
 

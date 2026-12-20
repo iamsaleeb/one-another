@@ -1,13 +1,20 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { formatEventDatetime } from "@/lib/datetime";
 
+const subscribe = () => () => {};
+
 /**
- * Renders a datetime string formatted in the user's local browser timezone.
- * `suppressHydrationWarning` is set so that the SSR-rendered value (server
- * timezone) is silently replaced by the correct client value on hydration.
+ * Renders a datetime in the user's local browser timezone. The server can't
+ * know that timezone, so it renders UTC, and the browser replaces it as soon
+ * as the page hydrates.
  */
 export function EventDatetime({ datetime }: { datetime: Date | null }) {
-  if (!datetime) return <span>Date TBD</span>;
-  return <span suppressHydrationWarning>{formatEventDatetime(datetime)}</span>;
+  const text = useSyncExternalStore(
+    subscribe,
+    () => datetime && formatEventDatetime(datetime),
+    () => datetime && formatEventDatetime(datetime, "UTC")
+  );
+  return <span>{text ?? "Date TBD"}</span>;
 }

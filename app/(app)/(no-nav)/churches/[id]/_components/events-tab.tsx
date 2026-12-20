@@ -1,5 +1,5 @@
 import { CalendarDays } from "lucide-react";
-import { EventCard } from "@/domains/events/components/event-card";
+import { EventDayList } from "@/domains/events/components/event-day-list";
 import {
   Empty,
   EmptyHeader,
@@ -30,11 +30,10 @@ export function EventsTab({ events, churchName }: EventsTabProps) {
           </EmptyHeader>
         </Empty>
       ) : (
-        <div className="flex flex-col gap-3">
-          {events.map((event) => (
-            <EventCard key={event.id} event={{ ...event, churchName }} />
-          ))}
-        </div>
+        <EventDayList
+          headingLevel="h3"
+          events={events.map((event) => ({ ...event, churchName }))}
+        />
       )}
     </div>
   );

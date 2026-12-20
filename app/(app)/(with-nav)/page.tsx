@@ -8,7 +8,8 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { MapPin, SearchX } from "lucide-react";
-import { EventCard } from "@/domains/events/components/event-card";
+import { EventDayList } from "@/domains/events/components/event-day-list";
+import { cardFields } from "@/domains/events/lib/card-fields";
 import { searchEventsAndChurches } from "@/domains/profile/actions/data";
 import {
   getFollowedChurchEventsPaged,
@@ -114,16 +115,16 @@ export default async function Home({
                       ({filteredEvents.length})
                     </span>
                   </h2>
-                  {filteredEvents.map((event, index) => (
-                    <EventCard
-                      key={event.id}
-                      priority={index === 0}
-                      event={{
+                  <EventDayList
+                    priority
+                    headingLevel="h3"
+                    events={filteredEvents.map((event) =>
+                      cardFields({
                         ...event,
                         churchName: event.church?.name ?? "",
-                      }}
-                    />
-                  ))}
+                      })
+                    )}
+                  />
                 </section>
               )}
 

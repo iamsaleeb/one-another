@@ -1,16 +1,15 @@
 import { format, subHours } from "date-fns";
 
 /**
- * Format a UTC Date for display in the browser's local timezone.
- * Uses Intl.DateTimeFormat for automatic local timezone conversion.
- * Must only be called in "use client" components — output differs between
- * server (UTC) and client (local timezone); use suppressHydrationWarning on
- * the wrapping element.
+ * Format a Date for display in `timeZone`, or in the runtime's own when left
+ * out: in the browser, the user's. The server's is not the user's, so render
+ * it through EventDatetime, which keeps the two renders in step.
  *
  * Output: "MON, 16 MAR | 9:00 AM"
  */
-export function formatEventDatetime(date: Date): string {
+export function formatEventDatetime(date: Date, timeZone?: string): string {
   const fmt = new Intl.DateTimeFormat("en", {
+    timeZone,
     weekday: "short",
     day: "numeric",
     month: "short",

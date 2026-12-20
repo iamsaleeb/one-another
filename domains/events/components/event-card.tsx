@@ -9,7 +9,7 @@ import { LiveBadge } from "./live-badge";
 import { categoryLabel, getCategory } from "../categories";
 import { hostedByLabel } from "@/domains/organisers";
 
-interface EventCardProps {
+export interface EventCardProps {
   event: {
     id: string;
     datetime: Date | null;

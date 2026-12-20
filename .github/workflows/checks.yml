@@ -19,6 +19,7 @@ jobs:
   format:
     name: Format
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -27,6 +28,7 @@ jobs:
   lint:
     name: Lint
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -35,6 +37,7 @@ jobs:
   typecheck:
     name: Type check
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -43,6 +46,7 @@ jobs:
   audit:
     name: Dependency audit
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -54,6 +58,7 @@ jobs:
   test:
     name: Test (coverage)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     # The db Jest project clones per-worker databases from a migrated template
     services:
       postgres: &postgres
@@ -86,6 +91,7 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     # Prerendered pages such as /series query the database during the build
     services:
       postgres: *postgres
@@ -109,6 +115,7 @@ jobs:
   migrate-check:
     name: Migration check
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     services:
       postgres: *postgres
     steps:
@@ -133,6 +140,7 @@ jobs:
   passed:
     name: CI passed
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     if: always()
     needs: [format, lint, typecheck, audit, test, build, migrate-check]
     steps:

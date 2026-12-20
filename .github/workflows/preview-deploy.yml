@@ -24,6 +24,7 @@ jobs:
   deploy:
     name: Deploy preview
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: checks
     environment: preview
     permissions:
@@ -60,10 +61,11 @@ jobs:
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
+          # The step runs with bash -e: catch a failure here, or it exits unexplained
+          DEPLOY_EXIT=0
           # The seeded test accounts sign in with 000000 (see devSignInEnabled).
           DEPLOY_OUTPUT=$(vercel deploy --token="$VERCEL_TOKEN" \
-            --env OTP_DEV_BYPASS=true 2>&1)
-          DEPLOY_EXIT=$?
+            --env OTP_DEV_BYPASS=true 2>&1) || DEPLOY_EXIT=$?
           if [ $DEPLOY_EXIT -ne 0 ]; then
             echo "::error::Vercel deployment failed (exit $DEPLOY_EXIT)"
             echo "$DEPLOY_OUTPUT"

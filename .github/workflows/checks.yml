@@ -110,7 +110,15 @@ jobs:
             nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
             nextjs-${{ runner.os }}-
       - name: Build Next.js
-        run: npm run build
+        # Named explicitly for pipefail, so a failed build isn't hidden by tee
+        shell: bash
+        run: npm run build 2>&1 | tee "$RUNNER_TEMP/build.log"
+      - name: Fail on build warnings
+        run: |
+          if grep -iE '⚠|\bwarn(ing)?s?\b' "$RUNNER_TEMP/build.log"; then
+            echo "::error::The build printed the warnings above. Fix them to merge."
+            exit 1
+          fi
 
   migrate-check:
     name: Migration check

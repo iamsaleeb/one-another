@@ -15,6 +15,9 @@ on:
           - preview
           - production
 
+permissions:
+  contents: read
+
 env:
   NODE_VERSION: "24"
 

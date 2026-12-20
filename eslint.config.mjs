@@ -127,7 +127,7 @@ const eslintConfig = defineConfig([
   // Node.js scripts (cron workers, seeder, etc.) legitimately write to stdout
   // and run outside the browser bundle, so console.log is appropriate here.
   {
-    files: ["scripts/**"],
+    files: ["scripts/**", "test/console-guard.ts"],
     rules: {
       "no-console": "off",
     },

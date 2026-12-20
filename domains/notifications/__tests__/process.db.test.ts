@@ -137,6 +137,7 @@ describe("processNotifications", () => {
   });
 
   it("retries a failed push once its lease expires", async () => {
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
     const n = await notify("u1");
     let down = true;
     const { sender, pushes } = fakeSender(() => (down ? "throw" : "ok"));
@@ -146,6 +147,11 @@ describe("processNotifications", () => {
       failed: 0,
     });
     expect(await row(n.id)).toMatchObject({ sentAt: null, attempts: 1 });
+
+    expect(error).toHaveBeenCalledWith(
+      expect.stringContaining(`failed to send notification ${n.id}`),
+      expect.objectContaining({ message: "FCM down" })
+    );
 
     // Still leased: not retried straight away.
     await processNotifications(sender, later(1));
@@ -158,6 +164,7 @@ describe("processNotifications", () => {
   });
 
   it("gives up after the last attempt and still releases it to the inbox", async () => {
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
     const n = await notify("u1");
     const { sender } = fakeSender(() => "failed");
 
@@ -167,6 +174,9 @@ describe("processNotifications", () => {
     }
 
     expect(result).toEqual({ processed: 0, failed: 1 });
+    expect(error).toHaveBeenCalledWith(
+      expect.stringContaining(`giving up on notification ${n.id}`)
+    );
     expect(await row(n.id)).toMatchObject({
       attempts: MAX_ATTEMPTS,
       sentAt: expect.any(Date),
@@ -271,6 +281,7 @@ describe("processNotifications", () => {
   });
 
   it("treats a hung push as a failure and retries it", async () => {
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
     const n = await notify("u1");
     const hung: PushSender = { send: () => new Promise(() => {}) };
 
@@ -279,6 +290,10 @@ describe("processNotifications", () => {
       failed: 0,
     });
     expect(await row(n.id)).toMatchObject({ sentAt: null, attempts: 1 });
+    expect(error).toHaveBeenCalledWith(
+      expect.stringContaining(`failed to send notification ${n.id}`),
+      expect.objectContaining({ message: "push timed out after 50ms" })
+    );
 
     const { sender, pushes } = fakeSender();
     await processNotifications(sender, later(3));

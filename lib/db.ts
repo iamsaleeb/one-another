@@ -1,6 +1,18 @@
-import { PrismaClient } from "@prisma/client";
+import { type Prisma, PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { createCaslExtension } from "@casl/prisma";
+
+function logLevels(): Prisma.LogLevel[] {
+  switch (process.env.NODE_ENV) {
+    case "development":
+      return ["query", "error", "warn"];
+    // Tests provoke database errors on purpose and assert on what is thrown.
+    case "test":
+      return [];
+    default:
+      return ["error"];
+  }
+}
 
 function createPrismaClient() {
   const connectionString = process.env.DATABASE_URL;
@@ -9,10 +21,7 @@ function createPrismaClient() {
   const adapter = new PrismaPg({ connectionString });
   return new PrismaClient({
     adapter,
-    log:
-      process.env.NODE_ENV === "development"
-        ? ["query", "error", "warn"]
-        : ["error"],
+    log: logLevels(),
   }).$extends(createCaslExtension());
 }
 

@@ -70,66 +70,25 @@ jobs:
 
   deploy:
     name: Deploy
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
     needs: verify
-    environment:
-      name: production
-      url: https://www.one-another.app
-    env:
-      SITE: https://www.one-another.app
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.verify.outputs.sha }}
-      - uses: ./.github/actions/setup
-        with:
-          vercel: true
-
-      - name: Check production is configured
-        uses: ./.github/actions/check-config
-        with:
-          environment: production
-          database-url: ${{ secrets.DATABASE_URL }}
-
-      # The live version keeps running against the migrated database until the
-      # new one is promoted, so a migration must not break the release before it.
-      - name: Run migrations
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: npx prisma migrate deploy
-
-      # --skip-domain: built for production, but not live yet.
+    uses: ./.github/workflows/deploy-to-vercel.yml
+    with:
+      environment: production
+      ref: ${{ needs.verify.outputs.sha }}
+      site: https://www.one-another.app
+      # --skip-domain: built for production, but not live until promoted.
       # --regions: Sydney, next to the production database. Not in vercel.json,
       # which would move previews away from theirs (iad1).
-      - name: Build on Vercel
-        id: build
-        uses: ./.github/actions/vercel-deploy
-        with:
-          args: --prod --skip-domain --regions syd1
+      vercel-args: --prod --skip-domain --regions syd1
+      promote: true
+    secrets: inherit
 
-      - name: Smoke test before going live
-        uses: ./.github/actions/smoke-test
-        with:
-          url: ${{ steps.build.outputs.url }}
-
-      - name: Go live
-        env:
-          DEPLOY_URL: ${{ steps.build.outputs.url }}
-        run: vercel promote "$DEPLOY_URL" --yes --timeout 5m --token="$VERCEL_TOKEN"
-
-      - name: Check the live site
-        run: |
-          if ! curl --fail --silent --show-error --output /dev/null --max-time 30 \
-            --retry 5 --retry-delay 5 --retry-all-errors "$SITE/api/health"; then
-            echo "::error::$SITE is live but unhealthy. Roll back: Vercel > one-another > Instant Rollback"
-            exit 1
-          fi
-
-      - name: Summary
-        env:
-          DEPLOY_URL: ${{ steps.build.outputs.url }}
-        run: echo "**$VERSION** is live at $SITE ($DEPLOY_URL)" >> "$GITHUB_STEP_SUMMARY"
+  summary:
+    name: Summary
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: deploy
+    steps:
+      - env:
+          DEPLOY_URL: ${{ needs.deploy.outputs.url }}
+        run: echo "**$VERSION** is live at https://www.one-another.app ($DEPLOY_URL)" >> "$GITHUB_STEP_SUMMARY"

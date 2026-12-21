@@ -32,50 +32,18 @@ jobs:
 
   deploy:
     name: Deploy
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
     needs: latest
     if: needs.latest.outputs.current == 'true'
     # One at a time, and never cut one off halfway through a migration
     concurrency:
       group: deploy-staging
       cancel-in-progress: false
-    environment:
-      name: staging
-      url: https://staging.one-another.app
-    env:
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-        with:
-          vercel: true
-
-      - name: Check staging is configured
-        uses: ./.github/actions/check-config
-        with:
-          environment: staging
-          database-url: ${{ secrets.DATABASE_URL }}
-
-      # Not `migrate reset`, as previews do: migrating a database that already
-      # has data is how production will run it. The seed then clears that data.
-      - name: Run migrations and reseed
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: |
-          npx prisma migrate deploy
-          npx ts-node --compiler-options '{"module":"CommonJS"}' prisma/seed.ts
-
-      # The seeded test accounts sign in with 000000 (see devSignInEnabled).
-      - name: Deploy to Vercel
-        id: build
-        uses: ./.github/actions/vercel-deploy
-        with:
-          args: --environment staging --env OTP_DEV_BYPASS=true
-
-      - name: Smoke test
-        uses: ./.github/actions/smoke-test
-        with:
-          url: ${{ steps.build.outputs.url }}
+    uses: ./.github/workflows/deploy-to-vercel.yml
+    with:
+      environment: staging
+      site: https://staging.one-another.app
+      vercel-args: --environment staging
+      # No reset, as previews do: migrating a database that already has data is
+      # how production will run it. The seed then replaces that data.
+      demo: true
+    secrets: inherit

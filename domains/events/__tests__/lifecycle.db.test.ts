@@ -14,7 +14,7 @@ jest.mock("@/domains/notifications/queue", () => {
 
 import { createPrismaAbility } from "@casl/prisma";
 import { updateTag } from "next/cache";
-import { prisma } from "@/lib/db";
+import { prisma, type Db } from "@/lib/db";
 import { queueNotificationForUsers } from "@/domains/notifications/queue";
 import type { AppAbility } from "@/domains/roles/lib/ability";
 import {
@@ -75,6 +75,22 @@ function input(over: Partial<CreateEventInput> = {}): CreateEventInput {
 
 const admin = () =>
   as("admin", { church: [{ churchId: "c1", role: "CHURCH_ADMIN" }] });
+
+// Starts the change while a transaction that has done the work is still
+// open, and commits it once the change is waiting on the same rows.
+async function whileUncommitted<T>(
+  work: (tx: Db) => Promise<unknown>,
+  change: () => Promise<T>
+): Promise<T> {
+  let changing!: Promise<T>;
+  await prisma.$transaction(async (tx) => {
+    await work(tx);
+    changing = change();
+    // Long enough for the change to reach the row and wait for it.
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  });
+  return changing;
+}
 
 // c1 ── s1, s2        c2 ── s3
 beforeEach(async () => {
@@ -497,24 +513,23 @@ describe("saveEvent", () => {
         where: { eventId: "e1" },
       });
 
-      let saving: ReturnType<typeof save> | undefined;
-      await prisma.$transaction(async (tx) => {
-        // As registering does: holds the Event's row until it has finished.
-        await tx.$queryRaw`SELECT 1 FROM events WHERE id = 'e1' FOR UPDATE`;
-        const a = await tx.eventAttendee.create({
-          data: { eventId: "e1", userId: "u1" },
-        });
-        await tx.eventAttendeeResponse.create({
-          data: {
-            eventAttendeeId: a.id,
-            questionId: question.id,
-            answer: "None",
-          },
-        });
-        saving = save({ questions: [{ ...allergies, label: "Diet" }] });
-        // Long enough for the save to reach the row and wait for it.
-        await new Promise((resolve) => setTimeout(resolve, 500));
-      });
+      const saving = whileUncommitted(
+        async (tx) => {
+          // As registering does: holds the Event's row until it has finished.
+          await tx.$queryRaw`SELECT 1 FROM events WHERE id = 'e1' FOR UPDATE`;
+          const a = await tx.eventAttendee.create({
+            data: { eventId: "e1", userId: "u1" },
+          });
+          await tx.eventAttendeeResponse.create({
+            data: {
+              eventAttendeeId: a.id,
+              questionId: question.id,
+              answer: "None",
+            },
+          });
+        },
+        () => save({ questions: [{ ...allergies, label: "Diet" }] })
+      );
 
       expect(await saving).toEqual({ error: QUESTIONS_LOCKED });
       expect(await labels()).toEqual(["Allergies"]);
@@ -1172,14 +1187,11 @@ describe("a draft published while another change is under way", () => {
       isDraft: true,
       datetime: START,
     });
-    let changing!: Promise<T>;
-    await prisma.$transaction(async (tx) => {
-      await tx.event.update({ where: { id: "e1" }, data: { isDraft: false } });
-      changing = change();
-      // Long enough for the change to reach the row and wait for it.
-      await new Promise((resolve) => setTimeout(resolve, 500));
-    });
-    return changing;
+    return whileUncommitted(
+      (tx) =>
+        tx.event.update({ where: { id: "e1" }, data: { isDraft: false } }),
+      change
+    );
   }
 
   it("is not deleted", async () => {

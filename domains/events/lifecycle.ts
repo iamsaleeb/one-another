@@ -378,10 +378,8 @@ async function withdrawCancelledNotice(db: Db, eventId: string) {
 // ---------------------------------------------------------------------------
 // Stale pages
 
-interface Stale {
+interface Stale extends Pick<Home, "churchId" | "seriesId"> {
   id: string;
-  churchId: string;
-  seriesId: string | null;
   // Still a draft once the change commits.
   isDraft?: boolean;
   // The Event joined or left the public Church lists.

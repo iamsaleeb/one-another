@@ -9,16 +9,18 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import type { getChurchById } from "@/domains/churches/actions/data";
+import { placeLabel, type StoredAddress } from "@/domains/locations/lib/place";
 import { CADENCE_LABELS } from "@/lib/types/search";
 import { categoryLabel } from "@/domains/events/categories";
 
 type ChurchWithDetails = NonNullable<Awaited<ReturnType<typeof getChurchById>>>;
 
 interface SeriesTabProps {
+  churchAddress: StoredAddress | null;
   series: ChurchWithDetails["series"];
 }
 
-export function SeriesTab({ series }: SeriesTabProps) {
+export function SeriesTab({ series, churchAddress }: SeriesTabProps) {
   return (
     <div>
       <h2 className="mb-3 text-lg font-bold">Series</h2>
@@ -50,7 +52,9 @@ export function SeriesTab({ series }: SeriesTabProps) {
                   <p className="text-muted-foreground text-sm">
                     {categoryLabel(s.category)}
                   </p>
-                  <p className="text-muted-foreground text-sm">{s.location}</p>
+                  <p className="text-muted-foreground text-sm">
+                    {placeLabel({ ...s, church: { address: churchAddress } })}
+                  </p>
                 </CardContent>
               </Card>
             </Link>

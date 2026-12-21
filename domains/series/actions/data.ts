@@ -3,6 +3,7 @@
 import { cacheTag, cacheLife } from "next/cache";
 import { prisma } from "@/lib/db";
 import { upcomingPublicEvents } from "@/domains/events/lib/visibility";
+import { ADDRESS_SELECT } from "@/domains/locations/dal/addresses";
 
 // Lists count upcoming Events, which change as time passes as well as on
 // writes, so they expire within minutes like the Event lists.
@@ -12,6 +13,8 @@ export async function getSeries() {
   return prisma.series.findMany({
     orderBy: { createdAt: "desc" },
     include: {
+      address: { select: ADDRESS_SELECT },
+      church: { select: { address: { select: ADDRESS_SELECT } } },
       _count: {
         select: {
           events: { where: upcomingPublicEvents() },
@@ -27,7 +30,10 @@ export async function getSeriesById(id: string) {
   return prisma.series.findUnique({
     where: { id },
     include: {
-      church: { select: { id: true, name: true } },
+      church: {
+        select: { id: true, name: true, address: { select: ADDRESS_SELECT } },
+      },
+      address: { select: ADDRESS_SELECT },
       organiser: { select: { id: true, name: true } },
       events: {
         where: upcomingPublicEvents(),
@@ -49,7 +55,7 @@ export async function getMySeriesFollow(seriesId: string, userId: string) {
   });
 }
 
-// Name and Church only; edits invalidate `series-${id}`.
+// What a session takes from it; edits invalidate `series-${id}`.
 export async function getSeriesForEvent(seriesId: string) {
   cacheTag("series", `series-${seriesId}`);
   cacheLife("hours");
@@ -58,9 +64,15 @@ export async function getSeriesForEvent(seriesId: string) {
     select: {
       id: true,
       name: true,
+      // A new session starts at its Series' place.
+      location: true,
+      atChurch: true,
+      address: { select: ADDRESS_SELECT },
       organiserId: true,
       organiser: { select: { id: true, name: true } },
-      church: { select: { id: true, name: true } },
+      church: {
+        select: { id: true, name: true, address: { select: ADDRESS_SELECT } },
+      },
     },
   });
 }

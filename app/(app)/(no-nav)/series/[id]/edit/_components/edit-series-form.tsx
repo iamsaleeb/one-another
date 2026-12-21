@@ -23,6 +23,9 @@ import { updateSeriesAction } from "@/domains/series/actions/series";
 import { PhotoUploadField } from "@/components/photo-upload-field";
 import { isCategoryId } from "@/domains/events/categories";
 import { CategorySelect } from "@/domains/events/components/category-select";
+import type { AddressChoice } from "@/domains/locations/lib/place";
+import { PlaceField } from "@/domains/locations/components/place-field";
+import type { AddressParts } from "@/lib/address";
 import { browserTimeZone } from "@/lib/datetime";
 
 const CADENCE_OPTIONS = [
@@ -35,6 +38,7 @@ const CADENCE_OPTIONS = [
 interface Church {
   id: string;
   name: string;
+  address: AddressParts | null;
 }
 
 interface SeriesData {
@@ -42,6 +46,8 @@ interface SeriesData {
   name: string;
   description: string;
   cadence: string;
+  atChurch: boolean;
+  address: AddressChoice | null;
   location: string;
   category: string;
   photoUrl?: string | null;
@@ -62,6 +68,8 @@ export function EditSeriesForm({
       name: series.name,
       description: series.description,
       cadence: series.cadence as UpdateSeriesInput["cadence"],
+      atChurch: series.atChurch,
+      address: series.address,
       location: series.location,
       category: isCategoryId(series.category) ? series.category : undefined,
       photoUrl: series.photoUrl ?? undefined,
@@ -218,23 +226,7 @@ export function EditSeriesForm({
         />
 
         {/* Where */}
-        <Controller
-          control={form.control}
-          name="location"
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor={field.name}>Location</FieldLabel>
-              <Input
-                id={field.name}
-                aria-invalid={fieldState.invalid}
-                placeholder="e.g. Main Hall, 123 Church Street"
-                disabled={isSubmitting}
-                {...field}
-              />
-              <FieldError errors={[fieldState.error]} />
-            </Field>
-          )}
-        />
+        <PlaceField churchAddress={church.address} disabled={isSubmitting} />
 
         <Button type="submit" className="w-full" disabled={isSubmitting}>
           {isSubmitting && <Spinner />}

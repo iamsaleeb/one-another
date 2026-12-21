@@ -71,12 +71,12 @@ describe("createSeriesSchema", () => {
       expect(z.flattenError(result.error).fieldErrors.cadence).toBeDefined();
   });
 
-  it("rejects an empty location", () => {
-    const result = createSeriesSchema.safeParse({
-      ...validInput,
-      location: "",
-    });
-    expect(result.success).toBe(false);
+  it("needs an address only when it is not at the church", () => {
+    const { location: _, ...noDetails } = validInput;
+    expect(createSeriesSchema.safeParse(noDetails).success).toBe(true);
+    expect(
+      createSeriesSchema.safeParse({ ...noDetails, atChurch: false }).success
+    ).toBe(false);
   });
 
   it("rejects an empty category", () => {

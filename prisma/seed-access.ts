@@ -138,15 +138,17 @@ export async function seedAccess(prisma: PrismaClient) {
       name: "St. Verena Coptic Orthodox Church",
       address: {
         create: {
-          street: "2400 Lakeline Blvd",
-          suburb: "Cedar Park",
-          city: "Austin",
-          state: "TX",
-          postcode: "78613",
+          street: "12 Main Rd",
+          suburb: "Cardiff",
+          city: "Newcastle",
+          state: "NSW",
+          postcode: "2285",
+          latitude: -32.93862,
+          longitude: 151.68508,
         },
       },
       description:
-        "A young mission church in north Austin, meeting since 2024 while it gathers its first families. A priest is due to be assigned this year.",
+        "A young mission church in north Newcastle, meeting since 2024 while it gathers its first families. A priest is due to be assigned this year.",
       founded: "2024",
       serviceTimes: {
         create: [

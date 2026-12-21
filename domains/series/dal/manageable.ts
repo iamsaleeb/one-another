@@ -3,6 +3,7 @@ import "server-only";
 import { accessibleBy } from "@casl/prisma";
 import { prisma } from "@/lib/db";
 import type { AppAbility } from "@/domains/roles/lib/ability";
+import { ADDRESS_SELECT } from "@/domains/locations/dal/addresses";
 import { upcomingPublicEvents } from "@/domains/events/lib/visibility";
 
 // Series the user may edit. Not cached across requests: the result depends on
@@ -18,6 +19,8 @@ export async function getManageableSeries(ability: AppAbility) {
     include: {
       _count: { select: { events: { where: upcomingPublicEvents() } } },
       createdBy: { select: { name: true } },
+      address: { select: ADDRESS_SELECT },
+      church: { select: { address: { select: ADDRESS_SELECT } } },
     },
   });
 }

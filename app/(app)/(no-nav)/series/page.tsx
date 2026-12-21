@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/page-header";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { placeLabel } from "@/domains/locations/lib/place";
 import { CADENCE_LABELS } from "@/lib/types/search";
 import { categoryLabel } from "@/domains/events/categories";
 
@@ -38,7 +39,9 @@ export default async function SeriesPage() {
                   <p className="text-muted-foreground text-sm">
                     {categoryLabel(s.category)}
                   </p>
-                  <p className="text-muted-foreground text-sm">{s.location}</p>
+                  <p className="text-muted-foreground text-sm">
+                    {placeLabel(s)}
+                  </p>
                 </CardContent>
               </Card>
             </Link>

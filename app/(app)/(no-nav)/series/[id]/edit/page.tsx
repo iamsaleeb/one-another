@@ -2,6 +2,7 @@ import { Card } from "@/components/ui/card";
 import { notFound } from "next/navigation";
 import { getSeriesById } from "@/domains/series/actions/data";
 import { requireSignedIn, seriesSubject } from "@/domains/roles";
+import { addressChoice } from "@/domains/locations/lib/place";
 import { PageHeader } from "@/components/page-header";
 import { EditSeriesForm } from "./_components/edit-series-form";
 
@@ -30,7 +31,9 @@ export default async function EditSeriesPage({ params }: Props) {
               name: series.name,
               description: series.description,
               cadence: series.cadence,
-              location: series.location,
+              atChurch: series.atChurch,
+              address: addressChoice(series.address),
+              location: series.location ?? "",
               category: series.category,
               photoUrl: series.photoUrl,
             }}

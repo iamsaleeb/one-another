@@ -39,11 +39,14 @@ import { getCategory } from "@/domains/events/categories";
 import { detailsDefaults } from "@/domains/events/categories/details";
 import { getCategoryUi } from "@/domains/events/categories/ui";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { CHURCH_HAS_NO_ADDRESS } from "@/domains/locations/lib/place";
+import type { AddressParts } from "@/lib/address";
 import type { HostTarget, OrganiserRef } from "@/domains/roles/lib/host-target";
 
 interface Church {
   id: string;
   name: string;
+  address?: AddressParts | null;
 }
 
 interface Series {
@@ -51,6 +54,9 @@ interface Series {
   name: string;
   churchId: string;
   churchName: string;
+  churchAddress: AddressParts | null;
+  // Where its sessions are usually held: a new one starts there.
+  place?: Pick<CreateEventInput, "atChurch" | "address" | "location">;
   organiser: OrganiserRef | null;
 }
 
@@ -123,7 +129,9 @@ export function EventWizard({
           time: "",
           endDate: "",
           endTime: "",
-          location: "",
+          atChurch: series?.place?.atChurch ?? true,
+          address: series?.place?.address ?? null,
+          location: series?.place?.location ?? "",
           category: undefined,
           description: "",
           churchId: series?.churchId ?? initialHost?.churchId ?? "",
@@ -151,6 +159,12 @@ export function EventWizard({
       enabled: !published,
       isBusy: isSaving || isPublishing,
     });
+  const churchId = useWatch({ control: form.control, name: "churchId" });
+  const churchAddress = series
+    ? series.churchAddress
+    : (fixedChurch ?? churches.find((c) => c.id === churchId))?.address;
+  // It was at its Church when published, so it may stay, address or not.
+  const keepsChurch = published && defaultValues?.atChurch !== false;
   const hasUnsavedEdits = form.formState.isDirty;
   const category = useWatch({ control: form.control, name: "category" });
   const requiresRegistration = useWatch({
@@ -189,7 +203,7 @@ export function EventWizard({
     {
       label: "When & Where",
       key: "whenWhere",
-      fields: ["date", "time", "endDate", "endTime", "location"],
+      fields: ["date", "time", "endDate", "endTime", "address", "location"],
     },
     {
       label: "Registration",
@@ -233,7 +247,7 @@ export function EventWizard({
     // Only an Event still to come can be published, so catch a past date here
     // rather than at the last step.
     if (step.key === "whenWhere") {
-      const { date, time, endDate, endTime } = form.getValues();
+      const { date, time, endDate, endTime, atChurch } = form.getValues();
       const start = localInputsToUtcDate(date, time);
       if (start <= new Date()) {
         form.setError("date", { message: "Date must be in the future" });
@@ -241,6 +255,10 @@ export function EventWizard({
       }
       if (localInputsToUtcDate(endDate, endTime) <= start) {
         form.setError("endDate", { message: "End must be after the start" });
+        return;
+      }
+      if (atChurch !== false && !churchAddress && !keepsChurch) {
+        form.setError("address", { message: CHURCH_HAS_NO_ADDRESS });
         return;
       }
     }
@@ -335,7 +353,7 @@ export function EventWizard({
           />
         );
       case "whenWhere":
-        return <StepWhenWhere />;
+        return <StepWhenWhere churchAddress={churchAddress ?? null} />;
       case "registration":
         return <StepRegistration />;
       case "questions":
@@ -366,6 +384,7 @@ export function EventWizard({
             isSaving={isSaving}
             published={published}
             churches={churches}
+            churchAddress={churchAddress ?? null}
             detailsUnreadable={detailsUnreadable}
           />
         );

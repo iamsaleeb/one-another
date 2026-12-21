@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  ADDRESS_REQUIRED,
+  addressChoiceSchema,
+} from "@/domains/locations/lib/place";
 
 export const addEventManagerSchema = z.object({
   churchId: z
@@ -19,3 +23,11 @@ export const removeEventManagerSchema = z.object({
 
 export type AddEventManagerInput = z.infer<typeof addEventManagerSchema>;
 export type RemoveEventManagerInput = z.infer<typeof removeEventManagerSchema>;
+
+export const churchAddressSchema = z.object({
+  address: addressChoiceSchema
+    .nullable()
+    .refine((a) => a !== null, { error: ADDRESS_REQUIRED }),
+});
+
+export type ChurchAddressInput = z.input<typeof churchAddressSchema>;

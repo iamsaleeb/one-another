@@ -25,6 +25,7 @@ import {
   belongsToChurch,
   NOT_THIS_CHURCH,
 } from "@/domains/organisers/lib/belongs";
+import { checkPlace } from "@/domains/locations/dal/check-place";
 import type {
   CreateSeriesInput,
   UpdateSeriesInput,
@@ -55,6 +56,13 @@ function scopedTo(ability: AppAbility, action: Action, id: string) {
   return scopedToType(ability, action, "Series", id);
 }
 
+interface ForAction {
+  churchId: string;
+  category: string;
+  atChurch: boolean;
+  addressId: string | null;
+}
+
 // Loads a Series the Ability may act on, telling "missing" apart from
 // "forbidden" only after the scoped read has failed.
 async function findForAction(
@@ -62,10 +70,15 @@ async function findForAction(
   ability: AppAbility,
   action: Action,
   id: string
-): Promise<{ churchId: string; category: string } | { error: string }> {
+): Promise<ForAction | { error: string }> {
   const series = await db.series.findFirst({
     where: scopedTo(ability, action, id),
-    select: { churchId: true, category: true },
+    select: {
+      churchId: true,
+      category: true,
+      atChurch: true,
+      addressId: true,
+    },
   });
   if (series) return series;
   return missingOrForbidden(await db.series.count({ where: { id } }), "Series");
@@ -108,7 +121,7 @@ function fields(input: UpdateSeriesInput) {
     name,
     description,
     cadence,
-    location,
+    location: location || null,
     category,
     photoUrl: photoUrl ?? null,
   };
@@ -134,8 +147,16 @@ export async function createSeries(
     async (tx): Promise<LifecycleError | { id: string }> => {
       if (organiserId && !(await belongsToChurch(tx, organiserId, churchId)))
         return { fieldErrors: { organiserId: [NOT_THIS_CHURCH] } };
+      const place = await checkPlace(tx, input, churchId, { complete: true });
+      if ("fieldErrors" in place) return place;
       return tx.series.create({
-        data: { ...fields(input), churchId, organiserId, createdById: userId },
+        data: {
+          ...fields(input),
+          ...place,
+          churchId,
+          organiserId,
+          createdById: userId,
+        },
         select: { id: true },
       });
     }
@@ -173,22 +194,29 @@ export async function saveSeries(
 ): Promise<LifecycleError | Done> {
   const { ability } = await resolveWrite(opts);
 
-  const result = await prisma.$transaction(async (tx) => {
-    const existing = await findForAction(tx, ability, "update", id);
-    if ("error" in existing) return existing;
-    // Keeping its Category is always allowed; changing to one needs it open.
-    const closed = categoryChoiceError(
-      { category: input.category, previous: existing.category },
-      monthDayIn(new Date(), input.timezone)
-    );
-    if (closed) return closed;
+  const result = await prisma.$transaction(
+    async (tx): Promise<LifecycleError | ForAction> => {
+      const existing = await findForAction(tx, ability, "update", id);
+      if ("error" in existing) return existing;
+      // Keeping its Category is always allowed; changing to one needs it open.
+      const closed = categoryChoiceError(
+        { category: input.category, previous: existing.category },
+        monthDayIn(new Date(), input.timezone)
+      );
+      if (closed) return closed;
+      const place = await checkPlace(tx, input, existing.churchId, {
+        complete: true,
+        was: existing,
+      });
+      if ("fieldErrors" in place) return place;
 
-    await tx.series.update({
-      where: scopedTo(ability, "update", id),
-      data: fields(input),
-    });
-    return existing;
-  });
+      await tx.series.update({
+        where: scopedTo(ability, "update", id),
+        data: { ...fields(input), ...place },
+      });
+      return existing;
+    }
+  );
   if (failed(result)) return result;
 
   invalidate({ id, churchIds: [result.churchId] });

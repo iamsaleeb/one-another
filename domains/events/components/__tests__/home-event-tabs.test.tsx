@@ -24,6 +24,10 @@ jest.mock("@/domains/events/components/infinite-event-list", () => ({
   ),
 }));
 
+jest.mock("@/domains/events/components/near-events", () => ({
+  NearEvents: () => <div data-testid="near" />,
+}));
+
 jest.mock("lucide-react", () => ({ CalendarDays: () => null }));
 
 const makeItem = (id: string): EventCardItem => ({
@@ -60,21 +64,29 @@ describe("HomeEventTabs", () => {
   beforeEach(() => jest.clearAllMocks());
 
   describe("unauthenticated", () => {
-    it("renders event list with no filter buttons", () => {
+    it("offers Near me, and asks nothing until it is tapped", async () => {
+      render(<HomeEventTabs {...guestProps} />);
+      expect(screen.queryByTestId("near")).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole("tab", { name: "Near me" }));
+      expect(screen.getByTestId("near")).toBeInTheDocument();
+      expect(screen.queryByTestId("event-item")).not.toBeInTheDocument();
+    });
+
+    it("lists every event and offers no church filter", () => {
       render(<HomeEventTabs {...guestProps} />);
       expect(
         screen.queryByRole("tab", { name: "Your churches" })
       ).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole("tab", { name: "All events" })
-      ).not.toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "All events" })).toHaveAttribute(
+        "data-state", "active"
+      );
       expect(screen.getByTestId("event-item")).toHaveTextContent("Event 1");
     });
   });
 
   describe("authenticated", () => {
     // Saved Events live in My Events, so Home has no Saved tab.
-    it("shows two filter options and no Saved tab", () => {
+    it("shows its filter options and no Saved tab", () => {
       render(<HomeEventTabs {...authProps} />);
       expect(
         screen.getByRole("tab", { name: "Your churches" })
@@ -94,15 +106,14 @@ describe("HomeEventTabs", () => {
       ).toHaveAttribute("data-state", "active");
       expect(screen.getByRole("tab", { name: "All events" })).toHaveAttribute(
         "data-state",
-        "inactive"
+        "off"
       );
     });
 
     it("defaults to All events when defaultFilter is 'other'", () => {
       render(<HomeEventTabs {...authProps} defaultFilter="other" />);
       expect(screen.getByRole("tab", { name: "All events" })).toHaveAttribute(
-        "data-state",
-        "active"
+        "data-state", "active"
       );
     });
 

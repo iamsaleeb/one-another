@@ -59,6 +59,9 @@ OTP_DEV_BYPASS=true
 # Vercel Blob (photo uploads)
 BLOB_READ_WRITE_TOKEN="vercel_blob_rw_..."
 
+# Google Places (address search). Leave out to use sample addresses.
+GOOGLE_PLACES_API_KEY="your-google-places-key"
+
 # Firebase (push notifications)
 FIREBASE_PROJECT_ID="your-firebase-project-id"
 FIREBASE_CLIENT_EMAIL="firebase-adminsdk@your-project.iam.gserviceaccount.com"

@@ -21,6 +21,7 @@ import {
   as,
   attend,
   follow,
+  makeAddress,
   makeChurch,
   makeEvent,
   makeOrganiser,
@@ -1593,5 +1594,83 @@ describe("Organiser", () => {
       await saveEvent("e1", input({ organiserId: "o2" }), admin())
     ).toEqual({});
     expect(await organiserOf("e1")).toBe("o1");
+  });
+});
+
+describe("where an Event is held", () => {
+  const place = (id: string) =>
+    prisma.event.findUniqueOrThrow({
+      where: { id },
+      select: { atChurch: true, addressId: true, location: true },
+    });
+  const elsewhere = { atChurch: false, address: { id: "park", label: "x" } };
+  const create = async (over: Partial<CreateEventInput>) => {
+    const result = await createEvent(input(over), admin());
+    if (!("id" in result)) throw new Error(JSON.stringify(result));
+    return result.id;
+  };
+  const withoutChurchAddress = () =>
+    prisma.church.update({ where: { id: "c1" }, data: { addressId: null } });
+
+  beforeEach(() => makeAddress("park"));
+
+  it("is its Church unless it says otherwise", async () => {
+    expect(await place(await create({}))).toEqual({
+      atChurch: true,
+      addressId: null,
+      location: "Main Hall",
+    });
+    expect(await place(await create(elsewhere))).toMatchObject({
+      atChurch: false,
+      addressId: "park",
+    });
+  });
+
+  it("ignores an address sent for one at its Church", async () => {
+    const id = await create({ ...elsewhere, atChurch: true });
+    expect(await place(id)).toMatchObject({ atChurch: true, addressId: null });
+  });
+
+  it("can't be published without an address, but can be drafted", async () => {
+    const nowhere = input({ atChurch: false, address: null });
+    const refused = { fieldErrors: { address: [expect.any(String)] } };
+    expect(await createEvent(nowhere, admin())).toEqual(refused);
+    const id = await create({ ...nowhere, isDraft: true });
+    expect(
+      await saveEvent(id, { ...nowhere, isDraft: false }, admin())
+    ).toEqual(refused);
+  });
+
+  it("can't be published at a Church that has no address", async () => {
+    await withoutChurchAddress();
+    expect(await createEvent(input(), admin())).toEqual({
+      fieldErrors: { address: [expect.stringContaining("no address yet")] },
+    });
+    expect(await place(await create(elsewhere))).toMatchObject({
+      addressId: "park",
+    });
+  });
+
+  it("can still be edited at a Church that has no address, if it was there", async () => {
+    const id = await create({});
+    await withoutChurchAddress();
+    const edited = input({ title: "New title", atChurch: true });
+    expect(await saveEvent(id, edited, admin())).toEqual({});
+  });
+
+  it("refuses an address that doesn't exist, even for a draft", async () => {
+    const made = { atChurch: false, address: { id: "made-up", label: "" } };
+    expect(
+      await createEvent(input({ ...made, isDraft: true }), admin())
+    ).toEqual({ fieldErrors: { address: [expect.any(String)] } });
+  });
+
+  it("stays where it was when a save doesn't mention it", async () => {
+    const id = await create(elsewhere);
+    expect(await saveEvent(id, input(), admin())).toEqual({});
+    expect(await place(id)).toMatchObject({
+      atChurch: false,
+      addressId: "park",
+    });
   });
 });

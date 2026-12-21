@@ -14,6 +14,7 @@ import {
   eventSubject,
   seriesSubject,
 } from "@/domains/roles";
+import { Place } from "@/domains/locations/components/place";
 import { InfoField } from "@/components/info-field";
 import { HeroBanner } from "@/components/hero-banner";
 import { EventCard } from "@/domains/events/components/event-card";
@@ -123,7 +124,7 @@ export default async function SeriesDetailPage({ params }: Props) {
               <HostedBy church={series.church} organiser={series.organiser} />
             </InfoField>
             <InfoField icon={MapPin} label="Location">
-              {series.location}
+              <Place placed={series} />
             </InfoField>
             <InfoField icon={Tag} label="Category">
               {categoryLabel(series.category)}

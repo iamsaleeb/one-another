@@ -3,6 +3,7 @@
 import { cacheTag, cacheLife } from "next/cache";
 import { prisma } from "@/lib/db";
 import { upcomingPublicEvents } from "@/domains/events/lib/visibility";
+import { ADDRESS_SELECT } from "@/domains/locations/dal/addresses";
 
 // TTL policy: church list → hours (churches rarely added/removed)
 //             church detail → hours (content changes infrequently)
@@ -48,6 +49,7 @@ export async function getChurchById(id: string) {
       series: {
         orderBy: { createdAt: "desc" },
         include: {
+          address: { select: ADDRESS_SELECT },
           _count: {
             select: {
               events: {

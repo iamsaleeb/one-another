@@ -20,6 +20,18 @@ _Avoid_: ministry, team, group, host
 Who an Event or Series is shown as coming from: its Organiser, or its Owning Church when it has none. Shown as "{Organiser} · {Church}". Never typed in by hand.
 _Avoid_: host (as a free-text field)
 
+**Address**:
+Where an Event, Series or Church is, always chosen from the address search so that its coordinates are known. An Event or Series is held "at the church" unless it names an Address of its own: one held at the church has the Church's Address whatever it becomes, so upcoming Events move with their Church, while Events that are over keep the Address they were held at. An Event or Series can't be Published without one. Only a Church admin sets a Church's Address.
+_Avoid_: location (when meaning the Address), venue
+
+**Location details**:
+Optional words that help people once they are there, such as "Main Hall". Never used to find or measure anything.
+_Avoid_: location (when meaning the Address), room
+
+**Near me**:
+Events or Churches within a chosen distance of the user, measured in a straight line. Measured from the Church the user chose, if they chose one; otherwise from the device's approximate position when it is allowed, or else from the Church holding their next Event or the one they followed last. The position is rounded to about a kilometre and never stored on their account.
+_Avoid_: local, nearby (as a separate concept)
+
 **Category**:
 The kind of Event, such as Bible Study or Camp. Each is defined in code (`domains/events/categories`); an Event or Series stores only its Category's id, such as `CAMP`. A Category may switch on registration rules (always taking registrations, letting Attendees choose their days), have Category details, and have a Season. Fixed once the Event is first published, since what a Camp collects at registration depends on it. A draft may still change Category.
 _Avoid_: type, tag (outside code)

@@ -1,12 +1,13 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Check } from "lucide-react";
+import { Check, MapPin } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EventDatetime } from "./event-datetime";
 import { LiveBadge } from "./live-badge";
 import { categoryLabel, getCategory } from "../categories";
+import { formatDistance } from "@/domains/locations/lib/near";
 import { hostedByLabel } from "@/domains/organisers";
 
 interface EventCardProps {
@@ -25,6 +26,8 @@ interface EventCardProps {
     photoUrl?: string | null;
     // Set on the user's own lists, where it marks a registration.
     isRegistered?: boolean;
+    // Only in "Near me": how far away it is, in metres.
+    distance?: number;
   };
   priority?: boolean;
 }
@@ -86,6 +89,12 @@ export function EventCard({ event, priority = false }: EventCardProps) {
             <p className="text-muted-foreground text-sm font-semibold">
               {hostedByLabel(event.churchName, event.organiser?.name)}
             </p>
+            {event.distance !== undefined && (
+              <p className="text-muted-foreground flex items-center gap-1 text-xs">
+                <MapPin className="size-3 shrink-0" />
+                {formatDistance(event.distance)}
+              </p>
+            )}
             {event.isRegistered && (
               <div className="flex items-center justify-end gap-2">
                 <Badge variant="outline" className="gap-1">

@@ -11,7 +11,8 @@ import {
   FieldError,
   FieldLabel,
 } from "@/components/ui/field";
-import { newItemId, OptionalTimeField } from "../form-parts";
+import { randomId } from "@/lib/random-id";
+import { OptionalTimeField } from "../form-parts";
 import type { CarolsDetailsInput } from "./definition";
 
 // The wizard step for a carols Event's details: its route and what to bring.
@@ -114,7 +115,7 @@ export function CarolsFormStep() {
           className="w-full"
           onClick={() =>
             append({
-              id: newItemId(),
+              id: randomId(),
               place: "",
               time: "",
             })

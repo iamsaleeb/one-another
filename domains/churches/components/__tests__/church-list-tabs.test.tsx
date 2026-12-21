@@ -16,6 +16,10 @@ jest.mock("@/domains/churches/components/follow-button", () => ({
   ),
 }));
 
+jest.mock("@/domains/churches/components/near-churches", () => ({
+  NearChurches: () => <div data-testid="near" />,
+}));
+
 jest.mock("lucide-react", () => ({ Church: () => null, MapPin: () => null }));
 
 const churches = [
@@ -77,7 +81,7 @@ describe("ChurchListTabs", () => {
     ).toBeInTheDocument();
   });
 
-  it("hides the tabs for guests and lists every church", () => {
+  it("offers guests no Following tab and lists every church", () => {
     render(
       <ChurchListTabs
         churches={churches}
@@ -85,8 +89,24 @@ describe("ChurchListTabs", () => {
         isAuthenticated={false}
       />
     );
-    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("tab", { name: "Following" })
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Near me" })).toBeInTheDocument();
     expect(screen.getByText("Grace Church")).toBeInTheDocument();
     expect(screen.getByText("Hope Church")).toBeInTheDocument();
   });
+
+  it("lists churches by distance on the Near me tab", async () => {
+    render(
+      <ChurchListTabs
+        churches={churches}
+        followedIds={[]}
+        isAuthenticated={false}
+      />
+    );
+    await userEvent.click(screen.getByRole("tab", { name: "Near me" }));
+    expect(screen.getByTestId("near")).toBeInTheDocument();
+  });
+
 });

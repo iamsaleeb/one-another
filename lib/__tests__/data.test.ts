@@ -42,6 +42,7 @@ import {
   searchEventsAndChurches,
   getProfileUser,
 } from "@/domains/profile/actions/data";
+import { ADDRESS_SELECT } from "@/domains/locations/dal/addresses";
 import { cacheTag } from "next/cache";
 import { prisma } from "@/lib/db";
 
@@ -107,7 +108,10 @@ describe("getEventById", () => {
     expect(mockEventFindUnique).toHaveBeenCalledWith({
       where: { id: "evt-1" },
       include: {
-        church: { select: { id: true, name: true } },
+        church: {
+          select: { id: true, name: true, address: { select: ADDRESS_SELECT } },
+        },
+        address: { select: ADDRESS_SELECT },
         organiser: { select: { id: true, name: true } },
         series: { select: { id: true, name: true } },
         _count: { select: { attendees: true } },
@@ -204,6 +208,7 @@ describe("getChurchById", () => {
         series: {
           orderBy: { createdAt: "desc" },
           include: {
+            address: { select: ADDRESS_SELECT },
             _count: {
               select: {
                 events: {
@@ -284,6 +289,13 @@ describe("searchEventsAndChurches", () => {
           OR: [
             { title: { contains: "worship", mode: "insensitive" } },
             { location: { contains: "worship", mode: "insensitive" } },
+            {
+              address: {
+                OR: ["street", "suburb", "city", "postcode"].map((part) => ({
+                  [part]: { contains: "worship", mode: "insensitive" },
+                })),
+              },
+            },
             {
               organiser: {
                 name: { contains: "worship", mode: "insensitive" },
@@ -406,6 +418,8 @@ describe("getSeries", () => {
     expect(mockSeriesFindMany).toHaveBeenCalledWith({
       orderBy: { createdAt: "desc" },
       include: {
+        address: { select: ADDRESS_SELECT },
+        church: { select: { address: { select: ADDRESS_SELECT } } },
         _count: {
           select: {
             events: {
@@ -438,7 +452,10 @@ describe("getSeriesById", () => {
     expect(mockSeriesFindUnique).toHaveBeenCalledWith({
       where: { id: "ser-1" },
       include: {
-        church: { select: { id: true, name: true } },
+        church: {
+          select: { id: true, name: true, address: { select: ADDRESS_SELECT } },
+        },
+        address: { select: ADDRESS_SELECT },
         organiser: { select: { id: true, name: true } },
         events: {
           where: { endDatetime: { gt: expect.any(Date) }, isDraft: false },
@@ -606,9 +623,18 @@ describe("getSeriesForEvent", () => {
       select: {
         id: true,
         name: true,
+        location: true,
+        atChurch: true,
+        address: { select: ADDRESS_SELECT },
         organiserId: true,
         organiser: { select: { id: true, name: true } },
-        church: { select: { id: true, name: true } },
+        church: {
+          select: {
+            id: true,
+            name: true,
+            address: { select: ADDRESS_SELECT },
+          },
+        },
       },
     });
   });

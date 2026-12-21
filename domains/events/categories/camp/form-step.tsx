@@ -11,7 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { newItemId, OptionalTimeField } from "../form-parts";
+import { randomId } from "@/lib/random-id";
+import { OptionalTimeField } from "../form-parts";
 import type { CampDetailsInput } from "./definition";
 
 // The part of the Event form this step works on: a camp's details, and its
@@ -143,7 +144,7 @@ export function CampFormStep() {
           className="w-full"
           onClick={() =>
             append({
-              id: newItemId(),
+              id: randomId(),
               date: startDate ?? "",
               time: undefined,
               title: "",

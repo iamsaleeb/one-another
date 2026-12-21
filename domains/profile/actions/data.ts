@@ -47,6 +47,15 @@ export async function searchEventsAndChurches(filters: SearchFilters) {
   const shouldFetchEvents = type === "all" || type === "events";
   const shouldFetchChurches = type === "all" || type === "churches";
 
+  const inAddress: Prisma.AddressWhereInput = {
+    OR: [
+      { street: { contains: query, mode: "insensitive" } },
+      { suburb: { contains: query, mode: "insensitive" } },
+      { city: { contains: query, mode: "insensitive" } },
+      { postcode: { contains: query, mode: "insensitive" } },
+    ],
+  };
+
   const eventWhere: Prisma.EventWhereInput = {
     ...upcomingPublicEvents(),
   };
@@ -54,6 +63,8 @@ export async function searchEventsAndChurches(filters: SearchFilters) {
     eventWhere.OR = [
       { title: { contains: query, mode: "insensitive" } },
       { location: { contains: query, mode: "insensitive" } },
+      // Its own address; a Church's is matched by searching Churches.
+      { address: inAddress },
       { organiser: { name: { contains: query, mode: "insensitive" } } },
       // Rows hold Category ids, so the text is matched against labels.
       { category: { in: categoryIdsMatching(query) } },
@@ -71,16 +82,7 @@ export async function searchEventsAndChurches(filters: SearchFilters) {
   if (query) {
     churchWhere.OR = [
       { name: { contains: query, mode: "insensitive" } },
-      {
-        address: {
-          OR: [
-            { street: { contains: query, mode: "insensitive" } },
-            { suburb: { contains: query, mode: "insensitive" } },
-            { city: { contains: query, mode: "insensitive" } },
-            { postcode: { contains: query, mode: "insensitive" } },
-          ],
-        },
-      },
+      { address: inAddress },
     ];
   }
 

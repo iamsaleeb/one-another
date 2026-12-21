@@ -1,3 +1,5 @@
+import type { AddressParts } from "@/lib/address";
+
 // Types shared by the server queries and the client pickers; no runtime code,
 // so client components may import it.
 
@@ -13,6 +15,8 @@ export interface OrganiserRef {
 export interface HostTarget {
   id: string;
   name: string;
+  // Where things held at the Church are, if it has an address.
+  address?: AddressParts | null;
   hostsDirectly: boolean;
   // `mine`: the user holds a Grant on this Organiser itself, not only one
   // that reaches it through the Church.

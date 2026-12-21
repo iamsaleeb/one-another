@@ -6,12 +6,19 @@
   "functions": {
     "app/api/cron/process-notifications/route.ts": {
       "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    },
+    "app/api/cron/refresh-addresses/route.ts": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
     }
   },
   "schedules": {
     "process-notifications": {
       "schedule": "0 0 * * *",
       "function": "api/cron/process-notifications"
+    },
+    "refresh-addresses": {
+      "schedule": "0 16 * * *",
+      "function": "api/cron/refresh-addresses"
     }
   }
 }

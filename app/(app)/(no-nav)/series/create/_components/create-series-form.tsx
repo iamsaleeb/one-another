@@ -1,6 +1,6 @@
 "use client";
 
-import { Controller, FormProvider, useForm } from "react-hook-form";
+import { Controller, FormProvider, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -22,6 +22,7 @@ import {
 import { createSeriesAction } from "@/domains/series/actions/series";
 import { PhotoUploadField } from "@/components/photo-upload-field";
 import { CategorySelect } from "@/domains/events/components/category-select";
+import { PlaceField } from "@/domains/locations/components/place-field";
 import { browserTimeZone } from "@/lib/datetime";
 import { HostedByField } from "@/domains/organisers";
 import type { HostTarget } from "@/domains/roles/lib/host-target";
@@ -41,6 +42,8 @@ export function CreateSeriesForm({ churches }: { churches: HostTarget[] }) {
       name: "",
       description: "",
       cadence: undefined,
+      atChurch: true,
+      address: null,
       location: "",
       category: undefined,
       churchId: "",
@@ -49,6 +52,8 @@ export function CreateSeriesForm({ churches }: { churches: HostTarget[] }) {
   });
 
   const { isSubmitting } = form.formState;
+  const churchId = useWatch({ control: form.control, name: "churchId" });
+  const church = churches.find((c) => c.id === churchId);
 
   const onSubmit = form.handleSubmit(async (data) => {
     // The zone whose calendar decides whether its Category is in Season.
@@ -218,22 +223,9 @@ export function CreateSeriesForm({ churches }: { churches: HostTarget[] }) {
         />
 
         {/* Where */}
-        <Controller
-          control={form.control}
-          name="location"
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor={field.name}>Location</FieldLabel>
-              <Input
-                id={field.name}
-                aria-invalid={fieldState.invalid}
-                placeholder="e.g. Main Hall, 123 Church Street"
-                disabled={isSubmitting}
-                {...field}
-              />
-              <FieldError errors={[fieldState.error]} />
-            </Field>
-          )}
+        <PlaceField
+          churchAddress={church && (church.address ?? null)}
+          disabled={isSubmitting}
         />
 
         <Button type="submit" className="w-full" disabled={isSubmitting}>

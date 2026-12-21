@@ -17,6 +17,7 @@ import {
   type WriteOptions,
 } from "@/domains/roles/lib/scoped-writes";
 import { grantCreator } from "@/domains/roles/access";
+import { checkPlace } from "@/domains/locations/dal/check-place";
 import {
   cancelManyNotifications,
   queueNotificationForUsers,
@@ -126,7 +127,9 @@ function parseDatetime(
 async function normalise(
   db: Db,
   input: SaveDraftInput,
-  isDraft: boolean
+  isDraft: boolean,
+  // Left out when it is new.
+  was?: { atChurch: boolean; addressId: string | null; isDraft: boolean }
 ): Promise<Normalised | LifecycleError> {
   const datetime = parseDatetime(input.datetimeISO, input.date, input.time);
   if (datetime === "invalid")
@@ -172,6 +175,12 @@ async function normalise(
       return { fieldErrors: { endDate: [END_BEFORE_START] } };
   }
 
+  const place = await checkPlace(db, input, churchId, {
+    complete: !isDraft,
+    was,
+  });
+  if ("fieldErrors" in place) return place;
+
   // Category details are checked against the Category being saved, so a
   // draft that changes Category keeps none of its old one's.
   const details = checkDetails(input.category, input.details, {
@@ -204,6 +213,7 @@ async function normalise(
           ? input.timezone
           : undefined,
       location: input.location || null,
+      ...place,
       category: input.category || "",
       description: input.description || "",
       requiresRegistration: registers,
@@ -490,6 +500,8 @@ export async function saveEvent(
         categoryDetails: true,
         datetime: true,
         requiresRegistration: true,
+        atChurch: true,
+        addressId: true,
       });
       if ("error" in existing) return existing;
 
@@ -527,7 +539,8 @@ export async function saveEvent(
           ),
           category,
         },
-        isDraft
+        isDraft,
+        existing
       );
       if (failed(n)) return n;
       const { churchId, organiserId, seriesId } = n;
@@ -1030,6 +1043,25 @@ export async function organiserDeleted(
         seriesIds: [e.seriesId],
       }))
     );
+}
+
+// The Church is about to move. Events held there move with it, except those
+// that are over: they stay where they were. Their pages carry the tag of their
+// Church's address, which the move invalidates.
+export async function churchMoving(
+  tx: Db,
+  churchId: string,
+  oldAddressId: string | null
+): Promise<void> {
+  await tx.event.updateMany({
+    where: {
+      churchId,
+      atChurch: true,
+      ...publishedEvent,
+      endDatetime: { lte: new Date() },
+    },
+    data: { atChurch: false, addressId: oldAddressId },
+  });
 }
 
 // The user's account is about to be deleted, and their registrations with it:

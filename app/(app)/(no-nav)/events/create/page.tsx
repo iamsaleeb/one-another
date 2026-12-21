@@ -3,6 +3,7 @@ import { EventWizard } from "./_components/event-wizard";
 import { PageHeader } from "@/components/page-header";
 import { getSeriesForEvent } from "@/domains/series/actions/data";
 import { getQuestionLibraryForUser } from "@/domains/events/questions/dal";
+import { addressChoice } from "@/domains/locations/lib/place";
 import { eventSubject, getHostTargets, requireSignedIn } from "@/domains/roles";
 
 interface Props {
@@ -58,6 +59,12 @@ export default async function CreateEventPage({ searchParams }: Props) {
                   name: series.name,
                   churchId: series.church.id,
                   churchName: series.church.name,
+                  churchAddress: series.church.address,
+                  place: {
+                    atChurch: series.atChurch,
+                    address: addressChoice(series.address),
+                    location: series.location ?? "",
+                  },
                   organiser: series.organiser,
                 }
               : undefined

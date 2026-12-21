@@ -3,9 +3,15 @@
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { Input } from "@/components/ui/input";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { PlaceField } from "@/domains/locations/components/place-field";
+import type { AddressParts } from "@/lib/address";
 import type { CreateEventInput } from "@/domains/events/validations/event";
 
-export function StepWhenWhere() {
+export function StepWhenWhere({
+  churchAddress,
+}: {
+  churchAddress: AddressParts | null;
+}) {
   const form = useFormContext<CreateEventInput>();
   const startDate = useWatch({ control: form.control, name: "date" });
 
@@ -82,22 +88,7 @@ export function StepWhenWhere() {
         />
       </div>
 
-      <Controller
-        control={form.control}
-        name="location"
-        render={({ field, fieldState }) => (
-          <Field data-invalid={fieldState.invalid}>
-            <FieldLabel htmlFor={field.name}>Location</FieldLabel>
-            <Input
-              id={field.name}
-              aria-invalid={fieldState.invalid}
-              placeholder="e.g. 123 Church Street, Sydney NSW 2000"
-              {...field}
-            />
-            <FieldError errors={[fieldState.error]} />
-          </Field>
-        )}
-      />
+      <PlaceField churchAddress={churchAddress} />
     </div>
   );
 }

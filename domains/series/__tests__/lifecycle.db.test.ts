@@ -19,6 +19,7 @@ import { alterCategory, restoreCategories } from "@/test/categories";
 import {
   as,
   follow,
+  makeAddress,
   makeChurch,
   makeEvent,
   makeOrganiser,
@@ -320,5 +321,63 @@ describe("a Series' Organiser", () => {
     expect(
       await createSeries({ ...seriesInput("c1"), organiserId: "o3" }, admin())
     ).toEqual({ fieldErrors: { organiserId: [expect.any(String)] } });
+  });
+});
+
+describe("where a Series is held", () => {
+  const place = (id: string) =>
+    prisma.series.findUniqueOrThrow({
+      where: { id },
+      select: { atChurch: true, addressId: true, location: true },
+    });
+
+  it("is at its Church, or at an address of its own", async () => {
+    await makeAddress("park");
+    const result = await createSeries(
+      {
+        ...seriesInput("c1"),
+        location: "",
+        atChurch: false,
+        address: { id: "park", label: "x" },
+      },
+      admin()
+    );
+    if (!("id" in result)) throw new Error(JSON.stringify(result));
+    const atPark = { atChurch: false, addressId: "park", location: null };
+    expect(await place(result.id)).toEqual(atPark);
+
+    // A save that doesn't mention the place leaves it there.
+    await saveSeries(
+      result.id,
+      { ...seriesInput("c1"), location: "" },
+      admin()
+    );
+    expect(await place(result.id)).toEqual(atPark);
+
+    await saveSeries(
+      result.id,
+      { ...seriesInput("c1"), atChurch: true },
+      admin()
+    );
+    expect(await place(result.id)).toEqual({
+      atChurch: true,
+      addressId: null,
+      location: "Hall",
+    });
+  });
+
+  it("needs an address", async () => {
+    await prisma.church.update({
+      where: { id: "c1" },
+      data: { addressId: null },
+    });
+    const refused = { fieldErrors: { address: [expect.any(String)] } };
+    expect(await createSeries(seriesInput("c1"), admin())).toEqual(refused);
+    expect(
+      await createSeries(
+        { ...seriesInput("c1"), atChurch: false, address: null },
+        admin()
+      )
+    ).toEqual(refused);
   });
 });

@@ -18,6 +18,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { formatFullAddress, type AddressParts } from "@/lib/address";
 import type { CreateEventInput } from "@/domains/events/validations/event";
 import { categoryLabel, getCategory } from "@/domains/events/categories";
 import { getCategoryUi } from "@/domains/events/categories/ui";
@@ -29,6 +30,7 @@ interface StepReviewProps {
   isSaving: boolean;
   published?: boolean;
   churches: Array<{ id: string; name: string }>;
+  churchAddress: AddressParts | null;
   // The Category's details couldn't be loaded, so there is nothing to sum up.
   detailsUnreadable?: boolean;
 }
@@ -40,6 +42,7 @@ export function StepReview({
   isSaving,
   published,
   churches,
+  churchAddress,
   detailsUnreadable,
 }: StepReviewProps) {
   const { control } = useFormContext<CreateEventInput>();
@@ -51,6 +54,8 @@ export function StepReview({
     time,
     endDate,
     endTime,
+    atChurch,
+    address,
     location,
     churchId,
     photoUrl,
@@ -101,7 +106,14 @@ export function StepReview({
           <p className="text-sm">Starts {formatDatetime(date, time)}</p>
           <p className="text-sm">Ends {formatDatetime(endDate, endTime)}</p>
           <p className="text-muted-foreground text-sm">
-            {location || "No location"}
+            {[
+              location,
+              atChurch === false
+                ? address?.label
+                : churchAddress && formatFullAddress(churchAddress),
+            ]
+              .filter(Boolean)
+              .join(" · ") || "No address"}
           </p>
         </div>
       </div>

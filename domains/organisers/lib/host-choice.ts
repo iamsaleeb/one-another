@@ -1,3 +1,4 @@
+import type { AddressParts } from "@/lib/address";
 import type { HostTarget, OrganiserRef } from "@/domains/roles/lib/host-target";
 
 // The choice of who hosts a new Event or Series within its Church: the
@@ -47,7 +48,7 @@ export function settleHost(
 // the user may create, so its current Church and host are always on offer.
 export function withCurrentHost(
   targets: HostTarget[],
-  church: { id: string; name: string },
+  church: { id: string; name: string; address?: AddressParts | null },
   organiser: OrganiserRef | null
 ): HostTarget[] {
   const current = targets.find((t) => t.id === church.id) ?? {

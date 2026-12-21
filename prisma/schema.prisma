@@ -85,7 +85,8 @@ model VerificationToken {
 model Church {
   id             String             @id @default(cuid())
   name           String
-  addressId      String?            @unique @map("address_id")
+  // Where it meets. Two Churches may share a building, so it isn't unique.
+  addressId      String?            @map("address_id")
   address        Address?           @relation(fields: [addressId], references: [id], onDelete: SetNull)
   phone          String?
   website        String?
@@ -102,6 +103,7 @@ model Church {
   accessRequests AccessRequest[]
   organisers     Organiser[]
 
+  @@index([addressId])
   @@map("churches")
 }
 
@@ -128,14 +130,26 @@ model Organiser {
   @@map("organisers")
 }
 
+// A real place (see Address in GLOSSARY.md and ADR 0004). Shared by everything
+// held there, so moving points at another row rather than editing this one.
 model Address {
-  id       String  @id @default(cuid())
-  street   String
-  suburb   String?
-  city     String
-  state    String?
-  postcode String?
-  church   Church?
+  id            String    @id @default(cuid())
+  street        String
+  suburb        String?
+  city          String
+  state         String?
+  postcode      String?
+  // Both set or both null. Indexed for distance searches by a GiST expression
+  // index Prisma can't describe; see the event_locations migration.
+  latitude      Float?
+  longitude     Float?
+  // Google's id for the place, the only part that may be kept for good. The
+  // rest is looked up again within 30 days (domains/locations/refresh.ts).
+  googlePlaceId String?   @unique @map("google_place_id")
+  lookedUpAt    DateTime? @map("looked_up_at")
+  churches      Church[]
+  events        Event[]
+  series        Series[]
 
   @@map("addresses")
 }
@@ -156,7 +170,12 @@ model Series {
   name           String
   description    String
   cadence        Cadence
-  location       String
+  // Free text to find it within the address, e.g. "Main Hall".
+  location       String?
+  // At its Church's address, wherever that is now. Otherwise at addressId.
+  atChurch       Boolean                 @default(true) @map("at_church")
+  addressId      String?                 @map("address_id")
+  address        Address?                @relation(fields: [addressId], references: [id], onDelete: Restrict)
   // A Category id from domains/events/categories, e.g. CAMP.
   category       String
   photoUrl       String?                 @map("photo_url")
@@ -179,6 +198,7 @@ model Series {
   @@index([churchId])
   @@index([organiserId])
   @@index([createdById])
+  @@index([addressId])
   @@map("series")
 }
 
@@ -190,7 +210,14 @@ model Event {
   // Its calendar days (a camp's days, agenda dates) are taken in this zone.
   timezone             String?
   title                String
+  // Free text to find it within the address, e.g. "Main Hall".
   location             String?
+  // At its Church's address, wherever that is now. Otherwise at addressId,
+  // which is null only for a draft, or an old Event whose address was never
+  // recorded.
+  atChurch             Boolean                @default(true) @map("at_church")
+  addressId            String?                @map("address_id")
+  address              Address?               @relation(fields: [addressId], references: [id], onDelete: Restrict)
   // A Category id from domains/events/categories, e.g. CAMP. Not a database
   // enum: Categories come and go in code (see docs/adr/0002).
   category             String
@@ -237,6 +264,7 @@ model Event {
   @@index([seriesId])
   @@index([createdById])
   @@index([category])
+  @@index([addressId])
   @@map("events")
 }
 

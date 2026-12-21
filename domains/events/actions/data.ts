@@ -2,6 +2,11 @@
 
 import { cacheTag, cacheLife } from "next/cache";
 import { EVENT_CARD_INCLUDE } from "@/domains/events/lib/card-include";
+import { myEvents } from "@/domains/events/lib/mine";
+import {
+  ADDRESS_SELECT,
+  churchAddressTag,
+} from "@/domains/locations/dal/addresses";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { upcomingPublicEvents } from "@/domains/events/lib/visibility";
@@ -15,13 +20,17 @@ export async function getEventById(id: string) {
   const event = await prisma.event.findUnique({
     where: { id },
     include: {
-      church: { select: { id: true, name: true } },
+      church: {
+        select: { id: true, name: true, address: { select: ADDRESS_SELECT } },
+      },
+      address: { select: ADDRESS_SELECT },
       organiser: { select: { id: true, name: true } },
       series: { select: { id: true, name: true } },
       _count: { select: { attendees: true } },
     },
   });
-  // It shows its Organiser's and its Series' names.
+  // It shows its Church's address, and its Organiser's and Series' names.
+  if (event) cacheTag(churchAddressTag(event.churchId));
   if (event?.organiserId) cacheTag(`organiser-${event.organiserId}`);
   if (event?.seriesId) cacheTag(`series-${event.seriesId}`);
   return event;
@@ -98,13 +107,7 @@ export async function getMyEventsPaged(
   // the user follows changes this list without touching their own tags.
   cacheTag(`user-events-${userId}`, "events-list");
   cacheLife("minutes");
-  return myEventsPage(userId, cursor, {
-    OR: [
-      { attendees: { some: { userId } } },
-      { savedBy: { some: { userId } } },
-      { series: { followers: { some: { userId } } } },
-    ],
-  });
+  return myEventsPage(userId, cursor, myEvents(userId));
 }
 
 // Only the Events the user registered for, still to come.
@@ -142,30 +145,10 @@ export async function getFollowedChurchEventsPaged(
   };
 }
 
-export async function getOtherChurchEventsPaged(
-  userId: string | null,
+// Every upcoming Event, soonest first: Home's "Anywhere".
+export async function getUpcomingEventsPaged(
   cursor: string | null
 ): Promise<{ items: EventCardItem[]; nextCursor: string | null }> {
-  if (userId !== null) {
-    cacheTag("events-list", `user-follows-${userId}`);
-    cacheLife("minutes");
-    const rows = await prisma.event.findMany({
-      where: {
-        church: { followers: { none: { userId } } },
-        ...upcomingPublicEvents(),
-      },
-      orderBy: [{ datetime: "asc" }, { id: "asc" }],
-      take: PAGE_SIZE + 1,
-      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-      include: EVENT_CARD_INCLUDE,
-    });
-    const hasMore = rows.length > PAGE_SIZE;
-    return {
-      items: hasMore ? rows.slice(0, PAGE_SIZE) : rows,
-      nextCursor: hasMore ? rows[PAGE_SIZE - 1].id : null,
-    };
-  }
-
   cacheTag("events-list");
   cacheLife("minutes");
   const rows = await prisma.event.findMany({

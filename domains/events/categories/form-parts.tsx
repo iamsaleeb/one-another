@@ -4,15 +4,6 @@ import { Controller, useFormContext } from "react-hook-form";
 import { Input } from "@/components/ui/input";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 
-// An id for a new item in a list of Category details, such as an agenda item
-// or a route stop. It keys the item while the list is reordered.
-export function newItemId(): string {
-  return (
-    crypto.randomUUID?.() ??
-    `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
-  );
-}
-
 // An optional time of day (HH:MM) at `name` on the Event form, for an item
 // in a list of Category details.
 export function OptionalTimeField({ name }: { name: string }) {

@@ -3,6 +3,7 @@ import { LIMITS, text } from "@/lib/validations/limits";
 import { questionSchema, responseValueSchema } from "../questions/validations";
 import { categoryIdSchema } from "../categories";
 import { refineDetailsTo } from "../categories/details";
+import { placeFields, requireAddress } from "@/domains/locations/lib/place";
 
 // --- Event form schemas ---
 
@@ -19,7 +20,9 @@ const eventFields = z.object({
   endDatetimeISO: z.iso.datetime().optional(),
   // The browser's IANA timezone; an unknown one is ignored.
   timezone: z.string().max(64).optional(),
-  location: text(LIMITS.shortText).min(1, "Location is required"),
+  // Where it is held, and how to find it once there.
+  ...placeFields,
+  location: text(LIMITS.shortText).optional().default(""),
   category: categoryIdSchema,
   description: text(LIMITS.description).min(1, "Description is required"),
   churchId: z.string().optional(),
@@ -55,9 +58,9 @@ const eventFields = z.object({
     .default([]),
 });
 
-export const createEventSchema = eventFields.superRefine(
-  ...refineDetailsTo.publish
-);
+export const createEventSchema = eventFields
+  .superRefine(...refineDetailsTo.publish)
+  .superRefine(requireAddress, { when: () => true });
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 

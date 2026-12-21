@@ -9,9 +9,34 @@ export function makeUser(id: string) {
   return prisma.user.create({ data: { id, email: `${id}@test.local` } });
 }
 
-export function makeChurch(id: string) {
+export function makeAddress(
+  id: string,
+  over: Partial<Prisma.AddressCreateInput> = {}
+) {
+  return prisma.address.create({
+    data: { id, street: `${id} Main St`, city: "Sydney", ...over },
+  });
+}
+
+// With an address, `address-${id}`, as an Event needs one to be published.
+export function makeChurch(
+  id: string,
+  address: Partial<Prisma.AddressCreateInput> = {}
+) {
   return prisma.church.create({
-    data: { id, name: `Church ${id}`, description: "" },
+    data: {
+      id,
+      name: `Church ${id}`,
+      description: "",
+      address: {
+        create: {
+          id: `address-${id}`,
+          street: `${id} Main St`,
+          city: "Sydney",
+          ...address,
+        },
+      },
+    },
   });
 }
 

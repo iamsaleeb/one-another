@@ -13,6 +13,8 @@ export interface EventCardItem {
   organiser?: { name: string } | null;
   // Only on the user's own lists: whether they registered for it.
   isRegistered?: boolean;
+  // Only in "Near me": how far away it is, in metres.
+  distance?: number;
 }
 
 export type LoadMoreFn = (

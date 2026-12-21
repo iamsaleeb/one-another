@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 jest.mock("next/navigation", () => ({
@@ -8,341 +8,80 @@ jest.mock("next/navigation", () => ({
 
 import { useRouter } from "next/navigation";
 import { SearchBar } from "@/components/search-bar";
+import type { SearchParams } from "@/lib/validations/search";
 
 const mockPush = jest.fn();
+const none: SearchParams = { type: "all", following: false };
 
-function setup(props: React.ComponentProps<typeof SearchBar> = {}) {
+function setup(params: Partial<SearchParams> = {}) {
   (useRouter as jest.Mock).mockReturnValue({ push: mockPush });
-  return render(<SearchBar {...props} />);
+  return render(<SearchBar params={{ ...none, ...params }} />);
 }
+
+const input = () => screen.getByPlaceholderText(/search events & churches/i);
 
 beforeEach(() => {
   jest.clearAllMocks();
 });
 
-// ─── Initial render ────────────────────────────────────────────────────────────
-
-describe("SearchBar — initial render", () => {
-  it("renders the search input", () => {
+describe("SearchBar", () => {
+  it("renders the input and the search button", () => {
     setup();
-    expect(
-      screen.getByPlaceholderText(/search events & churches/i)
-    ).toBeInTheDocument();
-  });
-
-  it("renders the search submit button", () => {
-    setup();
+    expect(input()).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /^search$/i })
     ).toBeInTheDocument();
   });
 
-  it("pre-fills query from initialQuery prop", () => {
-    setup({ initialQuery: "grace" });
+  it("pre-fills the words searched for", () => {
+    setup({ q: "grace" });
     expect(screen.getByDisplayValue("grace")).toBeInTheDocument();
   });
 
-  it("does not show dropdown before interaction", () => {
-    setup();
-    expect(screen.queryByText("When")).not.toBeInTheDocument();
-  });
-
-  it("does not show clear button when no query or filters", () => {
-    setup();
+  it("shows no clear button until there are words", () => {
+    setup({ when: "today" });
     expect(
       screen.queryByRole("button", { name: /clear search/i })
     ).not.toBeInTheDocument();
   });
 
-  it("shows clear button when initialQuery is provided", () => {
-    setup({ initialQuery: "worship" });
-    expect(
-      screen.getByRole("button", { name: /clear search/i })
-    ).toBeInTheDocument();
-  });
-
-  it("shows clear button when an initial filter is active", () => {
-    setup({ initialWhen: "today" });
-    expect(
-      screen.getByRole("button", { name: /clear search/i })
-    ).toBeInTheDocument();
-  });
-});
-
-// ─── Active filter pills ────────────────────────────────────────────────────────
-
-describe("SearchBar — active filter pills", () => {
-  it("shows a when pill for initialWhen", () => {
-    setup({ initialWhen: "today" });
-    expect(screen.getByText("Today")).toBeInTheDocument();
-  });
-
-  it("shows a category pill for initialCategory", () => {
-    setup({ initialCategory: "BIBLE_STUDY" });
-    expect(screen.getByText("Bible Study")).toBeInTheDocument();
-  });
-
-  it('shows a type pill for initialType when not "all"', () => {
-    setup({ initialType: "events" });
-    expect(screen.getByText("Events only")).toBeInTheDocument();
-  });
-
-  it('does not show a type pill when initialType is "all"', () => {
-    setup({ initialType: "all" });
-    expect(screen.queryByText("All")).not.toBeInTheDocument();
-  });
-
-  it("removes the when pill and navigates on its X button click", async () => {
-    setup({ initialWhen: "tomorrow" });
-    await userEvent.click(
-      screen.getByRole("button", { name: /remove tomorrow filter/i })
-    );
-    expect(mockPush).toHaveBeenCalledWith("/");
-  });
-
-  it("removes the category pill and navigates on its X button click", async () => {
-    setup({ initialCategory: "CAMP" });
-    await userEvent.click(
-      screen.getByRole("button", { name: /remove camp filter/i })
-    );
-    expect(mockPush).toHaveBeenCalledWith("/");
-  });
-
-  it("removes the type pill and navigates on its X button click", async () => {
-    setup({ initialType: "churches" });
-    await userEvent.click(
-      screen.getByRole("button", { name: /remove churches only filter/i })
-    );
-    expect(mockPush).toHaveBeenCalledWith("/");
-  });
-});
-
-// ─── Dropdown ──────────────────────────────────────────────────────────────────
-
-describe("SearchBar — dropdown", () => {
-  it("opens when the input is focused", async () => {
+  it("searches for the trimmed words", async () => {
     setup();
-    await userEvent.click(screen.getByPlaceholderText(/search events/i));
-    expect(screen.getByText("When")).toBeInTheDocument();
-    expect(screen.getByText("Category")).toBeInTheDocument();
-    expect(screen.getByText("Type")).toBeInTheDocument();
-  });
-
-  it("shows all when options in dropdown", async () => {
-    setup();
-    await userEvent.click(screen.getByPlaceholderText(/search events/i));
-    expect(screen.getByRole("radio", { name: "Today" })).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "Tomorrow" })).toBeInTheDocument();
-    expect(
-      screen.getByRole("radio", { name: "This Weekend" })
-    ).toBeInTheDocument();
-  });
-
-  it("shows all category options in dropdown", async () => {
-    setup();
-    await userEvent.click(screen.getByPlaceholderText(/search events/i));
-    expect(
-      screen.getByRole("radio", { name: "Youth Meeting" })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("radio", { name: "Bible Study" })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("radio", { name: "Servants Meeting" })
-    ).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "Camp" })).toBeInTheDocument();
-  });
-
-  it("closes on Escape key", async () => {
-    setup();
-    await userEvent.click(screen.getByPlaceholderText(/search events/i));
-    expect(screen.getByText("When")).toBeInTheDocument();
-    await userEvent.keyboard("{Escape}");
-    await waitFor(() =>
-      expect(screen.queryByText("When")).not.toBeInTheDocument()
-    );
-  });
-
-  it("closes when pressing outside", async () => {
-    setup();
-    await userEvent.click(screen.getByPlaceholderText(/search events/i));
-    expect(screen.getByText("When")).toBeInTheDocument();
-    await userEvent.click(document.body);
-    await waitFor(() =>
-      expect(screen.queryByText("When")).not.toBeInTheDocument()
-    );
-  });
-
-  it("stays open when the input is pressed again", async () => {
-    setup();
-    const input = screen.getByPlaceholderText(/search events/i);
-    await userEvent.click(input);
-    await userEvent.click(input);
-    expect(screen.getByText("When")).toBeInTheDocument();
-  });
-
-  it("keeps focus in the input when it opens", async () => {
-    setup();
-    const input = screen.getByPlaceholderText(/search events/i);
-    await userEvent.click(input);
-    expect(input).toHaveFocus();
-  });
-
-  it("closes on submit", async () => {
-    setup();
-    await userEvent.click(screen.getByPlaceholderText(/search events/i));
-    await userEvent.click(screen.getByRole("button", { name: /^search$/i }));
-    await waitFor(() =>
-      expect(screen.queryByText("When")).not.toBeInTheDocument()
-    );
-  });
-});
-
-// ─── Search submission ─────────────────────────────────────────────────────────
-
-describe("SearchBar — search submission", () => {
-  it("navigates with query on submit", async () => {
-    setup();
-    await userEvent.type(
-      screen.getByPlaceholderText(/search events/i),
-      "worship"
-    );
-    await userEvent.click(screen.getByRole("button", { name: /^search$/i }));
+    await userEvent.type(input(), "  worship  {Enter}");
     expect(mockPush).toHaveBeenCalledWith("/?q=worship");
   });
 
-  it("navigates to / on empty submit", async () => {
+  it("keeps the chips' filters when searching", async () => {
+    setup({ when: "today", category: "LITURGY", following: true });
+    await userEvent.type(input(), "grace{Enter}");
+    expect(mockPush).toHaveBeenCalledWith(
+      "/?q=grace&category=LITURGY&when=today&following=1"
+    );
+  });
+
+  it("goes to / on an empty search", async () => {
     setup();
     await userEvent.click(screen.getByRole("button", { name: /^search$/i }));
     expect(mockPush).toHaveBeenCalledWith("/");
   });
 
-  it("trims whitespace from query before navigating", async () => {
-    setup();
-    await userEvent.type(
-      screen.getByPlaceholderText(/search events/i),
-      "  grace  "
-    );
-    await userEvent.click(screen.getByRole("button", { name: /^search$/i }));
-    expect(mockPush).toHaveBeenCalledWith("/?q=grace");
-  });
-});
-
-// ─── Clear ─────────────────────────────────────────────────────────────────────
-
-describe("SearchBar — clear", () => {
-  it("resets all state and navigates to / on clear", async () => {
-    setup({
-      initialQuery: "grace",
-      initialWhen: "today",
-      initialCategory: "BIBLE_STUDY",
-    });
+  it("clears the words but keeps the filters", async () => {
+    setup({ q: "grace", type: "churches", when: "weekend" });
     await userEvent.click(
       screen.getByRole("button", { name: /clear search/i })
     );
-    expect(mockPush).toHaveBeenCalledWith("/");
-  });
-
-  it("hides the clear button after clearing", async () => {
-    setup({ initialQuery: "grace" });
-    await userEvent.click(
-      screen.getByRole("button", { name: /clear search/i })
-    );
-    expect(
-      screen.queryByRole("button", { name: /clear search/i })
-    ).not.toBeInTheDocument();
-  });
-});
-
-// ─── When filter ───────────────────────────────────────────────────────────────
-
-describe("SearchBar — when filter", () => {
-  it('selects "today" and navigates', async () => {
-    setup();
-    await userEvent.click(screen.getByPlaceholderText(/search events/i));
-    await userEvent.click(screen.getByRole("radio", { name: "Today" }));
-    expect(mockPush).toHaveBeenCalledWith("/?when=today");
-  });
-
-  it('selects "tomorrow" and navigates', async () => {
-    setup();
-    await userEvent.click(screen.getByPlaceholderText(/search events/i));
-    await userEvent.click(screen.getByRole("radio", { name: "Tomorrow" }));
-    expect(mockPush).toHaveBeenCalledWith("/?when=tomorrow");
-  });
-
-  it('selects "weekend" and navigates', async () => {
-    setup();
-    await userEvent.click(screen.getByPlaceholderText(/search events/i));
-    await userEvent.click(screen.getByRole("radio", { name: "This Weekend" }));
+    expect(input()).toHaveValue("");
     expect(mockPush).toHaveBeenCalledWith("/?when=weekend");
   });
 
-  it("deselects the active when filter when clicking it again", async () => {
-    setup({ initialWhen: "today" });
-    await userEvent.click(screen.getByPlaceholderText(/search events/i));
-    await userEvent.click(screen.getByRole("radio", { name: "Today" }));
-    expect(mockPush).toHaveBeenCalledWith("/");
+  it("follows the URL when it changes", () => {
+    const { rerender } = setup({ q: "grace" });
+    rerender(<SearchBar params={{ ...none, q: "hope" }} />);
+    expect(input()).toHaveValue("hope");
   });
 
-  it("marks the selected when chip as on", async () => {
-    setup({ initialWhen: "tomorrow" });
-    await userEvent.click(screen.getByPlaceholderText(/search events/i));
-    const chip = screen.getByRole("radio", { name: "Tomorrow" });
-    expect(chip).toHaveAttribute("data-state", "on");
-  });
-});
-
-// ─── Category filter ───────────────────────────────────────────────────────────
-
-describe("SearchBar — category filter", () => {
-  it("selects a category and navigates", async () => {
+  it("tells the server the browser's timezone", () => {
     setup();
-    await userEvent.click(screen.getByPlaceholderText(/search events/i));
-    await userEvent.click(screen.getByRole("radio", { name: "Youth Meeting" }));
-    expect(mockPush).toHaveBeenCalledWith("/?category=YOUTH_MEETING");
-  });
-
-  it("deselects the active category when clicking it again", async () => {
-    setup({ initialCategory: "SERVANTS_MEETING" });
-    await userEvent.click(screen.getByPlaceholderText(/search events/i));
-    await userEvent.click(
-      screen.getByRole("radio", { name: "Servants Meeting" })
-    );
-    expect(mockPush).toHaveBeenCalledWith("/");
-  });
-
-  it("marks the selected category chip as on, in its Category colour", async () => {
-    setup({ initialCategory: "YOUTH_MEETING" });
-    await userEvent.click(screen.getByPlaceholderText(/search events/i));
-    const chip = screen.getByRole("radio", { name: "Youth Meeting" });
-    expect(chip).toHaveAttribute("data-state", "on");
-    expect(chip).toHaveClass("data-[state=on]:bg-blue-100");
-  });
-});
-
-// ─── Combined filters ──────────────────────────────────────────────────────────
-
-describe("SearchBar — combined filters", () => {
-  it("builds URL with query + when + category", async () => {
-    setup({
-      initialQuery: "grace",
-      initialWhen: "today",
-      initialCategory: "CAMP",
-    });
-    await userEvent.click(screen.getByRole("button", { name: /^search$/i }));
-    expect(mockPush).toHaveBeenCalledWith("/?q=grace&category=CAMP&when=today");
-  });
-
-  it("builds URL with query + type", async () => {
-    setup({ initialQuery: "grace", initialType: "events" });
-    await userEvent.click(screen.getByRole("button", { name: /^search$/i }));
-    expect(mockPush).toHaveBeenCalledWith("/?q=grace&type=events");
-  });
-
-  it("omits type=all from URL", async () => {
-    setup({ initialQuery: "test", initialType: "all" });
-    await userEvent.click(screen.getByRole("button", { name: /^search$/i }));
-    expect(mockPush).toHaveBeenCalledWith("/?q=test");
+    expect(document.cookie).toMatch(/tz=/);
   });
 });

@@ -6,7 +6,7 @@ import {
   getMyEventsPaged,
   getMyRegistrationsPaged,
   getFollowedChurchEventsPaged,
-  getOtherChurchEventsPaged,
+  getUpcomingEventsPaged,
 } from "./data";
 import { getManageableEventsPaged } from "../dal/manageable";
 
@@ -49,9 +49,9 @@ export async function loadMoreFollowedEventsAction(
   return getFollowedChurchEventsPaged(session.user.id, cursor);
 }
 
-export async function loadMoreOtherEventsAction(
+// Every upcoming Event, followed Churches' included.
+export async function loadMoreAllEventsAction(
   cursor: string | null
 ): Promise<Page> {
-  const session = await auth();
-  return getOtherChurchEventsPaged(session?.user?.id ?? null, cursor);
+  return getUpcomingEventsPaged(cursor);
 }

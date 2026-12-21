@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { PrismaClient } from "@prisma/client";
+import { type Prisma, PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { seedAccess } from "./seed-access";
 
@@ -32,6 +32,10 @@ function futureDate(days: number): string {
   return d.toISOString().split("T")[0];
 }
 
+async function newAddress(data: Prisma.AddressCreateInput): Promise<string> {
+  return (await prisma.address.create({ data })).id;
+}
+
 async function main() {
   // Clean up (FK order)
   await prisma.eventAttendeeResponse.deleteMany();
@@ -60,22 +64,41 @@ async function main() {
 
   // ── Churches ─────────────────────────────────────────────────────────────────
 
+  // Places used by more than one Event.
+  const lookoutRd = await newAddress({
+    street: "1 Lookout Rd",
+    city: "New Lambton Heights",
+    state: "NSW",
+    postcode: "2305",
+    latitude: -32.92325,
+    longitude: 151.70008,
+  });
+  const coachRd = await newAddress({
+    street: "30 Coach Rd",
+    city: "Mangrove Mountain",
+    state: "NSW",
+    postcode: "2250",
+    latitude: -33.302,
+    longitude: 151.19,
+  });
+
   const stMary = await prisma.church.create({
     data: {
       name: "St. Mary & St. Athanasius Coptic Orthodox Church",
       address: {
         create: {
-          street: "4500 N Shepherd Dr",
-          suburb: "Garden Oaks",
-          city: "Houston",
-          state: "TX",
-          postcode: "77018",
+          street: "483 George St",
+          city: "Sydney",
+          state: "NSW",
+          postcode: "2000",
+          latitude: -33.87318,
+          longitude: 151.20615,
         },
       },
       phone: "(713) 555-0201",
       website: "stmaryhouston.org",
       description:
-        "St. Mary & St. Athanasius Coptic Orthodox Church has served the Coptic community in Houston since 1972. Rooted in the ancient Alexandrian tradition, we offer regular Divine Liturgies, Agpeya prayers, Midnight Praise (Tasbeha), and a vibrant youth ministry. Our congregation of over 800 families strives to preserve and live the rich spiritual heritage of the Coptic Church.",
+        "St. Mary & St. Athanasius Coptic Orthodox Church has served the Coptic community in Sydney since 1972. Rooted in the ancient Alexandrian tradition, we offer regular Divine Liturgies, Agpeya prayers, Midnight Praise (Tasbeha), and a vibrant youth ministry. Our congregation of over 800 families strives to preserve and live the rich spiritual heritage of the Coptic Church.",
       founded: "1972",
       serviceTimes: {
         create: [
@@ -94,17 +117,18 @@ async function main() {
       name: "St. George & St. Rueiss Coptic Orthodox Church",
       address: {
         create: {
-          street: "2200 Greenville Ave",
-          suburb: "Lower Greenville",
-          city: "Dallas",
-          state: "TX",
-          postcode: "75206",
+          street: "182 Church St",
+          city: "Parramatta",
+          state: "NSW",
+          postcode: "2150",
+          latitude: -33.81576,
+          longitude: 151.00361,
         },
       },
       phone: "(214) 555-0342",
       website: "stgeorgedallas.org",
       description:
-        "St. George & St. Rueiss Coptic Orthodox Church has been a cornerstone of the Coptic community in Dallas since 1985. We are guided by the theology of the School of Alexandria and the martyrdom witness of our patron saints. Our church offers comprehensive pastoral care, a servants formation program, and a strong deaconate.",
+        "St. George & St. Rueiss Coptic Orthodox Church has been a cornerstone of the Coptic community in Parramatta since 1985. We are guided by the theology of the School of Alexandria and the martyrdom witness of our patron saints. Our church offers comprehensive pastoral care, a servants formation program, and a strong deaconate.",
       founded: "1985",
       serviceTimes: {
         create: [
@@ -123,17 +147,18 @@ async function main() {
       name: "St. Mark Coptic Orthodox Church",
       address: {
         create: {
-          street: "1010 Lamar Blvd",
-          suburb: "Clarksville",
-          city: "Austin",
-          state: "TX",
-          postcode: "78703",
+          street: "290 King St",
+          city: "Newcastle",
+          state: "NSW",
+          postcode: "2300",
+          latitude: -32.92778,
+          longitude: 151.77223,
         },
       },
       phone: "(512) 555-0478",
       website: "stmarkaustin.org",
       description:
-        "St. Mark Coptic Orthodox Church in Austin was established in 1998 to serve the growing Coptic population in central Texas. Named after the founder of the Coptic Church, we carry forward his evangelistic spirit. We are a close-knit congregation with a passionate youth group and an active deaconate.",
+        "St. Mark Coptic Orthodox Church in Newcastle was established in 1998 to serve the growing Coptic population in the Hunter. Named after the founder of the Coptic Church, we carry forward his evangelistic spirit. We are a close-knit congregation with a passionate youth group and an active deaconate.",
       founded: "1998",
       serviceTimes: {
         create: [
@@ -151,17 +176,18 @@ async function main() {
       name: "Archangel Michael & St. Peter Coptic Orthodox Church",
       address: {
         create: {
-          street: "890 Medical Dr",
-          suburb: "Medical Center",
-          city: "San Antonio",
-          state: "TX",
-          postcode: "78229",
+          street: "41 Burelli St",
+          city: "Wollongong",
+          state: "NSW",
+          postcode: "2500",
+          latitude: -34.4271,
+          longitude: 150.89883,
         },
       },
       phone: "(210) 555-0519",
       website: "archangelmichael-satx.org",
       description:
-        "Archangel Michael & St. Peter Coptic Orthodox Church has grown steadily in San Antonio since its founding in 2005. We honor the Archangel Michael, protector of the Church, and St. Peter the Seal of the Martyrs. Our community is young and energetic, with a focus on family ministry and welcoming those new to the Coptic faith.",
+        "Archangel Michael & St. Peter Coptic Orthodox Church has grown steadily in Wollongong since its founding in 2005. We honor the Archangel Michael, protector of the Church, and St. Peter the Seal of the Martyrs. Our community is young and energetic, with a focus on family ministry and welcoming those new to the Coptic faith.",
       founded: "2005",
       serviceTimes: {
         create: [
@@ -178,17 +204,18 @@ async function main() {
       name: "St. Pishoy & St. Bishoy Coptic Orthodox Church",
       address: {
         create: {
-          street: "3200 Timberloch Pl",
-          suburb: "The Woodlands",
-          city: "Houston",
-          state: "TX",
-          postcode: "77380",
+          street: "3 Column Way",
+          city: "Norwest",
+          state: "NSW",
+          postcode: "2153",
+          latitude: -33.7293,
+          longitude: 150.9618,
         },
       },
       phone: "(832) 555-0633",
       website: "stpishoy-woodlands.org",
       description:
-        "St. Pishoy & St. Bishoy Coptic Orthodox Church was established in 2010 to serve the rapidly growing Coptic community in The Woodlands and surrounding suburbs north of Houston. We draw inspiration from the monastic witness of our patron saints, Abba Pishoy and Abba Bishoy of Wadi El Natrun. We offer a rich liturgical life, a Coptic language program, and a growing Desert Fathers reading community.",
+        "St. Pishoy & St. Bishoy Coptic Orthodox Church was established in 2010 to serve the rapidly growing Coptic community in Norwest and surrounding suburbs of Sydney. We draw inspiration from the monastic witness of our patron saints, Abba Pishoy and Abba Bishoy of Wadi El Natrun. We offer a rich liturgical life, a Coptic language program, and a growing Desert Fathers reading community.",
       founded: "2010",
       serviceTimes: {
         create: [
@@ -206,17 +233,18 @@ async function main() {
       name: "St. Anthony & St. Paul Coptic Orthodox Church",
       address: {
         create: {
-          street: "5500 Boat Club Rd",
-          suburb: "Lake Worth",
-          city: "Fort Worth",
-          state: "TX",
-          postcode: "76135",
+          street: "601 High St",
+          city: "Penrith",
+          state: "NSW",
+          postcode: "2750",
+          latitude: -33.75027,
+          longitude: 150.68921,
         },
       },
       phone: "(817) 555-0744",
       website: "stanthony-fw.org",
       description:
-        "St. Anthony & St. Paul Coptic Orthodox Church was founded in 2015 in Fort Worth, bringing the Coptic Orthodox faith to the western DFW metroplex. Named after the two great fathers of Christian monasticism, we aspire to a contemplative and rooted parish life. Our congregation includes many young families drawn by our strong Sunday School program and welcoming pastoral care.",
+        "St. Anthony & St. Paul Coptic Orthodox Church was founded in 2015 in Penrith, bringing the Coptic Orthodox faith to western Sydney. Named after the two great fathers of Christian monasticism, we aspire to a contemplative and rooted parish life. Our congregation includes many young families drawn by our strong Sunday School program and welcoming pastoral care.",
       founded: "2015",
       serviceTimes: {
         create: [
@@ -343,7 +371,7 @@ async function main() {
     data: {
       name: "Young Adults Fellowship",
       description:
-        "A bi-weekly gathering for young adults (ages 21–35) at St. Mark Church. Each session begins with a shared meal, followed by a discussion on faith, vocation, relationships, and what it means to live as a Coptic Christian in contemporary Austin. Facilitated by Deacon Mina Nashed.",
+        "A bi-weekly gathering for young adults (ages 21–35) at St. Mark Church. Each session begins with a shared meal, followed by a discussion on faith, vocation, relationships, and what it means to live as a Coptic Christian in contemporary Newcastle. Facilitated by Deacon Mina Nashed.",
       cadence: "BIWEEKLY",
       location: "Fellowship Hall",
       category: "YOUTH_MEETING",
@@ -903,7 +931,7 @@ async function main() {
       location: "Fellowship Hall",
       category: "YOUTH_MEETING",
       description:
-        "Our inaugural Young Adults gathering opened with a shared meal and an honest conversation: what does it actually mean to be Coptic Orthodox in Austin today? A wide-ranging discussion on identity, belonging, and faith.",
+        "Our inaugural Young Adults gathering opened with a shared meal and an honest conversation: what does it actually mean to be Coptic Orthodox in Newcastle today? A wide-ranging discussion on identity, belonging, and faith.",
       capacity: null,
       churchId: stMark.id,
       seriesId: youngAdults.id,
@@ -1128,7 +1156,16 @@ async function main() {
       datetime: future(25, "08:00"),
       endDatetime: hoursAfter(future(25, "08:00"), 9),
       title: 'Parish Day Retreat — "Stillness & the City"',
-      location: "Holy Cross Retreat Center, Cedar Hill, TX",
+      location: "Holy Cross Retreat Centre",
+      atChurch: false,
+      addressId: await newAddress({
+        street: "13 Govetts Leap Rd",
+        city: "Blackheath",
+        state: "NSW",
+        postcode: "2785",
+        latitude: -33.63625,
+        longitude: 150.28558,
+      }),
       category: "BIBLE_STUDY",
       description:
         "A full Saturday of silence, prayer, and spiritual renewal at the Holy Cross Retreat Center. The day includes Agpeya prayers, a morning talk by Fr. Antonious on the interior life, a silent lunch, and small group confession opportunities. No phones — just presence.",
@@ -1171,11 +1208,13 @@ async function main() {
     data: {
       datetime: future(9, "07:30"),
       endDatetime: hoursAfter(future(9, "07:30"), 4),
-      title: "Youth Sunrise Hike — Barton Creek Greenbelt",
-      location: "Barton Creek Greenbelt, Austin, TX",
+      title: "Youth Sunrise Hike — Blackbutt Reserve",
+      location: "Meet at the car park",
+      atChurch: false,
+      addressId: lookoutRd,
       category: "YOUTH_MEETING",
       description:
-        "An early morning hike through the Barton Creek Greenbelt for youth and young adults. We will begin with morning prayers at the trailhead, hike the Spyglass-Gus Fruh loop (4.5 miles), and close with a reflection on creation and the spiritual life. Breakfast tacos afterward.",
+        "An early morning hike through Blackbutt Reserve for youth and young adults. We will begin with morning prayers at the trailhead, hike the rainforest loop (4 km), and close with a reflection on creation and the spiritual life. Breakfast afterward.",
       requiresRegistration: true,
       capacity: 50,
       churchId: stMark.id,
@@ -1201,10 +1240,12 @@ async function main() {
       datetime: future(45, "11:00"),
       endDatetime: hoursAfter(future(45, "11:00"), 5),
       title: "Annual Church Family Picnic",
-      location: "Zilker Park, Austin, TX",
+      location: "By the playground",
+      atChurch: false,
+      addressId: lookoutRd,
       category: "YOUTH_MEETING",
       description:
-        "Our beloved annual picnic at Zilker Park — a day for the whole St. Mark family to enjoy food, games, fellowship, and the outdoors. Bring your family, your appetite, and a side dish to share. Kids' games, volleyball, and prizes.",
+        "Our beloved annual picnic at Blackbutt Reserve — a day for the whole St. Mark family to enjoy food, games, fellowship, and the outdoors. Bring your family, your appetite, and a side dish to share. Kids' games, volleyball, and prizes.",
       capacity: null,
       churchId: stMark.id,
     },
@@ -1270,7 +1311,7 @@ async function main() {
     },
   });
 
-  // St. Pishoy (The Woodlands)
+  // St. Pishoy (Norwest)
   await prisma.event.create({
     data: {
       datetime: past(5, "07:00"),
@@ -1306,17 +1347,26 @@ async function main() {
       datetime: future(26, "09:00"),
       endDatetime: hoursAfter(future(26, "09:00"), 7),
       title: "Youth Soccer Tournament — St. Pishoy Cup",
-      location: "Northgate Sports Complex, The Woodlands, TX",
+      location: "Northgate Sports Complex",
+      atChurch: false,
+      addressId: await newAddress({
+        street: "1 Showground Rd",
+        city: "Castle Hill",
+        state: "NSW",
+        postcode: "2154",
+        latitude: -33.73363,
+        longitude: 151.00361,
+      }),
       category: "YOUTH_MEETING",
       description:
-        "The inaugural St. Pishoy Cup — a friendly soccer tournament for youth (ages 12–22) from Coptic churches across the Houston area. Teams of 7 compete in a round-robin format. Trophy for the winners, participation medals for all. Registration required to form teams.",
+        "The inaugural St. Pishoy Cup — a friendly soccer tournament for youth (ages 12–22) from Coptic churches across the Sydney area. Teams of 7 compete in a round-robin format. Trophy for the winners, participation medals for all. Registration required to form teams.",
       requiresRegistration: true,
       capacity: 70,
       churchId: stPishoy.id,
     },
   });
 
-  // St. Anthony Fort Worth
+  // St. Anthony Penrith
   await prisma.event.create({
     data: {
       datetime: future(7, "07:00"),
@@ -1381,11 +1431,11 @@ async function main() {
     data: {
       datetime: future(60, "08:00"),
       endDatetime: future(61, "17:00"),
-      title: "Texas Coptic Youth Conference 2026",
-      location: "St. Mary Church, Houston, TX",
+      title: "NSW Coptic Youth Conference 2026",
+      location: "Main Hall",
       category: "YOUTH_MEETING",
       description:
-        "The annual gathering of Coptic youth from across Texas and the Southern USA — hosted this year by St. Mary Church, Houston. Two days of talks, workshops, praise, and community for ages 15–30. Speakers from across the Diocese and beyond. Registration opens soon.",
+        "The annual gathering of Coptic youth from across New South Wales and beyond — hosted this year by St. Mary Church, Sydney. Two days of talks, workshops, praise, and community for ages 15–30. Speakers from across the Diocese and beyond. Registration opens soon.",
       requiresRegistration: true,
       price: "35",
       capacity: 400,
@@ -1429,7 +1479,9 @@ async function main() {
       datetime: future(campDay, "08:00"),
       endDatetime: future(campDay + 4, "14:00"),
       title: 'St. Mary Summer Camp 2026 — "Called by Name"',
-      location: "Lakeview Christian Retreat Center, Waco, TX",
+      location: "Lakeview Christian Retreat Centre",
+      atChurch: false,
+      addressId: coachRd,
       category: "CAMP",
       description:
         "Join us for St. Mary's annual summer camp for youth and young adults (ages 13–22). This year's theme is \"Called by Name\" — exploring our identity in Christ, our vocation, and what it means to be Coptic Orthodox in today's world. Five days of liturgies, talks, workshops, swimming, hiking, and deep community. Registration required. Cost covers lodging and all meals.",
@@ -1615,10 +1667,12 @@ async function main() {
       datetime: future(retreatDay, "15:00"),
       endDatetime: future(retreatDay + 2, "14:00"),
       title: 'St. Pishoy Youth Retreat 2026 — "The Desert Within"',
-      location: "Camp Eagle, Marble Falls, TX",
+      location: "Camp Eagle",
+      atChurch: false,
+      addressId: coachRd,
       category: "CAMP",
       description:
-        'A three-day youth retreat for ages 16–30 at Camp Eagle on Lake Travis. The theme "The Desert Within" draws from the monastic tradition of our patron saints, inviting participants to encounter God through silence, prayer, and community. Includes liturgies, desert spirituality talks, kayaking, and a night-time campfire vigil. Cost covers lodging and meals.',
+        'A three-day youth retreat for ages 16–30 at Camp Eagle. The theme "The Desert Within" draws from the monastic tradition of our patron saints, inviting participants to encounter God through silence, prayer, and community. Includes liturgies, desert spirituality talks, kayaking, and a night-time campfire vigil. Cost covers lodging and meals.',
       requiresRegistration: true,
       price: "110",
       capacity: 60,
@@ -1686,7 +1740,7 @@ async function main() {
             id: "r-day2-kayak",
             date: futureDate(retreatDay + 1),
             time: "15:30",
-            title: "Kayaking on Lake Travis",
+            title: "Kayaking",
             description:
               "Recreational kayaking on the lake — an opportunity for creation-centered prayer and fellowship.",
           },
@@ -2607,7 +2661,7 @@ async function main() {
       OR: [
         { title: { startsWith: "Deacons Training Day" } },
         { title: { startsWith: "Youth Soccer Tournament" } },
-        { title: "Texas Coptic Youth Conference 2026" },
+        { title: "NSW Coptic Youth Conference 2026" },
         {
           id: {
             in: [

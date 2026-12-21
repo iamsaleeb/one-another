@@ -35,8 +35,16 @@ if (typeof HTMLElement !== "undefined") {
       cancel() {},
       finish() {},
     }) as unknown as Animation;
+  // Nor getAnimations, which a menu reads to see its rows' highlight. None run.
+  HTMLElement.prototype.getAnimations = () => [];
 }
 
 // Animate UI's icons (components/animate-ui/icons) keep updating their state
 // after a test has ended, which React warns about. None is drawn.
 jest.mock("@animate-ui/react/icons", () => ({ IconWrapper: () => null }));
+
+// Nor SVGGeometryElement, which Animate UI's selection indicators (a toggle
+// group item turning on) test elements against.
+if (typeof window !== "undefined" && !window.SVGGeometryElement) {
+  Object.assign(window, { SVGGeometryElement: SVGElement });
+}

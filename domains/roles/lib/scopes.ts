@@ -1,6 +1,7 @@
 import "server-only";
 import { accessibleBy } from "@casl/prisma";
 import { prisma } from "@/lib/db";
+import { ADDRESS_SELECT } from "@/domains/locations/dal/addresses";
 import type { AppAbility } from "./ability";
 import type { HostTarget } from "./host-target";
 
@@ -22,6 +23,12 @@ export async function getChurchTargets(
   });
 }
 
+const CHURCH_TARGET = {
+  id: true,
+  name: true,
+  address: { select: ADDRESS_SELECT },
+} as const;
+
 // Where a new Event or Series could be hosted (see HostTarget). A Church
 // appears when the user may host as it or under one of its Organisers, so
 // someone with only an Organiser Grant still finds its Church.
@@ -33,7 +40,7 @@ export async function getHostTargets(
   const [direct, organisers] = await Promise.all([
     prisma.church.findMany({
       where: accessibleBy(resolved, action).ofType("Church"),
-      select: { id: true, name: true },
+      select: CHURCH_TARGET,
     }),
     prisma.organiser.findMany({
       where: accessibleBy(resolved, action).ofType("Organiser"),
@@ -56,7 +63,7 @@ export async function getHostTargets(
   const others = onlyThroughOrganisers.length
     ? await prisma.church.findMany({
         where: { id: { in: onlyThroughOrganisers } },
-        select: { id: true, name: true },
+        select: CHURCH_TARGET,
       })
     : [];
 
@@ -64,6 +71,7 @@ export async function getHostTargets(
     .map((church) => ({
       id: church.id,
       name: church.name,
+      address: church.address,
       hostsDirectly: directIds.has(church.id),
       organisers: organisers
         .filter((o) => o.churchId === church.id)

@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Church, MapPin } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { formatDistance } from "@/domains/locations/lib/near";
 import { formatLocality } from "@/lib/address";
 
 interface ChurchCardProps {
@@ -12,15 +13,23 @@ interface ChurchCardProps {
     address: { suburb: string | null; city: string } | null;
   };
   priority?: boolean;
+  // Only in "Near me": how far away it is, in metres.
+  distance?: number;
   followButton?: React.ReactNode;
 }
 
 export function ChurchCard({
   church,
   priority = false,
+  distance,
   followButton,
 }: ChurchCardProps) {
-  const location = church.address ? formatLocality(church.address) : "";
+  const location = [
+    church.address && formatLocality(church.address),
+    distance !== undefined && formatDistance(distance),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <Card className="relative isolate flex-row gap-3 p-3">

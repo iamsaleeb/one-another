@@ -75,9 +75,23 @@ describe("createEventSchema", () => {
     expect(result.success).toBe(false);
   });
 
-  it("rejects an empty location", () => {
+  it("accepts an Event with no location details", () => {
     const result = createEventSchema.safeParse({ ...validInput, location: "" });
-    expect(result.success).toBe(false);
+    expect(result.success).toBe(true);
+  });
+
+  it("needs an address when it is not at the church", () => {
+    const elsewhere = { ...validInput, atChurch: false };
+    expect(createEventSchema.safeParse(elsewhere).success).toBe(false);
+    expect(
+      createEventSchema.safeParse({ ...elsewhere, address: null }).success
+    ).toBe(false);
+    expect(
+      createEventSchema.safeParse({
+        ...elsewhere,
+        address: { id: "a1", label: "12 Main St" },
+      }).success
+    ).toBe(true);
   });
 
   it("rejects an empty category", () => {

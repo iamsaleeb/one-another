@@ -9,7 +9,7 @@ import { ChevronLeft } from "lucide-react";
 import { getInitials } from "@/lib/utils";
 import { useBackTarget, type BackTarget } from "@/hooks/use-back-target";
 import { SearchBar } from "@/components/search-bar";
-import type { WhenFilter, TypeFilter } from "@/lib/types/search";
+import { searchParamsSchema } from "@/lib/validations/search";
 
 interface TopNavUser {
   name?: string | null;
@@ -23,14 +23,10 @@ interface TopNavProps {
 
 function SearchBarWithParams() {
   const searchParams = useSearchParams();
-  return (
-    <SearchBar
-      initialQuery={searchParams.get("q") ?? ""}
-      initialWhen={(searchParams.get("when") as WhenFilter) ?? undefined}
-      initialCategory={searchParams.get("category") ?? ""}
-      initialType={(searchParams.get("type") as TypeFilter) ?? "all"}
-    />
+  const params = searchParamsSchema.safeParse(
+    Object.fromEntries(searchParams.entries())
   );
+  return <SearchBar params={params.success ? params.data : undefined} />;
 }
 
 function BackButton({ target }: { target: BackTarget }) {

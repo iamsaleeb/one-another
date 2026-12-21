@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
-import { Globe, MapPin, Bell } from "lucide-react";
+import Link from "next/link";
+import { Globe, MapPin, Bell, Pencil } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -20,7 +22,7 @@ import {
 } from "@/domains/access-requests";
 import { ChurchTabs } from "./_components/church-tabs";
 import { FollowButton } from "@/domains/churches/components/follow-button";
-import { formatFullAddress } from "@/lib/address";
+import { mapsUrl } from "@/domains/locations/lib/place";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -49,8 +51,8 @@ export default async function ChurchDetailPage({ params }: Props) {
   if (!church) notFound();
 
   const isFollowing = myFollow !== null;
-  const fullAddress = church.address ? formatFullAddress(church.address) : null;
 
+  const canEdit = ability.can("update", churchSubject({ id }));
   const canManageMembers = ability.can("manage_members", churchSubject({ id }));
   const canCreateEvent = ability.can("create_event", churchSubject({ id }));
   const canCreateOrganiser = ability.can(
@@ -99,9 +101,9 @@ export default async function ChurchDetailPage({ params }: Props) {
                   </div>
                 </a>
               )}
-              {fullAddress && (
+              {church.address && (
                 <a
-                  href={`https://maps.google.com?q=${encodeURIComponent(fullAddress)}`}
+                  href={mapsUrl(church.address)}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Location"
@@ -133,7 +135,15 @@ export default async function ChurchDetailPage({ params }: Props) {
         </Card>
       </div>
 
-      <div className="flex justify-end px-4 py-2">
+      <div className="flex justify-end gap-2 px-4 py-2">
+        {canEdit && (
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/churches/${id}/edit`}>
+              <Pencil />
+              {church.address ? "Change address" : "Add address"}
+            </Link>
+          </Button>
+        )}
         <AccessMenuTrigger
           resourceType="CHURCH"
           resourceId={id}

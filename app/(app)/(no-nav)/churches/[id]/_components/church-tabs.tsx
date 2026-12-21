@@ -52,7 +52,7 @@ export function ChurchTabs({ church, canCreateOrganiser }: ChurchTabsProps) {
         </TabsContent>
 
         <TabsContent value="series">
-          <SeriesTab series={church.series} />
+          <SeriesTab series={church.series} churchAddress={church.address} />
         </TabsContent>
 
         {showOrganisers && (

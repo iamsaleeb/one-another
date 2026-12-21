@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   chooseAddressAction,
@@ -60,10 +60,13 @@ it("searches once typing pauses, and fills in the one chosen", async () => {
     session: suggest.mock.calls[0][0].session,
   });
   expect(await screen.findByText(address.label)).toBeInTheDocument();
-  // The list has closed.
-  expect(
-    screen.queryByPlaceholderText("Start typing an address")
-  ).not.toBeInTheDocument();
+  // The list has closed, once its exit has played on real time.
+  jest.useRealTimers();
+  await waitFor(() =>
+    expect(
+      screen.queryByPlaceholderText("Start typing an address")
+    ).not.toBeInTheDocument()
+  );
 });
 
 it("ignores a choice given up on by closing the list", async () => {

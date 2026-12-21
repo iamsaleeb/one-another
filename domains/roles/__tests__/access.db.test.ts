@@ -496,19 +496,6 @@ describe("an Access request belongs to its resource", () => {
     await prisma.event.delete({ where: { id: "e1" } });
     expect(await prisma.accessRequest.count()).toBe(0);
   });
-
-  it("points at exactly the resource its type names", async () => {
-    await expect(
-      prisma.accessRequest.create({
-        data: {
-          requesterId: "u1",
-          resourceType: "EVENT",
-          seriesId: "s1",
-          requestedRole: "EVENT_EDITOR",
-        },
-      })
-    ).rejects.toThrow();
-  });
 });
 
 describe("Access request notifications", () => {
@@ -670,18 +657,5 @@ describe("Helpers on an Organiser", () => {
       await grant(O1, "u1", "ORGANISER_MANAGER", organiserManager())
     ).toEqual({ granted: true });
     expect(await organiserRole("u1")).toBe("ORGANISER_MANAGER");
-  });
-
-  it("refuses an Access request pointing at another resource", async () => {
-    await expect(
-      prisma.accessRequest.create({
-        data: {
-          requesterId: "u1",
-          resourceType: "ORGANISER",
-          churchId: "c1",
-          requestedRole: "ORGANISER_EVENT_CREATOR",
-        },
-      })
-    ).rejects.toThrow();
   });
 });

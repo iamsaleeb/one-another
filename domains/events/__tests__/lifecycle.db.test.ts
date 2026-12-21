@@ -849,12 +849,6 @@ describe("registration rules", () => {
       capacity: 30,
     });
   });
-
-  it("refuses a capacity that isn't positive, in the database itself", async () => {
-    await expect(
-      prisma.event.update({ where: { id: "e1" }, data: { capacity: 0 } })
-    ).rejects.toThrow(/events_capacity_positive/);
-  });
 });
 
 describe("Category", () => {

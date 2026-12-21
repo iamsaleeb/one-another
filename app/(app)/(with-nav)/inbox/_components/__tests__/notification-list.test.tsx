@@ -1,5 +1,7 @@
 import { render, screen, act, waitFor } from "@testing-library/react";
-import { NotificationList } from "../notification-list";
+import { Tabs } from "@/components/ui/tabs";
+import { NotificationList as TabPanels } from "../notification-list";
+import type { InboxFilter } from "../types";
 import { markReadAction } from "@/domains/notifications/actions/notifications";
 
 const mockRefresh = jest.fn();
@@ -39,6 +41,17 @@ const readNotification = {
   sentAt: new Date().toISOString(),
   readAt: new Date().toISOString(),
 };
+
+// The list is the Inbox's tab panels, so it renders inside its tabs.
+function NotificationList(
+  props: React.ComponentProps<typeof TabPanels> & { filter: InboxFilter }
+) {
+  return (
+    <Tabs value={props.filter}>
+      <TabPanels {...props} />
+    </Tabs>
+  );
+}
 
 beforeEach(() => jest.clearAllMocks());
 

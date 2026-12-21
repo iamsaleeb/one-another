@@ -2,7 +2,9 @@
 
 import { useOptimistic, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, ChevronDown, Users } from "lucide-react";
+import { ChevronDown, Users } from "lucide-react";
+import { SlidingNumber } from "@animate-ui/react/primitives/texts/sliding-number";
+import { Check } from "@/components/animate-ui/icons/check";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -161,11 +163,15 @@ export function EventActionBar({
   // Decide what to show in the info section
   const showCapacity = requiresRegistration && capacity != null;
   const infoLabel = showCapacity ? "Availability" : "Cost";
-  const infoValue = showCapacity
-    ? isFull
-      ? "Fully booked"
-      : `${spotsLeft} / ${capacity} spots`
-    : formattedPrice;
+  const infoValue = !showCapacity ? (
+    formattedPrice
+  ) : isFull || spotsLeft === null ? (
+    "Fully booked"
+  ) : (
+    <>
+      <SlidingNumber number={spotsLeft} initiallyStable /> / {capacity} spots
+    </>
+  );
   const infoValueColor =
     showCapacity && isFull ? "text-destructive" : "text-foreground";
 
@@ -217,7 +223,9 @@ export function EventActionBar({
       disabled={isPending}
       aria-pressed={series ? undefined : saveDone}
     >
-      {saveDone && <Check className="size-4" />}
+      {saveDone && (
+        <Check className="size-4" animate={isPending} completeOnStop />
+      )}
       {saveLabel}
       {series && <ChevronDown className="size-4" />}
     </Button>
@@ -231,7 +239,9 @@ export function EventActionBar({
       // Held until the server answers, so a cancel cannot race the register.
       disabled={isFull || registering}
     >
-      {optimisticRegistered && <Check className="size-4" />}
+      {optimisticRegistered && (
+        <Check className="size-4" animate={registering} completeOnStop />
+      )}
       {optimisticRegistered
         ? "Registered"
         : isFull

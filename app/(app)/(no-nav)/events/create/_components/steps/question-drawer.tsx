@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, Trash2 } from "lucide-react";
 import {
   Drawer,
+  DrawerBody,
   DrawerContent,
   DrawerHeader,
   DrawerTitle,
@@ -137,7 +138,7 @@ export function QuestionDrawer({
               </DrawerTitle>
             </DrawerHeader>
 
-            <div className="flex max-h-[70dvh] flex-col gap-4 overflow-y-auto px-4 pb-2">
+            <DrawerBody>
               <Button
                 type="button"
                 variant="outline"
@@ -261,7 +262,7 @@ export function QuestionDrawer({
                   </Field>
                 )}
               />
-            </div>
+            </DrawerBody>
 
             <DrawerFooter>
               <Button

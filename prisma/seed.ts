@@ -1295,7 +1295,7 @@ async function main() {
       description:
         "A full-day introduction to Coptic iconography. Iconographer Bishoy Ayad will guide participants through the theology of icons and the step-by-step process of creating a small icon of the Hodegetria — the Virgin Mary pointing to Christ. All materials provided.",
       requiresRegistration: true,
-      price: "$45",
+      price: "45",
       capacity: 20,
       churchId: stPishoy.id,
     },
@@ -1387,7 +1387,7 @@ async function main() {
       description:
         "The annual gathering of Coptic youth from across Texas and the Southern USA — hosted this year by St. Mary Church, Houston. Two days of talks, workshops, praise, and community for ages 15–30. Speakers from across the Diocese and beyond. Registration opens soon.",
       requiresRegistration: true,
-      price: "$35",
+      price: "35",
       capacity: 400,
       churchId: stMary.id,
     },
@@ -1434,7 +1434,7 @@ async function main() {
       description:
         "Join us for St. Mary's annual summer camp for youth and young adults (ages 13–22). This year's theme is \"Called by Name\" — exploring our identity in Christ, our vocation, and what it means to be Coptic Orthodox in today's world. Five days of liturgies, talks, workshops, swimming, hiking, and deep community. Registration required. Cost covers lodging and all meals.",
       requiresRegistration: true,
-      price: "$175",
+      price: "175",
       capacity: 120,
       allowPartialDays: true,
       categoryDetails: {
@@ -1620,7 +1620,7 @@ async function main() {
       description:
         'A three-day youth retreat for ages 16–30 at Camp Eagle on Lake Travis. The theme "The Desert Within" draws from the monastic tradition of our patron saints, inviting participants to encounter God through silence, prayer, and community. Includes liturgies, desert spirituality talks, kayaking, and a night-time campfire vigil. Cost covers lodging and meals.',
       requiresRegistration: true,
-      price: "$110",
+      price: "110",
       capacity: 60,
       allowPartialDays: false,
       categoryDetails: {

@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Drawer as DrawerPrimitive } from "vaul";
+import { AutoHeight } from "@animate-ui/react/primitives/effects/auto-height";
+import { Drawer as DrawerPrimitive } from "@animate-ui/react/primitives/radix-ui/drawer";
 
 import { cn } from "@/lib/utils";
 
@@ -36,10 +37,7 @@ function DrawerOverlay({
   return (
     <DrawerPrimitive.Overlay
       data-slot="drawer-overlay"
-      className={cn(
-        "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/50",
-        className
-      )}
+      className={cn("fixed inset-0 z-50 bg-black/50", className)}
       {...props}
     />
   );
@@ -65,7 +63,7 @@ function DrawerContent({
         )}
         {...props}
       >
-        <div className="bg-muted mx-auto mt-4 hidden h-2 w-[100px] shrink-0 rounded-full group-data-[vaul-drawer-direction=bottom]/drawer-content:block" />
+        <DrawerPrimitive.Handle className="mt-4 shrink-0 group-not-data-[vaul-drawer-direction=bottom]/drawer-content:hidden!" />
         {children}
       </DrawerPrimitive.Content>
     </DrawerPortal>
@@ -82,6 +80,22 @@ function DrawerHeader({ className, ...props }: React.ComponentProps<"div">) {
       )}
       {...props}
     />
+  );
+}
+
+// The scrolling part between the header and the footer. The drawer glides to
+// its new height when what's inside changes.
+function DrawerBody({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto">
+      <AutoHeight>
+        <div
+          data-slot="drawer-body"
+          className={cn("flex flex-col gap-4 px-4 py-2", className)}
+          {...props}
+        />
+      </AutoHeight>
+    </div>
   );
 }
 
@@ -132,6 +146,7 @@ export {
   DrawerClose,
   DrawerContent,
   DrawerHeader,
+  DrawerBody,
   DrawerFooter,
   DrawerTitle,
   DrawerDescription,

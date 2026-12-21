@@ -42,7 +42,11 @@ function BackButton({ target }: { target: BackTarget }) {
   if (target.kind === "link") {
     return (
       <Button variant="ghost" size="icon" className={className} asChild>
-        <Link href={target.href} aria-label="Go back">
+        <Link
+          href={target.href}
+          aria-label="Go back"
+          transitionTypes={["nav-back"]}
+        >
           {icon}
         </Link>
       </Button>
@@ -65,13 +69,14 @@ export function TopNav({ user }: TopNavProps) {
   const backTarget = useBackTarget();
 
   return (
-    <header className="bg-primary pt-safe sticky top-0 z-50">
+    <header className="bg-primary pt-safe vt-top-nav sticky top-0 z-50">
       <div className="flex h-14 items-center justify-between px-4">
         {backTarget ? (
           <BackButton target={backTarget} />
         ) : (
           <Link
             href="/"
+            transitionTypes={["fade"]}
             className="text-primary-foreground text-xl font-bold tracking-tight"
           >
             1Another
@@ -104,7 +109,10 @@ export function TopNav({ user }: TopNavProps) {
       </div>
 
       {!backTarget && (
-        <div className="border-border bg-card border-b px-4 py-2.5">
+        <div
+          data-slot="top-nav-search"
+          className="border-border bg-card border-b px-4 py-2.5"
+        >
           <Suspense fallback={<SearchBar />}>
             <SearchBarWithParams />
           </Suspense>

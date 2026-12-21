@@ -38,6 +38,7 @@ export default async function OrganiserHelpersPage({ params }: Props) {
           href={`/organisers/${id}`}
           className="text-muted-foreground hover:text-foreground"
           aria-label="Back to organiser"
+          transitionTypes={["nav-back"]}
         >
           <ChevronLeft className="size-5" />
         </Link>

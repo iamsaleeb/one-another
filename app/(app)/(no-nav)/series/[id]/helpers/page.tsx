@@ -38,6 +38,7 @@ export default async function SeriesHelpersPage({ params }: Props) {
           href={`/series/${id}`}
           className="text-muted-foreground hover:text-foreground"
           aria-label="Back to series"
+          transitionTypes={["nav-back"]}
         >
           <ChevronLeft className="size-5" />
         </Link>

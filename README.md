@@ -16,19 +16,19 @@ A church event discovery and management platform. Browse events from local churc
 
 ## Tech Stack
 
-| Layer              | Technology                                                 |
-| ------------------ | ---------------------------------------------------------- |
-| Framework          | [Next.js 16](https://nextjs.org) (App Router)              |
-| Language           | TypeScript                                                 |
-| Styling            | Tailwind CSS v4                                            |
-| Components         | Radix UI / shadcn                                          |
-| Auth               | Auth.js (NextAuth v5)                                      |
-| Database           | PostgreSQL via [Prisma](https://www.prisma.io)             |
-| Forms              | React Hook Form + Zod                                      |
-| File storage       | [Vercel Blob](https://vercel.com/docs/storage/vercel-blob) |
-| Mobile             | Capacitor (Android & iOS)                                  |
-| Push notifications | Firebase Cloud Messaging (FCM)                             |
-| Testing            | Jest + Testing Library                                     |
+| Layer              | Technology                                                          |
+| ------------------ | ------------------------------------------------------------------- |
+| Framework          | [Next.js 16](https://nextjs.org) (App Router)                       |
+| Language           | TypeScript                                                          |
+| Styling            | Tailwind CSS v4                                                     |
+| Components         | shadcn (Radix UI), animated by [Animate UI](https://animate-ui.com) |
+| Auth               | Auth.js (NextAuth v5)                                               |
+| Database           | PostgreSQL via [Prisma](https://www.prisma.io)                      |
+| Forms              | React Hook Form + Zod                                               |
+| File storage       | [Vercel Blob](https://vercel.com/docs/storage/vercel-blob)          |
+| Mobile             | Capacitor (Android & iOS)                                           |
+| Push notifications | Firebase Cloud Messaging (FCM)                                      |
+| Testing            | Jest + Testing Library                                              |
 
 ## Prerequisites
 

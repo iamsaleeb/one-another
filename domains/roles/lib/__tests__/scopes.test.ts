@@ -40,7 +40,7 @@ describe("getChurchTargets", () => {
   it("Church EVENT_CREATOR may place Events but not Series", async () => {
     signInAs(
       "u1",
-      grants({ church: [{ churchId: "c1", role: "EVENT_CREATOR" }] })
+      grants({ church: [{ churchId: "c1", role: "CHURCH_EVENT_CREATOR" }] })
     );
     expect(ids(await getChurchTargets("create_event"))).toEqual(["c1"]);
     expect(await getChurchTargets("create_series")).toEqual([]);
@@ -49,7 +49,7 @@ describe("getChurchTargets", () => {
   it("Church EVENT_MANAGER may place Events and Series", async () => {
     signInAs(
       "u1",
-      grants({ church: [{ churchId: "c2", role: "EVENT_MANAGER" }] })
+      grants({ church: [{ churchId: "c2", role: "CHURCH_EVENT_MANAGER" }] })
     );
     expect(ids(await getChurchTargets("create_event"))).toEqual(["c2"]);
     expect(ids(await getChurchTargets("create_series"))).toEqual(["c2"]);
@@ -101,7 +101,7 @@ describe("getHostTargets", () => {
     signInAs(
       "u1",
       grants({
-        church: [{ churchId: "c1", role: "EVENT_CREATOR" }],
+        church: [{ churchId: "c1", role: "CHURCH_EVENT_CREATOR" }],
         organiser: [{ organiserId: "o1", role: "ORGANISER_MANAGER" }],
       })
     );
@@ -140,7 +140,7 @@ describe("getHostTargets", () => {
   it("a small Church with no Organisers offers only itself", async () => {
     signInAs(
       "u1",
-      grants({ church: [{ churchId: "c3", role: "EVENT_CREATOR" }] })
+      grants({ church: [{ churchId: "c3", role: "CHURCH_EVENT_CREATOR" }] })
     );
     expect(await getHostTargets("create_event")).toEqual([
       { id: "c3", name: "Empty church", hostsDirectly: true, organisers: [] },

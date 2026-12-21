@@ -4,9 +4,9 @@ jest.mock("@/lib/db", () => {
   return {
     prisma: {
       organiser: fakeTable([
-        { id: "o1", churchId: "c1", memberships: [{ userId: "u1" }] },
-        { id: "o2", churchId: "c1", memberships: [] },
-        { id: "o3", churchId: "c2", memberships: [{ userId: "u2" }] },
+        { id: "o1", churchId: "c1", grants: [{ userId: "u1" }] },
+        { id: "o2", churchId: "c1", grants: [] },
+        { id: "o3", churchId: "c2", grants: [{ userId: "u2" }] },
       ]),
     },
   };
@@ -35,7 +35,7 @@ describe("My Organisers", () => {
     // drop the membership branch, so it must not be sent.
     await countMyOrganisers("u1", youthHelper);
     expect(prisma.organiser.count).toHaveBeenLastCalledWith({
-      where: { memberships: { some: { userId: "u1" } } },
+      where: { grants: { some: { userId: "u1" } } },
     });
   });
 
@@ -48,7 +48,7 @@ describe("My Organisers", () => {
 
   it("a Church event manager sees none they don't belong to", async () => {
     const manager = buildAbility(
-      grants({ church: [{ churchId: "c1", role: "EVENT_MANAGER" }] })
+      grants({ church: [{ churchId: "c1", role: "CHURCH_EVENT_MANAGER" }] })
     );
     expect(await countMyOrganisers("u9", manager)).toBe(0);
   });

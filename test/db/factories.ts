@@ -2,8 +2,7 @@
 import type { NotificationType, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { buildAbility } from "@/domains/roles/lib/ability";
-import type { Grants } from "@/domains/roles/lib/grants";
-import { grants } from "@/domains/roles/testing";
+import { grants, type GrantsFixture } from "@/domains/roles/testing";
 
 export function makeUser(id: string) {
   return prisma.user.create({ data: { id, email: `${id}@test.local` } });
@@ -65,7 +64,7 @@ export async function follow(seriesId: string, userId: string) {
 }
 
 // Write options acting as `userId` with these Grants (a guest when null).
-export function as(userId: string | null, userGrants: Partial<Grants> = {}) {
+export function as(userId: string | null, userGrants: GrantsFixture = {}) {
   return {
     ability: buildAbility(userId ? grants(userGrants) : null),
     userId,

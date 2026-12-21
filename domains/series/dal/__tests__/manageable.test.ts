@@ -21,7 +21,7 @@ const ids = (rows: Array<{ id: string }>) => rows.map((r) => r.id).sort();
 describe("Series the user may edit", () => {
   it("a Church manager edits every Series in their Church", async () => {
     const ability = buildAbility(
-      grants({ church: [{ churchId: "c1", role: "EVENT_MANAGER" }] })
+      grants({ church: [{ churchId: "c1", role: "CHURCH_EVENT_MANAGER" }] })
     );
     expect(ids(await getManageableSeries(ability))).toEqual(["s1", "s2"]);
     expect(await countManageableSeries(ability)).toBe(2);

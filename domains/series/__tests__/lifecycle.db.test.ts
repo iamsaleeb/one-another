@@ -92,7 +92,7 @@ describe("creating a Series", () => {
 
   it("is refused in a Church the user may not create Series in", async () => {
     const creator = as("u1", {
-      church: [{ churchId: "c1", role: "EVENT_CREATOR" }],
+      church: [{ churchId: "c1", role: "CHURCH_EVENT_CREATOR" }],
     });
     expect(await createSeries(seriesInput("c1"), creator)).toEqual({
       error: "Unauthorised.",

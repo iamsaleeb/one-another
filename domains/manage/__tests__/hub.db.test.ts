@@ -26,7 +26,7 @@ beforeEach(async () => {
   await makeChurch("c1");
   await makeOrganiser("o1", "c1");
   await makeOrganiser("o2", "c1");
-  await prisma.organiserMembership.create({
+  await prisma.grant.create({
     data: {
       userId: "member",
       organiserId: "o1",

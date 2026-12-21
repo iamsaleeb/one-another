@@ -8,8 +8,8 @@ jest.mock("@/domains/roles/lib/get-ability", () => ({
 
 import { updateTag } from "next/cache";
 import { prisma } from "@/lib/db";
+import { loadGrants } from "@/domains/roles/lib/grants";
 import { buildAbility, eventSubject } from "@/domains/roles/lib/ability";
-import { grants } from "@/domains/roles/testing";
 import { createOrganiser, deleteOrganiser, saveOrganiser } from "../lifecycle";
 import {
   as,
@@ -52,7 +52,7 @@ describe("creating an Organiser", () => {
 
   it("is refused to an event manager and to another Church's admin", async () => {
     const manager = as("u1", {
-      church: [{ churchId: "c1", role: "EVENT_MANAGER" }],
+      church: [{ churchId: "c1", role: "CHURCH_EVENT_MANAGER" }],
     });
     expect(
       await createOrganiser({ ...profile, churchId: "c1" }, manager)
@@ -119,7 +119,7 @@ describe("deleting an Organiser", () => {
       organiserId: "o1",
       isDraft: false,
     });
-    await prisma.organiserMembership.create({
+    await prisma.grant.create({
       data: { userId: "u1", organiserId: "o1", role: "ORGANISER_MANAGER" },
     });
   });
@@ -140,11 +140,8 @@ describe("deleting an Organiser", () => {
   it("takes its Grants, so its former manager loses its Events", async () => {
     await deleteOrganiser("o1", admin());
 
-    expect(await prisma.organiserMembership.count()).toBe(0);
-    const memberships = await prisma.organiserMembership.findMany({
-      where: { userId: "u1" },
-    });
-    const ability = buildAbility(grants({ organiser: memberships }));
+    expect(await prisma.grant.count()).toBe(0);
+    const ability = buildAbility(await loadGrants("u1"));
     const e2 = await prisma.event.findUniqueOrThrow({ where: { id: "e2" } });
     expect(ability.can("update", eventSubject(e2))).toBe(false);
   });

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { auth } from "@/auth";
 import { getProfileUser } from "@/domains/profile/actions/data";
 import { loadGrants } from "@/domains/roles/lib/grants";
+import { ROLES } from "@/domains/roles/lib/roles";
 import { SignOutButton } from "@/domains/auth/components/sign-out-button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -98,15 +99,11 @@ export default async function ProfilePage() {
     : [null, null];
 
   // Display only: the highest Church-level role the user holds.
-  const memberships = grants?.church ?? [];
-  let badgeRole: RoleBadgeRole | null = null;
-  if (grants?.isPlatformAdmin) badgeRole = "PLATFORM_ADMIN";
-  else if (memberships.some((m) => m.role === "CHURCH_ADMIN"))
-    badgeRole = "CHURCH_ADMIN";
-  else if (memberships.some((m) => m.role === "EVENT_MANAGER"))
-    badgeRole = "EVENT_MANAGER";
-  else if (memberships.some((m) => m.role === "EVENT_CREATOR"))
-    badgeRole = "EVENT_CREATOR";
+  const badgeRole: RoleBadgeRole | null = grants?.isPlatformAdmin
+    ? "PLATFORM_ADMIN"
+    : (ROLES.CHURCH.findLast((role) =>
+        grants?.held.some((g) => g.role === role)
+      ) ?? null);
 
   return (
     <div className="bg-background">

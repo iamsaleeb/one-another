@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { Shield } from "lucide-react";
+import type { PlatformRole } from "@prisma/client";
+import type { RoleOn } from "@/domains/roles/lib/roles";
 import { Badge } from "@/components/ui/badge";
 import {
   Tooltip,
@@ -10,23 +12,22 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
-export type RoleBadgeRole =
-  "PLATFORM_ADMIN" | "CHURCH_ADMIN" | "EVENT_MANAGER" | "EVENT_CREATOR";
+export type RoleBadgeRole = PlatformRole | RoleOn<"CHURCH">;
 
 const ROLE_LABELS: Record<RoleBadgeRole, string> = {
   PLATFORM_ADMIN: "Platform Admin",
   CHURCH_ADMIN: "Church Admin",
-  EVENT_MANAGER: "Event Manager",
-  EVENT_CREATOR: "Event Creator",
+  CHURCH_EVENT_MANAGER: "Event Manager",
+  CHURCH_EVENT_CREATOR: "Event Creator",
 };
 
 const ROLE_DESCRIPTIONS: Record<RoleBadgeRole, string> = {
   PLATFORM_ADMIN: "Full access across all churches and events on the platform.",
   CHURCH_ADMIN:
     "Full control of their church — events, series, and member management.",
-  EVENT_MANAGER:
+  CHURCH_EVENT_MANAGER:
     "Can create, publish, and manage events and series for their church.",
-  EVENT_CREATOR:
+  CHURCH_EVENT_CREATOR:
     "Can create events for their church and edit the events they created.",
 };
 

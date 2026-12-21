@@ -7,15 +7,14 @@ import {
 } from "@casl/prisma";
 import type {
   Church,
-  ChurchRole,
   Event,
-  EventRole,
   Organiser,
-  OrganiserRole,
+  GrantRole,
+  ResourceType,
   Series,
-  SeriesRole,
 } from "@prisma/client";
 import type { Grants } from "./grants";
+import type { RoleOn } from "./roles";
 
 export type Action =
   | "create"
@@ -47,6 +46,10 @@ type AppSubjects =
 export type AppAbility = PrismaAbility<[Action, AppSubjects], PrismaQuery>;
 
 type Can = AbilityBuilder<AppAbility>["can"];
+
+// What a role lets its holder do, given the id of the resource it is on.
+type Rule = (can: Can, resourceId: string) => void;
+type Rules<T extends ResourceType> = Record<RoleOn<T>, Rule>;
 
 const ALL_EVENT_ACTIONS: Action[] = [
   "create",
@@ -87,7 +90,7 @@ const CHURCH_RULES = {
     can("create_event", "Church", { id: churchId });
     can("create_event", "Series", { churchId });
   },
-  EVENT_MANAGER: (can, churchId) => {
+  CHURCH_EVENT_MANAGER: (can, churchId) => {
     can(ALL_EVENT_ACTIONS, "Event", { churchId });
     can(["create", "update", "delete", "manage_staff"], "Series", {
       churchId,
@@ -97,13 +100,13 @@ const CHURCH_RULES = {
     can("create_event", "Church", { id: churchId });
     can("create_event", "Series", { churchId });
   },
-  EVENT_CREATOR: (can, churchId) => {
+  CHURCH_EVENT_CREATOR: (can, churchId) => {
     can("create", "Event", { churchId });
     can("create_event", "Organiser", { churchId });
     can("create_event", "Church", { id: churchId });
     can("create_event", "Series", { churchId });
   },
-} satisfies Record<ChurchRole, (can: Can, churchId: string) => void>;
+} satisfies Rules<"CHURCH">;
 
 // Organiser Grants cascade to every Series and Event it hosts. They never
 // match an Event or Series hosted by the Church itself (organiserId null).
@@ -123,7 +126,7 @@ const ORGANISER_RULES = {
     can("create_event", "Organiser", { id: organiserId });
     can("create_event", "Series", { organiserId });
   },
-} satisfies Record<OrganiserRole, (can: Can, organiserId: string) => void>;
+} satisfies Rules<"ORGANISER">;
 
 // Series Grants cascade to every Event in the Series. A Series manager also
 // manages each session's Helpers, but not its attendees.
@@ -139,7 +142,7 @@ const SERIES_RULES = {
     can("create", "Event", { seriesId });
     can("create_event", "Series", { id: seriesId });
   },
-} satisfies Record<SeriesRole, (can: Can, seriesId: string) => void>;
+} satisfies Rules<"SERIES">;
 
 const EVENT_RULES = {
   EVENT_MANAGER: (can, eventId) => {
@@ -148,17 +151,21 @@ const EVENT_RULES = {
   EVENT_EDITOR: (can, eventId) => {
     can(EDIT_EVENT_ACTIONS, "Event", { id: eventId });
   },
-} satisfies Record<EventRole, (can: Can, eventId: string) => void>;
+} satisfies Rules<"EVENT">;
+
+const ROLE_RULES: Record<GrantRole, Rule> = {
+  ...CHURCH_RULES,
+  ...ORGANISER_RULES,
+  ...SERIES_RULES,
+  ...EVENT_RULES,
+};
 
 // Pure: Grants in, Ability out. `null` is a guest, who may do nothing.
 export function buildAbility(grants: Grants | null): AppAbility {
   const { can, build } = new AbilityBuilder<AppAbility>(createPrismaAbility);
   if (grants?.isPlatformAdmin) can("manage", "all");
-  for (const g of grants?.church ?? []) CHURCH_RULES[g.role](can, g.churchId);
-  for (const g of grants?.organiser ?? [])
-    ORGANISER_RULES[g.role](can, g.organiserId);
-  for (const g of grants?.series ?? []) SERIES_RULES[g.role](can, g.seriesId);
-  for (const g of grants?.event ?? []) EVENT_RULES[g.role](can, g.eventId);
+  for (const { role, resourceId } of grants?.held ?? [])
+    ROLE_RULES[role](can, resourceId);
   return build();
 }
 

@@ -116,7 +116,9 @@ describe("createEvent", () => {
   it("gives a Church EVENT_CREATOR the draft and a Creator Grant", async () => {
     const result = await createEvent(
       input({ isDraft: true }),
-      as("creator", { church: [{ churchId: "c1", role: "EVENT_CREATOR" }] })
+      as("creator", {
+        church: [{ churchId: "c1", role: "CHURCH_EVENT_CREATOR" }],
+      })
     );
     if (!("id" in result)) throw new Error(JSON.stringify(result));
 
@@ -125,7 +127,7 @@ describe("createEvent", () => {
     });
     expect(event).toMatchObject({ isDraft: true, createdById: "creator" });
     expect(
-      await prisma.eventStaffAssignment.findMany({
+      await prisma.grant.findMany({
         where: { eventId: result.id },
       })
     ).toEqual([
@@ -138,10 +140,12 @@ describe("createEvent", () => {
   it("gives a Church EVENT_MANAGER no redundant Creator Grant", async () => {
     const result = await createEvent(
       input({ isDraft: true }),
-      as("staff", { church: [{ churchId: "c1", role: "EVENT_MANAGER" }] })
+      as("staff", {
+        church: [{ churchId: "c1", role: "CHURCH_EVENT_MANAGER" }],
+      })
     );
     if (!("id" in result)) throw new Error(JSON.stringify(result));
-    expect(await prisma.eventStaffAssignment.count()).toBe(0);
+    expect(await prisma.grant.count()).toBe(0);
   });
 
   it("places a session in its Series' Church, whatever Church was sent", async () => {
@@ -157,7 +161,7 @@ describe("createEvent", () => {
       await prisma.event.findUniqueOrThrow({ where: { id: result.id } })
     ).toMatchObject({ churchId: "c1", seriesId: "s1" });
     // A Series Grant is not enough to keep editing it, so it gets one.
-    expect(await prisma.eventStaffAssignment.count()).toBe(1);
+    expect(await prisma.grant.count()).toBe(1);
   });
 
   it("refuses Series staff outside their Series", async () => {
@@ -223,7 +227,7 @@ describe("createEvent", () => {
     expect(
       await prisma.event.findUniqueOrThrow({ where: { id: result.id } })
     ).toMatchObject({ createdById: null });
-    expect(await prisma.eventStaffAssignment.count()).toBe(0);
+    expect(await prisma.grant.count()).toBe(0);
   });
 });
 
@@ -234,7 +238,9 @@ describe("saveEvent", () => {
       await saveEvent(
         "e1",
         input({ title: "Changed" }),
-        as("creator", { church: [{ churchId: "c1", role: "EVENT_CREATOR" }] })
+        as("creator", {
+          church: [{ churchId: "c1", role: "CHURCH_EVENT_CREATOR" }],
+        })
       )
     ).toEqual({ error: "Unauthorised." });
     expect(
@@ -327,18 +333,16 @@ describe("saveEvent", () => {
           input({ isDraft: true, churchId: "c2" }),
           as("u1", {
             church: [
-              { churchId: "c1", role: "EVENT_MANAGER" },
-              { churchId: "c2", role: "EVENT_CREATOR" },
+              { churchId: "c1", role: "CHURCH_EVENT_MANAGER" },
+              { churchId: "c2", role: "CHURCH_EVENT_CREATOR" },
             ],
           })
         )
       ).toEqual({});
       expect(await home()).toEqual({ churchId: "c2", seriesId: null });
-      expect(
-        await prisma.eventStaffAssignment.findMany({ where: { eventId: "e1" } })
-      ).toEqual([
-        expect.objectContaining({ userId: "u1", role: "EVENT_EDITOR" }),
-      ]);
+      expect(await prisma.grant.findMany({ where: { eventId: "e1" } })).toEqual(
+        [expect.objectContaining({ userId: "u1", role: "EVENT_EDITOR" })]
+      );
       expect(staleTags()).toEqual(draftTags("e1"));
     });
 
@@ -1517,7 +1521,7 @@ describe("Organiser", () => {
     if (!("id" in result)) throw new Error(JSON.stringify(result));
     expect(await organiserOf(result.id)).toBe("o1");
     expect(
-      await prisma.eventStaffAssignment.findMany({
+      await prisma.grant.findMany({
         where: { eventId: result.id },
       })
     ).toEqual([
@@ -1569,9 +1573,7 @@ describe("Organiser", () => {
     ).toEqual({});
     expect(await organiserOf("e1")).toBe("o2");
     // As if created there: the mover keeps editing it.
-    expect(
-      await prisma.eventStaffAssignment.findMany({ where: { eventId: "e1" } })
-    ).toEqual([
+    expect(await prisma.grant.findMany({ where: { eventId: "e1" } })).toEqual([
       expect.objectContaining({ userId: "creator", role: "EVENT_EDITOR" }),
     ]);
   });

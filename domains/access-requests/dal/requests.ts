@@ -1,7 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/db";
 import type { ResourceType } from "@prisma/client";
-import { requestResource } from "@/domains/roles/access";
+import { resourceColumn } from "@/domains/roles/lib/roles";
 
 // Reads only: every Access request write goes through domains/roles/access.
 
@@ -13,7 +13,7 @@ export function getMyRequestForResource(
   return prisma.accessRequest.findFirst({
     where: {
       requesterId: userId,
-      ...requestResource({ type: resourceType, id: resourceId }),
+      ...resourceColumn({ type: resourceType, id: resourceId }),
     },
   });
 }
@@ -24,7 +24,7 @@ export function getPendingRequestsForResource(
 ) {
   return prisma.accessRequest.findMany({
     where: {
-      ...requestResource({ type: resourceType, id: resourceId }),
+      ...resourceColumn({ type: resourceType, id: resourceId }),
       status: "PENDING",
     },
     include: { requester: { select: { id: true, name: true, image: true } } },
@@ -38,7 +38,7 @@ export function getResolvedRequestsForResource(
 ) {
   return prisma.accessRequest.findMany({
     where: {
-      ...requestResource({ type: resourceType, id: resourceId }),
+      ...resourceColumn({ type: resourceType, id: resourceId }),
       status: { not: "PENDING" },
     },
     include: {

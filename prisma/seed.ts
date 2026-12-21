@@ -45,13 +45,10 @@ async function main() {
   await prisma.seriesFollower.deleteMany();
   await prisma.churchFollower.deleteMany();
   await prisma.savedEvent.deleteMany();
-  await prisma.seriesStaffAssignment.deleteMany();
-  await prisma.eventStaffAssignment.deleteMany();
+  await prisma.grant.deleteMany();
   await prisma.event.deleteMany();
   await prisma.series.deleteMany();
-  await prisma.organiserMembership.deleteMany();
   await prisma.organiser.deleteMany();
-  await prisma.churchMembership.deleteMany();
   await prisma.platformRoleAssignment.deleteMany();
   await prisma.serviceTime.deleteMany();
   await prisma.user.deleteMany();
@@ -1810,7 +1807,7 @@ async function main() {
     },
   });
 
-  await prisma.churchMembership.createMany({
+  await prisma.grant.createMany({
     data: [
       { userId: churchAdmin1.id, churchId: stMary.id, role: "CHURCH_ADMIN" },
       { userId: churchAdmin2.id, churchId: stMark.id, role: "CHURCH_ADMIN" },
@@ -1832,11 +1829,11 @@ async function main() {
     },
   });
 
-  await prisma.churchMembership.create({
+  await prisma.grant.create({
     data: {
       userId: eventManager1.id,
       churchId: stMary.id,
-      role: "EVENT_MANAGER",
+      role: "CHURCH_EVENT_MANAGER",
       assignedBy: churchAdmin1.id,
     },
   });
@@ -1852,11 +1849,11 @@ async function main() {
     },
   });
 
-  await prisma.churchMembership.create({
+  await prisma.grant.create({
     data: {
       userId: eventCreator1.id,
       churchId: stGeorge.id,
-      role: "EVENT_CREATOR",
+      role: "CHURCH_EVENT_CREATOR",
       assignedBy: churchAdmin3.id,
     },
   });
@@ -1872,7 +1869,7 @@ async function main() {
     },
   });
 
-  await prisma.seriesStaffAssignment.create({
+  await prisma.grant.create({
     data: {
       userId: seriesManager1.id,
       seriesId: lentSeries.id,
@@ -1892,7 +1889,7 @@ async function main() {
     },
   });
 
-  await prisma.seriesStaffAssignment.create({
+  await prisma.grant.create({
     data: {
       userId: seriesSessionCreator1.id,
       seriesId: youngAdults.id,
@@ -1933,7 +1930,7 @@ async function main() {
     },
   });
 
-  await prisma.organiserMembership.createMany({
+  await prisma.grant.createMany({
     data: [
       {
         userId: sundaySchoolLead.id,

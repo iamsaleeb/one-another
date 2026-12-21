@@ -22,19 +22,16 @@ import {
 } from "../domains/roles/lib/ability";
 import type { Grants } from "../domains/roles/lib/grants";
 import {
+  REQUESTED_ROLE,
+  resourceColumn,
+  resourceIdOf,
+} from "../domains/roles/lib/roles";
+import {
   MANAGE_HELPERS,
   RESOURCE_PATHS,
   reviewHref,
 } from "../domains/access-requests/lib/constants";
 import { askingKey } from "../domains/access-requests/lib/asking-key";
-
-// The role an Access request asks for, as in domains/roles/access.ts.
-const REQUESTED_ROLE: Record<ResourceType, string> = {
-  EVENT: "EVENT_EDITOR",
-  SERIES: "SERIES_SESSION_CREATOR",
-  CHURCH: "EVENT_CREATOR",
-  ORGANISER: "ORGANISER_EVENT_CREATOR",
-};
 
 const HOUR = 60 * 60 * 1000;
 const hoursAgo = (n: number) => new Date(Date.now() - n * HOUR);
@@ -215,7 +212,7 @@ export async function seedAccess(prisma: PrismaClient) {
 
   // Event manager of one Event only: edits it, sees and checks in its
   // attendees, and reviews its Helpers. Nothing else at St. Mark.
-  await prisma.eventStaffAssignment.create({
+  await prisma.grant.create({
     data: {
       userId: await userId("eventstaff@example.com"),
       eventId: midnightPraise.id,
@@ -346,48 +343,32 @@ export async function seedAccess(prisma: PrismaClient) {
 
   // Everyone's Grants, to work out who reviews what.
   const grantsOf = new Map<string, Grants>();
-  const grantRows = await Promise.all([
+  const [platform, held] = await Promise.all([
     prisma.platformRoleAssignment.findMany(),
-    prisma.churchMembership.findMany(),
-    prisma.organiserMembership.findMany(),
-    prisma.seriesStaffAssignment.findMany(),
-    prisma.eventStaffAssignment.findMany(),
+    prisma.grant.findMany(),
   ]);
   const of = (id: string) => {
     let g = grantsOf.get(id);
     if (!g) {
-      g = {
-        isPlatformAdmin: false,
-        church: [],
-        organiser: [],
-        series: [],
-        event: [],
-      };
+      g = { isPlatformAdmin: false, held: [] };
       grantsOf.set(id, g);
     }
     return g;
   };
-  const [platform, churches, organisers, seriesStaff, eventStaff] = grantRows;
   for (const r of platform) of(r.userId).isPlatformAdmin = true;
-  for (const r of churches) of(r.userId).church.push(r);
-  for (const r of organisers) of(r.userId).organiser.push(r);
-  for (const r of seriesStaff) of(r.userId).series.push(r);
-  for (const r of eventStaff) of(r.userId).event.push(r);
+  for (const r of held)
+    of(r.userId).held.push({ role: r.role, resourceId: resourceIdOf(r) });
 
   // Those who may manage the resource's Helpers, other than the requester:
   // candidates hold a Grant somewhere along its chain. Platform admins hear
   // only when nobody else can review.
   function reviewersOf(r: Resource, requesterId: string): string[] {
-    const { churchId, organiserId, seriesId, eventId } = r.chain;
+    const chain = Object.values(r.chain);
     const reviewers = [...grantsOf.entries()]
       .filter(
         ([id, g]) =>
           id !== requesterId &&
-          (g.church.some((m) => m.churchId === churchId) ||
-            (!!organiserId &&
-              g.organiser.some((m) => m.organiserId === organiserId)) ||
-            (!!seriesId && g.series.some((m) => m.seriesId === seriesId)) ||
-            (!!eventId && g.event.some((m) => m.eventId === eventId))) &&
+          g.held.some((m) => chain.includes(m.resourceId)) &&
           buildAbility(g).can(MANAGE_HELPERS[r.type], r.subject)
       )
       .map(([id]) => id);
@@ -396,14 +377,6 @@ export async function seedAccess(prisma: PrismaClient) {
       .filter(([id, g]) => g.isPlatformAdmin && id !== requesterId)
       .map(([id]) => id);
   }
-
-  const resourceColumn = (r: Resource) =>
-    ({
-      EVENT: { eventId: r.id },
-      SERIES: { seriesId: r.id },
-      CHURCH: { churchId: r.id },
-      ORGANISER: { organiserId: r.id },
-    })[r.type];
 
   for (const a of askings) {
     const requesterId = await userId(a.requester);
@@ -435,17 +408,15 @@ export async function seedAccess(prisma: PrismaClient) {
 
     // The Grant an approval gave, unless it was since revoked.
     if (a.outcome?.status === "APPROVED") {
-      if (a.on.type !== "EVENT")
-        throw new Error("Seed only approves Event requests.");
-      await prisma.eventStaffAssignment.create({
+      await prisma.grant.create({
         data: {
           userId: requesterId,
-          eventId: a.on.id,
-          role: "EVENT_EDITOR",
+          ...resourceColumn(a.on),
+          role,
           assignedBy: reviewerId,
         },
       });
-      of(requesterId).event.push({ eventId: a.on.id, role: "EVENT_EDITOR" });
+      of(requesterId).held.push({ role, resourceId: a.on.id });
     }
 
     // What reached the reviewers when it was asked, read once it is old.

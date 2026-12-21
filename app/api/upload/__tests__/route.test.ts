@@ -74,7 +74,7 @@ describe("POST /api/upload", () => {
       mockAuth.mockResolvedValue({ user: { id: "user-2" } });
       signInAs(
         "user-2",
-        grants({ church: [{ churchId: "ch-1", role: "EVENT_MANAGER" }] })
+        grants({ church: [{ churchId: "ch-1", role: "CHURCH_EVENT_MANAGER" }] })
       );
       mockHandleUpload.mockImplementation(async ({ onBeforeGenerateToken }) => {
         const opts = await onBeforeGenerateToken(
@@ -219,7 +219,7 @@ describe("POST /api/upload", () => {
       mockAuth.mockResolvedValue({ user: { id: "user-42" } });
       signInAs(
         "user-42",
-        grants({ church: [{ churchId: "ch-1", role: "EVENT_MANAGER" }] })
+        grants({ church: [{ churchId: "ch-1", role: "CHURCH_EVENT_MANAGER" }] })
       );
       let capturedOpts:
         | Awaited<

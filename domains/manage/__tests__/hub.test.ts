@@ -9,8 +9,8 @@ jest.mock("@/lib/db", () => {
         { id: "c2", name: "St. Mark" },
       ]),
       organiser: fakeTable([
-        { id: "o1", churchId: "c1", memberships: [{ userId: "u1" }] },
-        { id: "o2", churchId: "c1", memberships: [] },
+        { id: "o1", churchId: "c1", grants: [{ userId: "u1" }] },
+        { id: "o2", churchId: "c1", grants: [] },
       ]),
       event: fakeTable([
         {
@@ -72,7 +72,7 @@ describe("Manage hub", () => {
 
   it("is empty for a creator who has made nothing yet", async () => {
     const ability = buildAbility(
-      grants({ church: [{ churchId: "c2", role: "EVENT_CREATOR" }] })
+      grants({ church: [{ churchId: "c2", role: "CHURCH_EVENT_CREATOR" }] })
     );
     const hub = await getManageHub("u5", ability);
     expect(hub).toEqual({ churches: 0, organisers: 0, eventsAndSeries: 0 });

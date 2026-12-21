@@ -170,7 +170,7 @@ describe("Access requests to review", () => {
 
   it("an Event creator has none to review", async () => {
     const { ability } = as("admin", {
-      church: [{ churchId: "c1", role: "EVENT_CREATOR" }],
+      church: [{ churchId: "c1", role: "CHURCH_EVENT_CREATOR" }],
     });
     expect(await getRequestsToReview("admin", ability)).toEqual([]);
     expect(await countRequestsToReview("admin", ability)).toBe(0);

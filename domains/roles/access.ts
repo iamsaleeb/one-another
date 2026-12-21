@@ -4,12 +4,9 @@ import { revalidatePath, updateTag } from "next/cache";
 import {
   NotificationType,
   type AccessRequestStatus,
-  type ChurchRole,
-  type EventRole,
-  type OrganiserRole,
+  type GrantRole,
   type Prisma,
   type ResourceType,
-  type SeriesRole,
 } from "@prisma/client";
 import { prisma, type Db } from "@/lib/db";
 import {
@@ -36,6 +33,13 @@ import {
   type AppAbility,
 } from "./lib/ability";
 import { loadGrants } from "./lib/grants";
+import {
+  REQUESTED_ROLE,
+  rank,
+  resourceColumn,
+  resourceIdOf,
+  type AccessResource,
+} from "./lib/roles";
 import { resolveWrite, type WriteOptions } from "./lib/scoped-writes";
 
 // Grants and Access requests (see GLOSSARY.md). Every Grant the app gives or
@@ -45,36 +49,12 @@ import { resolveWrite, type WriteOptions } from "./lib/scoped-writes";
 // change commits in one transaction; the pages it made stale are invalidated
 // once it has committed.
 
-export interface AccessResource {
-  type: ResourceType;
-  id: string;
-}
-
-export type Role = ChurchRole | OrganiserRole | SeriesRole | EventRole;
+export type { AccessResource } from "./lib/roles";
 
 type Done = Record<string, never>;
 interface Failure {
   error: string;
 }
-
-// Each resource's roles, lowest first.
-const RANKS: Record<ResourceType, readonly Role[]> = {
-  CHURCH: ["EVENT_CREATOR", "EVENT_MANAGER", "CHURCH_ADMIN"],
-  ORGANISER: ["ORGANISER_EVENT_CREATOR", "ORGANISER_MANAGER"],
-  SERIES: ["SERIES_SESSION_CREATOR", "SERIES_MANAGER"],
-  EVENT: ["EVENT_EDITOR", "EVENT_MANAGER"],
-};
-
-const rank = (type: ResourceType, role: string) =>
-  RANKS[type].indexOf(role as Role);
-
-// The role an Access request asks for.
-const REQUESTED_ROLE = {
-  EVENT: "EVENT_EDITOR",
-  SERIES: "SERIES_SESSION_CREATOR",
-  CHURCH: "EVENT_CREATOR",
-  ORGANISER: "ORGANISER_EVENT_CREATOR",
-} as const satisfies Record<ResourceType, Role>;
 
 // What the requested role is for. A user who can already do it, through any
 // Grant, has nothing to ask for.
@@ -136,97 +116,50 @@ async function managed(
   return { subject };
 }
 
+function grantKey(
+  r: AccessResource,
+  userId: string
+): Prisma.GrantWhereUniqueInput {
+  switch (r.type) {
+    case "EVENT":
+      return { userId_eventId: { userId, eventId: r.id } };
+    case "SERIES":
+      return { userId_seriesId: { userId, seriesId: r.id } };
+    case "CHURCH":
+      return { userId_churchId: { userId, churchId: r.id } };
+    case "ORGANISER":
+      return { userId_organiserId: { userId, organiserId: r.id } };
+  }
+}
+
 async function roleOn(
   db: Db,
   r: AccessResource,
   userId: string
-): Promise<Role | null> {
-  const select = { role: true } as const;
-  switch (r.type) {
-    case "EVENT":
-      return (
-        (
-          await db.eventStaffAssignment.findUnique({
-            where: { userId_eventId: { userId, eventId: r.id } },
-            select,
-          })
-        )?.role ?? null
-      );
-    case "SERIES":
-      return (
-        (
-          await db.seriesStaffAssignment.findUnique({
-            where: { userId_seriesId: { userId, seriesId: r.id } },
-            select,
-          })
-        )?.role ?? null
-      );
-    case "CHURCH":
-      return (
-        (
-          await db.churchMembership.findUnique({
-            where: { userId_churchId: { userId, churchId: r.id } },
-            select,
-          })
-        )?.role ?? null
-      );
-    case "ORGANISER":
-      return (
-        (
-          await db.organiserMembership.findUnique({
-            where: { userId_organiserId: { userId, organiserId: r.id } },
-            select,
-          })
-        )?.role ?? null
-      );
-  }
+): Promise<GrantRole | null> {
+  const held = await db.grant.findUnique({
+    where: grantKey(r, userId),
+    select: { role: true },
+  });
+  return held?.role ?? null;
 }
 
+// The only place a Grant is written, so the only place that can put a role on
+// the wrong kind of resource. The database does not check it.
 async function setRole(
   db: Db,
   r: AccessResource,
   userId: string,
-  role: Role,
+  role: GrantRole,
   assignedBy: string | null
 ) {
-  switch (r.type) {
-    case "EVENT": {
-      const data = { role: role as EventRole, assignedBy };
-      await db.eventStaffAssignment.upsert({
-        where: { userId_eventId: { userId, eventId: r.id } },
-        update: data,
-        create: { userId, eventId: r.id, ...data },
-      });
-      return;
-    }
-    case "SERIES": {
-      const data = { role: role as SeriesRole, assignedBy };
-      await db.seriesStaffAssignment.upsert({
-        where: { userId_seriesId: { userId, seriesId: r.id } },
-        update: data,
-        create: { userId, seriesId: r.id, ...data },
-      });
-      return;
-    }
-    case "CHURCH": {
-      const data = { role: role as ChurchRole, assignedBy };
-      await db.churchMembership.upsert({
-        where: { userId_churchId: { userId, churchId: r.id } },
-        update: data,
-        create: { userId, churchId: r.id, ...data },
-      });
-      return;
-    }
-    case "ORGANISER": {
-      const data = { role: role as OrganiserRole, assignedBy };
-      await db.organiserMembership.upsert({
-        where: { userId_organiserId: { userId, organiserId: r.id } },
-        update: data,
-        create: { userId, organiserId: r.id, ...data },
-      });
-      return;
-    }
-  }
+  if (rank(r.type, role) < 0)
+    throw new Error(`${role} is not a role on ${r.type}`);
+  await db.grant.upsert({
+    where: grantKey(r, userId),
+    update: { role, assignedBy },
+    create: { userId, ...resourceColumn(r), role, assignedBy },
+  });
 }
 
 // Deletes the user's Grant on the resource; with `only`, just while it is
@@ -235,42 +168,11 @@ async function deleteRole(
   db: Db,
   r: AccessResource,
   userId: string,
-  only?: Role
+  only?: GrantRole
 ) {
-  switch (r.type) {
-    case "EVENT":
-      await db.eventStaffAssignment.deleteMany({
-        where: { userId, eventId: r.id, role: only as EventRole | undefined },
-      });
-      return;
-    case "SERIES":
-      await db.seriesStaffAssignment.deleteMany({
-        where: {
-          userId,
-          seriesId: r.id,
-          role: only as SeriesRole | undefined,
-        },
-      });
-      return;
-    case "CHURCH":
-      await db.churchMembership.deleteMany({
-        where: {
-          userId,
-          churchId: r.id,
-          role: only as ChurchRole | undefined,
-        },
-      });
-      return;
-    case "ORGANISER":
-      await db.organiserMembership.deleteMany({
-        where: {
-          userId,
-          organiserId: r.id,
-          role: only as OrganiserRole | undefined,
-        },
-      });
-      return;
-  }
+  await db.grant.deleteMany({
+    where: { userId, ...resourceColumn(r), role: only },
+  });
 }
 
 // Gives the user at least `role` on the resource, never lowering a higher
@@ -279,7 +181,7 @@ async function raiseTo(
   db: Db,
   r: AccessResource,
   userId: string,
-  role: Role,
+  role: GrantRole,
   assignedBy: string | null
 ): Promise<boolean> {
   const current = await roleOn(db, r, userId);
@@ -290,20 +192,6 @@ async function raiseTo(
 
 // ---------------------------------------------------------------------------
 // Access request rows
-
-// The foreign key column an Access request on this resource sets.
-export function requestResource(r: AccessResource) {
-  switch (r.type) {
-    case "EVENT":
-      return { eventId: r.id };
-    case "SERIES":
-      return { seriesId: r.id };
-    case "CHURCH":
-      return { churchId: r.id };
-    case "ORGANISER":
-      return { organiserId: r.id };
-  }
-}
 
 function requestKey(
   r: AccessResource,
@@ -321,26 +209,6 @@ function requestKey(
   }
 }
 
-interface RequestRow {
-  resourceType: ResourceType;
-  eventId: string | null;
-  seriesId: string | null;
-  churchId: string | null;
-  organiserId: string | null;
-}
-
-// The resource an Access request is on. requestResource sets
-// exactly one id.
-function resourceOf(request: RequestRow): AccessResource {
-  const id =
-    request.eventId ??
-    request.seriesId ??
-    request.churchId ??
-    request.organiserId;
-  if (!id) throw new Error("Access request has no resource");
-  return { type: request.resourceType, id };
-}
-
 const REQUEST = {
   id: true,
   requesterId: true,
@@ -353,7 +221,13 @@ const REQUEST = {
   organiserId: true,
   gaveGrant: true,
   updatedAt: true,
-} as const;
+} as const satisfies Prisma.AccessRequestSelect;
+
+function resourceOf(
+  request: Prisma.AccessRequestGetPayload<{ select: typeof REQUEST }>
+): AccessResource {
+  return { type: request.resourceType, id: resourceIdOf(request) };
+}
 
 // ---------------------------------------------------------------------------
 // Notifications
@@ -428,14 +302,16 @@ async function reviewerIds(
   const candidates = await db.user.findMany({
     where: {
       id: { not: requesterId },
-      OR: [
-        { churchMemberships: { some: { churchId } } },
-        ...(organiserId
-          ? [{ organiserMemberships: { some: { organiserId } } }]
-          : []),
-        ...(seriesId ? [{ seriesStaff: { some: { seriesId } } }] : []),
-        ...(eventId ? [{ eventStaff: { some: { eventId } } }] : []),
-      ],
+      grants: {
+        some: {
+          OR: [
+            { churchId },
+            ...(organiserId ? [{ organiserId }] : []),
+            ...(seriesId ? [{ seriesId }] : []),
+            ...(eventId ? [{ eventId }] : []),
+          ],
+        },
+      },
     },
     select: { id: true },
   });
@@ -596,7 +472,7 @@ export async function requestAccess(
       create: {
         requesterId: userId,
         resourceType: resource.type,
-        ...requestResource(resource),
+        ...resourceColumn(resource),
         requestedRole,
         message,
       },
@@ -684,7 +560,7 @@ export async function reviewAccessRequest(
           tx,
           resource,
           request.requesterId,
-          request.requestedRole as Role,
+          request.requestedRole as GrantRole,
           userId
         ))
       )
@@ -732,7 +608,7 @@ export async function revokeHelper(
         tx,
         resource,
         request.requesterId,
-        request.requestedRole as Role
+        request.requestedRole as GrantRole
       );
     return { resource, userId: request.requesterId, requestId };
   });
@@ -746,7 +622,7 @@ export async function revokeHelper(
 export async function grant(
   resource: AccessResource,
   userId: string,
-  role: Role,
+  role: GrantRole,
   opts?: WriteOptions
 ): Promise<Failure | { granted: boolean }> {
   const { ability, userId: actorId } = await resolveWrite(opts);
@@ -789,7 +665,7 @@ export async function removeGrant(
     await deleteRole(tx, resource, userId);
 
     const approved = await tx.accessRequest.findFirst({
-      where: { requesterId: userId, ...requestResource(resource) },
+      where: { requesterId: userId, ...resourceColumn(resource) },
       select: { id: true, status: true },
     });
     if (approved?.status !== "APPROVED") return { resource, userId };

@@ -87,8 +87,8 @@ export async function getChurchesWithEventManagers(churchIds: string[]) {
     select: {
       id: true,
       name: true,
-      memberships: {
-        where: { role: "EVENT_MANAGER" },
+      grants: {
+        where: { role: "CHURCH_EVENT_MANAGER" },
         select: { user: { select: { id: true, name: true, email: true } } },
         orderBy: { user: { name: "asc" } },
       },
@@ -98,6 +98,6 @@ export async function getChurchesWithEventManagers(churchIds: string[]) {
   return churches.map((c) => ({
     id: c.id,
     name: c.name,
-    eventManagers: c.memberships.map((mb) => mb.user),
+    eventManagers: c.grants.map((g) => g.user),
   }));
 }

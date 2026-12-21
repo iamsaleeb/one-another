@@ -7,6 +7,7 @@ import {
   type Action,
 } from "../ability";
 import type { Grants } from "../grants";
+import { grants } from "../../testing";
 
 // Fixture hierarchy:
 //   c1 â”€â”€ s1 â”€â”€ e2        c2 â”€â”€ s3 â”€â”€ e4
@@ -57,17 +58,6 @@ const ALL_EVENT_ACTIONS: Action[] = [
   "view_attendees",
   "scan_attendees",
 ];
-
-function grants(partial: Partial<Grants>): Grants {
-  return {
-    isPlatformAdmin: false,
-    church: [],
-    organiser: [],
-    series: [],
-    event: [],
-    ...partial,
-  };
-}
 
 describe("guest", () => {
   const ability = buildAbility(null);
@@ -157,9 +147,9 @@ describe("Church CHURCH_ADMIN on c1", () => {
   });
 });
 
-describe("Church EVENT_MANAGER on c1", () => {
+describe("Church CHURCH_EVENT_MANAGER on c1", () => {
   const ability = buildAbility(
-    grants({ church: [{ churchId: "c1", role: "EVENT_MANAGER" }] })
+    grants({ church: [{ churchId: "c1", role: "CHURCH_EVENT_MANAGER" }] })
   );
 
   it("manages every Event and Series in the Church", () => {
@@ -184,9 +174,9 @@ describe("Church EVENT_MANAGER on c1", () => {
   });
 });
 
-describe("Church EVENT_CREATOR on c1", () => {
+describe("Church CHURCH_EVENT_CREATOR on c1", () => {
   const ability = buildAbility(
-    grants({ church: [{ churchId: "c1", role: "EVENT_CREATOR" }] })
+    grants({ church: [{ churchId: "c1", role: "CHURCH_EVENT_CREATOR" }] })
   );
 
   it("may create Events anywhere in the Church", () => {
@@ -313,7 +303,7 @@ describe("Grants are additive", () => {
   it("combines Grants across levels", () => {
     const ability = buildAbility(
       grants({
-        church: [{ churchId: "c2", role: "EVENT_CREATOR" }],
+        church: [{ churchId: "c2", role: "CHURCH_EVENT_CREATOR" }],
         series: [{ seriesId: "s1", role: "SERIES_SESSION_CREATOR" }],
         event: [{ eventId: "e3", role: "EVENT_EDITOR" }],
       })
@@ -328,7 +318,7 @@ describe("Grants are additive", () => {
   it("a lower Grant never narrows a Church Grant", () => {
     const ability = buildAbility(
       grants({
-        church: [{ churchId: "c1", role: "EVENT_MANAGER" }],
+        church: [{ churchId: "c1", role: "CHURCH_EVENT_MANAGER" }],
         event: [{ eventId: "e2", role: "EVENT_EDITOR" }],
       })
     );
@@ -356,9 +346,9 @@ describe("Church Grants cover the Church's Organisers", () => {
     }
   });
 
-  it("EVENT_MANAGER runs Organisers' Events and Series, not the Organisers", () => {
+  it("CHURCH_EVENT_MANAGER runs Organisers' Events and Series, not the Organisers", () => {
     const ability = buildAbility(
-      grants({ church: [{ churchId: "c1", role: "EVENT_MANAGER" }] })
+      grants({ church: [{ churchId: "c1", role: "CHURCH_EVENT_MANAGER" }] })
     );
     expect(ability.can("update", E6)).toBe(true);
     expect(ability.can("update", S4)).toBe(true);
@@ -368,9 +358,9 @@ describe("Church Grants cover the Church's Organisers", () => {
     expect(ability.can("manage_members", O1)).toBe(false);
   });
 
-  it("EVENT_CREATOR creates under any of its Organisers", () => {
+  it("CHURCH_EVENT_CREATOR creates under any of its Organisers", () => {
     const ability = buildAbility(
-      grants({ church: [{ churchId: "c1", role: "EVENT_CREATOR" }] })
+      grants({ church: [{ churchId: "c1", role: "CHURCH_EVENT_CREATOR" }] })
     );
     expect(ability.can("create_event", O1)).toBe(true);
     expect(ability.can("create", event("new", "c1", null, "o2"))).toBe(true);
@@ -462,12 +452,12 @@ describe("create_event agrees with Event create", () => {
   const cases: Array<[string, Grants]> = [
     ["guest-like", grants({})],
     ["platform admin", grants({ isPlatformAdmin: true })],
-    ...(["CHURCH_ADMIN", "EVENT_MANAGER", "EVENT_CREATOR"] as const).map(
-      (role): [string, Grants] => [
-        `Church ${role}`,
-        grants({ church: [{ churchId: "c1", role }] }),
-      ]
-    ),
+    ...(
+      ["CHURCH_ADMIN", "CHURCH_EVENT_MANAGER", "CHURCH_EVENT_CREATOR"] as const
+    ).map((role): [string, Grants] => [
+      `Church ${role}`,
+      grants({ church: [{ churchId: "c1", role }] }),
+    ]),
     ...(["SERIES_MANAGER", "SERIES_SESSION_CREATOR"] as const).map(
       (role): [string, Grants] => [
         `Series ${role}`,
@@ -489,7 +479,7 @@ describe("create_event agrees with Event create", () => {
     [
       "mixed",
       grants({
-        church: [{ churchId: "c2", role: "EVENT_CREATOR" }],
+        church: [{ churchId: "c2", role: "CHURCH_EVENT_CREATOR" }],
         organiser: [{ organiserId: "o2", role: "ORGANISER_MANAGER" }],
         series: [{ seriesId: "s2", role: "SERIES_MANAGER" }],
       }),
@@ -539,7 +529,7 @@ describe("subject-type checks mean 'somewhere'", () => {
       grants({ church: [{ churchId: "c1", role: "CHURCH_ADMIN" }] })
     );
     const manager = buildAbility(
-      grants({ church: [{ churchId: "c1", role: "EVENT_MANAGER" }] })
+      grants({ church: [{ churchId: "c1", role: "CHURCH_EVENT_MANAGER" }] })
     );
     expect(admin.can("manage_members", "Church")).toBe(true);
     expect(manager.can("manage_members", "Church")).toBe(false);
@@ -547,10 +537,10 @@ describe("subject-type checks mean 'somewhere'", () => {
 
   it("create on Series: Church admins and Event managers, not creators", () => {
     const manager = buildAbility(
-      grants({ church: [{ churchId: "c1", role: "EVENT_MANAGER" }] })
+      grants({ church: [{ churchId: "c1", role: "CHURCH_EVENT_MANAGER" }] })
     );
     const creator = buildAbility(
-      grants({ church: [{ churchId: "c1", role: "EVENT_CREATOR" }] })
+      grants({ church: [{ churchId: "c1", role: "CHURCH_EVENT_CREATOR" }] })
     );
     const seriesStaff = buildAbility(
       grants({ series: [{ seriesId: "s1", role: "SERIES_MANAGER" }] })

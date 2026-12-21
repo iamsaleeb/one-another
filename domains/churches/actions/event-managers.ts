@@ -45,7 +45,7 @@ export async function addEventManagerToChurchAction(
   const result = await grant(
     { type: "CHURCH", id: churchId },
     targetUser.id,
-    "EVENT_MANAGER"
+    "CHURCH_EVENT_MANAGER"
   );
   if ("error" in result) return result;
   if (!result.granted)

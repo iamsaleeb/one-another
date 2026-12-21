@@ -16,7 +16,7 @@ import {
 } from "../event-managers";
 
 const role = (userId: string) =>
-  prisma.churchMembership
+  prisma.grant
     .findUnique({ where: { userId_churchId: { userId, churchId: "c1" } } })
     .then((r) => r?.role ?? null);
 
@@ -24,7 +24,7 @@ beforeEach(async () => {
   await makeUser("admin");
   await makeUser("u1");
   await makeChurch("c1");
-  await prisma.churchMembership.create({
+  await prisma.grant.create({
     data: { userId: "admin", churchId: "c1", role: "CHURCH_ADMIN" },
   });
   signInAs(
@@ -41,7 +41,7 @@ describe("addEventManagerToChurchAction", () => {
         email: " U1@test.local ",
       })
     ).toEqual({ success: "Event manager added successfully." });
-    expect(await role("u1")).toBe("EVENT_MANAGER");
+    expect(await role("u1")).toBe("CHURCH_EVENT_MANAGER");
   });
 
   it("says so when they already organise it", async () => {
@@ -76,8 +76,8 @@ describe("addEventManagerToChurchAction", () => {
 
 describe("removeEventManagerFromChurchAction", () => {
   it("removes the event manager", async () => {
-    await prisma.churchMembership.create({
-      data: { userId: "u1", churchId: "c1", role: "EVENT_MANAGER" },
+    await prisma.grant.create({
+      data: { userId: "u1", churchId: "c1", role: "CHURCH_EVENT_MANAGER" },
     });
 
     expect(

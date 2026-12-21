@@ -13,7 +13,7 @@ function myOrganisersWhere(
   ability: AppAbility
 ): Prisma.OrganiserWhereInput {
   const member: Prisma.OrganiserWhereInput = {
-    memberships: { some: { userId } },
+    grants: { some: { userId } },
   };
   // With no rule, accessibleBy gives `{ OR: [] }`, which Prisma renders
   // inside this OR as `1=0 AND ...` and so drops the membership branch.

@@ -9,7 +9,6 @@ jest.mock("@/lib/db", () => ({
     church: { findMany: jest.fn(), findUnique: jest.fn() },
     series: { findMany: jest.fn(), findUnique: jest.fn() },
     user: { findUnique: jest.fn() },
-    churchMembership: { findMany: jest.fn() },
     churchFollower: { findMany: jest.fn(), findUnique: jest.fn() },
     seriesFollower: { findUnique: jest.fn() },
     eventAttendee: { findMany: jest.fn(), findUnique: jest.fn() },

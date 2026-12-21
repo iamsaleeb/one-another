@@ -3,7 +3,8 @@
 import { useState, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Trash2, CircleAlert, CircleCheck } from "lucide-react";
+import { Trash2, CircleAlert } from "lucide-react";
+import { CircleCheck } from "@/components/animate-ui/icons/circle-check";
 import { SectionLabel } from "@/components/section-label";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -130,7 +131,7 @@ export function ChurchEventManagersCard({
         )}
         {removeState.success && (
           <Alert variant="success" className="px-3 py-2 text-xs">
-            <CircleCheck />
+            <CircleCheck animate />
             <AlertDescription>{removeState.success}</AlertDescription>
           </Alert>
         )}

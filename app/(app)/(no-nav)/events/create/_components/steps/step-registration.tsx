@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { PriceInput } from "@/domains/events/components/price-input";
@@ -38,7 +39,10 @@ export function StepRegistration() {
   }, [partialDaysAllowed, form]);
 
   return (
-    <div className="flex flex-col gap-5">
+    <Collapsible
+      open={requiresRegistration ?? false}
+      className="flex flex-col gap-5"
+    >
       <Controller
         control={form.control}
         name="price"
@@ -85,7 +89,7 @@ export function StepRegistration() {
         )}
       />
 
-      {requiresRegistration && (
+      <CollapsibleContent>
         <div className="flex flex-col gap-3 rounded-xl border px-4 py-3">
           <p className="text-sm font-medium">Registration options</p>
 
@@ -148,7 +152,7 @@ export function StepRegistration() {
             />
           )}
         </div>
-      )}
-    </div>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }

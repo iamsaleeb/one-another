@@ -36,3 +36,7 @@ if (typeof HTMLElement !== "undefined") {
       finish() {},
     }) as unknown as Animation;
 }
+
+// Animate UI's icons (components/animate-ui/icons) keep updating their state
+// after a test has ended, which React warns about. None is drawn.
+jest.mock("@animate-ui/react/icons", () => ({ IconWrapper: () => null }));

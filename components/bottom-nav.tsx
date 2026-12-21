@@ -3,20 +3,24 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Church, CalendarDays, Wrench, Bell } from "lucide-react";
 import {
   BottomNavigation,
   BottomNavigationHighlight,
   BottomNavigationHighlightItem,
   BottomNavigationItem,
 } from "@animate-ui/react/primitives/bottom-navigation";
+import { Bell } from "@/components/animate-ui/icons/bell";
+import { CalendarDays } from "@/components/animate-ui/icons/calendar-days";
+import { House } from "@/components/animate-ui/icons/house";
+import { LayoutDashboard } from "@/components/animate-ui/icons/layout-dashboard";
+import { Users } from "@/components/animate-ui/icons/users";
 import { cn } from "@/lib/utils";
 import { MANAGE_ROUTES, isInManage } from "@/lib/manage-routes";
 import { useInboxRead } from "@/domains/notifications/components/inbox-read-provider";
 
 const publicTabs = [
-  { label: "Home", href: "/", icon: Home },
-  { label: "Churches", href: "/churches", icon: Church },
+  { label: "Home", href: "/", icon: House },
+  { label: "Churches", href: "/churches", icon: Users },
 ];
 
 const authTabs = [
@@ -24,7 +28,11 @@ const authTabs = [
   { label: "Inbox", href: "/inbox", icon: Bell },
 ];
 
-const manageTab = { label: "Manage", href: MANAGE_ROUTES.hub, icon: Wrench };
+const manageTab = {
+  label: "Manage",
+  href: MANAGE_ROUTES.hub,
+  icon: LayoutDashboard,
+};
 
 interface BottomNavProps {
   isAuthenticated?: boolean;
@@ -111,7 +119,7 @@ export function BottomNav({
                       )}
                     >
                       <div className="relative">
-                        <Icon className="size-5" />
+                        <Icon className="size-5" animate={active === href} />
                         {dot && (
                           <span className="bg-destructive absolute -top-0.5 -right-0.5 size-2 rounded-full" />
                         )}

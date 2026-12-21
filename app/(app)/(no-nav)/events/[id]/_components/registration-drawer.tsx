@@ -3,8 +3,8 @@
 import { useState, useTransition } from "react";
 import { useForm, useWatch, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check } from "lucide-react";
 import { toast } from "sonner";
+import { Check } from "@/components/animate-ui/icons/check";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -19,6 +19,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import {
   Drawer,
+  DrawerBody,
   DrawerContent,
   DrawerDescription,
   DrawerHeader,
@@ -228,10 +229,10 @@ export function RegistrationDrawer({
 
         {showSummary ? (
           <>
-            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-2">
+            <DrawerBody>
               <div className="flex items-center gap-2">
                 <div className="bg-primary/10 flex size-8 shrink-0 items-center justify-center rounded-full">
-                  <Check className="text-primary size-4" />
+                  <Check className="text-primary size-4" animate />
                 </div>
                 <p className="text-sm font-medium">
                   You&apos;re registered for {eventTitle}
@@ -250,7 +251,7 @@ export function RegistrationDrawer({
                   ))}
                 </div>
               )}
-            </div>
+            </DrawerBody>
 
             <DrawerFooter className="shrink-0">
               {canEdit && collectsAnything(collects) && (
@@ -278,7 +279,7 @@ export function RegistrationDrawer({
           </>
         ) : (
           <>
-            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-2">
+            <DrawerBody>
               {serverError && (
                 <Alert variant="destructive">
                   <AlertDescription>{serverError}</AlertDescription>
@@ -337,7 +338,7 @@ export function RegistrationDrawer({
                   disabled={isPending}
                 />
               )}
-            </div>
+            </DrawerBody>
 
             <DrawerFooter className="shrink-0">
               <div className="flex gap-2">

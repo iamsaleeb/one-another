@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Check } from "lucide-react";
+import { Check } from "@/components/animate-ui/icons/check";
 import { Button } from "@/components/ui/button";
 import {
   followSeriesAction,
@@ -64,7 +64,7 @@ export function FollowSeriesButton({
           variant={optimisticFollowing ? "outline" : "default"}
           className={optimisticFollowing ? "gap-1.5" : ""}
         >
-          {optimisticFollowing && <Check className="size-4" />}
+          {optimisticFollowing && <Check className="size-4" animate />}
           {/* Following a Series saves every session, so it reads as saving. */}
           {optimisticFollowing ? "Saved" : "Save series"}
         </Button>

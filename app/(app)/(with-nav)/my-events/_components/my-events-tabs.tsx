@@ -1,18 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { InfiniteEventList } from "@/domains/events/components/infinite-event-list";
 import {
   loadMoreMyEventsAction,
   loadMoreMyRegistrationsAction,
 } from "@/domains/events/actions/pagination";
 import type { EventCardItem } from "@/lib/types/pagination";
-
-type ActiveFilter = "upcoming" | "registered";
-
-const isActiveFilter = (v: string): v is ActiveFilter =>
-  v === "upcoming" || v === "registered";
 
 interface Page {
   items: EventCardItem[];
@@ -30,51 +24,30 @@ export function MyEventsTabs({
   upcomingPage,
   registeredPage,
 }: MyEventsTabsProps) {
-  const [active, setActive] = useState<ActiveFilter>("upcoming");
-
   return (
-    <div className="flex flex-col gap-5 px-4 pt-2">
+    <Tabs defaultValue="upcoming" className="gap-5 px-4 pt-2">
       <div className="bg-muted/20 sticky top-0 z-10 pt-2 backdrop-blur-sm">
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          spacing={2}
-          value={active}
-          onValueChange={(value) => {
-            if (isActiveFilter(value)) setActive(value);
-          }}
-        >
-          <ToggleGroupItem
-            value="upcoming"
-            className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-          >
-            Upcoming
-          </ToggleGroupItem>
-          <ToggleGroupItem
-            value="registered"
-            className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-          >
-            Registered
-          </ToggleGroupItem>
-        </ToggleGroup>
+        <TabsList>
+          <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
+          <TabsTrigger value="registered">Registered</TabsTrigger>
+        </TabsList>
       </div>
-
-      {active === "upcoming" && (
+      <TabsContent value="upcoming">
         <InfiniteEventList
           initialItems={upcomingPage.items}
           initialCursor={upcomingPage.nextCursor}
           loadMore={loadMoreMyEventsAction}
           emptyMessage="Nothing saved yet"
         />
-      )}
-      {active === "registered" && (
+      </TabsContent>
+      <TabsContent value="registered">
         <InfiniteEventList
           initialItems={registeredPage.items}
           initialCursor={registeredPage.nextCursor}
           loadMore={loadMoreMyRegistrationsAction}
           emptyMessage="No registrations yet"
         />
-      )}
-    </div>
+      </TabsContent>
+    </Tabs>
   );
 }

@@ -9,7 +9,7 @@ import {
   useTransition,
 } from "react";
 import { useRouter } from "next/navigation";
-import { Bell } from "lucide-react";
+import { Bell } from "@/components/animate-ui/icons/bell";
 import { NotificationItem } from "@/domains/notifications/components/notification-item";
 import { useInboxRead } from "@/domains/notifications/components/inbox-read-provider";
 import {
@@ -27,9 +27,12 @@ import {
 } from "@/components/ui/empty";
 import { ItemGroup, ItemSeparator } from "@/components/ui/item";
 import { Spinner } from "@/components/ui/spinner";
+import { TabsContent } from "@/components/ui/tabs";
 import type { InboxNotification } from "@/domains/notifications/inbox";
 import type { InboxFilter } from "./types";
 
+// The Inbox's two tab panels. One component, so both share the notifications
+// loaded so far and what has been marked read.
 export function NotificationList({
   initialNotifications,
   hasMore: initialHasMore,
@@ -86,58 +89,65 @@ export function NotificationList({
     });
   }
 
-  const displayed =
-    filter === "unread"
-      ? shownNotifications.filter((n) => n.readAt === null)
-      : shownNotifications;
+  function renderPanel(displayed: InboxNotification[], emptyTitle: string) {
+    if (displayed.length === 0) {
+      return (
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Bell animateOnView />
+            </EmptyMedia>
+            <EmptyTitle>{emptyTitle}</EmptyTitle>
+            <EmptyDescription>You&apos;re all caught up</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      );
+    }
 
-  if (displayed.length === 0) {
     return (
-      <Empty>
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <Bell />
-          </EmptyMedia>
-          <EmptyTitle>
-            {filter === "unread"
-              ? "No unread notifications"
-              : "No notifications yet"}
-          </EmptyTitle>
-          <EmptyDescription>You&apos;re all caught up</EmptyDescription>
-        </EmptyHeader>
-      </Empty>
+      <div className="flex flex-col gap-4 px-4 pb-6">
+        <Card className="gap-0 overflow-hidden py-0">
+          <ItemGroup>
+            {displayed.map((n, i) => (
+              <Fragment key={n.id}>
+                {i > 0 && <ItemSeparator />}
+                <NotificationItem notification={n} />
+              </Fragment>
+            ))}
+          </ItemGroup>
+        </Card>
+        {hasMore && (
+          <Button
+            variant="outline"
+            className="w-full"
+            onClick={handleLoadMore}
+            disabled={isPending}
+          >
+            {isPending ? (
+              <>
+                <Spinner />
+                Loading...
+              </>
+            ) : (
+              "Load more"
+            )}
+          </Button>
+        )}
+      </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-4 px-4 pb-6">
-      <Card className="gap-0 overflow-hidden py-0">
-        <ItemGroup>
-          {displayed.map((n, i) => (
-            <Fragment key={n.id}>
-              {i > 0 && <ItemSeparator />}
-              <NotificationItem notification={n} />
-            </Fragment>
-          ))}
-        </ItemGroup>
-      </Card>
-      {hasMore && (
-        <Button
-          variant="outline"
-          className="w-full"
-          onClick={handleLoadMore}
-          disabled={isPending}
-        >
-          {isPending ? (
-            <>
-              <Spinner />
-              Loading...
-            </>
-          ) : (
-            "Load more"
-          )}
-        </Button>
-      )}
-    </div>
+    <>
+      <TabsContent value="all">
+        {renderPanel(shownNotifications, "No notifications yet")}
+      </TabsContent>
+      <TabsContent value="unread">
+        {renderPanel(
+          shownNotifications.filter((n) => n.readAt === null),
+          "No unread notifications"
+        )}
+      </TabsContent>
+    </>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { NotificationList } from "./notification-list";
 import type { InboxNotification } from "@/domains/notifications/inbox";
 import { isInboxFilter, type InboxFilter } from "./types";
@@ -21,31 +21,18 @@ export function InboxTabs({
   const listKey = `${initialNotifications.length}-${initialNotifications[0]?.readAt ?? "unread"}`;
 
   return (
-    <div className="flex flex-col gap-5 pt-2">
+    <Tabs
+      value={active}
+      onValueChange={(value) => {
+        if (isInboxFilter(value)) setActive(value);
+      }}
+      className="gap-5 pt-2"
+    >
       <div className="bg-muted/20 sticky top-0 z-10 px-4 pt-2 backdrop-blur-sm">
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          spacing={2}
-          value={active}
-          onValueChange={(value) => {
-            // Empty string means clicking the active item (deselect attempt); keep current tab
-            if (isInboxFilter(value)) setActive(value);
-          }}
-        >
-          <ToggleGroupItem
-            value="all"
-            className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-          >
-            All
-          </ToggleGroupItem>
-          <ToggleGroupItem
-            value="unread"
-            className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-          >
-            Unread
-          </ToggleGroupItem>
-        </ToggleGroup>
+        <TabsList>
+          <TabsTrigger value="all">All</TabsTrigger>
+          <TabsTrigger value="unread">Unread</TabsTrigger>
+        </TabsList>
       </div>
       <NotificationList
         key={listKey}
@@ -53,6 +40,6 @@ export function InboxTabs({
         hasMore={hasMore}
         filter={active}
       />
-    </div>
+    </Tabs>
   );
 }

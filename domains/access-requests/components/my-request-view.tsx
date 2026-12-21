@@ -3,7 +3,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { AccessRequestStatus, ResourceType } from "@prisma/client";
-import { CircleAlert, CircleCheck } from "lucide-react";
+import { CircleAlert } from "lucide-react";
+import { CircleCheck } from "@/components/animate-ui/icons/circle-check";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
@@ -95,7 +96,7 @@ export function MyRequestView({
 
       {status === "APPROVED" && (
         <Alert variant="success">
-          <CircleCheck />
+          <CircleCheck animate />
           <AlertTitle>You now have access</AlertTitle>
         </Alert>
       )}

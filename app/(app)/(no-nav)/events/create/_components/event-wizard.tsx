@@ -12,7 +12,8 @@ import { useEventAutoSave } from "./use-event-auto-save";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { CloudUpload, Check, CircleAlert } from "lucide-react";
+import { CloudUpload, CircleAlert } from "lucide-react";
+import { Check } from "@/components/animate-ui/icons/check";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -413,7 +414,7 @@ export function EventWizard({
               )}
             >
               {autoSaveStatus === "saved" ? (
-                <Check />
+                <Check animate />
               ) : autoSaveStatus === "saving" ? (
                 <Spinner />
               ) : autoSaveStatus === "error" ? (

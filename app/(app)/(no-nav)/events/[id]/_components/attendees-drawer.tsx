@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/empty";
 import {
   Drawer,
+  DrawerBody,
   DrawerContent,
   DrawerHeader,
   DrawerTitle,
@@ -64,7 +65,7 @@ export function AttendeesDrawer({
           </DrawerTitle>
         </DrawerHeader>
 
-        <div className="flex max-h-[60dvh] flex-col gap-3 overflow-y-auto px-4 pb-2">
+        <DrawerBody className="gap-3">
           {count === 0 ? (
             <Empty>
               <EmptyHeader>
@@ -134,7 +135,7 @@ export function AttendeesDrawer({
               );
             })
           )}
-        </div>
+        </DrawerBody>
 
         <DrawerFooter>
           <DrawerClose asChild>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Check } from "lucide-react";
+import { Check } from "@/components/animate-ui/icons/check";
 import { Button } from "@/components/ui/button";
 import {
   followChurchAction,
@@ -51,7 +51,7 @@ export function FollowButton({
       className={following ? "gap-1.5" : ""}
       aria-pressed={following}
     >
-      {following && <Check className="size-4" />}
+      {following && <Check className="size-4" animate />}
       {following ? "Following" : "Follow"}
     </Button>
   );

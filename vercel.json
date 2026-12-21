@@ -3,10 +3,15 @@
   "git": {
     "deploymentEnabled": false
   },
-  "crons": [
-    {
-      "path": "/api/cron/process-notifications",
-      "schedule": "0 0 * * *"
+  "functions": {
+    "app/api/cron/process-notifications/route.ts": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
     }
-  ]
+  },
+  "schedules": {
+    "process-notifications": {
+      "schedule": "0 0 * * *",
+      "function": "api/cron/process-notifications"
+    }
+  }
 }

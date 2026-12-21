@@ -4,8 +4,8 @@ import { NotificationType, type Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { firebaseSender, type PushSender } from "./push";
 
-// Runs may overlap (the cron is pinged every few seconds), so each claims its
-// rows first: a claimed row belongs to one run until its lease expires. A run
+// Runs may overlap (a schedule can fire twice), so each claims its rows first: a
+// claimed row belongs to one run until its lease expires. A run
 // that crashes leaves its leases to expire, and the rows go out on a later
 // run. The lease outlives the route's maxDuration, so a live run never loses
 // a row to another. A run only marks rows it still holds: refreshing a row

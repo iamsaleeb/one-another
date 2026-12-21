@@ -11,7 +11,6 @@ export const authConfig = {
       const isPublicPage =
         nextUrl.pathname.startsWith("/terms") ||
         nextUrl.pathname.startsWith("/privacy") ||
-        nextUrl.pathname === "/api/cron/process-notifications" ||
         nextUrl.pathname === "/" ||
         nextUrl.pathname.startsWith("/churches") ||
         nextUrl.pathname === "/series" ||

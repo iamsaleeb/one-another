@@ -215,7 +215,7 @@ Push notifications are delivered via [Firebase Cloud Messaging (FCM)](https://fi
 
 1. **Token registration** — When the app opens on a native device, `PushNotificationProvider` requests permission and registers with FCM. The FCM token is sent to `/api/push/register-token` and stored in the `PushToken` table.
 2. **Scheduling** — Server actions write rows to the `ScheduledNotification` table when users attend events. Each row contains the user ID, notification type, scheduled time, and message payload.
-3. **Delivery** — An external cron service (cron-job.org) calls `GET /api/cron/event-reminders` every minute. The handler checks the user's opt-out preferences and sends via `firebase-admin` `sendEachForMulticast`.
+3. **Delivery** — A daily Vercel Schedule calls the private function `app/api/cron/process-notifications`. The handler checks the user's opt-out preferences and sends via `firebase-admin` `sendEachForMulticast`.
 4. **Stale token cleanup** — Tokens that FCM rejects as invalid or unregistered are automatically deleted from the database.
 
 ### Notification types
@@ -236,14 +236,27 @@ Push notifications are delivered via [Firebase Cloud Messaging (FCM)](https://fi
 
 > **Important:** `FIREBASE_PRIVATE_KEY` must use literal `\n` for newlines in `.env.local`, not actual line breaks.
 
-### Cron job setup
+### Scheduled delivery
 
-Notification delivery runs via a [Vercel Cron Job](https://vercel.com/docs/cron-jobs) configured in `vercel.json`. Vercel automatically generates and injects `CRON_SECRET` — no manual setup required.
+Notification delivery runs on a static [Vercel Schedule](https://vercel.com/docs/schedules), `process-notifications` in `vercel.json`, once a day at 00:00 UTC. Its function has the `schedule/v1beta` trigger, so on Vercel it has no public URL and only the scheduler can call it: there is no secret to configure. Schedules start active in production and inactive in preview and staging.
 
-The cron runs once per day on Hobby plans, or up to once per minute on Pro. To trigger the endpoint manually during local development:
+Until this runs more often, notifications can arrive up to a day late, in the inbox as well as by push, and a reminder for an event that has already started is not pushed.
+
+To run it once in production, use `vercel schedules invoke process-notifications`. During local development, send the headers the scheduler would:
 
 ```powershell
-Invoke-RestMethod -Uri "http://localhost:3000/api/cron/process-notifications"
+Invoke-RestMethod -Method Post -Uri "http://localhost:3000/api/cron/process-notifications" -Headers @{
+  "ce-specversion" = "1.0"
+  "ce-type" = "com.vercel.schedule.v1beta"
+  "ce-source" = "local"
+  "ce-id" = "local"
+  "ce-vssscheduledat" = (Get-Date).ToUniversalTime().ToString("o")
+  "ce-vssscheduleid" = "local"
+  "ce-vssschedulename" = "process-notifications"
+  "ce-vssnamespace" = "default"
+  "ce-vssschedulesource" = "static"
+  "ce-vssexpression" = "0 0 * * *"
+}
 ```
 
 ### User preferences

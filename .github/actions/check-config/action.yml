@@ -24,7 +24,7 @@ runs:
         MISSING=""
         [ -n "$DATABASE_URL" ] || MISSING="DATABASE_URL (GitHub $ENVIRONMENT environment secret)"
         NAMES=$(vercel env ls "$ENVIRONMENT" --json --token="$VERCEL_TOKEN" | jq -r '.envs[].key')
-        for NAME in AUTH_SECRET BLOB_READ_WRITE_TOKEN CRON_SECRET DATABASE_URL \
+        for NAME in AUTH_SECRET BLOB_READ_WRITE_TOKEN DATABASE_URL \
           FIREBASE_CLIENT_EMAIL FIREBASE_PRIVATE_KEY FIREBASE_PROJECT_ID \
           NEXT_PUBLIC_SITE_URL RESEND_API_KEY RESEND_FROM_EMAIL; do
           grep -qx "$NAME" <<< "$NAMES" || MISSING="$MISSING $NAME (Vercel)"

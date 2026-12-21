@@ -212,6 +212,27 @@ describe("requestOtpAction", () => {
       expect(result).toEqual({ devCode: "000000" });
     });
 
+    it("isn't rate limited, as no email is sent", async () => {
+      process.env.VERCEL_ENV = "preview";
+      process.env.OTP_DEV_BYPASS = "true";
+      mockIsRateLimited.mockResolvedValue(true);
+
+      const result = await requestOtpAction({ email: "user@example.com" });
+
+      expect(result).toEqual({ devCode: "000000" });
+    });
+
+    it("leaves production rate limited, even when asked for", async () => {
+      process.env.VERCEL_ENV = "production";
+      process.env.OTP_DEV_BYPASS = "true";
+      mockIsRateLimited.mockResolvedValue(true);
+
+      const result = await requestOtpAction({ email: "user@example.com" });
+
+      expect(result.error).toMatch(/too many requests/i);
+      expect(mockStoreOtp).not.toHaveBeenCalled();
+    });
+
     it.each([
       ["production, even when asked for", "production", "true"],
       ["a preview that doesn't ask for it", "preview", undefined],

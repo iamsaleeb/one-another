@@ -31,7 +31,10 @@ export async function requestOtpAction(
 
   const { email } = parsed.data;
 
-  if (await codeRequestLimited(email)) {
+  // The limits are on emails sent. The test code sends none, and testers share
+  // the seeded accounts, so they would lock each other out.
+  const acceptsDevCode = devSignInEnabled();
+  if (!acceptsDevCode && (await codeRequestLimited(email))) {
     return {
       error: "Too many requests. Please wait a moment before trying again.",
     };
@@ -39,7 +42,6 @@ export async function requestOtpAction(
 
   // The account itself is made on sign-in (see signInWithCode), not here, so
   // asking for codes leaves no rows behind.
-  const acceptsDevCode = devSignInEnabled();
   const otp = acceptsDevCode ? DEV_SIGN_IN_CODE : generateOtp();
   await storeOtp(`auth:${email}`, otp);
 

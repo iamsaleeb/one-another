@@ -20,41 +20,29 @@ jobs:
 
   deploy:
     name: Deploy preview
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
     needs: checks
-    environment: preview
+    uses: ./.github/workflows/deploy-to-vercel.yml
+    with:
+      environment: preview
+      # PRs share one database, and each may have different migrations
+      reset: true
+      demo: true
+    secrets: inherit
+
+  comment:
+    name: Comment preview URL
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: deploy
     permissions:
       contents: read
       pull-requests: write
-    env:
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
     steps:
       - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-        with:
-          vercel: true
-
-      - name: Wipe and reseed preview database
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: |
-          npx prisma migrate reset --force
-          npx ts-node --compiler-options '{"module":"CommonJS"}' prisma/seed.ts
-
-      # The seeded test accounts sign in with 000000 (see devSignInEnabled).
-      - name: Deploy to Vercel
-        id: deploy
-        uses: ./.github/actions/vercel-deploy
-        with:
-          args: --env OTP_DEV_BYPASS=true
-
       - name: Comment preview URL on PR
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PREVIEW_URL: ${{ steps.deploy.outputs.url }}
+          PREVIEW_URL: ${{ needs.deploy.outputs.url }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
         run: |

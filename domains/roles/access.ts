@@ -329,8 +329,8 @@ interface RequestRow {
   organiserId: string | null;
 }
 
-// The resource an Access request is on. The CHECK constraint guarantees
-// exactly one id is set.
+// The resource an Access request is on. requestResource sets
+// exactly one id.
 function resourceOf(request: RequestRow): AccessResource {
   const id =
     request.eventId ??

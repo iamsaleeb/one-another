@@ -1,0 +1,166 @@
+name: Deploy to Vercel
+
+# The steps of every deploy: check the configuration, migrate, build, smoke
+# test. Called by preview-deploy.yml, deploy-staging.yml and deploy.yml, so what
+# works on a preview works the same way in production.
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: Name of the environment, the same in GitHub and Vercel
+        required: true
+        type: string
+      ref:
+        description: Commit to deploy; the one that triggered the run if empty
+        default: ""
+        type: string
+      site:
+        description: Address people visit; the deployment's own URL if empty
+        default: ""
+        type: string
+      vercel-args:
+        description: Arguments for `vercel deploy`, separated by spaces
+        default: ""
+        type: string
+      reset:
+        description: Wipe the database and rebuild it, instead of migrating it
+        default: false
+        type: boolean
+      demo:
+        description: >-
+          Replace all data with the seed, and let its accounts sign in with
+          000000 (see devSignInEnabled). Never for production.
+        default: false
+        type: boolean
+      promote:
+        description: Make the deployment live once it passes the smoke test
+        default: false
+        type: boolean
+    outputs:
+      url:
+        description: URL of the deployment
+        value: ${{ jobs.deploy.outputs.url }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    # Named explicitly for pipefail
+    shell: bash
+
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ inputs.site || steps.deploy.outputs.url }}
+    outputs:
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      ENVIRONMENT: ${{ inputs.environment }}
+      SITE: ${{ inputs.site }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - name: Refuse demo data in production
+        if: inputs.environment == 'production' && (inputs.demo || inputs.reset)
+        run: |
+          echo "::error::demo and reset delete data, so production can't use them"
+          exit 1
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: ./.github/actions/setup
+      - name: Install the Vercel CLI
+        run: npm install -g vercel@65.1.0
+
+      # Before migrating: a missing variable should not leave the database
+      # migrated and the deploy failed.
+      - name: Check configuration
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          REQUIRED="AUTH_SECRET BLOB_READ_WRITE_TOKEN DATABASE_URL
+            FIREBASE_CLIENT_EMAIL FIREBASE_PRIVATE_KEY FIREBASE_PROJECT_ID
+            RESEND_API_KEY RESEND_FROM_EMAIL"
+          # Each preview has its own address, so there is no one value to set
+          [ "$ENVIRONMENT" = preview ] || REQUIRED="$REQUIRED NEXT_PUBLIC_SITE_URL"
+
+          MISSING=""
+          [ -n "$DATABASE_URL" ] || MISSING=" DATABASE_URL (GitHub environment secret)"
+          NAMES=$(vercel env ls "$ENVIRONMENT" --json --token="$VERCEL_TOKEN" | jq -r '.envs[].key')
+          for NAME in $REQUIRED; do
+            grep -qx "$NAME" <<< "$NAMES" || MISSING="$MISSING $NAME (Vercel)"
+          done
+          if [ -n "$MISSING" ]; then
+            echo "::error::$ENVIRONMENT is missing:$MISSING"
+            exit 1
+          fi
+
+      # In production the live version keeps running against the migrated database
+      # until the new one is promoted, so a migration must not break the release
+      # before it.
+      - name: Migrate the database
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          MIGRATE: ${{ inputs.reset && 'reset --force' || 'deploy' }}
+        # Unquoted on purpose, to split the arguments
+        run: npx prisma migrate $MIGRATE
+
+      - name: Seed the database
+        if: inputs.demo
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npx prisma db seed
+
+      - name: Build and deploy
+        id: deploy
+        env:
+          ARGS: ${{ inputs.vercel-args }} ${{ inputs.demo && '--env OTP_DEV_BYPASS=true' || '' }}
+        run: |
+          # The step runs with bash -e: catch a failure here, or it exits unexplained
+          DEPLOY_EXIT=0
+          # Unquoted on purpose, to split the arguments
+          DEPLOY_OUTPUT=$(vercel deploy $ARGS --token="$VERCEL_TOKEN" 2>&1) || DEPLOY_EXIT=$?
+          echo "$DEPLOY_OUTPUT"
+          URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.vercel\.app' <<< "$DEPLOY_OUTPUT" | tail -1) || true
+          if [ $DEPLOY_EXIT -ne 0 ]; then
+            # The output above can stop before the error that failed the build
+            [ -z "$URL" ] || vercel inspect "$URL" --logs --token="$VERCEL_TOKEN" 2>&1 | tail -n 80 || true
+            echo "::error::Vercel deployment failed (exit $DEPLOY_EXIT)"
+            exit $DEPLOY_EXIT
+          fi
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+
+      # `vercel curl` because deployments are behind Vercel login. No --token: it
+      # would be passed on to curl. The CLI reads VERCEL_TOKEN instead.
+      - name: Smoke test
+        env:
+          DEPLOY_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          for PAGE in /api/health /login /series; do
+            echo "$PAGE"
+            vercel curl "$PAGE" --deployment "$DEPLOY_URL" -- \
+              --fail --silent --show-error --output /dev/null --max-time 30 \
+              --retry 3 --retry-all-errors
+          done
+
+      - name: Go live
+        if: inputs.promote
+        env:
+          DEPLOY_URL: ${{ steps.deploy.outputs.url }}
+        run: vercel promote "$DEPLOY_URL" --yes --timeout 5m --token="$VERCEL_TOKEN"
+
+      - name: Check the live site
+        if: inputs.promote
+        run: |
+          if ! curl --fail --silent --show-error --output /dev/null --max-time 30 \
+            --retry 5 --retry-delay 5 --retry-all-errors "$SITE/api/health"; then
+            echo "::error::$SITE is live but unhealthy. Roll back: Vercel > one-another > Instant Rollback"
+            exit 1
+          fi

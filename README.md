@@ -159,6 +159,10 @@ Staging is https://staging.one-another.app. Each deploy migrates its database,
 then reseeds it, so anything entered there is lost at the next merge. The seeded
 accounts sign in with `000000`, as on previews.
 
+All three run the same steps (`deploy-to-vercel.yml`): check that the
+environment's variables are set, migrate, deploy, smoke test. Staging and
+production need one more variable than previews, `NEXT_PUBLIC_SITE_URL`.
+
 A production deploy waits for CI on the release commit, runs the migrations,
 builds without going live, smoke tests that build, then promotes it.
 

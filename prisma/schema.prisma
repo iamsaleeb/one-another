@@ -200,7 +200,7 @@ model Event {
   requiresRegistration Boolean                @default(false) @map("requires_registration")
   // Registration rules, enforced by the app and shared by every Category.
   // Unset or off unless the Event requires registration. A capacity is
-  // positive (a CHECK constraint in the migration); null means no limit.
+  // positive (the event validation checks it); null means no limit.
   capacity             Int?
   // Attendees choose which of the Event's days they come to. Only a Category
   // that allows it may turn it on.
@@ -577,8 +577,8 @@ enum AccessRequestStatus {
 }
 
 // An Access request (see GLOSSARY.md). Exactly one of eventId / seriesId /
-// churchId is set, the one resourceType names (a CHECK constraint in the
-// migration), so a request goes when its resource does. gaveGrant records
+// churchId / organiserId is set, the one resourceType names (by the app; the
+// database does not check it), so a request goes when its resource does. gaveGrant records
 // whether approving it created the requester's role, which is what revoking
 // it may take back.
 model AccessRequest {

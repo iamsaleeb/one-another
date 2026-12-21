@@ -1,7 +1,20 @@
+import { readdirSync } from "node:fs";
 import type { NextConfig } from "next";
+
+// Migration folders start with a timestamp, so the last by name is the newest
+const latestMigration = readdirSync("prisma/migrations", {
+  withFileTypes: true,
+})
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name)
+  .sort()
+  .at(-1);
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // Fixed at build time: the migrations aren't deployed with the app. Lets
+  // /api/health tell whether its database is migrated.
+  env: { LATEST_MIGRATION: latestMigration },
   // The behaviour so far, now stated. `true` prefetches one shell per route and
   // changes how navigation feels; Next.js 17 makes it the only option.
   partialPrefetching: false,

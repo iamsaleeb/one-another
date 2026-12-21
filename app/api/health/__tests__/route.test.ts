@@ -13,7 +13,7 @@ import { GET } from "../route";
 
 const mockQuery = prisma.$queryRaw as jest.Mock;
 
-it("is healthy when the database answers", async () => {
+it("is healthy when the migration is found", async () => {
   mockQuery.mockResolvedValue([{ "?column?": 1 }]);
   const response = await GET();
   expect(response.status).toBe(200);
@@ -27,5 +27,8 @@ it("is unhealthy, without saying why, when the database doesn't", async () => {
   const response = await GET();
   expect(response.status).toBe(503);
   expect(await response.json()).toEqual({ ok: false });
-  expect(error).toHaveBeenCalledWith("[health] database unreachable:", failure);
+  expect(error).toHaveBeenCalledWith(
+    "[health] database check failed:",
+    failure
+  );
 });

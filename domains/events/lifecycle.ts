@@ -378,27 +378,27 @@ async function withdrawCancelledNotice(db: Db, eventId: string) {
 // ---------------------------------------------------------------------------
 // Stale pages
 
-interface Stale {
+interface Stale extends Pick<Home, "churchId" | "seriesId"> {
   id: string;
-  churchIds: Array<string | null>;
-  seriesIds: Array<string | null>;
+  // Still a draft once the change commits.
+  isDraft?: boolean;
   // The Event joined or left the public Church lists.
   listsChanged?: boolean;
 }
 
 function invalidate(...events: Stale[]) {
   const tags = new Set<string>();
-  for (const { id, churchIds, seriesIds, listsChanged } of events) {
-    const churches = churchIds.filter((c): c is string => !!c);
-    const series = seriesIds.filter((s): s is string => !!s);
-
-    tags.add("events-list");
+  for (const { id, churchId, seriesId, isDraft, listsChanged } of events) {
     tags.add(`event-${id}`);
     tags.add(`event-questions-${id}`);
-    if (listsChanged && churches.length > 0) tags.add("churches");
-    churches.forEach((c) => tags.add(`church-${c}`));
-    if (series.length > 0) tags.add("series");
-    series.forEach((s) => tags.add(`series-${s}`));
+    // Public pages show published Events only, and drafts auto-save as they
+    // are typed, so a draft leaves those pages cached.
+    if (isDraft) continue;
+
+    tags.add("events-list");
+    tags.add(`church-${churchId}`);
+    if (listsChanged) tags.add("churches");
+    if (seriesId) tags.add("series").add(`series-${seriesId}`);
   }
   tags.forEach((tag) => updateTag(tag));
 }
@@ -457,12 +457,7 @@ export async function createEvent(
   );
   if (failed(result)) return result;
 
-  invalidate({
-    id: result.id,
-    churchIds: [result.churchId],
-    seriesIds: [result.seriesId],
-    listsChanged: !isDraft,
-  });
+  invalidate({ ...result, isDraft, listsChanged: !isDraft });
   return { id: result.id };
 }
 
@@ -611,12 +606,7 @@ export async function saveEvent(
       if (publishing && seriesId)
         await notifySeriesFollowers(tx, seriesId, n.fields.title, id);
 
-      return {
-        id,
-        churchIds: [existing.churchId, churchId],
-        seriesIds: [seriesId],
-        listsChanged: publishing,
-      };
+      return { id, churchId, seriesId, isDraft, listsChanged: publishing };
     },
     TRANSACTION
   );
@@ -635,6 +625,7 @@ export async function cancelEvent(
 
   const result = await prisma.$transaction(
     async (tx): Promise<{ error: string } | Stale> => {
+      await lockEvent(tx, id);
       const event = await findForAction(tx, ability, "update", id, {
         churchId: true,
         title: true,
@@ -654,7 +645,7 @@ export async function cancelEvent(
       if (event.seriesId) await withdrawSeriesSession(tx, event.seriesId, id);
       await notifyAudienceCancelled(tx, id, event.title);
 
-      return { id, churchIds: [event.churchId], seriesIds: [event.seriesId] };
+      return { id, ...event };
     },
     TRANSACTION
   );
@@ -672,6 +663,7 @@ export async function uncancelEvent(
 
   const result = await prisma.$transaction(
     async (tx): Promise<{ error: string } | Stale> => {
+      await lockEvent(tx, id);
       const event = await findForAction(tx, ability, "update", id, {
         churchId: true,
         seriesId: true,
@@ -688,7 +680,7 @@ export async function uncancelEvent(
       await syncReminders(tx, id);
       await withdrawCancelledNotice(tx, id);
 
-      return { id, churchIds: [event.churchId], seriesIds: [event.seriesId] };
+      return { id, ...event };
     },
     TRANSACTION
   );
@@ -706,6 +698,7 @@ export async function deleteEvent(
 
   const result = await prisma.$transaction(
     async (tx): Promise<{ error: string } | Stale> => {
+      await lockEvent(tx, id);
       const event = await findForAction(tx, ability, "delete", id, {
         churchId: true,
         seriesId: true,
@@ -718,7 +711,7 @@ export async function deleteEvent(
 
       await tx.event.delete({ where: scopedTo(ability, "delete", id) });
 
-      return { id, churchIds: [event.churchId], seriesIds: [event.seriesId] };
+      return { id, ...event };
     },
     TRANSACTION
   );
@@ -748,6 +741,8 @@ const ENDED = "This event has ended.";
 const FULLY_BOOKED = "Sorry, this event is fully booked.";
 const NO_REGISTRATION = "This event doesn't take registrations.";
 
+// Taken before reading an Event to change it, so the read sees what a
+// concurrent save or publish committed.
 async function lockEvent(tx: Db, id: string) {
   await tx.$queryRaw`SELECT 1 FROM events WHERE id = ${id} FOR UPDATE`;
 }
@@ -1022,14 +1017,7 @@ export async function organiserDeleted(
     data: { organiserId: null },
   });
 
-  return () =>
-    invalidate(
-      ...events.map((e) => ({
-        id: e.id,
-        churchIds: [e.churchId],
-        seriesIds: [e.seriesId],
-      }))
-    );
+  return () => invalidate(...events);
 }
 
 // The user's account is about to be deleted, and their registrations with it:
@@ -1069,12 +1057,5 @@ export async function seriesDeleted(
   // registered for.
   for (const { id } of events) await syncReminders(tx, id);
 
-  return () =>
-    invalidate(
-      ...events.map((e) => ({
-        id: e.id,
-        churchIds: [e.churchId],
-        seriesIds: [seriesId],
-      }))
-    );
+  return () => invalidate(...events.map((e) => ({ ...e, seriesId })));
 }

@@ -309,7 +309,11 @@ export function EventWizard({
       }
       markPublished();
       toast.success(published ? "Changes saved" : "Event published!");
-      router.push(`/events/${id}`);
+      // Saving a published Event returns to it; publishing opens it.
+      router.push(
+        `/events/${id}`,
+        published ? { transitionTypes: ["nav-back"] } : undefined
+      );
     } finally {
       setIsPublishing(false);
     }

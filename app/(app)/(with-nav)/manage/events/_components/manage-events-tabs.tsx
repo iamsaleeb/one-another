@@ -1,6 +1,12 @@
 "use client";
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Tabs,
+  TabsBar,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
 import { InfiniteEventList } from "@/domains/events/components/infinite-event-list";
 import { EventCardSkeleton } from "@/domains/events/components/event-card";
 import { loadMoreManageableEventsAction } from "@/domains/events/actions/pagination";
@@ -12,12 +18,12 @@ import { SeriesList } from "./series-list";
 function EventsSeriesTabs({ children }: { children: React.ReactNode }) {
   return (
     <Tabs defaultValue="events">
-      <div className="bg-muted/20 sticky top-0 z-10 px-4 pt-2 backdrop-blur-sm">
+      <TabsBar>
         <TabsList variant="line" className="w-full">
           <TabsTrigger value="events">Events</TabsTrigger>
           <TabsTrigger value="series">Series</TabsTrigger>
         </TabsList>
-      </div>
+      </TabsBar>
       <div className="px-4 pt-5 pb-6">{children}</div>
     </Tabs>
   );

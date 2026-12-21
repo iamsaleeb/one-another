@@ -56,6 +56,21 @@ function TabsList({
   );
 }
 
+// Keeps the list under the top bar while the screen scrolls. Edge to edge: on a
+// screen with its own side padding, cancel that with a negative margin.
+function TabsBar({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="tabs-bar"
+      className={cn(
+        "bg-background/95 top-nav-offset sticky z-10 px-4 py-2 backdrop-blur-sm",
+        className
+      )}
+      {...props}
+    />
+  );
+}
+
 function TabsTrigger({
   className,
   ...props
@@ -88,4 +103,4 @@ function TabsContent({
   );
 }
 
-export { Tabs, TabsList, TabsTrigger, TabsContent, tabsListVariants };
+export { Tabs, TabsBar, TabsList, TabsTrigger, TabsContent, tabsListVariants };

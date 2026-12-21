@@ -1,6 +1,12 @@
 "use client";
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Tabs,
+  TabsBar,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
 import type { getChurchById } from "@/domains/churches/actions/data";
 import { AboutTab } from "./about-tab";
 import { EventsTab } from "./events-tab";
@@ -20,7 +26,7 @@ export function ChurchTabs({ church, canCreateOrganiser }: ChurchTabsProps) {
   const showOrganisers = church.organisers.length > 0 || canCreateOrganiser;
   return (
     <Tabs defaultValue="about">
-      <div className="bg-muted/20 sticky top-0 z-10 px-4 pt-2 backdrop-blur-sm">
+      <TabsBar>
         <TabsList variant="line" className="w-full">
           <TabsTrigger value="about">About</TabsTrigger>
           <TabsTrigger value="services">Services</TabsTrigger>
@@ -30,7 +36,7 @@ export function ChurchTabs({ church, canCreateOrganiser }: ChurchTabsProps) {
             <TabsTrigger value="organisers">Organisers</TabsTrigger>
           )}
         </TabsList>
-      </div>
+      </TabsBar>
 
       <div className="px-4 pt-5">
         <TabsContent value="about">

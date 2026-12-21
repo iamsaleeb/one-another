@@ -4,6 +4,7 @@
 import { useState } from "react";
 import {
   Drawer,
+  DrawerBody,
   DrawerContent,
   DrawerHeader,
   DrawerTitle,
@@ -50,52 +51,48 @@ export function LibraryDrawer({
           <DrawerTitle>Pick from library</DrawerTitle>
         </DrawerHeader>
 
-        <div className="flex flex-col gap-3 px-4">
+        <div className="px-4 pb-1">
           <Input
             placeholder="Search questions..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-
-          <div className="flex max-h-[50dvh] flex-col gap-2 overflow-y-auto pb-2">
-            {filtered.length === 0 ? (
-              <p className="text-muted-foreground py-6 text-center text-sm">
-                {items.length === 0
-                  ? "No saved questions yet."
-                  : "No matches found."}
-              </p>
-            ) : (
-              filtered.map((item) => (
-                <Item
-                  key={item.id}
-                  variant="outline"
-                  size="sm"
-                  className="bg-background hover:bg-accent/50 active:bg-muted min-h-[56px] flex-nowrap rounded-xl text-left"
-                  asChild
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onSelect(item);
-                      onOpenChange(false);
-                    }}
-                  >
-                    <ItemContent>
-                      <ItemTitle className="line-clamp-2">
-                        {item.label}
-                      </ItemTitle>
-                    </ItemContent>
-                    <ItemActions>
-                      <Badge variant="secondary">
-                        {TYPE_LABELS[item.type]}
-                      </Badge>
-                    </ItemActions>
-                  </button>
-                </Item>
-              ))
-            )}
-          </div>
         </div>
+
+        <DrawerBody className="gap-2">
+          {filtered.length === 0 ? (
+            <p className="text-muted-foreground py-6 text-center text-sm">
+              {items.length === 0
+                ? "No saved questions yet."
+                : "No matches found."}
+            </p>
+          ) : (
+            filtered.map((item) => (
+              <Item
+                key={item.id}
+                variant="outline"
+                size="sm"
+                className="bg-background hover:bg-accent/50 active:bg-muted min-h-[56px] flex-nowrap rounded-xl text-left"
+                asChild
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSelect(item);
+                    onOpenChange(false);
+                  }}
+                >
+                  <ItemContent>
+                    <ItemTitle className="line-clamp-2">{item.label}</ItemTitle>
+                  </ItemContent>
+                  <ItemActions>
+                    <Badge variant="secondary">{TYPE_LABELS[item.type]}</Badge>
+                  </ItemActions>
+                </button>
+              </Item>
+            ))
+          )}
+        </DrawerBody>
 
         <DrawerFooter>
           <DrawerClose asChild>

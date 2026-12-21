@@ -3,7 +3,6 @@
 import { useEffect } from "react";
 import { Capacitor, type PluginListenerHandle } from "@capacitor/core";
 import { App } from "@capacitor/app";
-import { goBack } from "@/lib/go-back";
 
 // Android's hardware back button: go back while the WebView has history,
 // otherwise leave the app. The WebView knows its own history (`canGoBack`);
@@ -16,7 +15,7 @@ export function BackButtonProvider() {
     let removed = false;
 
     App.addListener("backButton", ({ canGoBack }) => {
-      if (canGoBack) goBack();
+      if (canGoBack) window.history.back();
       else App.exitApp();
     }).then((h) => {
       if (removed) h.remove();

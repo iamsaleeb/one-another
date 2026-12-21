@@ -1,6 +1,12 @@
 "use client";
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Tabs,
+  TabsBar,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
 import { InfiniteEventList } from "./infinite-event-list";
 import type { EventCardItem, LoadMoreFn } from "@/lib/types/pagination";
 
@@ -35,12 +41,12 @@ export function HomeEventTabs({
 
   return (
     <Tabs defaultValue={defaultFilter} className="gap-5">
-      <div className="bg-muted/20 sticky top-0 z-10 pt-2 backdrop-blur-sm">
+      <TabsBar className="-mx-4">
         <TabsList>
           <TabsTrigger value="followed">Your churches</TabsTrigger>
           <TabsTrigger value="other">All events</TabsTrigger>
         </TabsList>
-      </div>
+      </TabsBar>
       <TabsContent value="followed">
         <InfiniteEventList
           initialItems={followedPage.items}

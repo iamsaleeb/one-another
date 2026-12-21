@@ -36,11 +36,11 @@ import type { InboxFilter } from "./types";
 export function NotificationList({
   initialNotifications,
   hasMore: initialHasMore,
-  filter = "all",
+  filter,
 }: {
   initialNotifications: InboxNotification[];
   hasMore: boolean;
-  filter?: InboxFilter;
+  filter: InboxFilter;
 }) {
   const [notifications, setNotifications] = useState(initialNotifications);
   const [hasMore, setHasMore] = useState(initialHasMore);

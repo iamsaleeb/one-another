@@ -7,7 +7,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft } from "lucide-react";
 import { getInitials } from "@/lib/utils";
-import { goBack } from "@/lib/go-back";
 import { useBackTarget, type BackTarget } from "@/hooks/use-back-target";
 import { SearchBar } from "@/components/search-bar";
 import type { WhenFilter, TypeFilter } from "@/lib/types/search";
@@ -57,7 +56,7 @@ function BackButton({ target }: { target: BackTarget }) {
     <Button
       variant="ghost"
       size="icon"
-      onClick={() => goBack(() => router.back())}
+      onClick={() => router.back()}
       className={className}
       aria-label="Go back"
     >
@@ -110,7 +109,10 @@ export function TopNav({ user }: TopNavProps) {
       </div>
 
       {!backTarget && (
-        <div className="border-border bg-card border-b px-4 py-2.5">
+        <div
+          data-slot="top-nav-search"
+          className="border-border bg-card border-b px-4 py-2.5"
+        >
           <Suspense fallback={<SearchBar />}>
             <SearchBarWithParams />
           </Suspense>

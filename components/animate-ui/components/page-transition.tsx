@@ -25,18 +25,18 @@ type PageTransitionEffect =
 
 type Effect = Exclude<PageTransitionEffect, "random">;
 
-type Frame = {
+interface Frame {
   width: number;
   top: number;
   bottom: number;
   x: number;
   y: number;
-};
+}
 
-type EffectAnimation = {
+interface EffectAnimation {
   enter: TargetAndTransition;
   exit: TargetAndTransition;
-};
+}
 
 const SLIDE = 60;
 const BANDS = 5;
@@ -282,7 +282,7 @@ function pickEffect(previous?: Effect): Effect {
   const choices = (Object.keys(EFFECTS) as Effect[]).filter(
     (name) => name !== previous
   );
-  return choices[Math.floor(Math.random() * choices.length)]!;
+  return choices[Math.floor(Math.random() * choices.length)] ?? "fade";
 }
 
 function frameOf(element: HTMLElement, point?: { x: number; y: number }) {

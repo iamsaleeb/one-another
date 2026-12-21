@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsBar, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { NotificationList } from "./notification-list";
 import type { InboxNotification } from "@/domains/notifications/inbox";
 import { isInboxFilter, type InboxFilter } from "./types";
@@ -28,12 +28,12 @@ export function InboxTabs({
       }}
       className="gap-5 pt-2"
     >
-      <div className="bg-muted/20 sticky top-0 z-10 px-4 pt-2 backdrop-blur-sm">
+      <TabsBar>
         <TabsList>
           <TabsTrigger value="all">All</TabsTrigger>
           <TabsTrigger value="unread">Unread</TabsTrigger>
         </TabsList>
-      </div>
+      </TabsBar>
       <NotificationList
         key={listKey}
         initialNotifications={initialNotifications}

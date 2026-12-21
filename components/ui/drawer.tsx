@@ -85,21 +85,15 @@ function DrawerHeader({ className, ...props }: React.ComponentProps<"div">) {
 
 // The scrolling part between the header and the footer. The drawer glides to
 // its new height when what's inside changes.
-function DrawerBody({
-  className,
-  children,
-  ...props
-}: React.ComponentProps<"div">) {
+function DrawerBody({ className, ...props }: React.ComponentProps<"div">) {
   return (
-    <div
-      data-slot="drawer-body"
-      className="min-h-0 flex-1 overflow-y-auto"
-      {...props}
-    >
+    <div className="min-h-0 flex-1 overflow-y-auto">
       <AutoHeight>
-        <div className={cn("flex flex-col gap-4 px-4 py-2", className)}>
-          {children}
-        </div>
+        <div
+          data-slot="drawer-body"
+          className={cn("flex flex-col gap-4 px-4 py-2", className)}
+          {...props}
+        />
       </AutoHeight>
     </div>
   );

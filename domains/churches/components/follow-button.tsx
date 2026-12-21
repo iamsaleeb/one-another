@@ -51,7 +51,9 @@ export function FollowButton({
       className={following ? "gap-1.5" : ""}
       aria-pressed={following}
     >
-      {following && <Check className="size-4" animate />}
+      {following && (
+        <Check className="size-4" animate={isPending} completeOnStop />
+      )}
       {following ? "Following" : "Follow"}
     </Button>
   );

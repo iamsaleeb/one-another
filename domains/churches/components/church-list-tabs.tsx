@@ -7,7 +7,13 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Tabs,
+  TabsBar,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
 import { ChurchCard } from "./church-card";
 import { FollowButton } from "./follow-button";
 
@@ -71,12 +77,12 @@ export function ChurchListTabs({
 
   return (
     <Tabs defaultValue="all" className="gap-5">
-      <div className="bg-muted/20 sticky top-0 z-10 pt-2 backdrop-blur-sm">
+      <TabsBar className="-mx-4">
         <TabsList>
           <TabsTrigger value="all">All</TabsTrigger>
           <TabsTrigger value="following">Following</TabsTrigger>
         </TabsList>
-      </div>
+      </TabsBar>
       <TabsContent value="all">{all}</TabsContent>
       <TabsContent value="following">
         {renderList(

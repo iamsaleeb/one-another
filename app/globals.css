@@ -149,6 +149,20 @@
   padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
 }
 
+/* How far down the top bar reaches: h-14, plus its search row on the screens
+   that have one. */
+:root {
+  --top-nav-height: calc(3.5rem + env(safe-area-inset-top, 0px));
+}
+:root:has([data-slot="top-nav-search"]) {
+  --top-nav-height: calc(7.3125rem + env(safe-area-inset-top, 0px));
+}
+
+/* Sticks right under the top bar */
+@utility top-nav-offset {
+  top: var(--top-nav-height);
+}
+
 /* Bottom position above the bottom nav (4rem) + 1rem gap + safe area */
 @utility bottom-nav-fab {
   bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
@@ -213,7 +227,7 @@
   z-index: 20;
 }
 
-/* On both screens: show the new bar at once, with no crossfade. */
+/* The new bar shows at once, instead of both during a crossfade. */
 ::view-transition-old(top-nav),
 ::view-transition-old(bottom-nav),
 ::view-transition-old(fab) {
@@ -224,104 +238,4 @@
 ::view-transition-new(bottom-nav),
 ::view-transition-new(fab) {
   animation: none;
-}
-
-/* On one screen only: the tab bar slides through the bottom edge, and the
-   create button fades. These pseudo-elements accept :only-child but not
-   :not(:only-child), which would drop the whole rule. */
-::view-transition-old(bottom-nav):only-child {
-  display: block;
-  animation: bar-out 0.2s cubic-bezier(0.4, 0, 1, 1) both;
-}
-
-::view-transition-new(bottom-nav):only-child {
-  animation: bar-in 0.3s cubic-bezier(0.23, 1, 0.32, 1) both;
-}
-
-::view-transition-old(fab):only-child {
-  display: block;
-  animation: fab-out 0.15s ease-out both;
-}
-
-::view-transition-new(fab):only-child {
-  animation: fab-in 0.2s ease-out both;
-}
-
-@keyframes fab-out {
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes fab-in {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes bar-out {
-  to {
-    transform: translateY(100%);
-  }
-}
-
-@keyframes bar-in {
-  from {
-    transform: translateY(100%);
-  }
-}
-
-/* Back through history (lib/go-back.ts). React doesn't animate these, so the
-   outermost screen is named here, and moves like PageTransition's "slide". The
-   two screens need different names: sharing one would draw the leaving screen
-   at the arriving one's scroll position. */
-[data-history-back]
-  [data-slot="page-transition"]:not(
-    [data-slot="page-transition"] [data-slot="page-transition"]
-  ) {
-  view-transition-name: page-leaving;
-}
-
-[data-history-back="arriving"]
-  [data-slot="page-transition"]:not(
-    [data-slot="page-transition"] [data-slot="page-transition"]
-  ) {
-  view-transition-name: page-arriving;
-}
-
-[data-history-back]::view-transition-old(root) {
-  display: none;
-}
-
-[data-history-back]::view-transition-new(root) {
-  animation: none;
-}
-
-[data-history-back]::view-transition-old(page-leaving) {
-  animation: page-back-out 0.2s cubic-bezier(0, 0, 0.58, 1) both;
-}
-
-[data-history-back]::view-transition-new(page-arriving) {
-  animation: page-back-in 0.4s cubic-bezier(0.23, 1, 0.32, 1) both;
-}
-
-@keyframes page-back-out {
-  to {
-    opacity: 0;
-    transform: translateX(60px);
-  }
-}
-
-@keyframes page-back-in {
-  from {
-    opacity: 0;
-    transform: translateX(-60px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(bottom-nav):only-child,
-  ::view-transition-new(bottom-nav):only-child {
-    animation: none;
-  }
 }

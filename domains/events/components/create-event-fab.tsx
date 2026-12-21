@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarPlus, Plus, X, Repeat } from "lucide-react";
+import { CalendarPlus, Plus, Repeat } from "lucide-react";
 import { useState } from "react";
+import { X } from "@/components/animate-ui/icons/x";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -31,7 +32,11 @@ export function CreateEventFAB({
             aria-label={open ? "Close menu" : "Create new"}
             className="size-14 rounded-full shadow-lg"
           >
-            {open ? <X className="size-6" /> : <Plus className="size-6" />}
+            {open ? (
+              <X className="size-6" animate />
+            ) : (
+              <Plus className="size-6" />
+            )}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent side="top" align="end" sideOffset={12}>

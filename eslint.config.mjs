@@ -157,7 +157,8 @@ const eslintConfig = defineConfig([
     "node_modules/**",
     // shadcn/ui primitives — third-party generated components, not authored by us
     "components/ui/**",
-    "components/animate-ui/**",
+    // Animate UI icons, as downloaded. page-transition.tsx is linted: we changed it
+    "components/animate-ui/icons/**",
     // Android/native build output
     "android/**",
   ]),

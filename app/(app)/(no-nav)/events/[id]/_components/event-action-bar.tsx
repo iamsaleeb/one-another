@@ -223,7 +223,9 @@ export function EventActionBar({
       disabled={isPending}
       aria-pressed={series ? undefined : saveDone}
     >
-      {saveDone && <Check className="size-4" animate />}
+      {saveDone && (
+        <Check className="size-4" animate={isPending} completeOnStop />
+      )}
       {saveLabel}
       {series && <ChevronDown className="size-4" />}
     </Button>
@@ -237,7 +239,9 @@ export function EventActionBar({
       // Held until the server answers, so a cancel cannot race the register.
       disabled={isFull || registering}
     >
-      {optimisticRegistered && <Check className="size-4" animate />}
+      {optimisticRegistered && (
+        <Check className="size-4" animate={registering} completeOnStop />
+      )}
       {optimisticRegistered
         ? "Registered"
         : isFull

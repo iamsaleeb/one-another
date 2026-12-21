@@ -64,7 +64,9 @@ export function FollowSeriesButton({
           variant={optimisticFollowing ? "outline" : "default"}
           className={optimisticFollowing ? "gap-1.5" : ""}
         >
-          {optimisticFollowing && <Check className="size-4" animate />}
+          {optimisticFollowing && (
+            <Check className="size-4" animate={isPending} completeOnStop />
+          )}
           {/* Following a Series saves every session, so it reads as saving. */}
           {optimisticFollowing ? "Saved" : "Save series"}
         </Button>

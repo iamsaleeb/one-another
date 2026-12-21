@@ -1,6 +1,12 @@
 "use client";
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Tabs,
+  TabsBar,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
 import { InfiniteEventList } from "@/domains/events/components/infinite-event-list";
 import {
   loadMoreMyEventsAction,
@@ -26,12 +32,12 @@ export function MyEventsTabs({
 }: MyEventsTabsProps) {
   return (
     <Tabs defaultValue="upcoming" className="gap-5 px-4 pt-2">
-      <div className="bg-muted/20 sticky top-0 z-10 pt-2 backdrop-blur-sm">
+      <TabsBar className="-mx-4">
         <TabsList>
           <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
           <TabsTrigger value="registered">Registered</TabsTrigger>
         </TabsList>
-      </div>
+      </TabsBar>
       <TabsContent value="upcoming">
         <InfiniteEventList
           initialItems={upcomingPage.items}

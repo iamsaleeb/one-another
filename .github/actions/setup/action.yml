@@ -1,6 +1,11 @@
 name: Set up
 description: Install Node and dependencies, and generate the Prisma client
 
+inputs:
+  vercel:
+    description: Also install the Vercel CLI, for jobs that deploy
+    default: "false"
+
 runs:
   using: composite
   steps:
@@ -15,3 +20,6 @@ runs:
       shell: bash
       env:
         DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+    - if: inputs.vercel == 'true'
+      run: npm install -g vercel@65.1.0
+      shell: bash

@@ -1,90 +1,135 @@
-name: Deploy
+name: Deploy production
 
+# Runs when a release PR merges (called by release-please.yml), or by hand to
+# retry a release. To undo a deploy, use Instant Rollback in Vercel instead: it
+# is immediate, and this would run the old release against the new database.
 on:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
   workflow_dispatch:
     inputs:
       version:
-        description: "Release tag to deploy (e.g. v0.9.0)"
+        description: "Release tag to deploy (e.g. one-another-v0.20.0)"
         required: true
         type: string
-      environment:
-        description: "Target environment"
-        required: true
-        type: choice
-        options:
-          - preview
-          - production
 
 permissions:
   contents: read
+  checks: read
+
+# One production deploy at a time, and never cut one off halfway
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
 
 env:
-  NODE_VERSION: "24"
+  VERSION: ${{ inputs.version }}
+  GH_TOKEN: ${{ github.token }}
 
 jobs:
-  migrate:
-    name: Run migrations (${{ inputs.environment }})
+  verify:
+    name: Verify release
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    environment: ${{ inputs.environment }}
+    outputs:
+      sha: ${{ steps.release.outputs.sha }}
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.version }}
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: "npm"
-      - run: npm ci
-      - name: Generate Prisma client
+          fetch-depth: 0
+      - name: Check it is a release from master
+        id: release
+        run: |
+          gh release view "$VERSION" --json tagName >/dev/null
+          SHA=$(git rev-parse --verify "refs/tags/$VERSION^{commit}")
+          if ! git merge-base --is-ancestor "$SHA" origin/master; then
+            echo "::error::$VERSION is not on master"
+            exit 1
+          fi
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+      # CI starts on the same push as the release, so it is usually still running
+      - name: Wait for CI to pass on that commit
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: npx prisma generate
-      - name: Deploy migrations
+          SHA: ${{ steps.release.outputs.sha }}
+        run: |
+          for _ in $(seq 50); do
+            RESULT=$(gh api --method GET "repos/$GITHUB_REPOSITORY/commits/$SHA/check-runs" \
+              -f check_name="Checks / CI passed" -f filter=latest \
+              --jq '.check_runs | sort_by(.started_at) | last | .conclusion // "pending"')
+            case "$RESULT" in
+              success) echo "CI passed on $SHA"; exit 0 ;;
+              pending) sleep 30 ;;
+              *) echo "::error::CI finished as '$RESULT' on $SHA"; exit 1 ;;
+            esac
+          done
+          echo "::error::CI has not passed on $SHA after 25 minutes"
+          exit 1
+
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: verify
+    environment:
+      name: production
+      url: https://www.one-another.app
+    env:
+      SITE: https://www.one-another.app
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.verify.outputs.sha }}
+      - uses: ./.github/actions/setup
+        with:
+          vercel: true
+
+      - name: Check production is configured
+        uses: ./.github/actions/check-config
+        with:
+          environment: production
+          database-url: ${{ secrets.DATABASE_URL }}
+
+      # The live version keeps running against the migrated database until the
+      # new one is promoted, so a migration must not break the release before it.
+      - name: Run migrations
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: npx prisma migrate deploy
 
-  deploy:
-    name: Deploy to Vercel (${{ inputs.environment }})
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    needs: migrate
-    environment: ${{ inputs.environment }}
-    steps:
-      - uses: actions/checkout@v7
+      # --skip-domain: built for production, but not live yet.
+      # --regions: Sydney, next to the production database. Not in vercel.json,
+      # which would move previews away from theirs (iad1).
+      - name: Build on Vercel
+        id: build
+        uses: ./.github/actions/vercel-deploy
         with:
-          ref: ${{ inputs.version }}
-      - uses: actions/setup-node@v7
+          args: --prod --skip-domain --regions syd1
+
+      - name: Smoke test before going live
+        uses: ./.github/actions/smoke-test
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: "npm"
-      - run: npm ci
-      - name: Deploy to Vercel
-        id: vercel-deploy
+          url: ${{ steps.build.outputs.url }}
+
+      - name: Go live
         env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          DEPLOY_URL: ${{ steps.build.outputs.url }}
+        run: vercel promote "$DEPLOY_URL" --yes --timeout 5m --token="$VERCEL_TOKEN"
+
+      - name: Check the live site
         run: |
-          npm install -g vercel@65.1.0
-          # The step runs with bash -e: catch a failure here, or it exits unexplained
-          DEPLOY_EXIT=0
-          if [ "${{ inputs.environment }}" = "production" ]; then
-            DEPLOY_OUTPUT=$(vercel deploy --prod --token="$VERCEL_TOKEN" 2>&1) || DEPLOY_EXIT=$?
-          else
-            DEPLOY_OUTPUT=$(vercel deploy --token="$VERCEL_TOKEN" 2>&1) || DEPLOY_EXIT=$?
+          if ! curl --fail --silent --show-error --output /dev/null --max-time 30 \
+            --retry 5 --retry-delay 5 --retry-all-errors "$SITE/api/health"; then
+            echo "::error::$SITE is live but unhealthy. Roll back: Vercel > one-another > Instant Rollback"
+            exit 1
           fi
-          if [ $DEPLOY_EXIT -ne 0 ]; then
-            echo "::error::Vercel deployment failed (exit $DEPLOY_EXIT)"
-            echo "$DEPLOY_OUTPUT"
-            exit $DEPLOY_EXIT
-          fi
-          DEPLOY_URL=$(echo "$DEPLOY_OUTPUT" | grep -oE 'https://[a-zA-Z0-9.-]+\.vercel\.app' | tail -1)
-          echo "url=$DEPLOY_URL" >> $GITHUB_OUTPUT
-      - name: Deployment summary
-        run: |
-          echo "## Deployment Complete" >> $GITHUB_STEP_SUMMARY
-          echo "**Version**: ${{ inputs.version }}" >> $GITHUB_STEP_SUMMARY
-          echo "**Environment**: ${{ inputs.environment }}" >> $GITHUB_STEP_SUMMARY
-          echo "**URL**: ${{ steps.vercel-deploy.outputs.url }}" >> $GITHUB_STEP_SUMMARY
+
+      - name: Summary
+        env:
+          DEPLOY_URL: ${{ steps.build.outputs.url }}
+        run: echo "**$VERSION** is live at $SITE ($DEPLOY_URL)" >> "$GITHUB_STEP_SUMMARY"

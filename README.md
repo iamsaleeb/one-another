@@ -147,6 +147,28 @@ with `TEST_DATABASE_URL`). Jest migrates that template once, then clones one
 database per worker from it. Every test starts from empty tables, and setup
 refuses to touch any database whose name does not end in `_test`.
 
+## Deployments
+
+| Where      | When                                                                 |
+| ---------- | -------------------------------------------------------------------- |
+| Preview    | Every PR, once its checks pass                                       |
+| Staging    | Every merge to `master`, once its checks pass (`deploy-staging.yml`) |
+| Production | Merging the Release Please PR (`deploy.yml`), and only then          |
+
+Staging is https://staging.one-another.app. Each deploy migrates its database,
+then reseeds it, so anything entered there is lost at the next merge. The seeded
+accounts sign in with `000000`, as on previews.
+
+A production deploy waits for CI on the release commit, runs the migrations,
+builds without going live, smoke tests that build, then promotes it.
+
+- **Retry a failed deploy:** run the "Deploy production" workflow with the
+  release tag.
+- **Undo a deploy:** Instant Rollback in Vercel. It doesn't undo migrations, so a
+  migration must never break the release before it: remove a column one release
+  after the code stops using it.
+- **Never seed production:** the seed creates demo users.
+
 ## Project Structure
 
 ```

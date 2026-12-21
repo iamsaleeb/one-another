@@ -137,14 +137,15 @@ jobs:
           fi
           echo "url=$URL" >> "$GITHUB_OUTPUT"
 
-      # `vercel curl` because deployments are behind Vercel login
+      # `vercel curl` because deployments are behind Vercel login. No --token: it
+      # would be passed on to curl. The CLI reads VERCEL_TOKEN instead.
       - name: Smoke test
         env:
           DEPLOY_URL: ${{ steps.deploy.outputs.url }}
         run: |
           for PAGE in /api/health /login /series; do
             echo "$PAGE"
-            vercel curl "$PAGE" --deployment "$DEPLOY_URL" --token="$VERCEL_TOKEN" -- \
+            vercel curl "$PAGE" --deployment "$DEPLOY_URL" -- \
               --fail --silent --show-error --output /dev/null --max-time 30 \
               --retry 3 --retry-all-errors
           done

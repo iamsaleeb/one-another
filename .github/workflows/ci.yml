@@ -13,3 +13,9 @@ jobs:
   checks:
     name: Checks
     uses: ./.github/workflows/checks.yml
+
+  staging:
+    name: Staging
+    needs: checks
+    uses: ./.github/workflows/deploy-staging.yml
+    secrets: inherit

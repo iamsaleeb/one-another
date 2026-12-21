@@ -1,0 +1,23 @@
+name: Smoke test
+description: Fail unless a deployment is up, reaches its database and serves pages
+
+# Expects VERCEL_TOKEN, VERCEL_ORG_ID and VERCEL_PROJECT_ID in the job's env
+inputs:
+  url:
+    description: URL of the deployment
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # `vercel curl` because deployments are behind Vercel login
+    - shell: bash
+      env:
+        DEPLOY_URL: ${{ inputs.url }}
+      run: |
+        for PAGE in /api/health /login /series; do
+          echo "$PAGE"
+          vercel curl "$PAGE" --deployment "$DEPLOY_URL" --token="$VERCEL_TOKEN" -- \
+            --fail --silent --show-error --output /dev/null --max-time 30 \
+            --retry 3 --retry-all-errors
+        done

@@ -149,10 +149,15 @@ refuses to touch any database whose name does not end in `_test`.
 
 ## Deployments
 
-| Where      | When                                                        |
-| ---------- | ----------------------------------------------------------- |
-| Preview    | Every PR, once its checks pass                              |
-| Production | Merging the Release Please PR (`deploy.yml`), and only then |
+| Where      | When                                                                 |
+| ---------- | -------------------------------------------------------------------- |
+| Preview    | Every PR, once its checks pass                                       |
+| Staging    | Every merge to `master`, once its checks pass (`deploy-staging.yml`) |
+| Production | Merging the Release Please PR (`deploy.yml`), and only then          |
+
+Staging is https://staging.one-another.app. Each deploy migrates its database,
+then reseeds it, so anything entered there is lost at the next merge. The seeded
+accounts sign in with `000000`, as on previews.
 
 A production deploy waits for CI on the release commit, runs the migrations,
 builds without going live, smoke tests that build, then promotes it.

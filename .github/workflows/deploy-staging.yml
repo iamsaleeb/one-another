@@ -1,0 +1,81 @@
+name: Deploy staging
+
+# Runs on every merge to master once its checks pass (called by ci.yml), or by
+# hand from master to retry.
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Checks can finish out of order, and an older commit must not replace a newer
+  # one. Outside the concurrency group, so a stale run can't cancel a waiting one.
+  latest:
+    name: Check it is the latest commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      current: ${{ steps.compare.outputs.current }}
+    steps:
+      - id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          LATEST=$(gh api "repos/$GITHUB_REPOSITORY/commits/master" --jq .sha)
+          if [ "$LATEST" = "$GITHUB_SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Skipped: master is now at $LATEST, which deploys itself"
+          fi
+
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: latest
+    if: needs.latest.outputs.current == 'true'
+    # One at a time, and never cut one off halfway through a migration
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    environment:
+      name: staging
+      url: https://staging.one-another.app
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          vercel: true
+
+      - name: Check staging is configured
+        uses: ./.github/actions/check-config
+        with:
+          environment: staging
+          database-url: ${{ secrets.DATABASE_URL }}
+
+      # Not `migrate reset`, as previews do: migrating a database that already
+      # has data is how production will run it. The seed then clears that data.
+      - name: Run migrations and reseed
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          npx prisma migrate deploy
+          npx ts-node --compiler-options '{"module":"CommonJS"}' prisma/seed.ts
+
+      # The seeded test accounts sign in with 000000 (see devSignInEnabled).
+      - name: Deploy to Vercel
+        id: build
+        uses: ./.github/actions/vercel-deploy
+        with:
+          args: --environment staging --env OTP_DEV_BYPASS=true
+
+      - name: Smoke test
+        uses: ./.github/actions/smoke-test
+        with:
+          url: ${{ steps.build.outputs.url }}

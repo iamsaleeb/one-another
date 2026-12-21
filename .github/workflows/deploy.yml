@@ -86,27 +86,14 @@ jobs:
         with:
           ref: ${{ needs.verify.outputs.sha }}
       - uses: ./.github/actions/setup
-      - name: Install Vercel CLI
-        run: npm install -g vercel@65.1.0
+        with:
+          vercel: true
 
-      # Before anything changes: a missing variable should not leave the
-      # database migrated and the deploy failed.
       - name: Check production is configured
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: |
-          MISSING=""
-          [ -n "$DATABASE_URL" ] || MISSING="DATABASE_URL (GitHub production environment secret)"
-          NAMES=$(vercel env ls production --json --token="$VERCEL_TOKEN" | jq -r '.envs[].key')
-          for NAME in AUTH_SECRET BLOB_READ_WRITE_TOKEN CRON_SECRET DATABASE_URL \
-            FIREBASE_CLIENT_EMAIL FIREBASE_PRIVATE_KEY FIREBASE_PROJECT_ID \
-            NEXT_PUBLIC_SITE_URL RESEND_API_KEY RESEND_FROM_EMAIL; do
-            grep -qx "$NAME" <<< "$NAMES" || MISSING="$MISSING $NAME (Vercel)"
-          done
-          if [ -n "$MISSING" ]; then
-            echo "::error::Production is missing: $MISSING"
-            exit 1
-          fi
+        uses: ./.github/actions/check-config
+        with:
+          environment: production
+          database-url: ${{ secrets.DATABASE_URL }}
 
       # The live version keeps running against the migrated database until the
       # new one is promoted, so a migration must not break the release before it.
@@ -120,30 +107,14 @@ jobs:
       # which would move previews away from theirs (iad1).
       - name: Build on Vercel
         id: build
-        run: |
-          # The step runs with bash -e: catch a failure here, or it exits unexplained
-          DEPLOY_EXIT=0
-          DEPLOY_OUTPUT=$(vercel deploy --prod --skip-domain --regions syd1 \
-            --token="$VERCEL_TOKEN" 2>&1) || DEPLOY_EXIT=$?
-          echo "$DEPLOY_OUTPUT"
-          if [ $DEPLOY_EXIT -ne 0 ]; then
-            echo "::error::Vercel deployment failed (exit $DEPLOY_EXIT)"
-            exit $DEPLOY_EXIT
-          fi
-          DEPLOY_URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.vercel\.app' <<< "$DEPLOY_OUTPUT" | tail -1)
-          echo "url=$DEPLOY_URL" >> "$GITHUB_OUTPUT"
+        uses: ./.github/actions/vercel-deploy
+        with:
+          args: --prod --skip-domain --regions syd1
 
-      # `vercel curl` because the deployment is behind Vercel login until promoted
       - name: Smoke test before going live
-        env:
-          DEPLOY_URL: ${{ steps.build.outputs.url }}
-        run: |
-          for PAGE in /api/health /login /series; do
-            echo "$PAGE"
-            vercel curl "$PAGE" --deployment "$DEPLOY_URL" --token="$VERCEL_TOKEN" -- \
-              --fail --silent --show-error --output /dev/null --max-time 30 \
-              --retry 3 --retry-all-errors
-          done
+        uses: ./.github/actions/smoke-test
+        with:
+          url: ${{ steps.build.outputs.url }}
 
       - name: Go live
         env:

@@ -13,7 +13,11 @@ import {
   makeEvent,
   makeUser,
 } from "@/test/db/factories";
-import { nearbyChurchesAction, nearbyEventsAction } from "../actions/nearby";
+import {
+  nearbyAddressesAction,
+  nearbyChurchesAction,
+  nearbyEventsAction,
+} from "../actions/nearby";
 import { addressesInRange } from "../dal/nearby";
 
 const SYDNEY = { latitude: -33.8732, longitude: 151.2061 };
@@ -115,6 +119,64 @@ describe("nearbyEventsAction", () => {
     await expect(
       nearbyEventsAction({ origin: SYDNEY, radius: 5000 }, null)
     ).rejects.toThrow();
+  });
+});
+
+describe("Following", () => {
+  beforeEach(async () => {
+    await makeEvent({ id: "ours", churchId: "par", ...inDays(1) });
+    await makeEvent({ id: "theirs", churchId: "syd", ...inDays(2) });
+  });
+
+  it("keeps to the Churches the user follows", async () => {
+    await makeUser("u1");
+    await prisma.churchFollower.create({
+      data: { churchId: "par", userId: "u1" },
+    });
+    signInAs("u1");
+    const near = (following: boolean) =>
+      nearbyEventsAction({ origin: SYDNEY, radius: 50 }, null, following);
+    expect((await near(true))?.items.map((e) => e.id)).toEqual(["ours"]);
+    expect((await near(false))?.items.map((e) => e.id)).toEqual([
+      "ours",
+      "theirs",
+    ]);
+  });
+
+  it("finds nothing for a guest", async () => {
+    const result = await nearbyEventsAction(
+      { origin: SYDNEY, radius: 50 },
+      null,
+      true
+    );
+    expect(result?.items).toEqual([]);
+  });
+});
+
+describe("nearbyAddressesAction", () => {
+  it("refuses too many addresses at once", async () => {
+    await expect(
+      nearbyAddressesAction(
+        { origin: SYDNEY, radius: 25 },
+        Array.from({ length: 201 }, (_, i) => `a${i}`)
+      )
+    ).rejects.toThrow();
+  });
+
+  it("gives how far each address asked about is, if in range", async () => {
+    const churches = await prisma.church.findMany({
+      where: { id: { in: ["syd", "par", "wol"] } },
+      select: { id: true, addressId: true },
+    });
+    const at = Object.fromEntries(churches.map((c) => [c.id, c.addressId]));
+    const result = await nearbyAddressesAction(
+      { origin: SYDNEY, radius: 25 },
+      [at.par, at.wol].filter((id): id is string => !!id)
+    );
+    expect(result?.church).toBeNull();
+    // Sydney's is in range too, but wasn't asked about.
+    expect(Object.keys(result?.metres ?? {})).toEqual([at.par]);
+    expect(Math.round((result?.metres[at.par ?? ""] ?? 0) / 1000)).toBe(20);
   });
 });
 

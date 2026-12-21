@@ -30,9 +30,9 @@ function setupNavMocks({
 } = {}) {
   (usePathname as jest.Mock).mockReturnValue(pathname);
   (useRouter as jest.Mock).mockReturnValue({ push: mockPush, back: mockBack });
-  (useSearchParams as jest.Mock).mockReturnValue({
-    get: (key: string) => (key === "q" ? q || null : null),
-  });
+  (useSearchParams as jest.Mock).mockReturnValue(
+    new URLSearchParams(q ? { q } : {})
+  );
   (useParams as jest.Mock).mockReturnValue(params);
 }
 

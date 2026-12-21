@@ -45,6 +45,6 @@ jest.mock("@animate-ui/react/icons", () => ({ IconWrapper: () => null }));
 
 // Nor SVGGeometryElement, which Animate UI's selection indicators (a toggle
 // group item turning on) test elements against.
-if (typeof window !== "undefined" && !("SVGGeometryElement" in window)) {
-  Object.assign(window, { SVGGeometryElement: window.SVGElement });
+if (typeof window !== "undefined" && !window.SVGGeometryElement) {
+  Object.assign(window, { SVGGeometryElement: SVGElement });
 }

@@ -11,6 +11,7 @@ import {
   getNearbyChurches,
   getNearbyEvents,
   getUsualChurchPoint,
+  metresTo,
 } from "../dal/nearby";
 
 // Server actions, so a position travels in a request body: never in a URL,
@@ -27,17 +28,25 @@ async function measureFrom(
   return userId ? getUsualChurchPoint(userId) : null;
 }
 
+const NONE = { items: [], nextCursor: null };
+
+// With `following`, only the Events of Churches the user follows.
 export async function nearbyEventsAction(
   query: Query,
-  cursor: string | null
+  cursor: string | null,
+  following = false
 ): Promise<NearResult<{ items: EventCardItem[]; nextCursor: string | null }>> {
   const { origin, radius } = nearQuerySchema.parse(query);
   const after = z.string().max(64).nullable().parse(cursor);
+  const followerId = z.boolean().parse(following)
+    ? await getSessionUserId()
+    : null;
+  if (following && !followerId) return { church: null, ...NONE };
   const from = await measureFrom(origin);
   if (!from) return null;
   return {
     church: from.church,
-    ...(await getNearbyEvents(from.point, radius, after)),
+    ...(await getNearbyEvents(from.point, radius, after, followerId)),
   };
 }
 
@@ -50,6 +59,31 @@ export async function nearbyChurchesAction(
   return {
     church: from.church,
     items: await getNearbyChurches(from.point, radius),
+  };
+}
+
+// The addresses search results are at: a page's worth, at most.
+const addressIdsSchema = z.array(z.string().max(64)).max(200);
+
+// How far each of these addresses is, if in range, for search results to
+// filter and show. Only these, so nothing else's whereabouts gets out.
+export async function nearbyAddressesAction(
+  query: Query,
+  addressIds: string[]
+): Promise<NearResult<{ metres: Record<string, number> }>> {
+  const { origin, radius } = nearQuerySchema.parse(query);
+  const ids = addressIdsSchema.parse(addressIds);
+  const from = await measureFrom(origin);
+  if (!from) return null;
+  const metres = await metresTo(from.point, radius);
+  return {
+    church: from.church,
+    metres: Object.fromEntries(
+      ids.flatMap((id) => {
+        const m = metres.get(id);
+        return m === undefined ? [] : [[id, m] as const];
+      })
+    ),
   };
 }
 

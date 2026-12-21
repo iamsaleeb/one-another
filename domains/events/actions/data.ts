@@ -145,30 +145,10 @@ export async function getFollowedChurchEventsPaged(
   };
 }
 
-export async function getOtherChurchEventsPaged(
-  userId: string | null,
+// Every upcoming Event, soonest first: Home's "Anywhere".
+export async function getUpcomingEventsPaged(
   cursor: string | null
 ): Promise<{ items: EventCardItem[]; nextCursor: string | null }> {
-  if (userId !== null) {
-    cacheTag("events-list", `user-follows-${userId}`);
-    cacheLife("minutes");
-    const rows = await prisma.event.findMany({
-      where: {
-        church: { followers: { none: { userId } } },
-        ...upcomingPublicEvents(),
-      },
-      orderBy: [{ datetime: "asc" }, { id: "asc" }],
-      take: PAGE_SIZE + 1,
-      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-      include: EVENT_CARD_INCLUDE,
-    });
-    const hasMore = rows.length > PAGE_SIZE;
-    return {
-      items: hasMore ? rows.slice(0, PAGE_SIZE) : rows,
-      nextCursor: hasMore ? rows[PAGE_SIZE - 1].id : null,
-    };
-  }
-
   cacheTag("events-list");
   cacheLife("minutes");
   const rows = await prisma.event.findMany({

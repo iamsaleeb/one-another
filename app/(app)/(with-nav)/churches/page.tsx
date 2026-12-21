@@ -3,7 +3,7 @@ import {
   getChurches,
   getMyFollowedChurchIds,
 } from "@/domains/churches/actions/data";
-import { ChurchListTabs } from "@/domains/churches/components/church-list-tabs";
+import { ChurchList } from "@/domains/churches/components/church-list";
 import { PageHeader } from "@/components/page-header";
 
 export default async function ChurchesPage() {
@@ -22,7 +22,7 @@ export default async function ChurchesPage() {
       />
 
       <div className="px-4 py-2 pb-24">
-        <ChurchListTabs
+        <ChurchList
           churches={churches}
           followedIds={followedIds}
           isAuthenticated={!!userId}

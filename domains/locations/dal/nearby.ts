@@ -48,7 +48,7 @@ export function addressesInRange(
 }
 
 // Metres to each address in range, by its id.
-async function metresTo(point: Point, radius: Radius) {
+export async function metresTo(point: Point, radius: Radius) {
   const rows = await prisma.$queryRaw<Array<{ id: string; metres: number }>>(
     addressesInRange(point, radius)
   );
@@ -56,16 +56,21 @@ async function metresTo(point: Point, radius: Radius) {
 }
 
 // Soonest first, like every other Event list.
+// With a follower, only the Events of the Churches they follow.
 export async function getNearbyEvents(
   point: Point,
   radius: Radius,
-  cursor: string | null
+  cursor: string | null,
+  followerId: string | null = null
 ): Promise<{ items: EventCardItem[]; nextCursor: string | null }> {
   const metres = await metresTo(point, radius);
   const inRange = { in: [...metres.keys()] };
   const rows = await prisma.event.findMany({
     where: {
       ...upcomingPublicEvents(),
+      ...(followerId && {
+        church: { followers: { some: { userId: followerId } } },
+      }),
       OR: [
         { atChurch: true, church: { addressId: inRange } },
         { addressId: inRange },

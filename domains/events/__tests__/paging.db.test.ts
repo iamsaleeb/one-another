@@ -5,7 +5,7 @@ import { attend, makeChurch, makeEvent, makeUser } from "@/test/db/factories";
 import {
   getMyEventsPaged,
   getMyRegistrationsPaged,
-  getOtherChurchEventsPaged,
+  getUpcomingEventsPaged,
 } from "../actions/data";
 
 // Weekly Series sessions and bulk saves share a timestamp, so paging must
@@ -51,9 +51,7 @@ beforeEach(async () => {
 });
 
 it("pages through Events that start at the same time without gaps or repeats", async () => {
-  const seen = await collect((cursor) =>
-    getOtherChurchEventsPaged(null, cursor)
-  );
+  const seen = await collect((cursor) => getUpcomingEventsPaged(cursor));
 
   expect(seen).toEqual(ids);
 });

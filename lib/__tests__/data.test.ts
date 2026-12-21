@@ -23,7 +23,7 @@ import {
   getMyEventsPaged,
   getMyRegistrationsPaged,
   getFollowedChurchEventsPaged,
-  getOtherChurchEventsPaged,
+  getUpcomingEventsPaged,
   getIsEventSaved,
 } from "@/domains/events/actions/data";
 import {
@@ -267,6 +267,26 @@ describe("getMyChurchFollow", () => {
 });
 
 describe("searchEventsAndChurches", () => {
+  it("keeps to the Churches a follower follows", async () => {
+    mockEventFindMany.mockResolvedValue([]);
+    mockChurchFindMany.mockResolvedValue([]);
+
+    await searchEventsAndChurches({ query: "grace", followerId: "u1" });
+
+    const followed = { followers: { some: { userId: "u1" } } };
+    expect(mockEventFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ church: followed }),
+      })
+    );
+    expect(mockChurchFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining(followed),
+      })
+    );
+    expect(cacheTag).toHaveBeenCalledWith("user-follows-u1");
+  });
+
   it("runs parallel queries for events and churches", async () => {
     mockEventFindMany.mockResolvedValue([sampleEvent]);
     mockChurchFindMany.mockResolvedValue([sampleChurch]);
@@ -361,6 +381,7 @@ describe("searchEventsAndChurches", () => {
       select: {
         id: true,
         name: true,
+        addressId: true,
         address: { select: { suburb: true, city: true } },
       },
     });
@@ -784,29 +805,11 @@ describe("getFollowedChurchEventsPaged", () => {
   });
 });
 
-describe("getOtherChurchEventsPaged", () => {
-  it("excludes followed church events for authenticated user", async () => {
+describe("getUpcomingEventsPaged", () => {
+  it("returns every upcoming event", async () => {
     mockEventFindMany.mockResolvedValue([sampleEvent]);
 
-    const result = await getOtherChurchEventsPaged("user-1", null);
-
-    expect(mockChurchFollowerFindMany).not.toHaveBeenCalled();
-    expect(mockEventFindMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          church: { followers: { none: { userId: "user-1" } } },
-          isDraft: false,
-          endDatetime: { gt: expect.any(Date) },
-        }),
-      })
-    );
-    expect(result.items).toHaveLength(1);
-  });
-
-  it("returns all events when userId is null (unauthenticated)", async () => {
-    mockEventFindMany.mockResolvedValue([sampleEvent]);
-
-    const result = await getOtherChurchEventsPaged(null, null);
+    const result = await getUpcomingEventsPaged(null);
 
     expect(mockChurchFollowerFindMany).not.toHaveBeenCalled();
     expect(mockEventFindMany).toHaveBeenCalledWith(
@@ -827,7 +830,7 @@ describe("getOtherChurchEventsPaged", () => {
     }));
     mockEventFindMany.mockResolvedValue(events);
 
-    const result = await getOtherChurchEventsPaged("user-1", null);
+    const result = await getUpcomingEventsPaged(null);
 
     expect(result.items).toHaveLength(10);
     expect(result.nextCursor).toBe("evt-9");
@@ -836,7 +839,7 @@ describe("getOtherChurchEventsPaged", () => {
   it("passes cursor when provided", async () => {
     mockEventFindMany.mockResolvedValue([sampleEvent]);
 
-    await getOtherChurchEventsPaged("user-1", "cursor-id");
+    await getUpcomingEventsPaged("cursor-id");
 
     expect(mockEventFindMany).toHaveBeenCalledWith(
       expect.objectContaining({

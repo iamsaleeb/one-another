@@ -16,6 +16,8 @@ export interface SearchFilters {
   when?: WhenFilter;
   // The searcher's IANA timezone, which "today" and "this weekend" are in.
   timeZone?: string;
+  // Only what the Churches this user follows hold.
+  followerId?: string | null;
 }
 
 // TTL policy: profile → hours | notification preferences → minutes | search → minutes
@@ -41,7 +43,11 @@ export async function getStoredNotificationPreferences(userId: string) {
 export async function searchEventsAndChurches(filters: SearchFilters) {
   cacheLife("minutes");
   cacheTag("events-list", "churches");
-  const { query, type = "all", category, when } = filters;
+  const { query, type = "all", category, when, followerId } = filters;
+  if (followerId) cacheTag(`user-follows-${followerId}`);
+  const followed = followerId
+    ? { followers: { some: { userId: followerId } } }
+    : {};
   if (!(query || category || when)) return { events: [], churches: [] };
 
   const shouldFetchEvents = type === "all" || type === "events";
@@ -58,6 +64,7 @@ export async function searchEventsAndChurches(filters: SearchFilters) {
 
   const eventWhere: Prisma.EventWhereInput = {
     ...upcomingPublicEvents(),
+    ...(followerId && { church: followed }),
   };
   if (query) {
     eventWhere.OR = [
@@ -78,7 +85,7 @@ export async function searchEventsAndChurches(filters: SearchFilters) {
     eventWhere.datetime = whenRange(when, filters.timeZone);
   }
 
-  const churchWhere: Prisma.ChurchWhereInput = {};
+  const churchWhere: Prisma.ChurchWhereInput = { ...followed };
   if (query) {
     churchWhere.OR = [
       { name: { contains: query, mode: "insensitive" } },
@@ -90,7 +97,11 @@ export async function searchEventsAndChurches(filters: SearchFilters) {
     shouldFetchEvents
       ? prisma.event.findMany({
           where: eventWhere,
-          include: EVENT_CARD_INCLUDE,
+          // Where it is, so results can be filtered by distance.
+          include: {
+            ...EVENT_CARD_INCLUDE,
+            church: { select: { name: true, addressId: true } },
+          },
           orderBy: { datetime: "asc" },
         })
       : Promise.resolve([]),
@@ -100,6 +111,7 @@ export async function searchEventsAndChurches(filters: SearchFilters) {
           select: {
             id: true,
             name: true,
+            addressId: true,
             address: { select: { suburb: true, city: true } },
           },
         })

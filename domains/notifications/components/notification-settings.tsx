@@ -2,6 +2,7 @@
 
 import { useOptimistic, useTransition } from "react";
 import { Card } from "@/components/ui/card";
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import {
   Field,
   FieldContent,
@@ -105,66 +106,70 @@ export function NotificationSettings({ preferences }: Props) {
         ).config;
 
         return (
-          <Card key={key} className="gap-0 overflow-hidden py-0">
-            <Field orientation="horizontal" className="items-start px-4 py-3">
-              <FieldContent className="gap-0.5">
-                <FieldLabel htmlFor={`notify-${key}`}>
-                  {typeDef.label}
-                </FieldLabel>
-                <FieldDescription className="text-xs leading-snug">
-                  {typeDef.description}
-                </FieldDescription>
-              </FieldContent>
-              <Switch
-                id={`notify-${key}`}
-                checked={pref.enabled}
-                onCheckedChange={(enabled) => handleToggle(key, enabled)}
-                className="mt-0.5"
-              />
-            </Field>
-
-            {typeConfig && pref.enabled && (
-              <>
-                <Separator />
-                <Field
-                  orientation="horizontal"
-                  className="justify-between px-4 py-3"
-                >
-                  <FieldLabel
-                    htmlFor={`notify-${key}-hours`}
-                    className="text-muted-foreground text-xs font-normal"
-                  >
-                    {typeConfig.hoursBeforeEvent.label}
+          <Collapsible key={key} open={pref.enabled} asChild>
+            <Card className="gap-0 overflow-hidden py-0">
+              <Field orientation="horizontal" className="items-start px-4 py-3">
+                <FieldContent className="gap-0.5">
+                  <FieldLabel htmlFor={`notify-${key}`}>
+                    {typeDef.label}
                   </FieldLabel>
-                  <NativeSelect
-                    id={`notify-${key}-hours`}
-                    size="sm"
-                    value={
-                      (pref.config as { hoursBeforeEvent: number } | undefined)
-                        ?.hoursBeforeEvent ?? 2
-                    }
-                    onChange={(e) =>
-                      handleConfigChange(
-                        key,
-                        "hoursBeforeEvent",
-                        Number(e.target.value)
-                      )
-                    }
+                  <FieldDescription className="text-xs leading-snug">
+                    {typeDef.description}
+                  </FieldDescription>
+                </FieldContent>
+                <Switch
+                  id={`notify-${key}`}
+                  checked={pref.enabled}
+                  onCheckedChange={(enabled) => handleToggle(key, enabled)}
+                  className="mt-0.5"
+                />
+              </Field>
+
+              {typeConfig && (
+                <CollapsibleContent>
+                  <Separator />
+                  <Field
+                    orientation="horizontal"
+                    className="justify-between px-4 py-3"
                   >
-                    {typeConfig.hoursBeforeEvent.options.map((hours) => (
-                      <NativeSelectOption key={hours} value={hours}>
-                        {
-                          typeConfig.hoursBeforeEvent.optionLabels[
-                            hours as keyof typeof typeConfig.hoursBeforeEvent.optionLabels
-                          ]
-                        }
-                      </NativeSelectOption>
-                    ))}
-                  </NativeSelect>
-                </Field>
-              </>
-            )}
-          </Card>
+                    <FieldLabel
+                      htmlFor={`notify-${key}-hours`}
+                      className="text-muted-foreground text-xs font-normal"
+                    >
+                      {typeConfig.hoursBeforeEvent.label}
+                    </FieldLabel>
+                    <NativeSelect
+                      id={`notify-${key}-hours`}
+                      size="sm"
+                      value={
+                        (
+                          pref.config as
+                            { hoursBeforeEvent: number } | undefined
+                        )?.hoursBeforeEvent ?? 2
+                      }
+                      onChange={(e) =>
+                        handleConfigChange(
+                          key,
+                          "hoursBeforeEvent",
+                          Number(e.target.value)
+                        )
+                      }
+                    >
+                      {typeConfig.hoursBeforeEvent.options.map((hours) => (
+                        <NativeSelectOption key={hours} value={hours}>
+                          {
+                            typeConfig.hoursBeforeEvent.optionLabels[
+                              hours as keyof typeof typeConfig.hoursBeforeEvent.optionLabels
+                            ]
+                          }
+                        </NativeSelectOption>
+                      ))}
+                    </NativeSelect>
+                  </Field>
+                </CollapsibleContent>
+              )}
+            </Card>
+          </Collapsible>
         );
       })}
     </div>

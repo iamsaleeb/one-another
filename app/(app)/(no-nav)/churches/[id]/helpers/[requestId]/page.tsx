@@ -47,6 +47,7 @@ export default async function ChurchHelperDetailPage({ params }: Props) {
           href={backHref}
           className="text-muted-foreground hover:text-foreground"
           aria-label="Back to helpers"
+          transitionTypes={["nav-back"]}
         >
           <ChevronLeft className="size-5" />
         </Link>

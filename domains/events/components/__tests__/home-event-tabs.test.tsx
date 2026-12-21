@@ -63,10 +63,10 @@ describe("HomeEventTabs", () => {
     it("renders event list with no filter buttons", () => {
       render(<HomeEventTabs {...guestProps} />);
       expect(
-        screen.queryByRole("radio", { name: "Your churches" })
+        screen.queryByRole("tab", { name: "Your churches" })
       ).not.toBeInTheDocument();
       expect(
-        screen.queryByRole("radio", { name: "All events" })
+        screen.queryByRole("tab", { name: "All events" })
       ).not.toBeInTheDocument();
       expect(screen.getByTestId("event-item")).toHaveTextContent("Event 1");
     });
@@ -77,32 +77,32 @@ describe("HomeEventTabs", () => {
     it("shows two filter options and no Saved tab", () => {
       render(<HomeEventTabs {...authProps} />);
       expect(
-        screen.getByRole("radio", { name: "Your churches" })
+        screen.getByRole("tab", { name: "Your churches" })
       ).toBeInTheDocument();
       expect(
-        screen.getByRole("radio", { name: "All events" })
+        screen.getByRole("tab", { name: "All events" })
       ).toBeInTheDocument();
       expect(
-        screen.queryByRole("radio", { name: "Saved" })
+        screen.queryByRole("tab", { name: "Saved" })
       ).not.toBeInTheDocument();
     });
 
     it("activates defaultFilter on mount", () => {
       render(<HomeEventTabs {...authProps} />);
       expect(
-        screen.getByRole("radio", { name: "Your churches" })
-      ).toHaveAttribute("data-state", "on");
-      expect(screen.getByRole("radio", { name: "All events" })).toHaveAttribute(
+        screen.getByRole("tab", { name: "Your churches" })
+      ).toHaveAttribute("data-state", "active");
+      expect(screen.getByRole("tab", { name: "All events" })).toHaveAttribute(
         "data-state",
-        "off"
+        "inactive"
       );
     });
 
     it("defaults to All events when defaultFilter is 'other'", () => {
       render(<HomeEventTabs {...authProps} defaultFilter="other" />);
-      expect(screen.getByRole("radio", { name: "All events" })).toHaveAttribute(
+      expect(screen.getByRole("tab", { name: "All events" })).toHaveAttribute(
         "data-state",
-        "on"
+        "active"
       );
     });
 
@@ -114,7 +114,7 @@ describe("HomeEventTabs", () => {
     it("switches to All events list on click", async () => {
       const user = userEvent.setup();
       render(<HomeEventTabs {...authProps} />);
-      await user.click(screen.getByRole("radio", { name: "All events" }));
+      await user.click(screen.getByRole("tab", { name: "All events" }));
       expect(screen.getByTestId("event-item")).toHaveTextContent("Event o1");
     });
 
@@ -122,7 +122,7 @@ describe("HomeEventTabs", () => {
       const user = userEvent.setup();
       render(<HomeEventTabs {...authProps} />);
       // Your churches is active, click it again
-      await user.click(screen.getByRole("radio", { name: "Your churches" }));
+      await user.click(screen.getByRole("tab", { name: "Your churches" }));
       // Should still show followed events, not empty
       expect(screen.getByTestId("event-item")).toHaveTextContent("Event f1");
     });
@@ -136,7 +136,7 @@ describe("HomeEventTabs", () => {
           defaultFilter="other"
         />
       );
-      await user.click(screen.getByRole("radio", { name: "Your churches" }));
+      await user.click(screen.getByRole("tab", { name: "Your churches" }));
       expect(
         screen.getByText(/no upcoming events from churches you follow/i)
       ).toBeInTheDocument();

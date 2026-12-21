@@ -16,8 +16,6 @@ jest.mock("@/domains/churches/actions/churches", () => ({
     mockUnfollowChurchAction(...args),
 }));
 
-jest.mock("lucide-react", () => ({ Check: () => null }));
-
 const mockToastError = jest.fn();
 jest.mock("sonner", () => ({
   toast: { error: (...args: unknown[]) => mockToastError(...args) },

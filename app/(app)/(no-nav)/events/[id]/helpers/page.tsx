@@ -36,6 +36,7 @@ export default async function EventHelpersPage({ params }: Props) {
           href={`/events/${id}`}
           className="text-muted-foreground hover:text-foreground"
           aria-label="Back to event"
+          transitionTypes={["nav-back"]}
         >
           <ChevronLeft className="size-5" />
         </Link>

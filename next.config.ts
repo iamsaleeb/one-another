@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   // The behaviour so far, now stated. `true` prefetches one shell per route and
   // changes how navigation feels; Next.js 17 makes it the only option.
   partialPrefetching: false,
+  // Ships ES modules only, which Jest can't require. next/jest reads this list
+  // to know which packages to transform.
+  transpilePackages: ["@animate-ui/react"],
   // Allow Capacitor dev origins so the Android emulator (10.0.2.2) and iOS
   // simulator (localhost) can load JS bundles from the Next.js dev server.
   // Without this, Next.js 15+ blocks requests with non-localhost Host headers,

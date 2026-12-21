@@ -61,7 +61,7 @@ export function EditProfileForm({ defaultValues }: EditProfileFormProps) {
       }
 
       await update({ name: values.name, image: values.image ?? null });
-      router.push("/profile");
+      router.push("/profile", { transitionTypes: ["nav-back"] });
     });
   }
 

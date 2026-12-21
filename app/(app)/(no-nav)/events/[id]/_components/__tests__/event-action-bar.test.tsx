@@ -45,11 +45,17 @@ jest.mock("@/components/ui/drawer", () => {
     }) => (open ? <div role="dialog">{children}</div> : null),
     DrawerContent: Pass,
     DrawerHeader: Pass,
+    DrawerBody: Pass,
     DrawerFooter: Pass,
     DrawerTitle: Pass,
     DrawerDescription: Pass,
   };
 });
+
+// Its rolling digits, as plain text.
+jest.mock("@animate-ui/react/primitives/texts/sliding-number", () => ({
+  SlidingNumber: ({ number }: { number: number }) => number,
+}));
 
 jest.mock("../attendees-drawer", () => ({ AttendeesDrawer: () => null }));
 // Only file uploads need these; the questions themselves are real.

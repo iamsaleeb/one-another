@@ -149,6 +149,20 @@
   padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
 }
 
+/* How far down the top bar reaches: h-14, plus its search row on the screens
+   that have one. */
+:root {
+  --top-nav-height: calc(3.5rem + env(safe-area-inset-top, 0px));
+}
+:root:has([data-slot="top-nav-search"]) {
+  --top-nav-height: calc(7.3125rem + env(safe-area-inset-top, 0px));
+}
+
+/* Sticks right under the top bar */
+@utility top-nav-offset {
+  top: var(--top-nav-height);
+}
+
 /* Bottom position above the bottom nav (4rem) + 1rem gap + safe area */
 @utility bottom-nav-fab {
   bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
@@ -161,4 +175,67 @@
   body {
     @apply bg-background text-foreground;
   }
+  /* Controls answer a touch like native ones: no grey flash, no wait for a
+     double tap, and no text selection or link preview on a long press. */
+  a,
+  button,
+  [role="button"],
+  label {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+  }
+  button,
+  [role="button"] {
+    user-select: none;
+  }
+}
+
+/* ── Screen changes ──────────────────────────────────────────────────────────
+   PageTransition animates the screen. The bars around it are named, so the
+   browser lifts them out of the moving screen and they stay put on top. */
+
+@utility vt-top-nav {
+  view-transition-name: top-nav;
+}
+
+@utility vt-bottom-nav {
+  view-transition-name: bottom-nav;
+}
+
+@utility vt-fab {
+  view-transition-name: fab;
+}
+
+[data-sonner-toaster] {
+  view-transition-name: toaster;
+}
+
+/* Taps during a change reach the new screen. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(top-nav),
+::view-transition-group(bottom-nav),
+::view-transition-group(fab) {
+  z-index: 10;
+  animation: none;
+}
+
+::view-transition-group(toaster) {
+  z-index: 20;
+}
+
+/* The new bar shows at once, instead of both during a crossfade. */
+::view-transition-old(top-nav),
+::view-transition-old(bottom-nav),
+::view-transition-old(fab) {
+  display: none;
+}
+
+::view-transition-new(top-nav),
+::view-transition-new(bottom-nav),
+::view-transition-new(fab) {
+  animation: none;
 }

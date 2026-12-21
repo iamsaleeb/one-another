@@ -1,6 +1,7 @@
 import { startTransition } from "react";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MotionGlobalConfig } from "motion/react";
 import { BottomNav } from "@/components/bottom-nav";
 import {
   InboxReadProvider,
@@ -11,9 +12,37 @@ jest.mock("next/navigation", () => ({
   usePathname: jest.fn(),
 }));
 
+// Link without the router: a click reports the navigation and goes nowhere, as
+// while a screen loads.
+jest.mock("next/link", () => ({
+  __esModule: true,
+  default: ({
+    onNavigate,
+    transitionTypes: _transitionTypes,
+    onClick,
+    ...props
+  }: React.ComponentProps<"a"> & {
+    onNavigate?: () => void;
+    transitionTypes?: string[];
+  }) => (
+    <a
+      {...props}
+      onClick={(e) => {
+        onClick?.(e);
+        e.preventDefault();
+        onNavigate?.();
+      }}
+    />
+  ),
+}));
+
 import { usePathname } from "next/navigation";
 
 const mockUsePathname = usePathname as jest.Mock;
+
+beforeAll(() => {
+  MotionGlobalConfig.skipAnimations = true;
+});
 
 describe("BottomNav", () => {
   beforeEach(() => {
@@ -90,6 +119,33 @@ describe("BottomNav", () => {
       );
     }
   );
+
+  it("marks a tapped tab at once, then follows the route", async () => {
+    const { container, rerender } = render(<BottomNav />);
+    const oneHighlight = () =>
+      waitFor(() =>
+        expect(
+          container.querySelectorAll('[data-slot="motion-highlight"]')
+        ).toHaveLength(1)
+      );
+    const home = screen.getByRole("link", { name: "Home" });
+    const churches = screen.getByRole("link", { name: "Churches" });
+    expect(home).toHaveAttribute("aria-current", "page");
+
+    await userEvent.click(churches);
+    expect(churches).toHaveAttribute("aria-current", "page");
+    expect(home).not.toHaveAttribute("aria-current");
+    await oneHighlight();
+
+    // The screen opens, then Home does without a tap, as on going back.
+    mockUsePathname.mockReturnValue("/churches");
+    rerender(<BottomNav />);
+    mockUsePathname.mockReturnValue("/");
+    rerender(<BottomNav />);
+    expect(home).toHaveAttribute("aria-current", "page");
+    expect(churches).not.toHaveAttribute("aria-current");
+    await oneHighlight();
+  });
 
   it("does not highlight Manage on a lookalike path", () => {
     mockUsePathname.mockReturnValue("/manager");

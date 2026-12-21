@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ChurchListTabs } from "@/domains/churches/components/church-list-tabs";
 
@@ -57,9 +57,10 @@ describe("ChurchListTabs", () => {
         isAuthenticated={true}
       />
     );
-    await userEvent.click(screen.getByRole("radio", { name: "Following" }));
-    expect(screen.queryByText("Grace Church")).not.toBeInTheDocument();
-    expect(screen.getByText("Hope Church")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("tab", { name: "Following" }));
+    const panel = screen.getByRole("tabpanel", { name: "Following" });
+    expect(within(panel).queryByText("Grace Church")).not.toBeInTheDocument();
+    expect(within(panel).getByText("Hope Church")).toBeInTheDocument();
   });
 
   it("shows an empty message when following no churches", async () => {
@@ -70,7 +71,7 @@ describe("ChurchListTabs", () => {
         isAuthenticated={true}
       />
     );
-    await userEvent.click(screen.getByRole("radio", { name: "Following" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Following" }));
     expect(
       screen.getByText("You're not following any churches yet")
     ).toBeInTheDocument();
@@ -84,7 +85,7 @@ describe("ChurchListTabs", () => {
         isAuthenticated={false}
       />
     );
-    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
     expect(screen.getByText("Grace Church")).toBeInTheDocument();
     expect(screen.getByText("Hope Church")).toBeInTheDocument();
   });

@@ -3,6 +3,7 @@
 import type { AccessRequestStatus, ResourceType } from "@prisma/client";
 import {
   Drawer,
+  DrawerBody,
   DrawerContent,
   DrawerHeader,
   DrawerTitle,
@@ -51,7 +52,7 @@ export function MyRequestDrawer({
         <DrawerHeader>
           <DrawerTitle>{drawerTitle(myRequest?.status ?? null)}</DrawerTitle>
         </DrawerHeader>
-        <div className="px-4 pb-6">
+        <DrawerBody className="pb-6">
           <MyRequestView
             resourceType={resourceType}
             resourceId={resourceId}
@@ -59,7 +60,7 @@ export function MyRequestDrawer({
             myRequest={myRequest}
             onClose={onClose}
           />
-        </div>
+        </DrawerBody>
       </DrawerContent>
     </Drawer>
   );

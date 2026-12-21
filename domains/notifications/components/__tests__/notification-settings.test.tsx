@@ -18,6 +18,10 @@ const enabledPreferences: NotificationPreferenceMap = {
   ROLE_REQUEST_OUTCOME: { enabled: true, config: undefined },
 };
 
+// Opening a card scrolls the page back while Motion measures it; jsdom cannot.
+beforeAll(() => {
+  window.scrollTo = jest.fn();
+});
 beforeEach(() => jest.clearAllMocks());
 
 describe("NotificationSettings", () => {

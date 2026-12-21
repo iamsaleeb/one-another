@@ -48,6 +48,7 @@ module.exports = async () => ({
     "lib/**/*.{ts,tsx}",
     // Exclude generated shadcn/ui primitives — third-party, not our logic
     "!components/ui/**",
+    "!components/animate-ui/**",
     // Exclude infrastructure / config files
     "!lib/db.ts",
     "!lib/actions/upload.ts",

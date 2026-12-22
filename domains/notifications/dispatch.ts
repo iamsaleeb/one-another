@@ -40,9 +40,12 @@ async function claimPending(now: Date): Promise<Claimed[]> {
 
 // Puts pending triggers on the queue. A trigger is marked before it is sent,
 // so two runs never send it twice; a send that fails unmarks it for the next
-// run. The idempotency key names one fireAt of one generation, so a resend of
-// the same message is dropped by the queue, while a moved or revived trigger
-// gets a new one (the fan-out consumer drops the stale message).
+// run. The idempotency key names one claim of one fireAt of one generation: a
+// retried send of the same claim is dropped by the queue, while a moved or
+// revived trigger gets a new one (the fan-out consumer drops the stale
+// message). The claim time is in it because the queue remembers a key for up
+// to a day: the sweeper's re-send of a lost message is a new claim, and must
+// not be dropped as a repeat of the old one.
 export async function dispatchPending(
   transport: Transport = getTransport(),
   now = new Date()
@@ -60,7 +63,7 @@ export async function dispatchPending(
             0,
             Math.ceil((t.fireAt.getTime() - now.getTime()) / 1000)
           ),
-          idempotencyKey: `${t.id}:${t.generation}:${fireAt}`,
+          idempotencyKey: `${t.id}:${t.generation}:${fireAt}:${now.toISOString()}`,
         }
       );
       dispatched++;

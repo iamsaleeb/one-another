@@ -57,7 +57,10 @@ describe("dispatchPending", () => {
     expect(sent).toEqual([
       {
         m: { triggerId: t.id, generation: 0, fireAt },
-        opts: { delaySeconds: 0, idempotencyKey: `${t.id}:0:${fireAt}` },
+        opts: {
+          delaySeconds: 0,
+          idempotencyKey: `${t.id}:0:${fireAt}:${NOW.toISOString()}`,
+        },
       },
     ]);
     expect(await enqueuedAt(t.id)).toEqual(NOW);

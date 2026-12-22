@@ -79,6 +79,11 @@ describe("sweep", () => {
     expect(sent.map((s) => [s.m.triggerId, s.opts.delaySeconds])).toEqual([
       [t.id, 0],
     ]);
+    // A new claim, so the queue does not drop it as a repeat of the lost one.
+    const fireAt = at(-20 * MINUTE).toISOString();
+    expect(sent[0].opts.idempotencyKey).toBe(
+      `${t.id}:0:${fireAt}:${NOW.toISOString()}`
+    );
   });
 
   it("leaves one only just overdue to its own message", async () => {

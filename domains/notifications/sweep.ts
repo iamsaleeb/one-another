@@ -16,9 +16,8 @@ export async function sweep(
 ): Promise<{ redispatched: number; dispatched: number; repushed: number }> {
   const overdue = new Date(now.getTime() - OVERDUE_MS);
 
-  // Unmarked, so the dispatch below sends them again. Under the same
-  // idempotency key: the queue drops the resend while it still remembers the
-  // first send (up to a day).
+  // Unmarked, so the dispatch below claims and sends them again, under a new
+  // idempotency key.
   const { count: redispatched } = await prisma.notificationTrigger.updateMany({
     where: {
       firedAt: null,

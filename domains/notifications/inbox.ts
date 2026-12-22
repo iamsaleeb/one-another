@@ -17,7 +17,7 @@ export async function getInboxNotifications(input: {
   pageSize: number;
 }): Promise<InboxNotification[]> {
   const { userId, page, pageSize } = input;
-  const rows = await prisma.notification.findMany({
+  const rows = await prisma.legacyNotification.findMany({
     where: { userId, sentAt: { not: null } },
     orderBy: { sentAt: "desc" },
     skip: (page - 1) * pageSize,
@@ -40,7 +40,7 @@ export async function getInboxNotifications(input: {
 }
 
 export async function markNotificationsRead(userId: string): Promise<void> {
-  await prisma.notification.updateMany({
+  await prisma.legacyNotification.updateMany({
     where: { userId, sentAt: { not: null }, readAt: null },
     data: { readAt: new Date() },
   });

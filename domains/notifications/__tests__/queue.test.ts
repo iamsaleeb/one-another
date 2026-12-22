@@ -1,6 +1,6 @@
 jest.mock("@/lib/db", () => ({
   prisma: {
-    notification: {
+    legacyNotification: {
       upsert: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
@@ -22,9 +22,9 @@ import {
   cancelManyNotifications,
 } from "@/domains/notifications/queue";
 
-const mockUpsert = prisma.notification.upsert as jest.Mock;
-const mockCreate = prisma.notification.create as jest.Mock;
-const mockUpdateMany = prisma.notification.updateMany as jest.Mock;
+const mockUpsert = prisma.legacyNotification.upsert as jest.Mock;
+const mockCreate = prisma.legacyNotification.create as jest.Mock;
+const mockUpdateMany = prisma.legacyNotification.updateMany as jest.Mock;
 
 beforeEach(() => {
   jest.clearAllMocks();

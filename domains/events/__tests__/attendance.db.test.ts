@@ -197,7 +197,7 @@ describe("attendEvent", () => {
 
     await attendEvent("e1", {}, as("u2"));
 
-    const after = await prisma.notification.findUnique({
+    const after = await prisma.legacyNotification.findUnique({
       where: { id: before.id },
     });
     expect(after).toEqual(before);

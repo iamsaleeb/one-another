@@ -141,7 +141,7 @@ describe("Access requests to review", () => {
     const onEvent = await prisma.accessRequest.findUniqueOrThrow({
       where: { id: "on-event" },
     });
-    await prisma.notification.create({
+    await prisma.legacyNotification.create({
       data: {
         userId: "platform",
         type: "ROLE_REQUEST_RECEIVED",

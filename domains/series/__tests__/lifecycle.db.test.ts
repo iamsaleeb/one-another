@@ -56,7 +56,7 @@ beforeEach(async () => {
   await makeEvent({ id: "e1", churchId: "c1", seriesId: "s1" });
   await makeEvent({ id: "e2", churchId: "c1", seriesId: "s1" });
   await follow("s1", "u1");
-  await prisma.notification.create({
+  await prisma.legacyNotification.create({
     data: {
       userId: "u1",
       type: "NEW_SERIES_SESSION",

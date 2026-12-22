@@ -1,6 +1,6 @@
 jest.mock("@/lib/db", () => ({
   prisma: {
-    notification: {
+    legacyNotification: {
       findMany: jest.fn(),
       updateMany: jest.fn(),
     },
@@ -13,8 +13,8 @@ import {
   markNotificationsRead,
 } from "@/domains/notifications/inbox";
 
-const mockFindMany = prisma.notification.findMany as jest.Mock;
-const mockUpdateMany = prisma.notification.updateMany as jest.Mock;
+const mockFindMany = prisma.legacyNotification.findMany as jest.Mock;
+const mockUpdateMany = prisma.legacyNotification.updateMany as jest.Mock;
 
 beforeEach(() => {
   jest.clearAllMocks();

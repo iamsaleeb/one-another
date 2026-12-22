@@ -94,7 +94,9 @@ describe("changing the EVENT_REMINDER lead time", () => {
     });
 
     expect(
-      await prisma.notification.findUniqueOrThrow({ where: { id: before.id } })
+      await prisma.legacyNotification.findUniqueOrThrow({
+        where: { id: before.id },
+      })
     ).toEqual(before);
     expect((await reminder("u1", "e2"))[0].body).toBe(
       "Event e2 starts in 4 hours"

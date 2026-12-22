@@ -421,7 +421,7 @@ export async function seedAccess(prisma: PrismaClient) {
     const sentAt = new Date(askedAt.getTime() + 60_000);
     const readAt = a.askedHoursAgo > 24 ? sentAt : null;
     for (const id of reviewersOf(a.on, requesterId))
-      await prisma.notification.create({
+      await prisma.legacyNotification.create({
         data: {
           userId: id,
           type: "ROLE_REQUEST_RECEIVED",
@@ -441,7 +441,7 @@ export async function seedAccess(prisma: PrismaClient) {
     // And what reached the requester when it was decided.
     if (a.outcome?.status === "APPROVED" || a.outcome?.status === "DENIED") {
       const decidedAt = hoursAgo(a.outcome.hoursAgo);
-      await prisma.notification.create({
+      await prisma.legacyNotification.create({
         data: {
           userId: requesterId,
           type: "ROLE_REQUEST_OUTCOME",

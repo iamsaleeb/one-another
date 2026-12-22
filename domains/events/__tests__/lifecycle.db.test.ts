@@ -613,7 +613,9 @@ describe("saveEvent", () => {
 
     it("re-saving a published Event queues nothing new", async () => {
       await saveEvent("e1", input({ seriesId: "s1", isDraft: false }), admin());
-      await prisma.notification.updateMany({ data: { sentAt: new Date() } });
+      await prisma.legacyNotification.updateMany({
+        data: { sentAt: new Date() },
+      });
 
       await saveEvent(
         "e1",
@@ -623,7 +625,7 @@ describe("saveEvent", () => {
 
       expect(await pending("NEW_SERIES_SESSION")).toEqual([]);
       // Two reminders and the new-session notice.
-      expect(await prisma.notification.count()).toBe(3);
+      expect(await prisma.legacyNotification.count()).toBe(3);
     });
 
     it("a published Event never goes back to draft", async () => {
@@ -645,7 +647,7 @@ describe("saveEvent", () => {
       expect(
         await prisma.event.findUniqueOrThrow({ where: { id: "e1" } })
       ).toMatchObject({ isDraft: true });
-      expect(await prisma.notification.count()).toBe(0);
+      expect(await prisma.legacyNotification.count()).toBe(0);
     });
 
     it("a draft may be saved incomplete", async () => {
@@ -732,7 +734,7 @@ describe("saveEvent", () => {
       expect(
         await prisma.event.findUniqueOrThrow({ where: { id: "e1" } })
       ).toMatchObject({ isDraft: true });
-      expect(await prisma.notification.count()).toBe(0);
+      expect(await prisma.legacyNotification.count()).toBe(0);
       expect(updateTag).not.toHaveBeenCalled();
     });
   });
@@ -1414,7 +1416,7 @@ describe("reminders follow the Event", () => {
   });
 
   it("a reminder that has gone out is left alone", async () => {
-    await prisma.notification.updateMany({
+    await prisma.legacyNotification.updateMany({
       where: { type: "EVENT_REMINDER" },
       data: { sentAt: new Date() },
     });
@@ -1425,7 +1427,7 @@ describe("reminders follow the Event", () => {
       admin()
     );
 
-    const [sent] = await prisma.notification.findMany({
+    const [sent] = await prisma.legacyNotification.findMany({
       where: { type: "EVENT_REMINDER" },
     });
     expect(sent.body).toBe("Picnic starts in 2 hours");

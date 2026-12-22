@@ -2,7 +2,7 @@ jest.mock("server-only", () => ({}));
 jest.mock("@/lib/db", () => ({
   prisma: {
     accessRequest: { findMany: jest.fn(), count: jest.fn() },
-    notification: { findMany: jest.fn() },
+    legacyNotification: { findMany: jest.fn() },
   },
 }));
 jest.mock("@/domains/roles/lib/get-ability", () => ({
@@ -24,7 +24,7 @@ import { askingKey } from "../../lib/asking-key";
 // to-review.db.test.ts: the in-memory fake cannot follow these relations.
 const findMany = prisma.accessRequest.findMany as jest.Mock;
 const count = prisma.accessRequest.count as jest.Mock;
-const asked = prisma.notification.findMany as jest.Mock;
+const asked = prisma.legacyNotification.findMany as jest.Mock;
 
 beforeEach(() => {
   findMany.mockReset().mockResolvedValue([]);

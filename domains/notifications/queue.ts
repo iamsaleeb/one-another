@@ -45,7 +45,7 @@ export async function queueNotification(
   };
 
   if (dedupeKey != null) {
-    await db.notification.upsert({
+    await db.legacyNotification.upsert({
       where: { userId_type_dedupeKey: { userId, type, dedupeKey } },
       create: { ...basePayload, dedupeKey },
       update: {
@@ -60,7 +60,7 @@ export async function queueNotification(
       },
     });
   } else {
-    await db.notification.create({
+    await db.legacyNotification.create({
       data: { ...basePayload, dedupeKey: undefined },
     });
   }
@@ -87,7 +87,7 @@ export async function queueNotificationForUsers(
     data !== undefined ? data : Prisma.DbNull
   ) as Prisma.InputJsonValue;
 
-  await db.notification.updateMany({
+  await db.legacyNotification.updateMany({
     where: { userId: { in: userIds }, type, dedupeKey },
     data: {
       scheduledFor,
@@ -100,7 +100,7 @@ export async function queueNotificationForUsers(
       data: jsonData,
     },
   });
-  await db.notification.createMany({
+  await db.legacyNotification.createMany({
     data: userIds.map((userId) => ({
       userId,
       type,
@@ -127,7 +127,7 @@ export async function cancelManyNotifications(
   db: Db = prisma
 ): Promise<void> {
   const { dedupeKey, userId } = input;
-  await db.notification.updateMany({
+  await db.legacyNotification.updateMany({
     where: {
       type: input.type,
       dedupeKey: Array.isArray(dedupeKey) ? { in: dedupeKey } : dedupeKey,
@@ -226,7 +226,7 @@ export async function syncEventReminders(
   if (!event.live || !event.datetime || attendeeIds.length === 0) return;
 
   const [sent, prefs] = await Promise.all([
-    db.notification.findMany({
+    db.legacyNotification.findMany({
       where: {
         type: NotificationType.EVENT_REMINDER,
         dedupeKey: event.id,

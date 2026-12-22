@@ -156,7 +156,7 @@ describe("requestAccess", () => {
       await requestAccess({ type: "EVENT", id: "draft" }, undefined, as("u1"))
     ).toEqual({ error: "Resource not found." });
     expect(await prisma.accessRequest.count()).toBe(0);
-    expect(await prisma.notification.count()).toBe(0);
+    expect(await prisma.legacyNotification.count()).toBe(0);
   });
 
   it("refuses asking anew while approved, keeping the role it gave", async () => {

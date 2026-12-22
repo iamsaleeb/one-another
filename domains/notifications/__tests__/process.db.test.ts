@@ -38,7 +38,7 @@ function notify(
     cancelledAt?: Date;
   } = {}
 ) {
-  return prisma.notification.create({
+  return prisma.legacyNotification.create({
     data: {
       id: `n${++seq}`,
       userId,
@@ -59,7 +59,7 @@ function token(userId: string, value = `${userId}-phone`) {
 }
 
 const row = (id: string) =>
-  prisma.notification.findUniqueOrThrow({ where: { id } });
+  prisma.legacyNotification.findUniqueOrThrow({ where: { id } });
 
 beforeEach(async () => {
   seq = 0;
@@ -111,15 +111,15 @@ describe("processNotifications", () => {
 
     expect(pushes).toHaveLength(30);
     expect(runs.reduce((sum, r) => sum + r.processed, 0)).toBe(30);
-    expect(await prisma.notification.count({ where: { sentAt: null } })).toBe(
-      0
-    );
+    expect(
+      await prisma.legacyNotification.count({ where: { sentAt: null } })
+    ).toBe(0);
   });
 
   it("leaves a crashed run's claims alone until their lease expires", async () => {
     const n = await notify("u1");
     // A run claimed it, then died before sending.
-    await prisma.notification.update({
+    await prisma.legacyNotification.update({
       where: { id: n.id },
       data: { claimedUntil: later(2), attempts: 1 },
     });
@@ -270,13 +270,13 @@ describe("processNotifications", () => {
     };
 
     expect((await processNotifications(sender, NOW)).processed).toBe(0);
-    const [row] = await prisma.notification.findMany();
+    const [row] = await prisma.legacyNotification.findMany();
     expect(row).toMatchObject({ sentAt: null, claimedUntil: null });
 
     await processNotifications(sender, later(60));
     expect(pushes).toEqual(["starts in 2 hours", "moved"]);
     expect(
-      (await prisma.notification.findFirstOrThrow()).sentAt
+      (await prisma.legacyNotification.findFirstOrThrow()).sentAt
     ).not.toBeNull();
   });
 
@@ -323,7 +323,7 @@ describe("processNotifications", () => {
         pushes.push(message.body);
         if (!changed) {
           changed = true;
-          await prisma.notification.update({
+          await prisma.legacyNotification.update({
             where: { id: cancelled.id },
             data: { cancelledAt: NOW },
           });
@@ -369,7 +369,9 @@ describe("processNotifications", () => {
     });
 
     expect(
-      await prisma.notification.findFirstOrThrow({ where: { dedupeKey: "e1" } })
+      await prisma.legacyNotification.findFirstOrThrow({
+        where: { dedupeKey: "e1" },
+      })
     ).toMatchObject({ attempts: 0, body: "new" });
   });
 });

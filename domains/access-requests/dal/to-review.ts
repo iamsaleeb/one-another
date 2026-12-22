@@ -96,7 +96,7 @@ async function toReviewWhere(
 ): Promise<Prisma.AccessRequestWhereInput | null> {
   let mine: Prisma.AccessRequestWhereInput[];
   if (isPlatformAdmin(ability)) {
-    const asked = await prisma.notification.findMany({
+    const asked = await prisma.legacyNotification.findMany({
       where: {
         userId,
         type: NotificationType.ROLE_REQUEST_RECEIVED,

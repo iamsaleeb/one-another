@@ -48,10 +48,10 @@ interface Claimed {
 // lets concurrent runs take disjoint batches instead of waiting on each other.
 async function claimDue(now: Date, leaseUntil: Date): Promise<Claimed[]> {
   const rows = await prisma.$queryRaw<Claimed[]>`
-    UPDATE notifications
+    UPDATE legacy_notifications
     SET claimed_until = ${leaseUntil}, attempts = attempts + 1
     WHERE id IN (
-      SELECT id FROM notifications
+      SELECT id FROM legacy_notifications
       WHERE scheduled_for <= ${now}
         AND sent_at IS NULL
         AND cancelled_at IS NULL
@@ -155,7 +155,7 @@ export async function processNotifications(
     const claimed = due.slice(i, i + CONCURRENCY);
     const live = new Set(
       (
-        await prisma.notification.findMany({
+        await prisma.legacyNotification.findMany({
           where: {
             id: { in: claimed.map((n) => n.id) },
             claimedUntil: leaseUntil,
@@ -182,11 +182,11 @@ export async function processNotifications(
     const sentAt = new Date();
     const mark = (
       rows: Claimed[],
-      data: Prisma.NotificationUpdateManyMutationInput
+      data: Prisma.LegacyNotificationUpdateManyMutationInput
     ) =>
       rows.length === 0
         ? { count: 0 }
-        : prisma.notification.updateMany({
+        : prisma.legacyNotification.updateMany({
             where: {
               id: { in: rows.map((n) => n.id) },
               claimedUntil: leaseUntil,

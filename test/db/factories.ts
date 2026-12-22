@@ -74,9 +74,9 @@ export function as(userId: string | null, userGrants: GrantsFixture = {}) {
 // Notifications still waiting to go out.
 export function pending(
   type: NotificationType,
-  where: Prisma.NotificationWhereInput = {}
+  where: Prisma.LegacyNotificationWhereInput = {}
 ) {
-  return prisma.notification.findMany({
+  return prisma.legacyNotification.findMany({
     where: { type, sentAt: null, cancelledAt: null, ...where },
     orderBy: { userId: "asc" },
   });

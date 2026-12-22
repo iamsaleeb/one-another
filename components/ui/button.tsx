@@ -1,6 +1,6 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
-import { Button as ButtonPrimitive } from "@animate-ui/react/primitives/buttons/button";
+import { ButtonPrimitive } from "./button-primitive";
 
 import { cn } from "@/lib/utils";
 

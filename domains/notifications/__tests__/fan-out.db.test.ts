@@ -1,5 +1,7 @@
 jest.mock("next/cache", () => ({ revalidateTag: jest.fn() }));
+jest.mock("@vercel/functions", () => ({ metric: jest.fn() }));
 
+import { metric } from "@vercel/functions";
 import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/db";
 import { attend, makeChurch, makeEvent, makeUser } from "@/test/db/factories";
@@ -82,6 +84,7 @@ async function expectNothingWritten(id: string) {
 
 beforeEach(() => {
   jest.mocked(revalidateTag).mockClear();
+  jest.mocked(metric).mockClear();
 });
 
 describe("fanOut", () => {
@@ -115,6 +118,30 @@ describe("fanOut", () => {
       expect(revalidateTag).toHaveBeenCalledWith(`user-notifications-${id}`, {
         expire: 0,
       });
+  });
+
+  it("reports how many it notified and how late it fired", async () => {
+    const t = await cancelled(["u1", "u2", "u3"], { fireAt: at(-5000) });
+
+    await fanOut(message(t), fakeTransport().transport, NOW);
+
+    expect(jest.mocked(metric).mock.calls).toEqual([
+      ["notifications.fanned_out", 3, { type: "EVENT_CANCELLED" }],
+      ["notifications.fan_out_lag_ms", 5000, { type: "EVENT_CANCELLED" }],
+    ]);
+  });
+
+  it("reports one with nobody to tell, and nothing for a stale message", async () => {
+    const t = await cancelled([]);
+    const { transport } = fakeTransport();
+
+    await fanOut(message(t), transport, NOW);
+    await fanOut(message(t), transport, NOW);
+
+    expect(jest.mocked(metric).mock.calls).toEqual([
+      ["notifications.fanned_out", 0, { type: "EVENT_CANCELLED" }],
+      ["notifications.fan_out_lag_ms", 0, { type: "EVENT_CANCELLED" }],
+    ]);
   });
 
   it("does nothing when the same message comes again", async () => {
@@ -252,9 +279,9 @@ describe("fanOut", () => {
       notified: 250,
     });
 
-    expect(pushed.map((b) => b.deliveryIds.length).sort()).toEqual([
-      100, 100, 50,
-    ]);
+    expect(
+      pushed.map((b) => b.deliveryIds.length).sort((a, b) => a - b)
+    ).toEqual([50, 100, 100]);
     expect(new Set(pushed.flatMap((b) => b.deliveryIds)).size).toBe(250);
   });
 
@@ -341,4 +368,82 @@ describe("fanOut", () => {
     expect(pushed).toHaveLength(20);
     expect(new Set(pushed.flatMap((b) => b.deliveryIds)).size).toBe(2000);
   }, 30_000);
+});
+
+// fanOut and withdraw both take the trigger row first, so whichever gets it
+// second sees the other's commit: no push is left PENDING for a withdrawn
+// trigger, whatever the order.
+describe("fanOut racing withdraw", () => {
+  const cancel = () =>
+    prisma.$transaction((tx) =>
+      withdraw(tx, { type: "EVENT_CANCELLED", key: "e1" })
+    );
+
+  async function expectAllWithdrawn() {
+    const statuses = await prisma.delivery.findMany({
+      select: { status: true },
+    });
+    expect(statuses.filter((d) => d.status !== "WITHDRAWN")).toEqual([]);
+  }
+
+  // Holds the trigger row while both start, so they queue on it in this
+  // order, then lets them go.
+  async function queuedOnTrigger(
+    id: string,
+    first: () => Promise<unknown>,
+    second: () => Promise<unknown>
+  ) {
+    let started: Promise<unknown[]> = Promise.resolve([]);
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`
+        SELECT id FROM notification_triggers WHERE id = ${id} FOR UPDATE`;
+      const a = first();
+      await new Promise((r) => setTimeout(r, 200));
+      const b = second();
+      await new Promise((r) => setTimeout(r, 200));
+      started = Promise.all([a, b]);
+    });
+    await started;
+  }
+
+  it("withdraws the pushes of a fan-out that got the trigger first", async () => {
+    const t = await cancelled(["u1", "u2"]);
+    const { transport } = fakeTransport();
+
+    await queuedOnTrigger(
+      t.id,
+      () => fanOut(message(t), transport, NOW),
+      cancel
+    );
+
+    expect(await prisma.delivery.count()).toBe(2);
+    await expectAllWithdrawn();
+  });
+
+  it("writes nothing for a fan-out that got the trigger second", async () => {
+    const t = await cancelled(["u1", "u2"]);
+    const { transport } = fakeTransport();
+
+    await queuedOnTrigger(t.id, cancel, () =>
+      fanOut(message(t), transport, NOW)
+    );
+
+    expect(await prisma.delivery.count()).toBe(0);
+  });
+
+  it("leaves nothing PENDING when they simply run at once", async () => {
+    const { transport } = fakeTransport();
+    for (let i = 0; i < 10; i++) {
+      await prisma.notificationTrigger.deleteMany();
+      await prisma.notification.deleteMany();
+      await prisma.user.deleteMany();
+      await prisma.event.deleteMany();
+      await prisma.church.deleteMany();
+      const t = await cancelled(["u1", "u2"]);
+
+      await Promise.all([fanOut(message(t), transport, NOW), cancel()]);
+
+      await expectAllWithdrawn();
+    }
+  });
 });

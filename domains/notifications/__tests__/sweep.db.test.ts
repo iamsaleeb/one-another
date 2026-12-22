@@ -1,3 +1,6 @@
+jest.mock("@vercel/functions", () => ({ metric: jest.fn() }));
+
+import { metric } from "@vercel/functions";
 import { prisma } from "@/lib/db";
 import { makeUser } from "@/test/db/factories";
 import { sweep } from "../sweep";
@@ -27,8 +30,20 @@ function fakeTransport() {
   return { transport, sent, pushed };
 }
 
+// Each run logs its counts.
+let info: jest.SpyInstance;
+beforeEach(() => {
+  jest.clearAllMocks();
+  info = jest.spyOn(console, "info").mockImplementation(() => {});
+});
+
 let seq = 0;
-function trigger(over: { fireAt: Date; enqueuedAt?: Date; firedAt?: Date }) {
+function trigger(over: {
+  fireAt: Date;
+  enqueuedAt?: Date;
+  firedAt?: Date;
+  withdrawnAt?: Date;
+}) {
   const n = ++seq;
   return prisma.notificationTrigger.create({
     data: {
@@ -98,6 +113,36 @@ describe("sweep", () => {
     expect(sent).toEqual([]);
   });
 
+  it("leaves an overdue one sent only a minute ago to that message", async () => {
+    const t = await trigger({
+      fireAt: at(-20 * MINUTE),
+      enqueuedAt: at(-MINUTE),
+    });
+    const { transport, sent } = fakeTransport();
+
+    expect((await sweep(transport, NOW)).redispatched).toBe(0);
+    expect(sent).toEqual([]);
+    expect(
+      (
+        await prisma.notificationTrigger.findUniqueOrThrow({
+          where: { id: t.id },
+        })
+      ).enqueuedAt
+    ).toEqual(at(-MINUTE));
+  });
+
+  it("leaves withdrawn triggers alone", async () => {
+    await trigger({
+      fireAt: at(-20 * MINUTE),
+      enqueuedAt: at(-20 * MINUTE),
+      withdrawnAt: at(-10 * MINUTE),
+    });
+    const { transport, sent } = fakeTransport();
+
+    expect((await sweep(transport, NOW)).redispatched).toBe(0);
+    expect(sent).toEqual([]);
+  });
+
   it("leaves fired triggers alone", async () => {
     await trigger({
       fireAt: at(-20 * MINUTE),
@@ -164,5 +209,22 @@ describe("sweep", () => {
       "[sweep] Failed to re-send a push batch:",
       expect.any(Error)
     );
+  });
+
+  it("reports its counts as metrics and in the log", async () => {
+    await trigger({ fireAt: at(-20 * MINUTE), enqueuedAt: at(-20 * MINUTE) });
+    await delivery({ createdAt: at(-20 * MINUTE) });
+    await delivery({ createdAt: at(-20 * MINUTE) });
+    const { transport } = fakeTransport();
+
+    const result = await sweep(transport, NOW);
+
+    expect(jest.mocked(metric).mock.calls).toEqual([
+      ["notifications.sweep", 1, { outcome: "redispatched" }],
+      ["notifications.sweep", 1, { outcome: "dispatched" }],
+      ["notifications.sweep", 2, { outcome: "repushed" }],
+    ]);
+    expect(info).toHaveBeenCalledTimes(1);
+    expect(info).toHaveBeenCalledWith("[sweep]", result);
   });
 });

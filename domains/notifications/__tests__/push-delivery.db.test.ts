@@ -1,4 +1,7 @@
+jest.mock("@vercel/functions", () => ({ metric: jest.fn() }));
+
 import type { NotificationType, Prisma } from "@prisma/client";
+import { metric } from "@vercel/functions";
 import { prisma } from "@/lib/db";
 import { makeUser } from "@/test/db/factories";
 import { deliverPush, MAX_ATTEMPTS } from "../push-delivery";
@@ -82,6 +85,7 @@ const row = (id: string) =>
 const NONE = { sent: 0, skipped: 0, retry: 0, failed: 0 };
 
 beforeEach(async () => {
+  jest.clearAllMocks();
   seq = 0;
   await Promise.all(["u1", "u2"].map((id) => makeUser(id)));
   await token("u1");
@@ -370,5 +374,30 @@ describe("deliverPush", () => {
 
     expect((await deliverPush([d.id], sender, later(3))).sent).toBe(1);
     expect(await row(d.id)).toMatchObject({ status: "SENT", attempts: 2 });
+  });
+
+  it("reports each outcome it reached as a metric", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    const sent = await pending("u1");
+    await deliverPush([sent.id], fakeSender().sender, NOW);
+    expect(jest.mocked(metric).mock.calls).toEqual([
+      ["notifications.push", 1, { outcome: "sent" }],
+    ]);
+    jest.mocked(metric).mockClear();
+
+    const retry = await pending("u1");
+    const failed = await pending("u1", { attempts: MAX_ATTEMPTS - 1 });
+    const skipped = await pending("u2");
+    await deliverPush(
+      [retry.id, failed.id, skipped.id],
+      fakeSender(() => "throw").sender,
+      NOW
+    );
+
+    expect(jest.mocked(metric).mock.calls).toEqual([
+      ["notifications.push", 1, { outcome: "skipped" }],
+      ["notifications.push", 1, { outcome: "retry" }],
+      ["notifications.push", 1, { outcome: "failed" }],
+    ]);
   });
 });

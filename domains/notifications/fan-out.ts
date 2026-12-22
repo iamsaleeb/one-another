@@ -1,4 +1,5 @@
 import "server-only";
+import { metric } from "@vercel/functions";
 import { revalidateTag } from "next/cache";
 import type { NotificationType, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
@@ -27,7 +28,10 @@ interface Locked {
   generation: number;
 }
 
+// A trigger this run fired, and what it wrote (nothing, if nobody hears).
 interface FannedOut {
+  type: NotificationType;
+  fireAt: Date;
   userIds: string[];
   pushIds: string[];
 }
@@ -69,11 +73,18 @@ export async function fanOut(
         return REQUEUED;
       }
 
-      const fire = () =>
-        tx.notificationTrigger.update({
+      const fire = async (
+        written: Pick<FannedOut, "userIds" | "pushIds"> = {
+          userIds: [],
+          pushIds: [],
+        }
+      ): Promise<FannedOut> => {
+        await tx.notificationTrigger.update({
           where: { id: t.id },
           data: { firedAt: now },
         });
+        return { type: t.type, fireAt: t.fireAt, ...written };
+      };
 
       const definition = definitionOf(t.type);
       const data = definition.data.safeParse(t.data);
@@ -82,8 +93,7 @@ export async function fanOut(
         console.error(
           `[fan-out] Invalid ${t.type} trigger ${t.id} data: ${data.error.message}`
         );
-        await fire();
-        return null;
+        return fire();
       }
 
       const snapshot = await definition.snapshotFor(tx, data.data);
@@ -93,10 +103,7 @@ export async function fanOut(
         fireAt: t.fireAt,
       });
       const userIds = [...new Set(recipients)];
-      if (snapshot === null || userIds.length === 0) {
-        await fire();
-        return null;
-      }
+      if (snapshot === null || userIds.length === 0) return fire();
 
       const notifications = await tx.notification.createManyAndReturn({
         data: userIds.map((userId) => ({
@@ -116,23 +123,30 @@ export async function fanOut(
             channel,
           }))
         ),
-        skipDuplicates: true,
         select: { id: true, channel: true },
       });
-      await fire();
 
-      return {
+      return fire({
         userIds: notifications.map((n) => n.userId),
         pushIds: deliveries
           .filter((d) => d.channel === "PUSH")
           .map((d) => d.id),
-      };
+      });
     },
     { timeout: TX_TIMEOUT_MS }
   );
   if (!done) return { notified: 0 };
   // The caller dispatches again, so it is not left for the sweeper.
   if (done === REQUEUED) return { notified: 0, requeued: true };
+
+  // Attributes stay low-cardinality (the type), so the metric aggregates.
+  const attrs = { type: done.type };
+  metric("notifications.fanned_out", done.userIds.length, attrs);
+  metric(
+    "notifications.fan_out_lag_ms",
+    now.getTime() - done.fireAt.getTime(),
+    attrs
+  );
 
   // Committed, so a failed send is not retried through the queue (the trigger
   // has fired): its deliveries stay PENDING for the sweeper to re-send.

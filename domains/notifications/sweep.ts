@@ -1,4 +1,5 @@
 import "server-only";
+import { metric } from "@vercel/functions";
 import { prisma } from "@/lib/db";
 import { dispatchPending } from "./dispatch";
 import { getTransport, type Transport } from "./transport";
@@ -9,6 +10,8 @@ import { getTransport, type Transport } from "./transport";
 // It is also how triggers past dispatch's horizon reach the queue.
 const OVERDUE_MS = 15 * 60_000;
 const PUSH_BATCH = 100;
+// Stuck pushes taken per run, oldest first; the rest wait for the next.
+const STUCK_LIMIT = 5000;
 
 export async function sweep(
   transport: Transport = getTransport(),
@@ -17,12 +20,13 @@ export async function sweep(
   const overdue = new Date(now.getTime() - OVERDUE_MS);
 
   // Unmarked, so the dispatch below claims and sends them again, under a new
-  // idempotency key.
+  // idempotency key. Not one sent lately: its message may still be on its way
+  // or waiting out a retry.
   const { count: redispatched } = await prisma.notificationTrigger.updateMany({
     where: {
       firedAt: null,
       withdrawnAt: null,
-      enqueuedAt: { not: null },
+      enqueuedAt: { lt: overdue },
       fireAt: { lt: overdue },
     },
     data: { enqueuedAt: null },
@@ -39,6 +43,7 @@ export async function sweep(
       OR: [{ claimedUntil: null }, { claimedUntil: { lt: now } }],
     },
     orderBy: { createdAt: "asc" },
+    take: STUCK_LIMIT,
     select: { id: true },
   });
   const batches: string[][] = [];
@@ -53,5 +58,11 @@ export async function sweep(
     else console.error("[sweep] Failed to re-send a push batch:", r.reason);
   });
 
-  return { redispatched, dispatched, repushed };
+  const result = { redispatched, dispatched, repushed };
+  for (const [outcome, count] of Object.entries(result))
+    metric("notifications.sweep", count, { outcome });
+  // One line per run in the logs, beside the metrics: not a warning.
+  // eslint-disable-next-line no-console -- the sweeper's run summary
+  console.info("[sweep]", result);
+  return result;
 }

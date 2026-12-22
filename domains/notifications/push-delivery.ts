@@ -1,4 +1,5 @@
 import "server-only";
+import { metric } from "@vercel/functions";
 import type { NotificationType, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { pushDisabled } from "./preferences";
@@ -207,5 +208,7 @@ export async function deliverPush(
     await prisma.pushToken.deleteMany({ where: { token: { in: [...stale] } } });
   }
 
+  for (const [outcome, count] of Object.entries(counts))
+    if (count > 0) metric("notifications.push", count, { outcome });
   return counts;
 }

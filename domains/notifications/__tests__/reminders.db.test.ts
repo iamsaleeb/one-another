@@ -109,14 +109,88 @@ it("an Event 3 hours away gets the 1 and 2 hour triggers only", async () => {
   expect((await reminders()).map((t) => t.key)).toEqual(["e1:2", "e1:1"]);
 });
 
-it("an offset reached as the Event moves closer is withdrawn", async () => {
-  await publish();
+describe("a save once an offset's time has come", () => {
+  const MINUTE = 60_000;
 
-  await syncReminderTriggers(prisma, "e1", before(START, 4));
+  beforeEach(async () => {
+    await publish();
+    // As dispatch leaves them once each is queued.
+    await prisma.notificationTrigger.updateMany({
+      data: { enqueuedAt: ENQUEUED },
+    });
+  });
 
-  expect(await reminder(24)).toMatchObject({ withdrawnAt: expect.any(Date) });
-  expect(await reminder(4)).toMatchObject({ withdrawnAt: expect.any(Date) });
-  expect(await reminder(2)).toMatchObject({ withdrawnAt: null });
+  // All but when each was last written: the 1 hour one, still ahead, is
+  // re-recorded unchanged.
+  const unchanged = async () =>
+    (await reminders()).map(({ updatedAt: _, ...t }) => t);
+
+  it("leaves a due reminder, and the rest, as they were", async () => {
+    const triggers = await unchanged();
+
+    // A title-only save is a sync with the start unchanged.
+    await syncReminderTriggers(
+      prisma,
+      "e1",
+      new Date(before(START, 2).getTime() + MINUTE)
+    );
+
+    expect(await unchanged()).toEqual(triggers);
+  });
+
+  it("leaves a fired reminder's pushes on their way", async () => {
+    const fired = await prisma.notificationTrigger.update({
+      where: { type_key: { type: "EVENT_REMINDER", key: "e1:2" } },
+      data: { firedAt: before(START, 2) },
+    });
+    const notification = await prisma.notification.create({
+      data: {
+        userId: "u1",
+        triggerId: fired.id,
+        generation: fired.generation,
+        type: fired.type,
+        data: {},
+        deliveries: { create: { channel: "PUSH", status: "PENDING" } },
+      },
+    });
+
+    await syncReminderTriggers(
+      prisma,
+      "e1",
+      new Date(before(START, 2).getTime() + MINUTE)
+    );
+
+    expect(await reminder(2)).toEqual(fired);
+    expect(
+      await prisma.delivery.findMany({
+        where: { notificationId: notification.id },
+      })
+    ).toEqual([expect.objectContaining({ status: "PENDING" })]);
+  });
+
+  it("withdraws those whose time has passed for a new start", async () => {
+    await prisma.notificationTrigger.update({
+      where: { type_key: { type: "EVENT_REMINDER", key: "e1:24" } },
+      data: { firedAt: before(START, 24) },
+    });
+    const earlier = before(START, 1);
+    await prisma.event.update({
+      where: { id: "e1" },
+      data: { datetime: earlier },
+    });
+
+    await syncReminderTriggers(prisma, "e1", before(START, 2.5));
+
+    for (const hours of [24, 4, 2])
+      expect(await reminder(hours)).toMatchObject({
+        withdrawnAt: expect.any(Date),
+      });
+    expect(await reminder(1)).toMatchObject({
+      fireAt: before(earlier, 1),
+      withdrawnAt: null,
+      enqueuedAt: null,
+    });
+  });
 });
 
 it("cancelling withdraws all four, and un-cancelling revives the unfired", async () => {

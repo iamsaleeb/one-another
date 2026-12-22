@@ -12,7 +12,8 @@ const HOUR = 60 * 60_000;
 // Makes an Event's reminder triggers match it after any change to the Event:
 // one per offset still to come while it is live, none otherwise. One that has
 // fired goes out again only for a new start time, so cancelling, un-cancelling
-// or renaming never repeats it.
+// or renaming never repeats it. One whose time has come for an unchanged start
+// is due or on its way, so a save leaves it, and its pushes, alone.
 export async function syncReminderTriggers(
   tx: Db,
   eventId: string,
@@ -26,38 +27,41 @@ export async function syncReminderTriggers(
     event && !event.isDraft && !event.cancelledAt ? event.datetime : null;
 
   const keyOf = (hours: number) => `${eventId}:${hours}`;
-  const fired = await tx.notificationTrigger.findMany({
-    where: {
-      type: "EVENT_REMINDER",
-      key: { in: REMINDER_OFFSETS.map(keyOf) },
-      firedAt: { not: null },
-    },
-    select: { key: true, data: true },
-  });
-  const firedFor = new Map(
-    fired.map((t) => [
-      t.key,
-      (t.data as { eventDatetime?: string }).eventDatetime,
-    ])
-  );
+  const keys = REMINDER_OFFSETS.map(keyOf);
+  if (!start) {
+    await withdraw(tx, { type: "EVENT_REMINDER", key: keys });
+    return;
+  }
 
+  const rows = await tx.notificationTrigger.findMany({
+    where: { type: "EVENT_REMINDER", key: { in: keys } },
+    select: { key: true, data: true, firedAt: true, withdrawnAt: true },
+  });
+  const existing = new Map(rows.map((t) => [t.key, t]));
+
+  const eventDatetime = start.toISOString();
   const gone: string[] = [];
   for (const hours of REMINDER_OFFSETS) {
     const key = keyOf(hours);
-    const fireAt = start && new Date(start.getTime() - hours * HOUR);
-    if (!start || !fireAt || fireAt <= now) {
-      gone.push(key);
-      continue;
-    }
-    const eventDatetime = start.toISOString();
-    if (firedFor.get(key) === eventDatetime) continue;
+    const fireAt = new Date(start.getTime() - hours * HOUR);
+    const ahead = fireAt > now;
+    const row = existing.get(key);
+    const startChanged =
+      !!row &&
+      (row.data as { eventDatetime?: string }).eventDatetime !== eventDatetime;
 
-    await trigger(tx, {
-      type: "EVENT_REMINDER",
-      key,
-      data: { eventId, hours, eventDatetime },
-      fireAt,
-    });
+    // Left alone: one already sent for this start, or one due for it now.
+    if (row && !startChanged && (row.firedAt || (!ahead && !row.withdrawnAt)))
+      continue;
+
+    if (ahead)
+      await trigger(tx, {
+        type: "EVENT_REMINDER",
+        key,
+        data: { eventId, hours, eventDatetime },
+        fireAt,
+      });
+    else if (row) gone.push(key);
   }
   await withdraw(tx, { type: "EVENT_REMINDER", key: gone });
 }

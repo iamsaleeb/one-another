@@ -2,6 +2,7 @@ import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { seedAccess } from "./seed-access";
+import { grantRow } from "../domains/roles/lib/roles";
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString)
@@ -1809,12 +1810,36 @@ async function main() {
 
   await prisma.grant.createMany({
     data: [
-      { userId: churchAdmin1.id, churchId: stMary.id, role: "CHURCH_ADMIN" },
-      { userId: churchAdmin2.id, churchId: stMark.id, role: "CHURCH_ADMIN" },
-      { userId: churchAdmin3.id, churchId: stGeorge.id, role: "CHURCH_ADMIN" },
-      { userId: churchAdmin4.id, churchId: stPishoy.id, role: "CHURCH_ADMIN" },
-      { userId: churchAdmin5.id, churchId: stAnthony.id, role: "CHURCH_ADMIN" },
-      { userId: churchAdmin6.id, churchId: archangel.id, role: "CHURCH_ADMIN" },
+      grantRow(
+        { type: "CHURCH", id: stMary.id },
+        churchAdmin1.id,
+        "CHURCH_ADMIN"
+      ),
+      grantRow(
+        { type: "CHURCH", id: stMark.id },
+        churchAdmin2.id,
+        "CHURCH_ADMIN"
+      ),
+      grantRow(
+        { type: "CHURCH", id: stGeorge.id },
+        churchAdmin3.id,
+        "CHURCH_ADMIN"
+      ),
+      grantRow(
+        { type: "CHURCH", id: stPishoy.id },
+        churchAdmin4.id,
+        "CHURCH_ADMIN"
+      ),
+      grantRow(
+        { type: "CHURCH", id: stAnthony.id },
+        churchAdmin5.id,
+        "CHURCH_ADMIN"
+      ),
+      grantRow(
+        { type: "CHURCH", id: archangel.id },
+        churchAdmin6.id,
+        "CHURCH_ADMIN"
+      ),
     ],
   });
 
@@ -1830,12 +1855,12 @@ async function main() {
   });
 
   await prisma.grant.create({
-    data: {
-      userId: eventManager1.id,
-      churchId: stMary.id,
-      role: "CHURCH_EVENT_MANAGER",
-      assignedBy: churchAdmin1.id,
-    },
+    data: grantRow(
+      { type: "CHURCH", id: stMary.id },
+      eventManager1.id,
+      "CHURCH_EVENT_MANAGER",
+      churchAdmin1.id
+    ),
   });
 
   // Event Creator — can create events at stGeorge; auto-assigned EVENT_EDITOR on their own events
@@ -1850,12 +1875,12 @@ async function main() {
   });
 
   await prisma.grant.create({
-    data: {
-      userId: eventCreator1.id,
-      churchId: stGeorge.id,
-      role: "CHURCH_EVENT_CREATOR",
-      assignedBy: churchAdmin3.id,
-    },
+    data: grantRow(
+      { type: "CHURCH", id: stGeorge.id },
+      eventCreator1.id,
+      "CHURCH_EVENT_CREATOR",
+      churchAdmin3.id
+    ),
   });
 
   // Series Manager — can edit the Lenten Tasbeha series and add/modify its sessions
@@ -1870,12 +1895,12 @@ async function main() {
   });
 
   await prisma.grant.create({
-    data: {
-      userId: seriesManager1.id,
-      seriesId: lentSeries.id,
-      role: "SERIES_MANAGER",
-      assignedBy: churchAdmin1.id,
-    },
+    data: grantRow(
+      { type: "SERIES", id: lentSeries.id },
+      seriesManager1.id,
+      "SERIES_MANAGER",
+      churchAdmin1.id
+    ),
   });
 
   // Series Session Creator — can add sessions to the Young Adults series
@@ -1890,12 +1915,12 @@ async function main() {
   });
 
   await prisma.grant.create({
-    data: {
-      userId: seriesSessionCreator1.id,
-      seriesId: youngAdults.id,
-      role: "SERIES_SESSION_CREATOR",
-      assignedBy: churchAdmin2.id,
-    },
+    data: grantRow(
+      { type: "SERIES", id: youngAdults.id },
+      seriesSessionCreator1.id,
+      "SERIES_SESSION_CREATOR",
+      churchAdmin2.id
+    ),
   });
 
   // Organiser Manager — runs St. Mary's Youth: edits its profile, Helpers,
@@ -1932,24 +1957,24 @@ async function main() {
 
   await prisma.grant.createMany({
     data: [
-      {
-        userId: sundaySchoolLead.id,
-        organiserId: sundaySchool.id,
-        role: "ORGANISER_MANAGER",
-        assignedBy: churchAdmin1.id,
-      },
-      {
-        userId: youthLeader.id,
-        organiserId: stMaryYouth.id,
-        role: "ORGANISER_MANAGER",
-        assignedBy: churchAdmin1.id,
-      },
-      {
-        userId: youthHelper.id,
-        organiserId: stMaryYouth.id,
-        role: "ORGANISER_EVENT_CREATOR",
-        assignedBy: youthLeader.id,
-      },
+      grantRow(
+        { type: "ORGANISER", id: sundaySchool.id },
+        sundaySchoolLead.id,
+        "ORGANISER_MANAGER",
+        churchAdmin1.id
+      ),
+      grantRow(
+        { type: "ORGANISER", id: stMaryYouth.id },
+        youthLeader.id,
+        "ORGANISER_MANAGER",
+        churchAdmin1.id
+      ),
+      grantRow(
+        { type: "ORGANISER", id: stMaryYouth.id },
+        youthHelper.id,
+        "ORGANISER_EVENT_CREATOR",
+        youthLeader.id
+      ),
     ],
   });
 

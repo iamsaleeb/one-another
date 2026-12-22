@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Shield } from "lucide-react";
 import type { PlatformRole } from "@prisma/client";
-import type { RoleOn } from "@/domains/roles/lib/roles";
+import { ROLE_LABELS, type RoleOn } from "@/domains/roles/lib/roles";
 import { Badge } from "@/components/ui/badge";
 import {
   Tooltip,
@@ -14,11 +14,11 @@ import {
 
 export type RoleBadgeRole = PlatformRole | RoleOn<"CHURCH">;
 
-const ROLE_LABELS: Record<RoleBadgeRole, string> = {
+const BADGE_LABELS: Record<RoleBadgeRole, string> = {
   PLATFORM_ADMIN: "Platform Admin",
-  CHURCH_ADMIN: "Church Admin",
-  CHURCH_EVENT_MANAGER: "Event Manager",
-  CHURCH_EVENT_CREATOR: "Event Creator",
+  CHURCH_ADMIN: ROLE_LABELS.CHURCH_ADMIN,
+  CHURCH_EVENT_MANAGER: ROLE_LABELS.CHURCH_EVENT_MANAGER,
+  CHURCH_EVENT_CREATOR: ROLE_LABELS.CHURCH_EVENT_CREATOR,
 };
 
 const ROLE_DESCRIPTIONS: Record<RoleBadgeRole, string> = {
@@ -44,7 +44,7 @@ export function RoleBadge({ role }: { role: RoleBadgeRole }) {
             onClick={() => setOpen((v) => !v)}
           >
             <Shield className="h-3 w-3" />
-            {ROLE_LABELS[role]}
+            {BADGE_LABELS[role]}
           </Badge>
         </TooltipTrigger>
         <TooltipContent side="bottom" className="max-w-56 text-center">

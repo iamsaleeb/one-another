@@ -27,13 +27,10 @@ const upcoming = { isDraft: false, datetime: new Date(Date.now() + DAY) };
 function ask(
   id: string,
   requesterId: string,
-  data: Omit<
-    Prisma.AccessRequestUncheckedCreateInput,
-    "id" | "requesterId" | "requestedRole"
-  >
+  data: Omit<Prisma.AccessRequestUncheckedCreateInput, "id" | "requesterId">
 ) {
   return prisma.accessRequest.create({
-    data: { id, requesterId, requestedRole: "EVENT_EDITOR", ...data },
+    data: { id, requesterId, ...data },
   });
 }
 

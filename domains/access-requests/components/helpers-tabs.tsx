@@ -4,11 +4,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { HelperSummaryRow } from "./helper-summary-row";
-import type { AccessRequestStatus } from "@prisma/client";
+import type { AccessRequestStatus, ResourceType } from "@prisma/client";
 
 interface RequestRow {
   id: string;
-  requestedRole: string;
+  resourceType: ResourceType;
   message: string | null;
   createdAt: Date;
   status: AccessRequestStatus;
@@ -65,7 +65,7 @@ export function HelpersTabs({
                 key={req.id}
                 href={`${basePath}/${req.id}`}
                 requester={req.requester}
-                requestedRole={req.requestedRole}
+                resourceType={req.resourceType}
                 message={req.message}
                 createdAt={req.createdAt}
                 status="PENDING"
@@ -89,7 +89,7 @@ export function HelpersTabs({
                 key={req.id}
                 href={`${basePath}/${req.id}`}
                 requester={req.requester}
-                requestedRole={req.requestedRole}
+                resourceType={req.resourceType}
                 message={req.message}
                 createdAt={req.createdAt}
                 status="APPROVED"
@@ -113,7 +113,7 @@ export function HelpersTabs({
                 key={req.id}
                 href={`${basePath}/${req.id}`}
                 requester={req.requester}
-                requestedRole={req.requestedRole}
+                resourceType={req.resourceType}
                 message={req.message}
                 createdAt={req.createdAt}
                 status={req.status}

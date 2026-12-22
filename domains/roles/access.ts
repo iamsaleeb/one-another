@@ -35,10 +35,15 @@ import {
 import { loadGrants } from "./lib/grants";
 import {
   REQUESTED_ROLE,
+  grantKey,
+  grantRow,
+  onAnyOf,
   rank,
+  requestKey,
   resourceColumn,
   resourceIdOf,
   type AccessResource,
+  type ResourceIds,
 } from "./lib/roles";
 import { resolveWrite, type WriteOptions } from "./lib/scoped-writes";
 
@@ -48,8 +53,6 @@ import { resolveWrite, type WriteOptions } from "./lib/scoped-writes";
 // gave, and an Access request and the Grant it gave change together. Each
 // change commits in one transaction; the pages it made stale are invalidated
 // once it has committed.
-
-export type { AccessResource } from "./lib/roles";
 
 type Done = Record<string, never>;
 interface Failure {
@@ -116,22 +119,6 @@ async function managed(
   return { subject };
 }
 
-function grantKey(
-  r: AccessResource,
-  userId: string
-): Prisma.GrantWhereUniqueInput {
-  switch (r.type) {
-    case "EVENT":
-      return { userId_eventId: { userId, eventId: r.id } };
-    case "SERIES":
-      return { userId_seriesId: { userId, seriesId: r.id } };
-    case "CHURCH":
-      return { userId_churchId: { userId, churchId: r.id } };
-    case "ORGANISER":
-      return { userId_organiserId: { userId, organiserId: r.id } };
-  }
-}
-
 async function roleOn(
   db: Db,
   r: AccessResource,
@@ -144,8 +131,6 @@ async function roleOn(
   return held?.role ?? null;
 }
 
-// The only place a Grant is written, so the only place that can put a role on
-// the wrong kind of resource. The database does not check it.
 async function setRole(
   db: Db,
   r: AccessResource,
@@ -153,12 +138,11 @@ async function setRole(
   role: GrantRole,
   assignedBy: string | null
 ) {
-  if (rank(r.type, role) < 0)
-    throw new Error(`${role} is not a role on ${r.type}`);
+  const row = grantRow(r, userId, role, assignedBy);
   await db.grant.upsert({
     where: grantKey(r, userId),
     update: { role, assignedBy },
-    create: { userId, ...resourceColumn(r), role, assignedBy },
+    create: row,
   });
 }
 
@@ -193,26 +177,9 @@ async function raiseTo(
 // ---------------------------------------------------------------------------
 // Access request rows
 
-function requestKey(
-  r: AccessResource,
-  requesterId: string
-): Prisma.AccessRequestWhereUniqueInput {
-  switch (r.type) {
-    case "EVENT":
-      return { requesterId_eventId: { requesterId, eventId: r.id } };
-    case "SERIES":
-      return { requesterId_seriesId: { requesterId, seriesId: r.id } };
-    case "CHURCH":
-      return { requesterId_churchId: { requesterId, churchId: r.id } };
-    case "ORGANISER":
-      return { requesterId_organiserId: { requesterId, organiserId: r.id } };
-  }
-}
-
 const REQUEST = {
   id: true,
   requesterId: true,
-  requestedRole: true,
   status: true,
   resourceType: true,
   eventId: true,
@@ -288,30 +255,16 @@ async function reviewerIds(
   subject: Subject,
   requesterId: string
 ): Promise<string[]> {
-  const home = subject as {
-    id: string;
-    churchId?: string;
-    organiserId?: string | null;
-    seriesId?: string | null;
+  // The resource and those above it: a Grant on any of them may reach it.
+  const chain = {
+    ...(subject as Partial<ResourceIds>),
+    ...resourceColumn(r),
   };
-  const churchId = r.type === "CHURCH" ? r.id : home.churchId;
-  const organiserId = r.type === "ORGANISER" ? r.id : home.organiserId;
-  const seriesId = r.type === "SERIES" ? r.id : home.seriesId;
-  const eventId = r.type === "EVENT" ? r.id : undefined;
 
   const candidates = await db.user.findMany({
     where: {
       id: { not: requesterId },
-      grants: {
-        some: {
-          OR: [
-            { churchId },
-            ...(organiserId ? [{ organiserId }] : []),
-            ...(seriesId ? [{ seriesId }] : []),
-            ...(eventId ? [{ eventId }] : []),
-          ],
-        },
-      },
+      grants: { some: { OR: onAnyOf(chain) } },
     },
     select: { id: true },
   });
@@ -466,20 +419,17 @@ export async function requestAccess(
     if (existing?.status === "PENDING")
       return { error: "You already have a pending request." };
 
-    const requestedRole = REQUESTED_ROLE[resource.type];
     const request = await tx.accessRequest.upsert({
       where: key,
       create: {
         requesterId: userId,
         resourceType: resource.type,
         ...resourceColumn(resource),
-        requestedRole,
         message,
       },
       update: {
         status: "PENDING",
         message,
-        requestedRole,
         reviewedBy: null,
         reviewedAt: null,
         gaveGrant: false,
@@ -560,7 +510,7 @@ export async function reviewAccessRequest(
           tx,
           resource,
           request.requesterId,
-          request.requestedRole as GrantRole,
+          REQUESTED_ROLE[resource.type],
           userId
         ))
       )
@@ -608,7 +558,7 @@ export async function revokeHelper(
         tx,
         resource,
         request.requesterId,
-        request.requestedRole as GrantRole
+        REQUESTED_ROLE[resource.type]
       );
     return { resource, userId: request.requesterId, requestId };
   });

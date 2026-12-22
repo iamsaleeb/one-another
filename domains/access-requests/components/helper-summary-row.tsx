@@ -10,8 +10,8 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
-import type { AccessRequestStatus } from "@prisma/client";
-import { ROLE_LABELS } from "@/domains/access-requests/lib/labels";
+import type { AccessRequestStatus, ResourceType } from "@prisma/client";
+import { REQUESTED_ROLE, ROLE_LABELS } from "@/domains/roles/lib/roles";
 
 const STATUS_VARIANT: Record<
   string,
@@ -26,7 +26,7 @@ const STATUS_VARIANT: Record<
 interface Props {
   href: string;
   requester: { name: string | null; image: string | null };
-  requestedRole: string;
+  resourceType: ResourceType;
   message: string | null;
   createdAt: Date;
   status: AccessRequestStatus;
@@ -35,13 +35,13 @@ interface Props {
 export function HelperSummaryRow({
   href,
   requester,
-  requestedRole,
+  resourceType,
   message,
   createdAt,
   status,
 }: Props) {
   const initials = requester.name?.slice(0, 2).toUpperCase() ?? "??";
-  const roleLabel = ROLE_LABELS[requestedRole] ?? requestedRole;
+  const roleLabel = ROLE_LABELS[REQUESTED_ROLE[resourceType]];
 
   return (
     <Item asChild size="sm" className="-mx-2 flex-nowrap gap-3 px-2">

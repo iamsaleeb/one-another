@@ -409,9 +409,9 @@ model PlatformRoleAssignment {
 
 // A Grant (see GLOSSARY.md): one role, on the one Church, Organiser, Series or
 // Event whose id is set. Each id is a real foreign key, so a Grant goes when
-// its resource does. That exactly one is set, and that the role is one for that
-// kind of resource, is kept by domains/roles/access.ts, the only code that
-// writes Grants; the database does not check it. See docs/adr/0004.
+// its resource does. Every Grant is written from grantRow in
+// domains/roles/lib/roles.ts, which sets exactly one id and keeps the role to
+// that kind of resource; the database does not check either. See docs/adr/0004.
 model Grant {
   id          String    @id @default(cuid())
   userId      String    @map("user_id")
@@ -539,25 +539,25 @@ enum AccessRequestStatus {
 
 // An Access request (see GLOSSARY.md). Exactly one of eventId / seriesId /
 // churchId / organiserId is set, the one resourceType names (by the app; the
-// database does not check it), so a request goes when its resource does. gaveGrant records
-// whether approving it created the requester's role, which is what revoking
-// it may take back.
+// database does not check it), so a request goes when its resource does. It
+// asks for its resource's Helper role (REQUESTED_ROLE), so the role is not
+// stored. gaveGrant records whether approving it created that role, which is
+// what revoking it may take back.
 model AccessRequest {
-  id            String              @id @default(cuid())
-  requesterId   String              @map("requester_id")
-  resourceType  ResourceType        @map("resource_type")
-  eventId       String?             @map("event_id")
-  seriesId      String?             @map("series_id")
-  churchId      String?             @map("church_id")
-  organiserId   String?             @map("organiser_id")
-  requestedRole String              @map("requested_role")
-  message       String?
-  status        AccessRequestStatus @default(PENDING)
-  reviewedBy    String?             @map("reviewed_by")
-  reviewedAt    DateTime?           @map("reviewed_at")
-  gaveGrant     Boolean             @default(false) @map("gave_grant")
-  createdAt     DateTime            @default(now()) @map("created_at")
-  updatedAt     DateTime            @updatedAt @map("updated_at")
+  id           String              @id @default(cuid())
+  requesterId  String              @map("requester_id")
+  resourceType ResourceType        @map("resource_type")
+  eventId      String?             @map("event_id")
+  seriesId     String?             @map("series_id")
+  churchId     String?             @map("church_id")
+  organiserId  String?             @map("organiser_id")
+  message      String?
+  status       AccessRequestStatus @default(PENDING)
+  reviewedBy   String?             @map("reviewed_by")
+  reviewedAt   DateTime?           @map("reviewed_at")
+  gaveGrant    Boolean             @default(false) @map("gave_grant")
+  createdAt    DateTime            @default(now()) @map("created_at")
+  updatedAt    DateTime            @updatedAt @map("updated_at")
 
   requester User       @relation("AccessRequests", fields: [requesterId], references: [id], onDelete: Cascade)
   reviewer  User?      @relation("AccessRequestReviews", fields: [reviewedBy], references: [id], onDelete: SetNull)

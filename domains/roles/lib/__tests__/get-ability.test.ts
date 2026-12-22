@@ -87,7 +87,7 @@ describe("getAbility", () => {
       user: {
         id: "u1",
         isPlatformAdmin: true,
-        churchMemberships: [{ churchId: "c1", role: "CHURCH_ADMIN" }],
+        grants: [{ churchId: "c1", role: "CHURCH_ADMIN" }],
       },
     });
     const ability = await getAbility();

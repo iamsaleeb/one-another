@@ -5,7 +5,7 @@ import { formatDistanceToNow } from "date-fns";
 import { getEventById } from "@/domains/events/actions/data";
 import { getAbility, eventSubject } from "@/domains/roles";
 import { getAccessRequestById } from "@/domains/access-requests";
-import { ROLE_LABELS } from "@/domains/access-requests/lib/labels";
+import { REQUESTED_ROLE, ROLE_LABELS } from "@/domains/roles/lib/roles";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -38,7 +38,7 @@ export default async function EventHelperDetailPage({ params }: Props) {
 
   const backHref = `/events/${id}/helpers`;
   const initials = request.requester.name?.slice(0, 2).toUpperCase() ?? "??";
-  const roleLabel = ROLE_LABELS[request.requestedRole] ?? request.requestedRole;
+  const roleLabel = ROLE_LABELS[REQUESTED_ROLE[request.resourceType]];
 
   return (
     <div className="bg-background min-h-dvh">

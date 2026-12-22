@@ -1,5 +1,14 @@
 import { GrantRole, ResourceType } from "@prisma/client";
-import { ROLES, rank, resourceColumn, resourceIdOf } from "../roles";
+import {
+  ROLES,
+  grantKey,
+  grantRow,
+  onAnyOf,
+  rank,
+  requestKey,
+  resourceColumn,
+  resourceIdOf,
+} from "../roles";
 
 const NO_IDS = {
   churchId: null,
@@ -38,7 +47,57 @@ describe("resourceIdOf", () => {
     }
   );
 
-  it("throws when no id is set", () => {
-    expect(() => resourceIdOf(NO_IDS)).toThrow("has no resource");
+  it("throws unless exactly one id is set", () => {
+    expect(() => resourceIdOf(NO_IDS)).toThrow("found 0");
+    expect(() =>
+      resourceIdOf({ ...NO_IDS, churchId: "c1", eventId: "e1" })
+    ).toThrow("found 2");
+  });
+});
+
+describe("grantRow", () => {
+  it("sets the one column of the resource", () => {
+    expect(
+      grantRow({ type: "SERIES", id: "s1" }, "u1", "SERIES_MANAGER")
+    ).toEqual({
+      userId: "u1",
+      role: "SERIES_MANAGER",
+      assignedBy: null,
+      seriesId: "s1",
+    });
+  });
+
+  // The database doesn't check it, so every Grant written must come through
+  // here.
+  it.each(Object.values(ResourceType))(
+    "refuses every other kind's role on %s",
+    (type) => {
+      for (const role of Object.values(GrantRole).filter(
+        (r) => rank(type, r) < 0
+      ))
+        expect(() => grantRow({ type, id: "x" }, "u1", role)).toThrow(
+          `${role} is not a role on ${type}`
+        );
+    }
+  );
+});
+
+describe("onAnyOf", () => {
+  it("filters on each id that is set", () => {
+    expect(onAnyOf({ churchId: "c1", seriesId: null, eventId: "e1" })).toEqual([
+      { churchId: "c1" },
+      { eventId: "e1" },
+    ]);
+  });
+});
+
+describe("unique keys", () => {
+  it("name the compound key of the resource's column", () => {
+    expect(grantKey({ type: "ORGANISER", id: "o1" }, "u1")).toEqual({
+      userId_organiserId: { userId: "u1", organiserId: "o1" },
+    });
+    expect(requestKey({ type: "EVENT", id: "e1" }, "u1")).toEqual({
+      requesterId_eventId: { requesterId: "u1", eventId: "e1" },
+    });
   });
 });

@@ -30,7 +30,7 @@ describe("My Organisers", () => {
     expect(await countMyOrganisers("u1", youthHelper)).toBe(1);
   });
 
-  it("asks only for memberships when no rule reaches an Organiser", async () => {
+  it("asks only for its own Grants when no rule reaches an Organiser", async () => {
     // Prisma renders a nested `{ OR: [] }` as `1=0 AND ...`, which would
     // drop the membership branch, so it must not be sent.
     await countMyOrganisers("u1", youthHelper);

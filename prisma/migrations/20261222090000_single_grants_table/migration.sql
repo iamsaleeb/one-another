@@ -25,6 +25,9 @@ ALTER TABLE "series_staff_assignments" DROP CONSTRAINT "series_staff_assignments
 -- DropForeignKey
 ALTER TABLE "series_staff_assignments" DROP CONSTRAINT "series_staff_assignments_series_id_fkey";
 
+-- AlterTable
+ALTER TABLE "access_requests" DROP COLUMN "requested_role";
+
 -- DropTable
 DROP TABLE "church_memberships";
 

@@ -23,6 +23,7 @@ import {
 import type { Grants } from "../domains/roles/lib/grants";
 import {
   REQUESTED_ROLE,
+  grantRow,
   resourceColumn,
   resourceIdOf,
 } from "../domains/roles/lib/roles";
@@ -213,12 +214,12 @@ export async function seedAccess(prisma: PrismaClient) {
   // Event manager of one Event only: edits it, sees and checks in its
   // attendees, and reviews its Helpers. Nothing else at St. Mark.
   await prisma.grant.create({
-    data: {
-      userId: await userId("eventstaff@example.com"),
-      eventId: midnightPraise.id,
-      role: "EVENT_MANAGER",
-      assignedBy: await userId("churchadmin2@example.com"),
-    },
+    data: grantRow(
+      { type: "EVENT", id: midnightPraise.id },
+      await userId("eventstaff@example.com"),
+      "EVENT_MANAGER",
+      await userId("churchadmin2@example.com")
+    ),
   });
   // Event editor of the picnic, given by the approved request below.
 
@@ -394,7 +395,6 @@ export async function seedAccess(prisma: PrismaClient) {
         requesterId,
         resourceType: a.on.type,
         ...resourceColumn(a.on),
-        requestedRole: role,
         message: a.message,
         createdAt: askedAt,
         ...(a.outcome && {
@@ -409,12 +409,7 @@ export async function seedAccess(prisma: PrismaClient) {
     // The Grant an approval gave, unless it was since revoked.
     if (a.outcome?.status === "APPROVED") {
       await prisma.grant.create({
-        data: {
-          userId: requesterId,
-          ...resourceColumn(a.on),
-          role,
-          assignedBy: reviewerId,
-        },
+        data: grantRow(a.on, requesterId, role, reviewerId),
       });
       of(requesterId).held.push({ role, resourceId: a.on.id });
     }

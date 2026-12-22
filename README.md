@@ -172,7 +172,9 @@ builds without going live, smoke tests that build, then promotes it.
   release tag.
 - **Undo a deploy:** Instant Rollback in Vercel. It doesn't undo migrations, so a
   migration must never break the release before it: remove a column one release
-  after the code stops using it.
+  after the code stops using it. Until the app launches, a migration may break
+  the release before it, as there is no data to protect; a release that does
+  can't be rolled back to the one before.
 - **Never seed production:** the seed creates demo users.
 
 ## Project Structure

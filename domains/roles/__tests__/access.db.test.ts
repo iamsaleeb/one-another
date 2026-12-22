@@ -27,9 +27,13 @@ import {
   requestAccess,
   reviewAccessRequest,
   revokeHelper,
-  type AccessResource,
 } from "../access";
-import { ROLES, resourceColumn } from "../lib/roles";
+import {
+  ROLES,
+  grantKey,
+  resourceColumn,
+  type AccessResource,
+} from "../lib/roles";
 
 const C1: AccessResource = { type: "CHURCH", id: "c1" };
 const S1: AccessResource = { type: "SERIES", id: "s1" };
@@ -87,7 +91,15 @@ describe("requestAccess", () => {
       const request = await prisma.accessRequest.findFirstOrThrow({
         where: { requesterId: "u2", resourceType: resource.type },
       });
-      expect(request).toMatchObject({ status: "PENDING", requestedRole: role });
+      expect(request.status).toBe("PENDING");
+      expect(
+        await reviewAccessRequest(request.id, "APPROVED", admin())
+      ).toEqual({});
+      expect(
+        await prisma.grant.findUniqueOrThrow({
+          where: grantKey(resource, "u2"),
+        })
+      ).toMatchObject({ role });
     }
   });
 
@@ -538,19 +550,6 @@ describe("Grant rows", () => {
         }
   });
 
-  it("gives nothing for a request whose role is for another kind", async () => {
-    const id = await pendingRequest(E1);
-    await prisma.accessRequest.update({
-      where: { id },
-      data: { requestedRole: "CHURCH_ADMIN" },
-    });
-    await expect(reviewAccessRequest(id, "APPROVED", admin())).rejects.toThrow(
-      "CHURCH_ADMIN is not a role on EVENT"
-    );
-    expect(await prisma.grant.count({ where: { userId: "u1" } })).toBe(0);
-    expect((await requestOf("u1")).status).toBe("PENDING");
-  });
-
   it("holds one role per user on each resource", async () => {
     await give({ role: "EVENT_EDITOR", eventId: "e1" });
     await expect(
@@ -682,7 +681,6 @@ describe("Helpers on an Organiser", () => {
       expect.objectContaining({
         resourceType: "ORGANISER",
         organiserId: "o1",
-        requestedRole: "ORGANISER_EVENT_CREATOR",
       })
     );
   });

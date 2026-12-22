@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Controller, FormProvider, useForm } from "react-hook-form";
@@ -106,9 +106,23 @@ export function UnifiedAuthForm({
     setStep("otp");
   });
 
+  // Set from the first submit until the next page loads: the form submits
+  // itself on the last digit, and a tap on Verify before the page changes
+  // would sign in again from the page it is leaving.
+  const verifying = useRef(false);
+
   const onOtpSubmit = otpForm.handleSubmit(async (data) => {
-    const result = await verifyOtpAction(email, data.otp, safeCallback);
+    if (verifying.current) return;
+    verifying.current = true;
+    let result;
+    try {
+      result = await verifyOtpAction(email, data.otp, safeCallback);
+    } catch (error) {
+      verifying.current = false;
+      throw error;
+    }
     if (result?.error) {
+      verifying.current = false;
       otpForm.setError("root", { message: result.error });
       otpForm.resetField("otp");
       return;

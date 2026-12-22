@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { auth } from "@/auth";
-import { getAbility, hasAnyGrant } from "@/domains/roles";
+import { canCreateSomewhere, getAbility, hasAnyGrant } from "@/domains/roles";
 import { BottomNav } from "@/components/bottom-nav";
 import { CreateEventFAB } from "@/domains/events/components/create-event-fab";
 import { getCachedUnreadCount } from "@/domains/notifications/actions/data";
@@ -32,7 +32,8 @@ async function NavShell() {
   const isAuthenticated = !!session?.user;
   // Subject-type checks ask "somewhere": true if any rule could allow it.
   const canManage = hasAnyGrant(ability);
-  const canCreateSeries = ability.can("create", "Series");
+  const canCreateEvent = canCreateSomewhere(ability, "create_event");
+  const canCreateSeries = canCreateSomewhere(ability, "create_series");
   const userId = session?.user?.id;
   const [unreadCount, attention] = userId
     ? await Promise.all([
@@ -49,7 +50,10 @@ async function NavShell() {
         unreadCount={unreadCount}
         needsAttention={attention}
       />
-      <CreateEventFAB canManage={canManage} canCreateSeries={canCreateSeries} />
+      <CreateEventFAB
+        canCreateEvent={canCreateEvent}
+        canCreateSeries={canCreateSeries}
+      />
     </>
   );
 }

@@ -136,9 +136,9 @@ export async function deleteAccountAction(): Promise<ActionResult> {
   const soleAdminOf = await prisma.church.findMany({
     where: {
       AND: [
-        { memberships: { some: { userId, role: "CHURCH_ADMIN" } } },
+        { grants: { some: { userId, role: "CHURCH_ADMIN" } } },
         {
-          memberships: {
+          grants: {
             none: { userId: { not: userId }, role: "CHURCH_ADMIN" },
           },
         },

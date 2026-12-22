@@ -24,7 +24,7 @@ export default async function ChurchHelpersPage({ params }: Props) {
   const church = await getChurchById(id);
   if (!church) notFound();
 
-  if (!ability.can("manage_members", churchSubject({ id }))) notFound();
+  if (!ability.can("manage_people", churchSubject({ id }))) notFound();
 
   const [pendingRequests, resolvedRequests] = await Promise.all([
     getPendingRequestsForResource("CHURCH", id),

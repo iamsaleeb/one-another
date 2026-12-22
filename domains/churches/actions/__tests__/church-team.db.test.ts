@@ -11,12 +11,12 @@ import { prisma } from "@/lib/db";
 import { grants, signInAs } from "@/domains/roles/testing";
 import { makeChurch, makeUser } from "@/test/db/factories";
 import {
-  addEventManagerToChurchAction,
-  removeEventManagerFromChurchAction,
-} from "../event-managers";
+  addToChurchTeamAction,
+  removeFromChurchTeamAction,
+} from "../church-team";
 
 const role = (userId: string) =>
-  prisma.churchMembership
+  prisma.grant
     .findUnique({ where: { userId_churchId: { userId, churchId: "c1" } } })
     .then((r) => r?.role ?? null);
 
@@ -24,7 +24,7 @@ beforeEach(async () => {
   await makeUser("admin");
   await makeUser("u1");
   await makeChurch("c1");
-  await prisma.churchMembership.create({
+  await prisma.grant.create({
     data: { userId: "admin", churchId: "c1", role: "CHURCH_ADMIN" },
   });
   signInAs(
@@ -33,31 +33,31 @@ beforeEach(async () => {
   );
 });
 
-describe("addEventManagerToChurchAction", () => {
-  it("makes the account with that email an event manager", async () => {
+describe("addToChurchTeamAction", () => {
+  it("puts the account with that email on the team", async () => {
     expect(
-      await addEventManagerToChurchAction({
+      await addToChurchTeamAction({
         churchId: "c1",
         email: " U1@test.local ",
       })
-    ).toEqual({ success: "Event manager added successfully." });
-    expect(await role("u1")).toBe("EVENT_MANAGER");
+    ).toEqual({ success: "Added to the team." });
+    expect(await role("u1")).toBe("CHURCH_TEAM");
   });
 
   it("says so when they already organise it", async () => {
     expect(
-      await addEventManagerToChurchAction({
+      await addToChurchTeamAction({
         churchId: "c1",
         email: "admin@test.local",
       })
-    ).toEqual({ success: "User is already an event manager for this church." });
+    ).toEqual({ success: "They are already on this Church's team." });
     expect(await role("admin")).toBe("CHURCH_ADMIN");
   });
 
   it("refuses before looking the email up", async () => {
     signInAs("u1");
     expect(
-      await addEventManagerToChurchAction({
+      await addToChurchTeamAction({
         churchId: "c1",
         email: "nobody@test.local",
       })
@@ -66,7 +66,7 @@ describe("addEventManagerToChurchAction", () => {
 
   it("reports an unknown email", async () => {
     expect(
-      await addEventManagerToChurchAction({
+      await addToChurchTeamAction({
         churchId: "c1",
         email: "nobody@test.local",
       })
@@ -74,25 +74,25 @@ describe("addEventManagerToChurchAction", () => {
   });
 });
 
-describe("removeEventManagerFromChurchAction", () => {
-  it("removes the event manager", async () => {
-    await prisma.churchMembership.create({
-      data: { userId: "u1", churchId: "c1", role: "EVENT_MANAGER" },
+describe("removeFromChurchTeamAction", () => {
+  it("removes them from the team", async () => {
+    await prisma.grant.create({
+      data: { userId: "u1", churchId: "c1", role: "CHURCH_TEAM" },
     });
 
     expect(
-      await removeEventManagerFromChurchAction({
+      await removeFromChurchTeamAction({
         churchId: "c1",
         targetUserId: "u1",
       })
-    ).toEqual({ success: "Event manager removed." });
+    ).toEqual({ success: "Removed from the team." });
     expect(await role("u1")).toBeNull();
   });
 
   it("refuses a guest", async () => {
     signInAs(null);
     expect(
-      await removeEventManagerFromChurchAction({
+      await removeFromChurchTeamAction({
         churchId: "c1",
         targetUserId: "admin",
       })

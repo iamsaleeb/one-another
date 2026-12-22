@@ -10,11 +10,15 @@ import { notHappened } from "@/domains/events/lib/timing";
 
 const PAGE_SIZE = 10;
 
-// Events the user may edit, at any level of the role cascade, that have not
-// happened: a happened Event is read-only (see GLOSSARY: Happened).
+// Events the user holds a role on, at any level of the role cascade, that have
+// not happened: a happened Event is read-only (see GLOSSARY: Happened). Every
+// Event role, a Helper's included, may see who is coming, so that is the test.
 function manageable(ability: AppAbility) {
   return {
-    AND: [accessibleBy(ability, "update").ofType("Event"), notHappened()],
+    AND: [
+      accessibleBy(ability, "view_attendees").ofType("Event"),
+      notHappened(),
+    ],
   };
 }
 
@@ -41,7 +45,7 @@ export async function getManageableEventsPaged(
   };
 }
 
-// How many Events the user may edit: the length of the full list above.
+// How many Events the user works on: the length of the full list above.
 export async function countManageableEvents(
   ability: AppAbility
 ): Promise<number> {

@@ -88,15 +88,14 @@ them with the code `000000`.
 | `churchadmin1@example.com`                              | Church admin of St. Mary: both Organisers, and more Access requests than the Manage hub lists at once ("2 more waiting")                                            |
 | `churchadmin2@example.com`                              | Church admin of St. Mark: requests on the Church, a Series and an Event; the Annual Church Family Picnic's Helpers History (approved, declined, withdrawn, revoked) |
 | `churchadmin3@example.com` … `churchadmin6@example.com` | Church admins of St. George, St. Pishoy, St. Anthony and Archangel Michael                                                                                          |
-| `eventmanager@example.com`                              | Church Event manager at St. Mary: every Event and Series there, and their requests, but not the Organisers'                                                         |
-| `eventcreator@example.com`                              | Church Event creator at St. George: creates Events, edits only their own                                                                                            |
-| `youthleader@example.com`                               | Organiser manager of St. Mary Youth, including the Lenten Series it hosts                                                                                           |
-| `youthhelper@example.com`                               | Organiser Event creator in St. Mary Youth                                                                                                                           |
-| `sundayschool@example.com`                              | Organiser manager of St. Mary Sunday School                                                                                                                         |
-| `seriesmanager@example.com`                             | Series manager of Lenten Tasbeha Nights: the Series, its sessions and their requests                                                                                |
-| `seriescreator@example.com`                             | Series session creator in Young Adults Fellowship                                                                                                                   |
-| `eventstaff@example.com`                                | Event manager of one Event (Friday Midnight Praise): its attendees, check-in and Helpers                                                                            |
-| `eventeditor@example.com`                               | Event editor of the picnic, given by an approved Access request                                                                                                     |
+| `churchteam@example.com`                                | Church Team at St. Mary: creates Events and Series hosted by St. Mary, and runs only those they create                                                              |
+| `youthleader@example.com`                               | Organiser Admin of St. Mary Youth, including the Lenten Series it hosts                                                                                             |
+| `youthteam@example.com`                                 | Organiser Team of St. Mary Youth: creates Events and Series for the Youth                                                                                           |
+| `sundayschool@example.com`                              | Organiser Admin of St. Mary Sunday School                                                                                                                           |
+| `seriesmanager@example.com`                             | Series Manager of Lenten Tasbeha Nights: the Series, its sessions and their requests                                                                                |
+| `serieseditor@example.com`                              | Series Editor of Young Adults Fellowship: edits the Series and its sessions                                                                                         |
+| `eventstaff@example.com`                                | Event Manager of one Event (Friday Midnight Praise): edits, publishes and cancels it, sees its attendees and chooses its Helpers                                    |
+| `eventeditor@example.com`                               | Event Editor of the picnic, the role picked when approving their Access request                                                                                     |
 | `user@example.com`                                      | A member with a request under review (Book of Acts — Session 3)                                                                                                     |
 | `user2@example.com`                                     | A member with no Grants and no requests                                                                                                                             |
 
@@ -172,7 +171,9 @@ builds without going live, smoke tests that build, then promotes it.
   release tag.
 - **Undo a deploy:** Instant Rollback in Vercel. It doesn't undo migrations, so a
   migration must never break the release before it: remove a column one release
-  after the code stops using it.
+  after the code stops using it. Until the app launches, a migration may break
+  the release before it, as there is no data to protect; a release that does
+  can't be rolled back to the one before.
 - **Never seed production:** the seed creates demo users.
 
 ## Project Structure

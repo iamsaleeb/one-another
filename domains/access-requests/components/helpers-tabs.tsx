@@ -4,11 +4,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { HelperSummaryRow } from "./helper-summary-row";
-import type { AccessRequestStatus } from "@prisma/client";
+import type { AccessRequestStatus, GrantRole } from "@prisma/client";
 
 interface RequestRow {
   id: string;
-  requestedRole: string;
+  grantedRole: GrantRole | null;
   message: string | null;
   createdAt: Date;
   status: AccessRequestStatus;
@@ -44,7 +44,7 @@ export function HelpersTabs({
           )}
         </TabsTrigger>
         <TabsTrigger value="members" className="flex-1">
-          Members
+          Approved
         </TabsTrigger>
         <TabsTrigger value="history" className="flex-1">
           History
@@ -65,7 +65,7 @@ export function HelpersTabs({
                 key={req.id}
                 href={`${basePath}/${req.id}`}
                 requester={req.requester}
-                requestedRole={req.requestedRole}
+                grantedRole={req.grantedRole}
                 message={req.message}
                 createdAt={req.createdAt}
                 status="PENDING"
@@ -80,7 +80,7 @@ export function HelpersTabs({
           {members.length === 0 ? (
             <Empty>
               <EmptyHeader>
-                <EmptyTitle>No approved members</EmptyTitle>
+                <EmptyTitle>No one approved yet</EmptyTitle>
               </EmptyHeader>
             </Empty>
           ) : (
@@ -89,7 +89,7 @@ export function HelpersTabs({
                 key={req.id}
                 href={`${basePath}/${req.id}`}
                 requester={req.requester}
-                requestedRole={req.requestedRole}
+                grantedRole={req.grantedRole}
                 message={req.message}
                 createdAt={req.createdAt}
                 status="APPROVED"
@@ -113,7 +113,7 @@ export function HelpersTabs({
                 key={req.id}
                 href={`${basePath}/${req.id}`}
                 requester={req.requester}
-                requestedRole={req.requestedRole}
+                grantedRole={req.grantedRole}
                 message={req.message}
                 createdAt={req.createdAt}
                 status={req.status}

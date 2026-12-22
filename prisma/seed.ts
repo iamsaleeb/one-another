@@ -2,6 +2,7 @@ import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { seedAccess } from "./seed-access";
+import { grantRow } from "../domains/roles/lib/roles";
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString)
@@ -45,13 +46,10 @@ async function main() {
   await prisma.seriesFollower.deleteMany();
   await prisma.churchFollower.deleteMany();
   await prisma.savedEvent.deleteMany();
-  await prisma.seriesStaffAssignment.deleteMany();
-  await prisma.eventStaffAssignment.deleteMany();
+  await prisma.grant.deleteMany();
   await prisma.event.deleteMany();
   await prisma.series.deleteMany();
-  await prisma.organiserMembership.deleteMany();
   await prisma.organiser.deleteMany();
-  await prisma.churchMembership.deleteMany();
   await prisma.platformRoleAssignment.deleteMany();
   await prisma.serviceTime.deleteMany();
   await prisma.user.deleteMany();
@@ -1810,59 +1808,63 @@ async function main() {
     },
   });
 
-  await prisma.churchMembership.createMany({
+  await prisma.grant.createMany({
     data: [
-      { userId: churchAdmin1.id, churchId: stMary.id, role: "CHURCH_ADMIN" },
-      { userId: churchAdmin2.id, churchId: stMark.id, role: "CHURCH_ADMIN" },
-      { userId: churchAdmin3.id, churchId: stGeorge.id, role: "CHURCH_ADMIN" },
-      { userId: churchAdmin4.id, churchId: stPishoy.id, role: "CHURCH_ADMIN" },
-      { userId: churchAdmin5.id, churchId: stAnthony.id, role: "CHURCH_ADMIN" },
-      { userId: churchAdmin6.id, churchId: archangel.id, role: "CHURCH_ADMIN" },
+      grantRow(
+        { type: "CHURCH", id: stMary.id },
+        churchAdmin1.id,
+        "CHURCH_ADMIN"
+      ),
+      grantRow(
+        { type: "CHURCH", id: stMark.id },
+        churchAdmin2.id,
+        "CHURCH_ADMIN"
+      ),
+      grantRow(
+        { type: "CHURCH", id: stGeorge.id },
+        churchAdmin3.id,
+        "CHURCH_ADMIN"
+      ),
+      grantRow(
+        { type: "CHURCH", id: stPishoy.id },
+        churchAdmin4.id,
+        "CHURCH_ADMIN"
+      ),
+      grantRow(
+        { type: "CHURCH", id: stAnthony.id },
+        churchAdmin5.id,
+        "CHURCH_ADMIN"
+      ),
+      grantRow(
+        { type: "CHURCH", id: archangel.id },
+        churchAdmin6.id,
+        "CHURCH_ADMIN"
+      ),
     ],
   });
 
-  // Event Manager — can create, edit, publish, delete events and manage series at stMary
-  // Cannot manage church membership or church settings
-  const eventManager1 = await prisma.user.create({
+  // Church Team at St. Mary: creates Events and Series hosted by St. Mary
+  // and runs each one they create, but nobody else's, and not the Church.
+  const churchTeam1 = await prisma.user.create({
     data: {
       name: "Maryam Iskander",
-      email: "eventmanager@example.com",
+      email: "churchteam@example.com",
       emailVerified: new Date(),
       onboardingCompleted: true,
     },
   });
 
-  await prisma.churchMembership.create({
-    data: {
-      userId: eventManager1.id,
-      churchId: stMary.id,
-      role: "EVENT_MANAGER",
-      assignedBy: churchAdmin1.id,
-    },
+  await prisma.grant.create({
+    data: grantRow(
+      { type: "CHURCH", id: stMary.id },
+      churchTeam1.id,
+      "CHURCH_TEAM",
+      churchAdmin1.id
+    ),
   });
 
-  // Event Creator — can create events at stGeorge; auto-assigned EVENT_EDITOR on their own events
-  // Cannot edit or delete events they did not create
-  const eventCreator1 = await prisma.user.create({
-    data: {
-      name: "George Tadros",
-      email: "eventcreator@example.com",
-      emailVerified: new Date(),
-      onboardingCompleted: true,
-    },
-  });
-
-  await prisma.churchMembership.create({
-    data: {
-      userId: eventCreator1.id,
-      churchId: stGeorge.id,
-      role: "EVENT_CREATOR",
-      assignedBy: churchAdmin3.id,
-    },
-  });
-
-  // Series Manager — can edit the Lenten Tasbeha series and add/modify its sessions
-  // Does not have church-level access; access is scoped to this series only
+  // Series Manager of Lenten Tasbeha Nights: runs the Series and every
+  // session in it, and adds sessions. Nothing else at the Church.
   const seriesManager1 = await prisma.user.create({
     data: {
       name: "Cantor George Mikhail",
@@ -1872,37 +1874,38 @@ async function main() {
     },
   });
 
-  await prisma.seriesStaffAssignment.create({
-    data: {
-      userId: seriesManager1.id,
-      seriesId: lentSeries.id,
-      role: "SERIES_MANAGER",
-      assignedBy: churchAdmin1.id,
-    },
+  await prisma.grant.create({
+    data: grantRow(
+      { type: "SERIES", id: lentSeries.id },
+      seriesManager1.id,
+      "SERIES_MANAGER",
+      churchAdmin1.id
+    ),
   });
 
-  // Series Session Creator — can add sessions to the Young Adults series
-  // Cannot edit series metadata; can modify any event within the series
-  const seriesSessionCreator1 = await prisma.user.create({
+  // Series Editor of Young Adults Fellowship: edits the Series and its
+  // sessions, but can't add, publish, cancel or delete them.
+  const seriesEditor1 = await prisma.user.create({
     data: {
       name: "Deacon Peter Naguib",
-      email: "seriescreator@example.com",
+      email: "serieseditor@example.com",
       emailVerified: new Date(),
       onboardingCompleted: true,
     },
   });
 
-  await prisma.seriesStaffAssignment.create({
-    data: {
-      userId: seriesSessionCreator1.id,
-      seriesId: youngAdults.id,
-      role: "SERIES_SESSION_CREATOR",
-      assignedBy: churchAdmin2.id,
-    },
+  await prisma.grant.create({
+    data: grantRow(
+      { type: "SERIES", id: youngAdults.id },
+      seriesEditor1.id,
+      "SERIES_EDITOR",
+      churchAdmin2.id
+    ),
   });
 
-  // Organiser Manager — runs St. Mary's Youth: edits its profile, Helpers,
-  // Events and Series. No Church Grant, so can't host as St. Mary itself.
+  // Organiser Admin of St. Mary's Youth: edits its profile, chooses its
+  // team, runs its Events and Series. No Church role, so can't host as St.
+  // Mary itself.
   const youthLeader = await prisma.user.create({
     data: {
       name: "Mariam Fahmy",
@@ -1912,17 +1915,18 @@ async function main() {
     },
   });
 
-  // Organiser Event Creator — can create Events under St. Mary's Youth only.
-  const youthHelper = await prisma.user.create({
+  // Organiser Team of St. Mary's Youth: creates Events and Series for the
+  // Youth only, and runs those they create.
+  const youthTeam = await prisma.user.create({
     data: {
       name: "Youssef Wahba",
-      email: "youthhelper@example.com",
+      email: "youthteam@example.com",
       emailVerified: new Date(),
       onboardingCompleted: true,
     },
   });
 
-  // Organiser Manager of a different Organiser in the same Church: runs
+  // Organiser Admin of a different Organiser in the same Church: runs
   // Sunday School's Events and Series, but not the Youth's.
   const sundaySchoolLead = await prisma.user.create({
     data: {
@@ -1933,26 +1937,26 @@ async function main() {
     },
   });
 
-  await prisma.organiserMembership.createMany({
+  await prisma.grant.createMany({
     data: [
-      {
-        userId: sundaySchoolLead.id,
-        organiserId: sundaySchool.id,
-        role: "ORGANISER_MANAGER",
-        assignedBy: churchAdmin1.id,
-      },
-      {
-        userId: youthLeader.id,
-        organiserId: stMaryYouth.id,
-        role: "ORGANISER_MANAGER",
-        assignedBy: churchAdmin1.id,
-      },
-      {
-        userId: youthHelper.id,
-        organiserId: stMaryYouth.id,
-        role: "ORGANISER_EVENT_CREATOR",
-        assignedBy: youthLeader.id,
-      },
+      grantRow(
+        { type: "ORGANISER", id: sundaySchool.id },
+        sundaySchoolLead.id,
+        "ORGANISER_ADMIN",
+        churchAdmin1.id
+      ),
+      grantRow(
+        { type: "ORGANISER", id: stMaryYouth.id },
+        youthLeader.id,
+        "ORGANISER_ADMIN",
+        churchAdmin1.id
+      ),
+      grantRow(
+        { type: "ORGANISER", id: stMaryYouth.id },
+        youthTeam.id,
+        "ORGANISER_TEAM",
+        youthLeader.id
+      ),
     ],
   });
 

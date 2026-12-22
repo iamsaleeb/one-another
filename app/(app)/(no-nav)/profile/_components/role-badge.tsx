@@ -2,6 +2,12 @@
 
 import { useState } from "react";
 import { Shield } from "lucide-react";
+import type { PlatformRole } from "@prisma/client";
+import {
+  ROLE_DESCRIPTIONS,
+  ROLE_LABELS,
+  type RoleOn,
+} from "@/domains/roles/lib/roles";
 import { Badge } from "@/components/ui/badge";
 import {
   Tooltip,
@@ -10,28 +16,25 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
-export type RoleBadgeRole =
-  "PLATFORM_ADMIN" | "CHURCH_ADMIN" | "EVENT_MANAGER" | "EVENT_CREATOR";
+export type RoleBadgeRole = PlatformRole | RoleOn<"CHURCH">;
 
-const ROLE_LABELS: Record<RoleBadgeRole, string> = {
-  PLATFORM_ADMIN: "Platform Admin",
-  CHURCH_ADMIN: "Church Admin",
-  EVENT_MANAGER: "Event Manager",
-  EVENT_CREATOR: "Event Creator",
-};
-
-const ROLE_DESCRIPTIONS: Record<RoleBadgeRole, string> = {
-  PLATFORM_ADMIN: "Full access across all churches and events on the platform.",
-  CHURCH_ADMIN:
-    "Full control of their church — events, series, and member management.",
-  EVENT_MANAGER:
-    "Can create, publish, and manage events and series for their church.",
-  EVENT_CREATOR:
-    "Can create events for their church and edit the events they created.",
-};
+// A platform admin isn't a role on any resource, so it has its own words.
+function badgeText(role: RoleBadgeRole): {
+  label: string;
+  description: string;
+} {
+  return role === "PLATFORM_ADMIN"
+    ? {
+        label: "Platform Admin",
+        description:
+          "Full access across all churches and events on the platform.",
+      }
+    : { label: ROLE_LABELS[role], description: `${ROLE_DESCRIPTIONS[role]}.` };
+}
 
 export function RoleBadge({ role }: { role: RoleBadgeRole }) {
   const [open, setOpen] = useState(false);
+  const { label, description } = badgeText(role);
 
   return (
     <TooltipProvider>
@@ -43,11 +46,11 @@ export function RoleBadge({ role }: { role: RoleBadgeRole }) {
             onClick={() => setOpen((v) => !v)}
           >
             <Shield className="h-3 w-3" />
-            {ROLE_LABELS[role]}
+            {label}
           </Badge>
         </TooltipTrigger>
         <TooltipContent side="bottom" className="max-w-56 text-center">
-          {ROLE_DESCRIPTIONS[role]}
+          {description}
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>

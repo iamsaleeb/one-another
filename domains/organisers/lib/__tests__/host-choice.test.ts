@@ -3,6 +3,7 @@ import {
   hostOptions,
   settleHost,
   withCurrentHost,
+  showsHost,
 } from "../host-choice";
 import type { HostTarget } from "@/domains/roles/lib/host-target";
 
@@ -44,6 +45,21 @@ describe("hostOptions", () => {
 
   it("offers nothing before a Church is chosen", () => {
     expect(hostOptions(undefined)).toEqual([]);
+  });
+});
+
+describe("showsHost", () => {
+  it("shows a choice", () => {
+    expect(showsHost(big)).toBe(true);
+  });
+
+  it("shows a sole Organiser", () => {
+    expect(showsHost(asYouthOnly)).toBe(true);
+  });
+
+  it("hides when the host can only be the Church", () => {
+    expect(showsHost({ ...big, organisers: [] })).toBe(false);
+    expect(showsHost(undefined)).toBe(false);
   });
 });
 

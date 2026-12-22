@@ -8,6 +8,7 @@ jest.mock("@/domains/roles/lib/get-ability", () => ({
 }));
 
 import { revalidatePath, updateTag } from "next/cache";
+import { ResourceType, type Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import {
   as,
@@ -25,13 +26,18 @@ import {
   removeGrant,
   requestAccess,
   reviewAccessRequest,
-  revokeHelper,
-  type AccessResource,
+  revokeAccess,
 } from "../access";
+import {
+  ROLES,
+  grantKey,
+  resourceColumn,
+  type AccessResource,
+} from "../lib/roles";
 
-const C1: AccessResource = { type: "CHURCH", id: "c1" };
-const S1: AccessResource = { type: "SERIES", id: "s1" };
-const E1: AccessResource = { type: "EVENT", id: "e1" };
+const C1 = { type: "CHURCH", id: "c1" } as const satisfies AccessResource;
+const S1 = { type: "SERIES", id: "s1" } as const satisfies AccessResource;
+const E1 = { type: "EVENT", id: "e1" } as const satisfies AccessResource;
 
 const admin = () =>
   as("admin", { church: [{ churchId: "c1", role: "CHURCH_ADMIN" }] });
@@ -40,17 +46,17 @@ const requestOf = (requesterId: string) =>
   prisma.accessRequest.findFirstOrThrow({ where: { requesterId } });
 
 const eventRole = (userId: string, eventId = "e1") =>
-  prisma.eventStaffAssignment
+  prisma.grant
     .findUnique({ where: { userId_eventId: { userId, eventId } } })
     .then((r) => r?.role ?? null);
 
 const seriesRole = (userId: string, seriesId = "s1") =>
-  prisma.seriesStaffAssignment
+  prisma.grant
     .findUnique({ where: { userId_seriesId: { userId, seriesId } } })
     .then((r) => r?.role ?? null);
 
 const churchRole = (userId: string, churchId = "c1") =>
-  prisma.churchMembership
+  prisma.grant
     .findUnique({ where: { userId_churchId: { userId, churchId } } })
     .then((r) => r?.role ?? null);
 
@@ -69,23 +75,31 @@ beforeEach(async () => {
   await makeSeries("s1", "c1");
   await makeEvent({ id: "e1", churchId: "c1" });
   await makeEvent({ id: "e2", churchId: "c1", seriesId: "s1" });
-  await prisma.churchMembership.create({
+  await prisma.grant.create({
     data: { userId: "admin", churchId: "c1", role: "CHURCH_ADMIN" },
   });
 });
 
 describe("requestAccess", () => {
-  it("asks for the Helper role of the resource", async () => {
+  it("is approved with the resource's lowest role by default", async () => {
     for (const [resource, role] of [
-      [E1, "EVENT_EDITOR"],
-      [S1, "SERIES_SESSION_CREATOR"],
-      [C1, "EVENT_CREATOR"],
+      [E1, "EVENT_HELPER"],
+      [S1, "SERIES_HELPER"],
+      [C1, "CHURCH_TEAM"],
     ] as const) {
       expect(await requestAccess(resource, undefined, as("u2"))).toEqual({});
       const request = await prisma.accessRequest.findFirstOrThrow({
         where: { requesterId: "u2", resourceType: resource.type },
       });
-      expect(request).toMatchObject({ status: "PENDING", requestedRole: role });
+      expect(request.status).toBe("PENDING");
+      expect(
+        await reviewAccessRequest(request.id, "APPROVED", admin())
+      ).toEqual({});
+      expect(
+        await prisma.grant.findUniqueOrThrow({
+          where: grantKey(resource, "u2"),
+        })
+      ).toMatchObject({ role });
     }
   });
 
@@ -104,7 +118,7 @@ describe("requestAccess", () => {
 
   it("refuses someone whose Grants already cover it, cascade included", async () => {
     const manager = as("u1", {
-      church: [{ churchId: "c1", role: "EVENT_MANAGER" }],
+      church: [{ churchId: "c1", role: "CHURCH_ADMIN" }],
     });
     expect(await requestAccess(E1, undefined, manager)).toEqual({
       error: "You already have access to this resource.",
@@ -136,6 +150,30 @@ describe("requestAccess", () => {
     expect(await prisma.accessRequest.count()).toBe(0);
   });
 
+  it("treats a draft as missing, naming nothing", async () => {
+    await makeEvent({ id: "draft", churchId: "c1", isDraft: true });
+    expect(
+      await requestAccess({ type: "EVENT", id: "draft" }, undefined, as("u1"))
+    ).toEqual({ error: "Resource not found." });
+    expect(await prisma.accessRequest.count()).toBe(0);
+    expect(await prisma.notification.count()).toBe(0);
+  });
+
+  it("refuses asking anew while approved, keeping the role it gave", async () => {
+    const id = await pendingRequest();
+    await reviewAccessRequest(id, "APPROVED", admin());
+    // The role went some other way; the approval still records it.
+    await prisma.grant.deleteMany({ where: { userId: "u1" } });
+
+    expect(await requestAccess(E1, undefined, as("u1"))).toEqual({
+      error: "You already have access to this resource.",
+    });
+    expect(await requestOf("u1")).toMatchObject({
+      status: "APPROVED",
+      grantedRole: "EVENT_HELPER",
+    });
+  });
+
   it("refuses a second pending request", async () => {
     await pendingRequest();
     expect(await requestAccess(E1, undefined, as("u1"))).toEqual({
@@ -164,14 +202,42 @@ describe("reviewAccessRequest", () => {
 
     expect(await reviewAccessRequest(id, "APPROVED", admin())).toEqual({});
 
-    expect(await eventRole("u1")).toBe("EVENT_EDITOR");
+    expect(await eventRole("u1")).toBe("EVENT_HELPER");
     expect(await requestOf("u1")).toMatchObject({
       status: "APPROVED",
       reviewedBy: "admin",
+      grantedRole: "EVENT_HELPER",
     });
     expect(revalidatePath).toHaveBeenCalledWith("/events/e1/helpers");
     expect(updateTag).toHaveBeenCalledWith("access-requests-pending-EVENT-e1");
     expect(updateTag).toHaveBeenCalledWith(`access-request-${id}`);
+  });
+
+  it("approving gives the role the reviewer picks", async () => {
+    const id = await pendingRequest();
+
+    expect(
+      await reviewAccessRequest(id, "APPROVED", {
+        ...admin(),
+        role: "EVENT_MANAGER",
+      })
+    ).toEqual({});
+
+    expect(await eventRole("u1")).toBe("EVENT_MANAGER");
+    expect((await requestOf("u1")).grantedRole).toBe("EVENT_MANAGER");
+  });
+
+  it("refuses a role from another kind of resource", async () => {
+    const id = await pendingRequest();
+
+    expect(
+      await reviewAccessRequest(id, "APPROVED", {
+        ...admin(),
+        role: "CHURCH_ADMIN",
+      })
+    ).toEqual({ error: "Invalid role." });
+    expect((await requestOf("u1")).status).toBe("PENDING");
+    expect(await churchRole("u1")).toBeNull();
   });
 
   it("denying gives nothing", async () => {
@@ -185,11 +251,11 @@ describe("reviewAccessRequest", () => {
 
   it("refuses someone who may not manage the Helpers", async () => {
     const id = await pendingRequest(C1);
-    const eventManager = as("u2", {
-      church: [{ churchId: "c1", role: "EVENT_MANAGER" }],
+    const team = as("u2", {
+      church: [{ churchId: "c1", role: "CHURCH_TEAM" }],
     });
 
-    expect(await reviewAccessRequest(id, "APPROVED", eventManager)).toEqual({
+    expect(await reviewAccessRequest(id, "APPROVED", team)).toEqual({
       error: "Unauthorised.",
     });
     expect((await requestOf("u1")).status).toBe("PENDING");
@@ -205,7 +271,7 @@ describe("reviewAccessRequest", () => {
     expect(await reviewAccessRequest(id, "APPROVED", seriesManager)).toEqual(
       {}
     );
-    expect(await seriesRole("u1")).toBe("SERIES_SESSION_CREATOR");
+    expect(await seriesRole("u1")).toBe("SERIES_HELPER");
   });
 
   it("lets a Series manager review its sessions' requests", async () => {
@@ -229,22 +295,21 @@ describe("reviewAccessRequest", () => {
 
   it("never lowers a role the requester gained while pending", async () => {
     const id = await pendingRequest(C1);
-    await grant(C1, "u1", "EVENT_MANAGER", admin());
+    await grant(C1, "u1", "CHURCH_ADMIN", admin());
 
     expect(await reviewAccessRequest(id, "APPROVED", admin())).toEqual({});
 
-    expect(await churchRole("u1")).toBe("EVENT_MANAGER");
+    expect(await churchRole("u1")).toBe("CHURCH_ADMIN");
     expect((await requestOf("u1")).status).toBe("APPROVED");
   });
 
-  it("gives nothing when a Grant from above already covers it", async () => {
+  it("gives the role even when a Grant from above covers it, so it outlasts that Grant", async () => {
     const id = await pendingRequest(E1);
-    await grant(C1, "u1", "EVENT_MANAGER", admin());
+    await grant(C1, "u1", "CHURCH_ADMIN", admin());
 
     expect(await reviewAccessRequest(id, "APPROVED", admin())).toEqual({});
 
-    expect(await eventRole("u1")).toBeNull();
-    expect((await requestOf("u1")).status).toBe("APPROVED");
+    expect(await eventRole("u1")).toBe("EVENT_HELPER");
   });
 
   it("of two concurrent reviews, exactly one wins", async () => {
@@ -259,7 +324,7 @@ describe("reviewAccessRequest", () => {
     expect(failures).toHaveLength(1);
     const { status } = await requestOf("u1");
     expect(await eventRole("u1")).toBe(
-      status === "APPROVED" ? "EVENT_EDITOR" : null
+      status === "APPROVED" ? "EVENT_HELPER" : null
     );
   });
 
@@ -274,7 +339,7 @@ describe("reviewAccessRequest", () => {
   });
 });
 
-describe("revokeHelper", () => {
+describe("revokeAccess", () => {
   async function helper() {
     const id = await pendingRequest();
     await reviewAccessRequest(id, "APPROVED", admin());
@@ -284,7 +349,7 @@ describe("revokeHelper", () => {
   it("takes back the Grant the request gave", async () => {
     const id = await helper();
 
-    expect(await revokeHelper(id, admin())).toEqual({});
+    expect(await revokeAccess(id, admin())).toEqual({});
 
     expect(await eventRole("u1")).toBeNull();
     expect((await requestOf("u1")).status).toBe("REVOKED");
@@ -294,7 +359,7 @@ describe("revokeHelper", () => {
     const id = await helper();
     await grant(E1, "u1", "EVENT_MANAGER", admin());
 
-    expect(await revokeHelper(id, admin())).toEqual({});
+    expect(await revokeAccess(id, admin())).toEqual({});
 
     expect(await eventRole("u1")).toBe("EVENT_MANAGER");
     expect((await requestOf("u1")).status).toBe("REVOKED");
@@ -303,39 +368,39 @@ describe("revokeHelper", () => {
   it("keeps a role the request did not give", async () => {
     // Given directly while the request was pending, so approving gave nothing.
     const id = await pendingRequest(C1);
-    await grant(C1, "u1", "EVENT_CREATOR", admin());
+    await grant(C1, "u1", "CHURCH_TEAM", admin());
     await reviewAccessRequest(id, "APPROVED", admin());
-    expect((await requestOf("u1")).gaveGrant).toBe(false);
+    expect((await requestOf("u1")).grantedRole).toBeNull();
 
-    expect(await revokeHelper(id, admin())).toEqual({});
+    expect(await revokeAccess(id, admin())).toEqual({});
 
-    expect(await churchRole("u1")).toBe("EVENT_CREATOR");
+    expect(await churchRole("u1")).toBe("CHURCH_TEAM");
     expect((await requestOf("u1")).status).toBe("REVOKED");
   });
 
   it("takes back the Grant again after asking anew", async () => {
     const id = await helper();
-    await revokeHelper(id, admin());
+    await revokeAccess(id, admin());
     await requestAccess(E1, undefined, as("u1"));
     await reviewAccessRequest(id, "APPROVED", admin());
 
-    expect(await revokeHelper(id, admin())).toEqual({});
+    expect(await revokeAccess(id, admin())).toEqual({});
     expect(await eventRole("u1")).toBeNull();
   });
 
   it("refuses a request that is not approved", async () => {
     const id = await pendingRequest();
-    expect(await revokeHelper(id, admin())).toEqual({
+    expect(await revokeAccess(id, admin())).toEqual({
       error: "Access is not currently approved.",
     });
   });
 
   it("refuses someone who may not manage the Helpers", async () => {
     const id = await helper();
-    expect(await revokeHelper(id, as("u2"))).toEqual({
+    expect(await revokeAccess(id, as("u2"))).toEqual({
       error: "Unauthorised.",
     });
-    expect(await eventRole("u1")).toBe("EVENT_EDITOR");
+    expect(await eventRole("u1")).toBe("EVENT_HELPER");
   });
 });
 
@@ -368,27 +433,27 @@ describe("cancelAccessRequest", () => {
 
 describe("grant", () => {
   it("raises a lower role", async () => {
-    await grant(C1, "u1", "EVENT_CREATOR", admin());
+    await grant(C1, "u1", "CHURCH_TEAM", admin());
 
-    expect(await grant(C1, "u1", "EVENT_MANAGER", admin())).toEqual({
+    expect(await grant(C1, "u1", "CHURCH_ADMIN", admin())).toEqual({
       granted: true,
     });
-    expect(await churchRole("u1")).toBe("EVENT_MANAGER");
+    expect(await churchRole("u1")).toBe("CHURCH_ADMIN");
     expect(updateTag).toHaveBeenCalledWith("churches");
   });
 
   it("never lowers a higher role", async () => {
-    expect(await grant(C1, "admin", "EVENT_MANAGER", admin())).toEqual({
+    expect(await grant(C1, "admin", "CHURCH_ADMIN", admin())).toEqual({
       granted: false,
     });
     expect(await churchRole("admin")).toBe("CHURCH_ADMIN");
   });
 
   it("refuses someone who may not manage the resource's Helpers", async () => {
-    const eventManager = as("u2", {
-      church: [{ churchId: "c1", role: "EVENT_MANAGER" }],
+    const team = as("u2", {
+      church: [{ churchId: "c1", role: "CHURCH_TEAM" }],
     });
-    expect(await grant(C1, "u1", "EVENT_MANAGER", eventManager)).toEqual({
+    expect(await grant(C1, "u1", "CHURCH_TEAM", team)).toEqual({
       error: "Unauthorised.",
     });
     expect(await churchRole("u1")).toBeNull();
@@ -401,7 +466,7 @@ describe("grant", () => {
   });
 
   it("reports a missing user instead of failing", async () => {
-    expect(await grant(C1, "ghost", "EVENT_MANAGER", admin())).toEqual({
+    expect(await grant(C1, "ghost", "CHURCH_ADMIN", admin())).toEqual({
       error: "User not found.",
     });
   });
@@ -422,7 +487,7 @@ describe("removeGrant", () => {
   });
 
   it("removes a Grant no request gave", async () => {
-    await grant(C1, "u1", "EVENT_MANAGER", admin());
+    await grant(C1, "u1", "CHURCH_TEAM", admin());
 
     expect(await removeGrant(C1, "u1", admin())).toEqual({});
     expect(await churchRole("u1")).toBeNull();
@@ -436,57 +501,127 @@ describe("removeGrant", () => {
   });
 
   it("refuses someone who may not manage the resource's Helpers", async () => {
-    await grant(C1, "u1", "EVENT_CREATOR", admin());
+    await grant(C1, "u1", "CHURCH_TEAM", admin());
     expect(await removeGrant(C1, "u1", as("u2"))).toEqual({
       error: "Unauthorised.",
     });
-    expect(await churchRole("u1")).toBe("EVENT_CREATOR");
+    expect(await churchRole("u1")).toBe("CHURCH_TEAM");
   });
 });
 
 describe("grantCreator", () => {
-  it("gives a Church EVENT_CREATOR the Creator Grant", async () => {
+  const CHURCH_HOME = { churchId: "c1", organiserId: null };
+  const O1_HOME = { churchId: "c1", organiserId: "o1" };
+
+  it("makes someone on the Team Manager of the Event they created", async () => {
     const { ability } = as("u1", {
-      church: [{ churchId: "c1", role: "EVENT_CREATOR" }],
+      church: [{ churchId: "c1", role: "CHURCH_TEAM" }],
     });
-    await grantCreator(prisma, ability, "u1", "e1", {
-      churchId: "c1",
-      organiserId: null,
-    });
-    expect(await eventRole("u1")).toBe("EVENT_EDITOR");
+    await grantCreator(prisma, ability, "u1", E1, CHURCH_HOME);
+    expect(await eventRole("u1")).toBe("EVENT_MANAGER");
   });
 
-  it("gives nothing when a Church Grant already covers every Event", async () => {
+  it("makes someone on the Team Manager of the Series they created", async () => {
     const { ability } = as("u1", {
-      church: [{ churchId: "c1", role: "EVENT_MANAGER" }],
+      organiser: [{ organiserId: "o1", role: "ORGANISER_TEAM" }],
     });
-    await grantCreator(prisma, ability, "u1", "e1", {
-      churchId: "c1",
-      organiserId: null,
-    });
-    expect(await eventRole("u1")).toBeNull();
+    await grantCreator(prisma, ability, "u1", S1, O1_HOME);
+    expect(await seriesRole("u1")).toBe("SERIES_MANAGER");
   });
 
-  it("gives nothing when an Organiser Grant covers its Organiser's Events", async () => {
+  it("gives a Series Manager nothing for a session, which they already run", async () => {
     const { ability } = as("u1", {
-      organiser: [{ organiserId: "o1", role: "ORGANISER_MANAGER" }],
+      series: [{ seriesId: "s1", role: "SERIES_MANAGER" }],
     });
-    await grantCreator(prisma, ability, "u1", "e1", {
-      churchId: "c1",
-      organiserId: "o1",
-    });
-    expect(await eventRole("u1")).toBeNull();
+    await grantCreator(
+      prisma,
+      ability,
+      "u1",
+      { type: "EVENT", id: "e2" },
+      { ...CHURCH_HOME, seriesId: "s1" }
+    );
+    expect(await prisma.grant.count({ where: { userId: "u1" } })).toBe(0);
   });
 
-  it("gives an Organiser event creator the Creator Grant", async () => {
-    const { ability } = as("u1", {
-      organiser: [{ organiserId: "o1", role: "ORGANISER_EVENT_CREATOR" }],
-    });
-    await grantCreator(prisma, ability, "u1", "e1", {
-      churchId: "c1",
-      organiserId: "o1",
-    });
-    expect(await eventRole("u1")).toBe("EVENT_EDITOR");
+  it("gives nothing to an Admin, who runs everything there already", async () => {
+    const churchAdmin = as("u1", {
+      church: [{ churchId: "c1", role: "CHURCH_ADMIN" }],
+    }).ability;
+    const organiserAdmin = as("u1", {
+      organiser: [{ organiserId: "o1", role: "ORGANISER_ADMIN" }],
+    }).ability;
+    for (const [ability, home] of [
+      [churchAdmin, CHURCH_HOME],
+      [organiserAdmin, O1_HOME],
+    ] as const) {
+      await grantCreator(prisma, ability, "u1", E1, home);
+      await grantCreator(prisma, ability, "u1", S1, home);
+    }
+    expect(await prisma.grant.count({ where: { userId: "u1" } })).toBe(0);
+  });
+});
+
+describe("Grant rows", () => {
+  const NO_IDS = {
+    churchId: null,
+    organiserId: null,
+    seriesId: null,
+    eventId: null,
+  };
+  const give = (data: Omit<Prisma.GrantUncheckedCreateInput, "userId">) =>
+    prisma.grant.create({ data: { userId: "u1", ...data } });
+
+  // Nothing in the database stops a role landing on the wrong kind of
+  // resource, so every way of giving one must.
+  it("gives each role on its own kind of resource only", async () => {
+    await makeOrganiser("o1", "c1");
+    const resources: AccessResource[] = [
+      C1,
+      { type: "ORGANISER", id: "o1" },
+      S1,
+      E1,
+    ];
+    for (const on of resources)
+      for (const type of Object.values(ResourceType))
+        for (const role of ROLES[type]) {
+          expect(await grant(on, "u1", role, admin())).toEqual(
+            type === on.type ? { granted: true } : { error: "Invalid role." }
+          );
+          const given = await prisma.grant.findMany({
+            where: { userId: "u1" },
+          });
+          expect(given).toEqual(
+            type === on.type
+              ? [
+                  expect.objectContaining({
+                    ...NO_IDS,
+                    ...resourceColumn(on),
+                    role,
+                  }),
+                ]
+              : []
+          );
+          await prisma.grant.deleteMany({ where: { userId: "u1" } });
+        }
+  });
+
+  it("holds one role per user on each resource", async () => {
+    await give({ role: "EVENT_EDITOR", eventId: "e1" });
+    await expect(
+      give({ role: "EVENT_MANAGER", eventId: "e1" })
+    ).rejects.toThrow("Unique constraint");
+    await give({ role: "EVENT_EDITOR", eventId: "e2" });
+  });
+
+  it("loses a Grant with its resource, but not with whoever gave it", async () => {
+    await give({ role: "EVENT_EDITOR", eventId: "e1", assignedBy: "u2" });
+    await prisma.user.delete({ where: { id: "u2" } });
+    expect(
+      await prisma.grant.findFirstOrThrow({ where: { userId: "u1" } })
+    ).toMatchObject({ role: "EVENT_EDITOR", assignedBy: null });
+
+    await prisma.event.delete({ where: { id: "e1" } });
+    expect(await prisma.grant.count({ where: { userId: "u1" } })).toBe(0);
   });
 });
 
@@ -510,7 +645,7 @@ describe("Access request notifications", () => {
 
   it("tells whoever may review a request, and not the requester", async () => {
     // u2 manages e1 itself; the Church admin manages every Event in c1.
-    await prisma.eventStaffAssignment.create({
+    await prisma.grant.create({
       data: { userId: "u2", eventId: "e1", role: "EVENT_MANAGER" },
     });
     const id = await pendingRequest();
@@ -525,7 +660,7 @@ describe("Access request notifications", () => {
   });
 
   it("does not tell Helpers who may not review", async () => {
-    await prisma.eventStaffAssignment.create({
+    await prisma.grant.create({
       data: { userId: "u2", eventId: "e1", role: "EVENT_EDITOR" },
     });
     await pendingRequest();
@@ -558,7 +693,7 @@ describe("Access request notifications", () => {
       {
         userId: "u1",
         title: "Request approved",
-        body: "You can now help with Event e1.",
+        body: "Approved as Event Helper for Event e1.",
         data: { type: "access_request", url: "/events/e1" },
       },
     ]);
@@ -580,18 +715,18 @@ describe("Access request notifications", () => {
 describe("Helpers on an Organiser", () => {
   const O1: AccessResource = { type: "ORGANISER", id: "o1" };
   const organiserRole = (userId: string) =>
-    prisma.organiserMembership
+    prisma.grant
       .findUnique({
         where: { userId_organiserId: { userId, organiserId: "o1" } },
       })
       .then((r) => r?.role ?? null);
   const organiserManager = () =>
-    as("u2", { organiser: [{ organiserId: "o1", role: "ORGANISER_MANAGER" }] });
+    as("u2", { organiser: [{ organiserId: "o1", role: "ORGANISER_ADMIN" }] });
 
   beforeEach(async () => {
     await makeOrganiser("o1", "c1");
-    await prisma.organiserMembership.create({
-      data: { userId: "u2", organiserId: "o1", role: "ORGANISER_MANAGER" },
+    await prisma.grant.create({
+      data: { userId: "u2", organiserId: "o1", role: "ORGANISER_ADMIN" },
     });
   });
 
@@ -601,7 +736,6 @@ describe("Helpers on an Organiser", () => {
       expect.objectContaining({
         resourceType: "ORGANISER",
         organiserId: "o1",
-        requestedRole: "ORGANISER_EVENT_CREATOR",
       })
     );
   });
@@ -624,22 +758,22 @@ describe("Helpers on an Organiser", () => {
     expect(
       await reviewAccessRequest(id, "APPROVED", organiserManager())
     ).toEqual({});
-    expect(await organiserRole("u1")).toBe("ORGANISER_EVENT_CREATOR");
+    expect(await organiserRole("u1")).toBe("ORGANISER_TEAM");
 
-    expect(await revokeHelper(id, organiserManager())).toEqual({});
+    expect(await revokeAccess(id, organiserManager())).toEqual({});
     expect(await organiserRole("u1")).toBeNull();
   });
 
   it("is approved by the Church's admin", async () => {
     const id = await pendingRequest(O1);
     expect(await reviewAccessRequest(id, "APPROVED", admin())).toEqual({});
-    expect(await organiserRole("u1")).toBe("ORGANISER_EVENT_CREATOR");
+    expect(await organiserRole("u1")).toBe("ORGANISER_TEAM");
   });
 
-  it("can't be reviewed by its event creators", async () => {
+  it("can't be reviewed by its team", async () => {
     const id = await pendingRequest(O1);
     const creator = as("u2", {
-      organiser: [{ organiserId: "o1", role: "ORGANISER_EVENT_CREATOR" }],
+      organiser: [{ organiserId: "o1", role: "ORGANISER_TEAM" }],
     });
     expect(await reviewAccessRequest(id, "APPROVED", creator)).toEqual({
       error: "Unauthorised.",
@@ -654,8 +788,8 @@ describe("Helpers on an Organiser", () => {
 
   it("can be granted a manager directly", async () => {
     expect(
-      await grant(O1, "u1", "ORGANISER_MANAGER", organiserManager())
+      await grant(O1, "u1", "ORGANISER_ADMIN", organiserManager())
     ).toEqual({ granted: true });
-    expect(await organiserRole("u1")).toBe("ORGANISER_MANAGER");
+    expect(await organiserRole("u1")).toBe("ORGANISER_ADMIN");
   });
 });

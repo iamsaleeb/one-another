@@ -4,15 +4,12 @@ jest.mock("@/auth", () => ({ auth: jest.fn() }));
 jest.mock("@/lib/db", () => ({
   prisma: {
     platformRoleAssignment: { findFirst: jest.fn() },
-    churchMembership: { findMany: jest.fn() },
-    organiserMembership: { findMany: jest.fn() },
-    seriesStaffAssignment: { findMany: jest.fn() },
-    eventStaffAssignment: { findMany: jest.fn() },
+    grant: { findMany: jest.fn() },
   },
 }));
 
 import { subject } from "@casl/ability";
-import type { Event } from "@prisma/client";
+import type { Event, Grant, GrantRole } from "@prisma/client";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { getAbility, getSessionUserId } from "../get-ability";
@@ -20,25 +17,30 @@ import { systemAbility } from "../system-ability";
 
 const mockAuth = auth as unknown as jest.Mock;
 const mockPlatform = prisma.platformRoleAssignment.findFirst as jest.Mock;
-const mockChurch = prisma.churchMembership.findMany as jest.Mock;
-const mockOrganiser = prisma.organiserMembership.findMany as jest.Mock;
-const mockSeries = prisma.seriesStaffAssignment.findMany as jest.Mock;
-const mockEvent = prisma.eventStaffAssignment.findMany as jest.Mock;
+const mockGrants = prisma.grant.findMany as jest.Mock;
+
+// A row of the grants table: one id set, the others null.
+const row = (role: GrantRole, id: Partial<Grant>) => ({
+  role,
+  churchId: null,
+  organiserId: null,
+  seriesId: null,
+  eventId: null,
+  ...id,
+});
 
 const e1 = subject("Event", {
   id: "e1",
   churchId: "c1",
   organiserId: "o1",
   seriesId: "s1",
+  isDraft: false,
 } as Event);
 
 beforeEach(() => {
   jest.clearAllMocks();
   mockPlatform.mockResolvedValue(null);
-  mockChurch.mockResolvedValue([]);
-  mockOrganiser.mockResolvedValue([]);
-  mockSeries.mockResolvedValue([]);
-  mockEvent.mockResolvedValue([]);
+  mockGrants.mockResolvedValue([]);
 });
 
 describe("getAbility", () => {
@@ -46,28 +48,28 @@ describe("getAbility", () => {
     mockAuth.mockResolvedValue(null);
     const ability = await getAbility();
     expect(ability.rules).toHaveLength(0);
-    expect(mockChurch).not.toHaveBeenCalled();
+    expect(mockGrants).not.toHaveBeenCalled();
   });
 
   it("loads all Grants for the session user", async () => {
     mockAuth.mockResolvedValue({ user: { id: "u1" } });
-    mockSeries.mockResolvedValue([
-      { seriesId: "s1", role: "SERIES_SESSION_CREATOR" },
-    ]);
+    mockGrants.mockResolvedValue([row("SERIES_HELPER", { seriesId: "s1" })]);
     const ability = await getAbility();
-    for (const m of [mockChurch, mockOrganiser, mockSeries, mockEvent])
-      expect(m).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { userId: "u1" } })
-      );
-    expect(ability.can("create", e1)).toBe(true);
+    expect(mockGrants).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { userId: "u1" } })
+    );
+    expect(ability.can("view_attendees", e1)).toBe(true);
     expect(ability.can("update", e1)).toBe(false);
   });
 
-  it("loads Organiser Grants", async () => {
+  it.each([
+    row("CHURCH_ADMIN", { churchId: "c1" }),
+    row("ORGANISER_ADMIN", { organiserId: "o1" }),
+    row("SERIES_MANAGER", { seriesId: "s1" }),
+    row("EVENT_EDITOR", { eventId: "e1" }),
+  ])("a $role row reaches the Event under it", async (held) => {
     mockAuth.mockResolvedValue({ user: { id: "u1" } });
-    mockOrganiser.mockResolvedValue([
-      { organiserId: "o1", role: "ORGANISER_MANAGER" },
-    ]);
+    mockGrants.mockResolvedValue([held]);
     const ability = await getAbility();
     expect(ability.can("update", e1)).toBe(true);
   });
@@ -84,7 +86,7 @@ describe("getAbility", () => {
       user: {
         id: "u1",
         isPlatformAdmin: true,
-        churchMemberships: [{ churchId: "c1", role: "CHURCH_ADMIN" }],
+        grants: [{ churchId: "c1", role: "CHURCH_ADMIN" }],
       },
     });
     const ability = await getAbility();

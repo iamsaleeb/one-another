@@ -16,7 +16,7 @@ export function DeleteOrganiserButton({
       icon={Trash2}
       label="Delete organiser"
       title="Delete this organiser?"
-      description={`Its events and series stay, hosted by ${churchName} itself. Its helpers lose the access it gave them. This can't be undone.`}
+      description={`Its events and series stay, hosted by ${churchName} itself. Its Admins and Team lose their roles on it. This can't be undone.`}
       destructive
       action={deleteOrganiserAction.bind(null, organiserId)}
     />

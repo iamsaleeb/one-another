@@ -69,6 +69,8 @@ interface EventWizardProps {
   // The questions someone has answered, and whether anyone has registered.
   answeredIds?: string[];
   hasAttendees?: boolean;
+  // Whether the user may publish this draft; an Event Editor may not.
+  canPublish?: boolean;
 }
 
 type StepKey =
@@ -95,6 +97,7 @@ export function EventWizard({
   initialHost,
   answeredIds,
   hasAttendees,
+  canPublish = true,
 }: EventWizardProps) {
   const router = useRouter();
   const [stepIndex, setStepIndex] = useState(0);
@@ -365,6 +368,7 @@ export function EventWizard({
             isPublishing={isPublishing}
             isSaving={isSaving}
             published={published}
+            canPublish={canPublish}
             churches={churches}
             detailsUnreadable={detailsUnreadable}
           />

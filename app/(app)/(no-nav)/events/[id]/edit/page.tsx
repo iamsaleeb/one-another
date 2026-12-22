@@ -25,7 +25,8 @@ export default async function EditEventPage({ params }: Props) {
   ]);
 
   if (!event) notFound();
-  if (!ability.can("update", eventSubject(event))) notFound();
+  const subject = eventSubject(event);
+  if (!ability.can("update", subject)) notFound();
   // An Event that has happened is read-only.
   if (hasHappened(event)) redirect(`/events/${id}`);
 
@@ -58,6 +59,7 @@ export default async function EditEventPage({ params }: Props) {
           libraryItems={libraryItems}
           answeredIds={answeredIds}
           hasAttendees={event._count.attendees > 0}
+          canPublish={ability.can("publish", subject)}
           series={
             event.seriesId && event.series?.name
               ? {

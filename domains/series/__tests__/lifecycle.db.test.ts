@@ -90,11 +90,24 @@ describe("creating a Series", () => {
     );
   });
 
-  it("is refused in a Church the user may not create Series in", async () => {
-    const creator = as("u1", {
-      church: [{ churchId: "c1", role: "EVENT_CREATOR" }],
+  it("makes someone on the Team the Manager of the Series they created", async () => {
+    const team = as("u1", {
+      church: [{ churchId: "c1", role: "CHURCH_TEAM" }],
     });
-    expect(await createSeries(seriesInput("c1"), creator)).toEqual({
+    const result = await createSeries(seriesInput("c1"), team);
+    if (!("id" in result)) throw new Error("expected a Series");
+    expect(
+      await prisma.grant.findMany({ where: { seriesId: result.id } })
+    ).toEqual([
+      expect.objectContaining({ userId: "u1", role: "SERIES_MANAGER" }),
+    ]);
+  });
+
+  it("is refused in a Church the user may not create Series in", async () => {
+    const team = as("u1", {
+      church: [{ churchId: "c2", role: "CHURCH_TEAM" }],
+    });
+    expect(await createSeries(seriesInput("c1"), team)).toEqual({
       error: "Unauthorised.",
     });
     expect(await prisma.series.count()).toBe(1);
@@ -229,13 +242,17 @@ describe("deleting a Series", () => {
     );
   });
 
-  it("is refused to a Series manager", async () => {
+  it("is open to its Manager, but not its Editor", async () => {
+    const editor = as("u1", {
+      series: [{ seriesId: "s1", role: "SERIES_EDITOR" }],
+    });
+    expect(await deleteSeries("s1", editor)).toEqual({
+      error: "Unauthorised.",
+    });
     const manager = as("u1", {
       series: [{ seriesId: "s1", role: "SERIES_MANAGER" }],
     });
-    expect(await deleteSeries("s1", manager)).toEqual({
-      error: "Unauthorised.",
-    });
+    expect(await deleteSeries("s1", manager)).toEqual({});
   });
 
   it("changes nothing when refused", async () => {
@@ -295,7 +312,7 @@ describe("a Series' Organiser", () => {
 
   it("is set when the Series is created", async () => {
     const manager = as("u1", {
-      organiser: [{ organiserId: "o1", role: "ORGANISER_MANAGER" }],
+      organiser: [{ organiserId: "o1", role: "ORGANISER_ADMIN" }],
     });
     const result = await createSeries(
       { ...seriesInput("c1"), organiserId: "o1" },
@@ -309,7 +326,7 @@ describe("a Series' Organiser", () => {
 
   it("can't be the Church itself for an Organiser's manager", async () => {
     const manager = as("u1", {
-      organiser: [{ organiserId: "o1", role: "ORGANISER_MANAGER" }],
+      organiser: [{ organiserId: "o1", role: "ORGANISER_ADMIN" }],
     });
     expect(await createSeries(seriesInput("c1"), manager)).toEqual({
       error: "Unauthorised.",

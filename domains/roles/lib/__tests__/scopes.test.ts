@@ -37,19 +37,20 @@ describe("getChurchTargets", () => {
     ]);
   });
 
-  it("Church EVENT_CREATOR may place Events but not Series", async () => {
+  it("Church TEAM may place Events and Series, but not choose people", async () => {
     signInAs(
       "u1",
-      grants({ church: [{ churchId: "c1", role: "EVENT_CREATOR" }] })
+      grants({ church: [{ churchId: "c1", role: "CHURCH_TEAM" }] })
     );
     expect(ids(await getChurchTargets("create_event"))).toEqual(["c1"]);
-    expect(await getChurchTargets("create_series")).toEqual([]);
+    expect(ids(await getChurchTargets("create_series"))).toEqual(["c1"]);
+    expect(await getChurchTargets("manage_people")).toEqual([]);
   });
 
-  it("Church EVENT_MANAGER may place Events and Series", async () => {
+  it("Church ADMIN may place Events and Series", async () => {
     signInAs(
       "u1",
-      grants({ church: [{ churchId: "c2", role: "EVENT_MANAGER" }] })
+      grants({ church: [{ churchId: "c2", role: "CHURCH_ADMIN" }] })
     );
     expect(ids(await getChurchTargets("create_event"))).toEqual(["c2"]);
     expect(ids(await getChurchTargets("create_series"))).toEqual(["c2"]);
@@ -58,7 +59,7 @@ describe("getChurchTargets", () => {
   it("Series-only staff has no standalone Church target", async () => {
     signInAs(
       "u1",
-      grants({ series: [{ seriesId: "s1", role: "SERIES_SESSION_CREATOR" }] })
+      grants({ series: [{ seriesId: "s1", role: "SERIES_MANAGER" }] })
     );
     expect(await getChurchTargets("create_event")).toEqual([]);
   });
@@ -101,28 +102,26 @@ describe("getHostTargets", () => {
     signInAs(
       "u1",
       grants({
-        church: [{ churchId: "c1", role: "EVENT_CREATOR" }],
-        organiser: [{ organiserId: "o1", role: "ORGANISER_MANAGER" }],
+        church: [{ churchId: "c1", role: "CHURCH_TEAM" }],
+        organiser: [{ organiserId: "o1", role: "ORGANISER_ADMIN" }],
       })
     );
+    // The Church team hosts as the Church only, not under other Organisers.
     expect(await getHostTargets("create_event")).toEqual([
       {
         id: "c1",
         name: "Alpha",
         hostsDirectly: true,
-        organisers: [
-          { id: "o1", name: "Youth", mine: true },
-          { id: "o2", name: "Choir", mine: false },
-        ],
+        organisers: [{ id: "o1", name: "Youth", mine: true }],
       },
     ]);
   });
 
-  it("an Organiser's event creator finds its Church, but can't host as it", async () => {
+  it("an Organiser's team finds its Church, but can't host as it", async () => {
     signInAs(
       "u1",
       grants({
-        organiser: [{ organiserId: "o3", role: "ORGANISER_EVENT_CREATOR" }],
+        organiser: [{ organiserId: "o3", role: "ORGANISER_TEAM" }],
       })
     );
     expect(await getHostTargets("create_event")).toEqual([
@@ -133,14 +132,16 @@ describe("getHostTargets", () => {
         organisers: [{ id: "o3", name: "Youth", mine: true }],
       },
     ]);
-    // It may not create Series.
-    expect(await getHostTargets("create_series")).toEqual([]);
+    // Its Series too.
+    expect(await getHostTargets("create_series")).toEqual(
+      await getHostTargets("create_event")
+    );
   });
 
   it("a small Church with no Organisers offers only itself", async () => {
     signInAs(
       "u1",
-      grants({ church: [{ churchId: "c3", role: "EVENT_CREATOR" }] })
+      grants({ church: [{ churchId: "c3", role: "CHURCH_TEAM" }] })
     );
     expect(await getHostTargets("create_event")).toEqual([
       { id: "c3", name: "Empty church", hostsDirectly: true, organisers: [] },

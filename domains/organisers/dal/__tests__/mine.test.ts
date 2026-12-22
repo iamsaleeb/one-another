@@ -4,9 +4,9 @@ jest.mock("@/lib/db", () => {
   return {
     prisma: {
       organiser: fakeTable([
-        { id: "o1", churchId: "c1", memberships: [{ userId: "u1" }] },
-        { id: "o2", churchId: "c1", memberships: [] },
-        { id: "o3", churchId: "c2", memberships: [{ userId: "u2" }] },
+        { id: "o1", churchId: "c1", grants: [{ userId: "u1" }] },
+        { id: "o2", churchId: "c1", grants: [] },
+        { id: "o3", churchId: "c2", grants: [{ userId: "u2" }] },
       ]),
     },
   };
@@ -20,7 +20,7 @@ import { grants, platformAdmin } from "@/domains/roles/testing";
 const ids = (rows: Array<{ id: string }>) => rows.map((r) => r.id).sort();
 const youthHelper = buildAbility(
   grants({
-    organiser: [{ organiserId: "o1", role: "ORGANISER_EVENT_CREATOR" }],
+    organiser: [{ organiserId: "o1", role: "ORGANISER_TEAM" }],
   })
 );
 
@@ -30,12 +30,12 @@ describe("My Organisers", () => {
     expect(await countMyOrganisers("u1", youthHelper)).toBe(1);
   });
 
-  it("asks only for memberships when no rule reaches an Organiser", async () => {
+  it("asks only for its own Grants when no rule reaches an Organiser", async () => {
     // Prisma renders a nested `{ OR: [] }` as `1=0 AND ...`, which would
     // drop the membership branch, so it must not be sent.
     await countMyOrganisers("u1", youthHelper);
     expect(prisma.organiser.count).toHaveBeenLastCalledWith({
-      where: { memberships: { some: { userId: "u1" } } },
+      where: { grants: { some: { userId: "u1" } } },
     });
   });
 
@@ -46,9 +46,9 @@ describe("My Organisers", () => {
     expect(ids(await getMyOrganisers("u9", admin))).toEqual(["o1", "o2"]);
   });
 
-  it("a Church event manager sees none they don't belong to", async () => {
+  it("someone on a Church Team sees none they don't belong to", async () => {
     const manager = buildAbility(
-      grants({ church: [{ churchId: "c1", role: "EVENT_MANAGER" }] })
+      grants({ church: [{ churchId: "c1", role: "CHURCH_TEAM" }] })
     );
     expect(await countMyOrganisers("u9", manager)).toBe(0);
   });

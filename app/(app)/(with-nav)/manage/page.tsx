@@ -70,7 +70,7 @@ export default async function ManagePage() {
               <EmptyTitle>Nothing to manage right now</EmptyTitle>
               <EmptyDescription>
                 The Churches and Organisers you run, and the Events and Series
-                you can edit, show up here.
+                you have a role on, show up here.
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
@@ -86,7 +86,7 @@ export default async function ManagePage() {
                 </ItemMedia>
               }
               title="My Churches"
-              description="Event managers of your Churches"
+              description="The teams of your Churches"
               badge={hub.churches}
             />
           </ManageSection>
@@ -118,7 +118,7 @@ export default async function ManagePage() {
                 </ItemMedia>
               }
               title="My Events & Series"
-              description="Events and Series you can edit"
+              description="Events and Series you have a role on"
               badge={hub.eventsAndSeries}
             />
           </ManageSection>

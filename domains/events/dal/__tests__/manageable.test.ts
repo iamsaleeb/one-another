@@ -11,6 +11,14 @@ jest.mock("@/lib/db", () => {
         { id: "e1", churchId: "c1", seriesId: null, ...upcoming },
         { id: "e2", churchId: "c1", seriesId: "s1", ...upcoming },
         { id: "e3", churchId: "c2", seriesId: "s3", ...upcoming },
+        // A session of s1 not yet published: only its editors see it.
+        {
+          id: "s1-draft",
+          churchId: "c1",
+          seriesId: "s1",
+          isDraft: true,
+          datetime: soon,
+        },
         // Happened: read-only, so never listed.
         {
           id: "past",
@@ -43,15 +51,39 @@ import { grants, platformAdmin, signInAs } from "@/domains/roles/testing";
 
 const ids = (rows: Array<{ id: string }>) => rows.map((r) => r.id).sort();
 
-describe("Events the user may edit", () => {
+describe("Events the user works on", () => {
   it("Church manager manages every Event in their Church", async () => {
     signInAs(
       "u1",
-      grants({ church: [{ churchId: "c1", role: "EVENT_MANAGER" }] })
+      grants({ church: [{ churchId: "c1", role: "CHURCH_ADMIN" }] })
     );
     expect(ids((await getManageableEventsPaged(null)).items)).toEqual([
       "e1",
       "e2",
+      "s1-draft",
+    ]);
+  });
+
+  it("Series helper sees published sessions, never a draft", async () => {
+    const ability = buildAbility(
+      grants({ series: [{ seriesId: "s1", role: "SERIES_HELPER" }] })
+    );
+    signInAs(
+      "u1",
+      grants({ series: [{ seriesId: "s1", role: "SERIES_HELPER" }] })
+    );
+    expect(ids((await getManageableEventsPaged(null)).items)).toEqual(["e2"]);
+    expect(await countManageableEvents(ability)).toBe(1);
+  });
+
+  it("Series editor sees the draft session too", async () => {
+    signInAs(
+      "u1",
+      grants({ series: [{ seriesId: "s1", role: "SERIES_EDITOR" }] })
+    );
+    expect(ids((await getManageableEventsPaged(null)).items)).toEqual([
+      "e2",
+      "s1-draft",
     ]);
   });
 
@@ -71,10 +103,18 @@ describe("Events the user may edit", () => {
     expect(ids((await getManageableEventsPaged(null)).items)).toEqual(["e2"]);
   });
 
-  it("Church EVENT_CREATOR manages nothing they have no Creator Grant on", async () => {
+  it("Event helper sees just that Event", async () => {
     signInAs(
       "u1",
-      grants({ church: [{ churchId: "c1", role: "EVENT_CREATOR" }] })
+      grants({ event: [{ eventId: "e1", role: "EVENT_HELPER" }] })
+    );
+    expect(ids((await getManageableEventsPaged(null)).items)).toEqual(["e1"]);
+  });
+
+  it("the Church team manages nothing they have no Creator Grant on", async () => {
+    signInAs(
+      "u1",
+      grants({ church: [{ churchId: "c1", role: "CHURCH_TEAM" }] })
     );
     expect((await getManageableEventsPaged(null)).items).toEqual([]);
   });
@@ -87,6 +127,7 @@ describe("Events the user may edit", () => {
       "e1",
       "e2",
       "e3",
+      "s1-draft",
     ]);
   });
 });
@@ -94,9 +135,10 @@ describe("Events the user may edit", () => {
 describe("countManageableEvents", () => {
   it("counts exactly what the list shows", async () => {
     const ability = buildAbility(
-      grants({ church: [{ churchId: "c1", role: "EVENT_MANAGER" }] })
+      grants({ church: [{ churchId: "c1", role: "CHURCH_ADMIN" }] })
     );
-    expect(await countManageableEvents(ability)).toBe(2);
+    // e1, e2 and the draft session, which an Admin may edit.
+    expect(await countManageableEvents(ability)).toBe(3);
   });
 });
 

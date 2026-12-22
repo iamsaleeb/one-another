@@ -5,21 +5,21 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import type { AppAbility } from "@/domains/roles/lib/ability";
 
-// The Organisers a user belongs to, or may run as a Church admin of their
+// The Organisers a user holds a Grant on, or may run through a Grant on their
 // Church. Not cached across requests: the result depends on the user's
 // current Grants.
 function myOrganisersWhere(
   userId: string,
   ability: AppAbility
 ): Prisma.OrganiserWhereInput {
-  const member: Prisma.OrganiserWhereInput = {
-    memberships: { some: { userId } },
+  const granted: Prisma.OrganiserWhereInput = {
+    grants: { some: { userId } },
   };
   // With no rule, accessibleBy gives `{ OR: [] }`, which Prisma renders
-  // inside this OR as `1=0 AND ...` and so drops the membership branch.
-  if (!ability.can("update", "Organiser")) return member;
+  // inside this OR as `1=0 AND ...` and so drops the Grant branch.
+  if (!ability.can("update", "Organiser")) return granted;
   return {
-    OR: [accessibleBy(ability, "update").ofType("Organiser"), member],
+    OR: [accessibleBy(ability, "update").ofType("Organiser"), granted],
   };
 }
 

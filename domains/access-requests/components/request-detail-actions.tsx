@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import type { AccessRequestStatus } from "@prisma/client";
+import type { AccessRequestStatus, ResourceType } from "@prisma/client";
 import { CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -22,27 +22,41 @@ import {
   reviewRequestAction,
   revokeAccessAction,
 } from "@/domains/access-requests/actions/requests";
+import { ApproveDialog } from "./approve-dialog";
 
 interface Props {
   requestId: string;
+  resourceType: ResourceType;
   status: AccessRequestStatus;
   backHref: string;
 }
 
-export function RequestDetailActions({ requestId, status, backHref }: Props) {
+export function RequestDetailActions({
+  requestId,
+  resourceType,
+  status,
+  backHref,
+}: Props) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  function handleReview(decision: "APPROVED" | "DENIED") {
+  function goBack() {
+    router.push(backHref, { transitionTypes: ["nav-back"] });
+  }
+
+  function handleDeny() {
     setError(null);
     startTransition(async () => {
-      const result = await reviewRequestAction({ requestId, decision });
+      const result = await reviewRequestAction({
+        requestId,
+        decision: "DENIED",
+      });
       if (result.error) {
         setError(result.error);
         return;
       }
-      router.push(backHref, { transitionTypes: ["nav-back"] });
+      goBack();
     });
   }
 
@@ -54,7 +68,7 @@ export function RequestDetailActions({ requestId, status, backHref }: Props) {
         setError(result.error);
         return;
       }
-      router.push(backHref, { transitionTypes: ["nav-back"] });
+      goBack();
     });
   }
 
@@ -68,28 +82,12 @@ export function RequestDetailActions({ requestId, status, backHref }: Props) {
           </Alert>
         )}
         <div className="flex gap-2">
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button className="flex-1" disabled={isPending}>
-                {isPending && <Spinner />}
-                {isPending ? "Saving…" : "Approve"}
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Approve request?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  This will grant the user access. You can revoke it later.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={() => handleReview("APPROVED")}>
-                  Approve
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          <ApproveDialog
+            requestId={requestId}
+            resourceType={resourceType}
+            disabled={isPending}
+            onApproved={goBack}
+          />
 
           <AlertDialog>
             <AlertDialogTrigger asChild>
@@ -106,9 +104,7 @@ export function RequestDetailActions({ requestId, status, backHref }: Props) {
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={() => handleReview("DENIED")}>
-                  Deny
-                </AlertDialogAction>
+                <AlertDialogAction onClick={handleDeny}>Deny</AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>

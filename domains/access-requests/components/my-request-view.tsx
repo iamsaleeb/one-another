@@ -2,7 +2,11 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import type { AccessRequestStatus, ResourceType } from "@prisma/client";
+import type {
+  AccessRequestStatus,
+  GrantRole,
+  ResourceType,
+} from "@prisma/client";
 import { CircleAlert } from "lucide-react";
 import { CircleCheck } from "@/components/animate-ui/icons/circle-check";
 import { Button } from "@/components/ui/button";
@@ -12,6 +16,7 @@ import { Separator } from "@/components/ui/separator";
 import { cancelRequestAction } from "@/domains/access-requests/actions/requests";
 import { RequestTimeline } from "./request-timeline";
 import { RequestForm } from "./request-form";
+import { ROLE_DESCRIPTIONS, ROLE_LABELS } from "@/domains/roles/lib/roles";
 
 interface MyRequest {
   id: string;
@@ -19,6 +24,8 @@ interface MyRequest {
   createdAt: Date;
   reviewedAt: Date | null;
   message: string | null;
+  // The role an approval gave, if any.
+  grantedRole?: GrantRole | null;
 }
 
 interface Props {
@@ -97,7 +104,16 @@ export function MyRequestView({
       {status === "APPROVED" && (
         <Alert variant="success">
           <CircleCheck animate />
-          <AlertTitle>You now have access</AlertTitle>
+          <AlertTitle>
+            {myRequest.grantedRole
+              ? `Approved as ${ROLE_LABELS[myRequest.grantedRole]}`
+              : "You now have access"}
+          </AlertTitle>
+          {myRequest.grantedRole && (
+            <AlertDescription>
+              {ROLE_DESCRIPTIONS[myRequest.grantedRole]}
+            </AlertDescription>
+          )}
         </Alert>
       )}
 

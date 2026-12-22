@@ -26,11 +26,11 @@ beforeEach(async () => {
   await makeChurch("c1");
   await makeOrganiser("o1", "c1");
   await makeOrganiser("o2", "c1");
-  await prisma.organiserMembership.create({
+  await prisma.grant.create({
     data: {
       userId: "member",
       organiserId: "o1",
-      role: "ORGANISER_EVENT_CREATOR",
+      role: "ORGANISER_TEAM",
     },
   });
   await makeSeries("s1", "c1", "o1");
@@ -67,12 +67,45 @@ describe("Manage hub counts", () => {
 
   it("count the Organiser a member with no Organiser rule belongs to", async () => {
     const { ability } = as("member", {
-      organiser: [{ organiserId: "o1", role: "ORGANISER_EVENT_CREATOR" }],
+      organiser: [{ organiserId: "o1", role: "ORGANISER_TEAM" }],
     });
     expect(await getManageHub("member", ability)).toEqual({
       churches: 0,
       organisers: 1,
       eventsAndSeries: 0,
     });
+  });
+
+  it("count a Series helper's published sessions, never a draft one", async () => {
+    await makeEvent({
+      id: "session",
+      churchId: "c1",
+      organiserId: "o1",
+      seriesId: "s1",
+      isDraft: false,
+      datetime: at(1),
+      endDatetime: at(2),
+    });
+    await makeEvent({
+      id: "draft-session",
+      churchId: "c1",
+      organiserId: "o1",
+      seriesId: "s1",
+      isDraft: true,
+    });
+    const helper = as("member", {
+      series: [{ seriesId: "s1", role: "SERIES_HELPER" }],
+    });
+    // The Series and its published session.
+    expect((await getManageHub("member", helper.ability)).eventsAndSeries).toBe(
+      2
+    );
+    const editor = as("member", {
+      series: [{ seriesId: "s1", role: "SERIES_EDITOR" }],
+    });
+    // An editor sees the draft session too.
+    expect((await getManageHub("member", editor.ability)).eventsAndSeries).toBe(
+      3
+    );
   });
 });

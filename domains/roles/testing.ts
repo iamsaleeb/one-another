@@ -3,15 +3,33 @@
 import { prismaQuery } from "@casl/prisma";
 import { buildAbility } from "./lib/ability";
 import type { Grants } from "./lib/grants";
+import type { RoleOn } from "./lib/roles";
 
-export function grants(partial: Partial<Grants> = {}): Grants {
+// Grants written level by level, so a fixture says what each id names and only
+// that level's roles compile.
+export interface GrantsFixture {
+  isPlatformAdmin?: boolean;
+  church?: Array<{ churchId: string; role: RoleOn<"CHURCH"> }>;
+  organiser?: Array<{ organiserId: string; role: RoleOn<"ORGANISER"> }>;
+  series?: Array<{ seriesId: string; role: RoleOn<"SERIES"> }>;
+  event?: Array<{ eventId: string; role: RoleOn<"EVENT"> }>;
+}
+
+export function grants({
+  isPlatformAdmin = false,
+  church = [],
+  organiser = [],
+  series = [],
+  event = [],
+}: GrantsFixture = {}): Grants {
   return {
-    isPlatformAdmin: false,
-    church: [],
-    organiser: [],
-    series: [],
-    event: [],
-    ...partial,
+    isPlatformAdmin,
+    held: [
+      ...church.map((g) => ({ role: g.role, resourceId: g.churchId })),
+      ...organiser.map((g) => ({ role: g.role, resourceId: g.organiserId })),
+      ...series.map((g) => ({ role: g.role, resourceId: g.seriesId })),
+      ...event.map((g) => ({ role: g.role, resourceId: g.eventId })),
+    ],
   };
 }
 

@@ -3,7 +3,7 @@
 import {
   cancelAccessRequest,
   requestAccess,
-  revokeHelper,
+  revokeAccess,
   reviewAccessRequest,
 } from "@/domains/roles/access";
 import {
@@ -32,7 +32,8 @@ export async function reviewRequestAction(
   const parsed = ReviewRequestSchema.safeParse(input);
   if (!parsed.success) return { error: "Invalid input." };
 
-  return reviewAccessRequest(parsed.data.requestId, parsed.data.decision);
+  const { requestId, decision, role } = parsed.data;
+  return reviewAccessRequest(requestId, decision, { role });
 }
 
 export async function cancelRequestAction(
@@ -50,5 +51,5 @@ export async function revokeAccessAction(
   const parsed = RevokeAccessSchema.safeParse(input);
   if (!parsed.success) return { error: "Invalid input." };
 
-  return revokeHelper(parsed.data.requestId);
+  return revokeAccess(parsed.data.requestId);
 }

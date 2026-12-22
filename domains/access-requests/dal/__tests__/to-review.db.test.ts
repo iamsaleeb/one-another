@@ -27,13 +27,10 @@ const upcoming = { isDraft: false, datetime: new Date(Date.now() + DAY) };
 function ask(
   id: string,
   requesterId: string,
-  data: Omit<
-    Prisma.AccessRequestUncheckedCreateInput,
-    "id" | "requesterId" | "requestedRole"
-  >
+  data: Omit<Prisma.AccessRequestUncheckedCreateInput, "id" | "requesterId">
 ) {
   return prisma.accessRequest.create({
-    data: { id, requesterId, requestedRole: "EVENT_EDITOR", ...data },
+    data: { id, requesterId, ...data },
   });
 }
 
@@ -170,7 +167,7 @@ describe("Access requests to review", () => {
 
   it("an Event creator has none to review", async () => {
     const { ability } = as("admin", {
-      church: [{ churchId: "c1", role: "EVENT_CREATOR" }],
+      church: [{ churchId: "c1", role: "CHURCH_TEAM" }],
     });
     expect(await getRequestsToReview("admin", ability)).toEqual([]);
     expect(await countRequestsToReview("admin", ability)).toBe(0);

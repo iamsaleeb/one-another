@@ -3,7 +3,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { MoreHorizontal, Share2 } from "lucide-react";
-import type { AccessRequestStatus, ResourceType } from "@prisma/client";
+import type {
+  AccessRequestStatus,
+  GrantRole,
+  ResourceType,
+} from "@prisma/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -21,6 +25,8 @@ interface MyRequest {
   createdAt: Date;
   reviewedAt: Date | null;
   message: string | null;
+  // The role an approval gave, if any.
+  grantedRole?: GrantRole | null;
 }
 
 interface Props {

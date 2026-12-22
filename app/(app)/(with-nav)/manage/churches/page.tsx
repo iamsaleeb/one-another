@@ -6,18 +6,16 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { getChurchesWithEventManagers } from "@/domains/churches/actions/data";
+import { getChurchesWithTeams } from "@/domains/churches/actions/data";
 import { getChurchTargets, requireSignedIn } from "@/domains/roles";
-import { ChurchEventManagersCard } from "./_components/church-event-managers-card";
+import { ChurchTeamCard } from "./_components/church-team-card";
 
 export default async function ManageChurchesPage() {
   const { ability } = await requireSignedIn();
 
   // The Churches whose members the user may manage.
-  const manageable = await getChurchTargets("manage_members", ability);
-  const churches = await getChurchesWithEventManagers(
-    manageable.map((c) => c.id)
-  );
+  const manageable = await getChurchTargets("manage_people", ability);
+  const churches = await getChurchesWithTeams(manageable.map((c) => c.id));
 
   return (
     <div className="flex flex-col">
@@ -34,7 +32,7 @@ export default async function ManageChurchesPage() {
           </Empty>
         ) : (
           churches.map((church) => (
-            <ChurchEventManagersCard key={church.id} church={church} />
+            <ChurchTeamCard key={church.id} church={church} />
           ))
         )}
       </div>

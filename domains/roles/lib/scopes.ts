@@ -11,7 +11,7 @@ import { getAbility } from "./get-ability";
 // in, or manage the members of, filtered by the database from the same rules
 // the writes enforce.
 export async function getChurchTargets(
-  action: "create_event" | "create_series" | "manage_members",
+  action: "create_event" | "create_series" | "manage_people",
   ability?: AppAbility
 ): Promise<Array<{ id: string; name: string }>> {
   const resolved = ability ?? (await getAbility());

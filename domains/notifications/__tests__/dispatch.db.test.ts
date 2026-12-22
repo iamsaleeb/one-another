@@ -83,8 +83,8 @@ describe("dispatchPending", () => {
     expect(sent[0].opts.delaySeconds).toBe(2);
   });
 
-  it("leaves one more than seven days out for a later run", async () => {
-    const t = await make("e1", { fireAt: at(8 * 24 * HOUR) });
+  it.each([6.5, 8])("leaves one %s days out for a later run", async (days) => {
+    const t = await make("e1", { fireAt: at(days * 24 * HOUR) });
     const { transport, sent } = fakeTransport();
 
     expect(await dispatchPending(transport, NOW)).toEqual({ dispatched: 0 });

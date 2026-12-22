@@ -4,9 +4,10 @@ import { prisma } from "@/lib/db";
 import { getTransport, type Transport } from "./transport";
 
 const CLAIM_LIMIT = 500;
-// The queue delays a message by at most seven days; later triggers wait for a
-// later run (the sweeper's).
-const HORIZON_MS = 7 * 24 * 60 * 60_000;
+// How far ahead a trigger is put on the queue; later ones wait for a later run
+// (the sweeper's). A day short of the queue's seven-day retention, so a
+// delayed message always has a day left for retries.
+export const DISPATCH_HORIZON_MS = 6 * 24 * 60 * 60_000;
 const CONCURRENCY = 20;
 
 interface Claimed {
@@ -27,7 +28,7 @@ async function claimPending(now: Date): Promise<Claimed[]> {
       WHERE enqueued_at IS NULL
         AND fired_at IS NULL
         AND withdrawn_at IS NULL
-        AND fire_at <= ${new Date(now.getTime() + HORIZON_MS)}
+        AND fire_at <= ${new Date(now.getTime() + DISPATCH_HORIZON_MS)}
       ORDER BY fire_at
       LIMIT ${CLAIM_LIMIT}
       FOR UPDATE SKIP LOCKED

@@ -127,47 +127,44 @@ export function grantRow(
 }
 
 // The unique key of a user's Grant, and of their Access request, on each kind
-// of resource. Spelled out so the compiler checks each against the schema.
-const GRANT_KEY = {
-  CHURCH: (userId, churchId) => ({ userId_churchId: { userId, churchId } }),
-  ORGANISER: (userId, organiserId) => ({
-    userId_organiserId: { userId, organiserId },
-  }),
-  SERIES: (userId, seriesId) => ({ userId_seriesId: { userId, seriesId } }),
-  EVENT: (userId, eventId) => ({ userId_eventId: { userId, eventId } }),
-} satisfies Record<
-  ResourceType,
-  (userId: string, id: string) => Prisma.GrantWhereUniqueInput
->;
-
-const REQUEST_KEY = {
-  CHURCH: (requesterId, churchId) => ({
-    requesterId_churchId: { requesterId, churchId },
-  }),
-  ORGANISER: (requesterId, organiserId) => ({
-    requesterId_organiserId: { requesterId, organiserId },
-  }),
-  SERIES: (requesterId, seriesId) => ({
-    requesterId_seriesId: { requesterId, seriesId },
-  }),
-  EVENT: (requesterId, eventId) => ({
-    requesterId_eventId: { requesterId, eventId },
-  }),
-} satisfies Record<
-  ResourceType,
-  (requesterId: string, id: string) => Prisma.AccessRequestWhereUniqueInput
->;
-
+// of resource. A switch, not a lookup table, so the type (which can come from a
+// request) never picks the function called; the `never` keeps it exhaustive.
 export function grantKey(
   r: AccessResource,
   userId: string
 ): Prisma.GrantWhereUniqueInput {
-  return GRANT_KEY[r.type](userId, r.id);
+  switch (r.type) {
+    case "CHURCH":
+      return { userId_churchId: { userId, churchId: r.id } };
+    case "ORGANISER":
+      return { userId_organiserId: { userId, organiserId: r.id } };
+    case "SERIES":
+      return { userId_seriesId: { userId, seriesId: r.id } };
+    case "EVENT":
+      return { userId_eventId: { userId, eventId: r.id } };
+    default:
+      return unknownType(r.type);
+  }
 }
 
 export function requestKey(
   r: AccessResource,
   requesterId: string
 ): Prisma.AccessRequestWhereUniqueInput {
-  return REQUEST_KEY[r.type](requesterId, r.id);
+  switch (r.type) {
+    case "CHURCH":
+      return { requesterId_churchId: { requesterId, churchId: r.id } };
+    case "ORGANISER":
+      return { requesterId_organiserId: { requesterId, organiserId: r.id } };
+    case "SERIES":
+      return { requesterId_seriesId: { requesterId, seriesId: r.id } };
+    case "EVENT":
+      return { requesterId_eventId: { requesterId, eventId: r.id } };
+    default:
+      return unknownType(r.type);
+  }
+}
+
+function unknownType(type: never): never {
+  throw new Error(`Unknown resource type: ${String(type)}`);
 }

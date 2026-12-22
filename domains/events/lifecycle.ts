@@ -545,9 +545,20 @@ export async function cancelEvent(
         seriesId: true,
         isDraft: true,
         datetime: true,
+        cancelledAt: true,
       });
       if ("error" in event) return event;
       if (hasHappened(event)) return { error: HAPPENED };
+      const { cancelledAt, ...home } = event;
+
+      // Already cancelled: its Audience has heard. Only the reason changes.
+      if (cancelledAt) {
+        await tx.event.update({
+          where: scopedTo(ability, "cancel", id),
+          data: { cancellationReason: reason },
+        });
+        return { id, ...home };
+      }
 
       await tx.event.update({
         where: scopedTo(ability, "cancel", id),
@@ -562,7 +573,7 @@ export async function cancelEvent(
         });
       await recordCancellation(tx, id);
 
-      return { id, ...event };
+      return { id, ...home };
     },
     TRANSACTION
   );

@@ -1,4 +1,7 @@
-jest.mock("next/cache", () => ({ updateTag: jest.fn() }));
+jest.mock("next/cache", () => ({
+  updateTag: jest.fn(),
+  revalidateTag: jest.fn(),
+}));
 jest.mock("@/domains/roles/lib/get-ability", () => ({
   getAbility: jest.fn(),
   getSessionUserId: jest.fn(),
@@ -12,6 +15,7 @@ jest.mock("@/domains/notifications/triggers", () => {
 import { createPrismaAbility } from "@casl/prisma";
 import { updateTag } from "next/cache";
 import { prisma, type Db } from "@/lib/db";
+import { fanOut } from "@/domains/notifications/fan-out";
 import { trigger } from "@/domains/notifications/triggers";
 import type { AppAbility } from "@/domains/roles/lib/ability";
 import {
@@ -30,6 +34,7 @@ import {
   restoreCategories,
   seasonNotToday,
 } from "@/test/categories";
+import { audienceIds } from "../audience";
 import type { CreateEventInput } from "../validations/event";
 import {
   attendEvent,
@@ -141,6 +146,27 @@ describe("createEvent", () => {
     ]);
     // A draft is on no public page.
     expect(staleTags()).toEqual(draftTags(result.id));
+  });
+
+  it("published at once, sets up its reminders", async () => {
+    const start = new Date(Date.now() + 3 * 24 * 3_600_000);
+    const result = await createEvent(
+      input({ isDraft: false, datetimeISO: start.toISOString() }),
+      admin()
+    );
+    if (!("id" in result)) throw new Error(JSON.stringify(result));
+
+    const reminders = await prisma.notificationTrigger.findMany({
+      where: { type: "EVENT_REMINDER", withdrawnAt: null },
+      orderBy: { fireAt: "desc" },
+      select: { key: true, fireAt: true },
+    });
+    expect(reminders).toEqual(
+      [1, 2, 4, 24].map((hours) => ({
+        key: `${result.id}:${hours}`,
+        fireAt: new Date(start.getTime() - hours * 3_600_000),
+      }))
+    );
   });
 
   it("gives a Church Admin no redundant Creator Grant", async () => {
@@ -1392,6 +1418,35 @@ describe("notices follow the Event", () => {
     });
   });
 
+  it("cancelling an Event already cancelled only changes the reason", async () => {
+    await cancelEvent("e1", "Rain", admin());
+    const notice = await prisma.notificationTrigger.findUniqueOrThrow({
+      where: { type_key: { type: "EVENT_CANCELLED", key: "cancelled:e1" } },
+    });
+    expect(
+      await fanOut(
+        {
+          triggerId: notice.id,
+          generation: 0,
+          fireAt: notice.fireAt.toISOString(),
+        },
+        { sendTrigger: jest.fn(), sendPush: jest.fn() }
+      )
+    ).toEqual({ notified: 2 });
+
+    expect(await cancelEvent("e1", "Snow", admin())).toEqual({});
+
+    expect(
+      await prisma.event.findUniqueOrThrow({ where: { id: "e1" } })
+    ).toMatchObject({ cancellationReason: "Snow" });
+    expect(await cancelledNotice()).toMatchObject({
+      generation: 0,
+      firedAt: expect.any(Date),
+      withdrawnAt: null,
+    });
+    expect(await prisma.notification.count()).toBe(2);
+  });
+
   it("cancel withdraws the new-session notice, and uncancel does not resend it", async () => {
     await cancelEvent("e1", "Rain", admin());
     const withdrawn = await sessionNotice();
@@ -1495,6 +1550,7 @@ describe("turning registration off", () => {
         select: { userId: true },
       })
     ).toEqual([{ userId: "u1" }]);
+    expect(await audienceIds(prisma, "e1")).toEqual(["u1"]);
   });
 });
 

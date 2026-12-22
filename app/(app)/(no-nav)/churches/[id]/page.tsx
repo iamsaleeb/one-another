@@ -51,7 +51,7 @@ export default async function ChurchDetailPage({ params }: Props) {
   const isFollowing = myFollow !== null;
   const fullAddress = church.address ? formatFullAddress(church.address) : null;
 
-  const canManageMembers = ability.can("manage_members", churchSubject({ id }));
+  const canManageMembers = ability.can("manage_people", churchSubject({ id }));
   const canCreateEvent = ability.can("create_event", churchSubject({ id }));
   const canCreateOrganiser = ability.can(
     "create",

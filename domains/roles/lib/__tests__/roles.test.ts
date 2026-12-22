@@ -29,7 +29,13 @@ describe("ROLES", () => {
 describe("rank", () => {
   it("orders a level's roles, lowest first", () => {
     expect(rank("CHURCH", "CHURCH_ADMIN")).toBeGreaterThan(
-      rank("CHURCH", "CHURCH_EVENT_MANAGER")
+      rank("CHURCH", "CHURCH_TEAM")
+    );
+    expect(rank("EVENT", "EVENT_MANAGER")).toBeGreaterThan(
+      rank("EVENT", "EVENT_EDITOR")
+    );
+    expect(rank("EVENT", "EVENT_EDITOR")).toBeGreaterThan(
+      rank("EVENT", "EVENT_HELPER")
     );
   });
 

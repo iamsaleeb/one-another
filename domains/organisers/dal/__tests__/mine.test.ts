@@ -20,7 +20,7 @@ import { grants, platformAdmin } from "@/domains/roles/testing";
 const ids = (rows: Array<{ id: string }>) => rows.map((r) => r.id).sort();
 const youthHelper = buildAbility(
   grants({
-    organiser: [{ organiserId: "o1", role: "ORGANISER_EVENT_CREATOR" }],
+    organiser: [{ organiserId: "o1", role: "ORGANISER_TEAM" }],
   })
 );
 
@@ -46,9 +46,9 @@ describe("My Organisers", () => {
     expect(ids(await getMyOrganisers("u9", admin))).toEqual(["o1", "o2"]);
   });
 
-  it("a Church event manager sees none they don't belong to", async () => {
+  it("a Church team member sees none they don't belong to", async () => {
     const manager = buildAbility(
-      grants({ church: [{ churchId: "c1", role: "CHURCH_EVENT_MANAGER" }] })
+      grants({ church: [{ churchId: "c1", role: "CHURCH_TEAM" }] })
     );
     expect(await countMyOrganisers("u9", manager)).toBe(0);
   });

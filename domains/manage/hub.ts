@@ -21,7 +21,7 @@ export async function getManageHub(
   ability: AppAbility
 ): Promise<ManageHub> {
   const [churches, organisers, events, series] = await Promise.all([
-    getChurchTargets("manage_members", ability),
+    getChurchTargets("manage_people", ability),
     countMyOrganisers(userId, ability),
     countManageableEvents(ability),
     countManageableSeries(ability),

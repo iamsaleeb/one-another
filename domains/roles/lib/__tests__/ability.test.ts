@@ -5,14 +5,16 @@ import {
   hasAnyGrant,
   isPlatformAdmin,
   type Action,
+  type AppAbility,
 } from "../ability";
+import { ROLES } from "../roles";
 import type { Grants } from "../grants";
 import { grants } from "../../testing";
 
 // Fixture hierarchy:
-//   c1 â”€â”€ s1 â”€â”€ e2        c2 â”€â”€ s3 â”€â”€ e4
-//      â”œâ”€ s2 â”€â”€ e3
-//      â””â”€ e1 (no series)
+//   c1 -- s1 -- e2        c2 -- s3 -- e4
+//      +- s2 -- e3
+//      +- e1 (no series)
 const church = (id: string) => subject("Church", { id } as Church);
 const organiser = (id: string, churchId: string) =>
   subject("Organiser", { id, churchId } as Organiser);
@@ -27,6 +29,8 @@ const event = (
   seriesId: string | null = null,
   organiserId: string | null = null
 ) => subject("Event", { id, churchId, organiserId, seriesId } as Event);
+
+type Subj = Parameters<AppAbility["can"]>[1];
 
 const C1 = church("c1");
 const C2 = church("c2");
@@ -49,22 +53,42 @@ const E5 = event("e5", "c1", "s4", "o1");
 const E6 = event("e6", "c1", null, "o1");
 const E7 = event("e7", "c1", null, "o2");
 
-const ALL_EVENT_ACTIONS: Action[] = [
-  "create",
-  "update",
+// What each role on an Event may do there, lowest first.
+const HELPER: Action[] = ["view_attendees"];
+const EDITOR: Action[] = [...HELPER, "update"];
+const MANAGER: Action[] = [
+  ...EDITOR,
   "publish",
+  "cancel",
   "delete",
-  "manage_staff",
-  "view_attendees",
-  "scan_attendees",
+  "manage_people",
 ];
+const ALL_EVENT_ACTIONS: Action[] = ["create", ...MANAGER];
+const NOT = (allowed: Action[]) =>
+  ALL_EVENT_ACTIONS.filter((a) => !allowed.includes(a));
+
+const may = (ability: AppAbility, actions: Action[], ...subjects: Subj[]) => {
+  for (const s of subjects)
+    for (const action of actions)
+      expect([action, ability.can(action, s)]).toEqual([action, true]);
+};
+const mayNot = (
+  ability: AppAbility,
+  actions: Action[],
+  ...subjects: Subj[]
+) => {
+  for (const s of subjects)
+    for (const action of actions)
+      expect([action, ability.can(action, s)]).toEqual([action, false]);
+};
+
+const as = (g: Parameters<typeof grants>[0]) => buildAbility(grants(g));
 
 describe("guest", () => {
   const ability = buildAbility(null);
 
   it("may do nothing", () => {
-    for (const action of ALL_EVENT_ACTIONS)
-      expect(ability.can(action, E1)).toBe(false);
+    mayNot(ability, ALL_EVENT_ACTIONS, E1);
     expect(ability.can("update", C1)).toBe(false);
     expect(ability.can("create_event", "Church")).toBe(false);
     expect(hasAnyGrant(ability)).toBe(false);
@@ -72,7 +96,7 @@ describe("guest", () => {
 });
 
 describe("member with no Grants", () => {
-  const ability = buildAbility(grants({}));
+  const ability = as({});
 
   it("may do nothing", () => {
     expect(ability.can("create", E1)).toBe(false);
@@ -81,12 +105,11 @@ describe("member with no Grants", () => {
 });
 
 describe("platform admin", () => {
-  const ability = buildAbility(grants({ isPlatformAdmin: true }));
+  const ability = as({ isPlatformAdmin: true });
 
   it("may do everything everywhere", () => {
-    for (const action of ALL_EVENT_ACTIONS)
-      expect(ability.can(action, E4)).toBe(true);
-    expect(ability.can("manage_members", C2)).toBe(true);
+    may(ability, ALL_EVENT_ACTIONS, E4);
+    expect(ability.can("manage_people", C2)).toBe(true);
     expect(ability.can("delete", S3)).toBe(true);
     expect(ability.can("manage", "all")).toBe(true);
     expect(hasAnyGrant(ability)).toBe(true);
@@ -99,337 +122,246 @@ describe("isPlatformAdmin", () => {
     expect(isPlatformAdmin(buildAbility(null))).toBe(false);
     expect(
       isPlatformAdmin(
-        buildAbility(
-          grants({ church: [{ churchId: "c1", role: "CHURCH_ADMIN" }] })
-        )
+        as({ church: [{ churchId: "c1", role: "CHURCH_ADMIN" }] })
       )
     ).toBe(false);
   });
 });
 
-describe("Church CHURCH_ADMIN on c1", () => {
-  const ability = buildAbility(
-    grants({ church: [{ churchId: "c1", role: "CHURCH_ADMIN" }] })
-  );
+describe("CHURCH_ADMIN on c1", () => {
+  const ability = as({ church: [{ churchId: "c1", role: "CHURCH_ADMIN" }] });
 
-  it("manages the Church", () => {
-    expect(ability.can("update", C1)).toBe(true);
-    expect(ability.can("manage_members", C1)).toBe(true);
+  it("runs the Church and chooses its team", () => {
+    may(
+      ability,
+      ["update", "manage_people", "create_event", "create_series"],
+      C1
+    );
   });
 
-  it("cascades to every Series and Event in the Church", () => {
-    for (const action of ALL_EVENT_ACTIONS) {
-      expect(ability.can(action, E1)).toBe(true);
-      expect(ability.can(action, E2)).toBe(true);
-      expect(ability.can(action, E3)).toBe(true);
-    }
-    for (const action of [
-      "create",
-      "update",
-      "delete",
-      "manage_staff",
-    ] as Action[]) {
-      expect(ability.can(action, S1)).toBe(true);
-      expect(ability.can(action, S2)).toBe(true);
-    }
+  it("creates, edits, deletes and staffs its Organisers", () => {
+    may(
+      ability,
+      ["update", "delete", "manage_people", "create_event", "create_series"],
+      O1,
+      O2
+    );
+    expect(ability.can("create", organiser("new", "c1"))).toBe(true);
+  });
+
+  it("is Manager of every Series and Event in the Church, Organisers' included", () => {
+    may(ability, ALL_EVENT_ACTIONS, E1, E2, E3, E5, E6, E7);
+    may(
+      ability,
+      [
+        "create",
+        "update",
+        "delete",
+        "manage_people",
+        "view_attendees",
+        "create_event",
+      ],
+      S1,
+      S2,
+      S4
+    );
   });
 
   it("has no reach into another Church", () => {
-    expect(ability.can("update", C2)).toBe(false);
-    expect(ability.can("manage_members", C2)).toBe(false);
-    expect(ability.can("update", S3)).toBe(false);
-    for (const action of ALL_EVENT_ACTIONS)
-      expect(ability.can(action, E4)).toBe(false);
-  });
-
-  it("is not a platform admin", () => {
+    mayNot(ability, ["update", "manage_people"], C2);
+    mayNot(ability, ["update"], S3, O3);
+    mayNot(ability, ALL_EVENT_ACTIONS, E4);
     expect(ability.can("manage", "all")).toBe(false);
   });
 });
 
-describe("Church CHURCH_EVENT_MANAGER on c1", () => {
-  const ability = buildAbility(
-    grants({ church: [{ churchId: "c1", role: "CHURCH_EVENT_MANAGER" }] })
-  );
+describe("CHURCH_TEAM on c1", () => {
+  const ability = as({ church: [{ churchId: "c1", role: "CHURCH_TEAM" }] });
 
-  it("manages every Event and Series in the Church", () => {
-    for (const action of ALL_EVENT_ACTIONS) {
-      expect(ability.can(action, E1)).toBe(true);
-      expect(ability.can(action, E3)).toBe(true);
-    }
-    expect(ability.can("create", S1)).toBe(true);
-    expect(ability.can("update", S2)).toBe(true);
-    expect(ability.can("delete", S2)).toBe(true);
-    expect(ability.can("manage_staff", S2)).toBe(true);
+  it("creates Events and Series hosted by the Church itself", () => {
+    may(ability, ["create_event", "create_series"], C1);
+    may(ability, ["create"], event("new", "c1"), series("new", "c1"));
   });
 
-  it("cannot manage the Church itself", () => {
-    expect(ability.can("update", C1)).toBe(false);
-    expect(ability.can("manage_members", C1)).toBe(false);
+  it("runs nothing it did not create (the Creator Grant covers its own)", () => {
+    mayNot(ability, NOT(["create"]), E1, E2, E5);
+    mayNot(ability, ["update", "delete", "manage_people"], S1, C1);
   });
 
-  it("has no reach into another Church", () => {
-    expect(ability.can("update", E4)).toBe(false);
-    expect(ability.can("update", S3)).toBe(false);
-  });
-});
-
-describe("Church CHURCH_EVENT_CREATOR on c1", () => {
-  const ability = buildAbility(
-    grants({ church: [{ churchId: "c1", role: "CHURCH_EVENT_CREATOR" }] })
-  );
-
-  it("may create Events anywhere in the Church", () => {
-    expect(ability.can("create", E1)).toBe(true);
-    expect(ability.can("create", E2)).toBe(true);
-    expect(ability.can("create", E3)).toBe(true);
-  });
-
-  it("may not touch existing Events (Creator Grant covers their own)", () => {
-    for (const action of ALL_EVENT_ACTIONS.filter((a) => a !== "create"))
-      expect(ability.can(action, E1)).toBe(false);
-  });
-
-  it("may not create or edit Series", () => {
-    expect(ability.can("create", S1)).toBe(false);
-    expect(ability.can("update", S1)).toBe(false);
+  it("can't create under an Organiser or in someone's Series", () => {
+    mayNot(
+      ability,
+      ["create"],
+      event("new", "c1", null, "o1"),
+      series("new", "c1", "o1"),
+      event("new", "c1", "s1")
+    );
+    mayNot(ability, ["create_event", "create_series"], O1);
+    mayNot(ability, ["create_event"], S1);
   });
 
   it("has no reach into another Church", () => {
-    expect(ability.can("create", E4)).toBe(false);
+    mayNot(ability, ["create"], event("new", "c2"));
   });
 });
 
-describe("Series SERIES_MANAGER on s1", () => {
-  const ability = buildAbility(
-    grants({ series: [{ seriesId: "s1", role: "SERIES_MANAGER" }] })
-  );
-
-  it("updates the Series and manages its Helpers", () => {
-    expect(ability.can("update", S1)).toBe(true);
-    expect(ability.can("manage_staff", S1)).toBe(true);
-    expect(ability.can("manage_staff", S2)).toBe(false);
+describe("ORGANISER_ADMIN on o1", () => {
+  const ability = as({
+    organiser: [{ organiserId: "o1", role: "ORGANISER_ADMIN" }],
   });
 
-  it("cannot create or delete Series", () => {
-    expect(ability.can("create", S1)).toBe(false);
-    expect(ability.can("delete", S1)).toBe(false);
+  it("edits the Organiser and chooses its team, but can't delete it", () => {
+    may(
+      ability,
+      ["update", "manage_people", "create_event", "create_series"],
+      O1
+    );
+    expect(ability.can("delete", O1)).toBe(false);
   });
 
-  it("cascades to Events in the Series", () => {
-    for (const action of ["create", "update", "publish", "delete"] as Action[])
-      expect(ability.can(action, E2)).toBe(true);
+  it("is Manager of every Series and Event it hosts", () => {
+    may(ability, ALL_EVENT_ACTIONS, E5, E6);
+    may(
+      ability,
+      ["update", "delete", "manage_people", "view_attendees", "create_event"],
+      S4
+    );
+    expect(ability.can("create", series("new", "c1", "o1"))).toBe(true);
   });
 
-  it("manages each session's Helpers, but not its attendees", () => {
-    expect(ability.can("manage_staff", E2)).toBe(true);
-    expect(ability.can("view_attendees", E2)).toBe(false);
-    expect(ability.can("scan_attendees", E2)).toBe(false);
+  it("can't host as the Church itself", () => {
+    mayNot(ability, ["create"], event("new", "c1"), series("new", "c1"));
+    mayNot(ability, ["create_event", "create_series"], C1);
   });
 
-  it("has no reach outside the Series", () => {
-    expect(ability.can("update", S2)).toBe(false);
-    expect(ability.can("update", E1)).toBe(false);
-    expect(ability.can("update", E3)).toBe(false);
-    expect(ability.can("create", E1)).toBe(false);
+  it("has no reach into the Church's own or another Organiser's Events", () => {
+    mayNot(ability, ["update"], E1, E2, E7, O2, C1);
   });
 });
 
-describe("Series SERIES_SESSION_CREATOR on s1", () => {
-  const ability = buildAbility(
-    grants({ series: [{ seriesId: "s1", role: "SERIES_SESSION_CREATOR" }] })
-  );
-
-  it("may create Events in the Series only", () => {
-    expect(ability.can("create", E2)).toBe(true);
-    expect(ability.can("create", E1)).toBe(false);
-    expect(ability.can("create", E3)).toBe(false);
+describe("ORGANISER_TEAM on o1", () => {
+  const ability = as({
+    organiser: [{ organiserId: "o1", role: "ORGANISER_TEAM" }],
   });
 
-  it("may not edit Events or the Series", () => {
-    expect(ability.can("update", E2)).toBe(false);
-    expect(ability.can("update", S1)).toBe(false);
-    expect(ability.can("manage_staff", S1)).toBe(false);
+  it("creates Events and Series for the Organiser only", () => {
+    may(ability, ["create_event", "create_series"], O1);
+    may(
+      ability,
+      ["create"],
+      event("new", "c1", null, "o1"),
+      series("new", "c1", "o1")
+    );
+  });
+
+  it("runs nothing it did not create, and can't add sessions to its Series", () => {
+    mayNot(ability, NOT(["create"]), E5, E6);
+    mayNot(ability, ["create"], event("new", "c1", "s4", "o1"));
+    mayNot(ability, ["create_event", "update"], S4);
+    mayNot(ability, ["update", "manage_people"], O1);
+  });
+
+  it("can't create elsewhere", () => {
+    mayNot(
+      ability,
+      ["create"],
+      event("new", "c1"),
+      event("new", "c1", null, "o2")
+    );
+  });
+});
+
+describe("SERIES_MANAGER on s1", () => {
+  const ability = as({ series: [{ seriesId: "s1", role: "SERIES_MANAGER" }] });
+
+  it("runs the Series and adds its sessions", () => {
+    may(
+      ability,
+      ["update", "delete", "manage_people", "view_attendees", "create_event"],
+      S1
+    );
+    expect(ability.can("create", event("new", "c1", "s1"))).toBe(true);
+  });
+
+  it("is Manager of every session", () => {
+    may(ability, MANAGER, E2);
+  });
+
+  it("can't create Series, or reach outside the Series", () => {
+    expect(ability.can("create", series("new", "c1"))).toBe(false);
+    mayNot(ability, ["update"], S2, E1, E3);
+    mayNot(ability, ["create"], event("new", "c1"));
+  });
+});
+
+describe("SERIES_EDITOR on s1", () => {
+  const ability = as({ series: [{ seriesId: "s1", role: "SERIES_EDITOR" }] });
+
+  it("edits the Series and is Editor of every session", () => {
+    may(ability, ["update", "view_attendees"], S1);
+    may(ability, EDITOR, E2);
+  });
+
+  it("can't add, publish, cancel or delete sessions, or choose people", () => {
+    mayNot(ability, NOT(EDITOR), E2);
+    mayNot(ability, ["delete", "manage_people", "create_event"], S1);
+  });
+});
+
+describe("SERIES_HELPER on s1", () => {
+  const ability = as({ series: [{ seriesId: "s1", role: "SERIES_HELPER" }] });
+
+  it("sees every session's attendees, and nothing more", () => {
+    may(ability, HELPER, E2, S1);
+    mayNot(ability, NOT(HELPER), E2);
+    mayNot(ability, ["update"], S1);
+    mayNot(ability, ["view_attendees"], E1, E3);
+  });
+});
+
+describe.each([
+  ["EVENT_MANAGER", MANAGER],
+  ["EVENT_EDITOR", EDITOR],
+  ["EVENT_HELPER", HELPER],
+] as const)("%s on e2", (role, allowed) => {
+  const ability = as({ event: [{ eventId: "e2", role }] });
+
+  it("does what its role allows on that Event", () => {
+    may(ability, allowed, E2);
+    mayNot(ability, NOT(allowed), E2);
+  });
+
+  it("never creates, and has no reach to other Events or the Series", () => {
+    mayNot(ability, ["create"], E2, event("new", "c1", "s1"));
+    mayNot(ability, ["view_attendees"], E1, E3);
+    mayNot(ability, ["update", "view_attendees"], S1);
   });
 
   it("can reach the Manage pages", () => {
     expect(hasAnyGrant(ability)).toBe(true);
-  });
-});
-
-describe("Event EVENT_MANAGER on e2", () => {
-  const ability = buildAbility(
-    grants({ event: [{ eventId: "e2", role: "EVENT_MANAGER" }] })
-  );
-
-  it("manages that Event", () => {
-    for (const action of ALL_EVENT_ACTIONS.filter((a) => a !== "create"))
-      expect(ability.can(action, E2)).toBe(true);
-  });
-
-  it("cannot create Events", () => {
-    expect(ability.can("create", E2)).toBe(false);
-  });
-
-  it("has no reach to other Events or the Series", () => {
-    expect(ability.can("update", E1)).toBe(false);
-    expect(ability.can("update", E3)).toBe(false);
-    expect(ability.can("update", S1)).toBe(false);
-  });
-});
-
-describe("Event EVENT_EDITOR on e2", () => {
-  const ability = buildAbility(
-    grants({ event: [{ eventId: "e2", role: "EVENT_EDITOR" }] })
-  );
-
-  it("edits, publishes and deletes that Event", () => {
-    for (const action of ["update", "publish", "delete"] as Action[])
-      expect(ability.can(action, E2)).toBe(true);
-  });
-
-  it("does not manage staff or attendees", () => {
-    expect(ability.can("manage_staff", E2)).toBe(false);
-    expect(ability.can("view_attendees", E2)).toBe(false);
-    expect(ability.can("scan_attendees", E2)).toBe(false);
-  });
-
-  it("has no reach to other Events", () => {
-    expect(ability.can("update", E1)).toBe(false);
   });
 });
 
 describe("Grants are additive", () => {
   it("combines Grants across levels", () => {
-    const ability = buildAbility(
-      grants({
-        church: [{ churchId: "c2", role: "CHURCH_EVENT_CREATOR" }],
-        series: [{ seriesId: "s1", role: "SERIES_SESSION_CREATOR" }],
-        event: [{ eventId: "e3", role: "EVENT_EDITOR" }],
-      })
-    );
-    expect(ability.can("create", E4)).toBe(true);
+    const ability = as({
+      church: [{ churchId: "c2", role: "CHURCH_TEAM" }],
+      series: [{ seriesId: "s1", role: "SERIES_MANAGER" }],
+      event: [{ eventId: "e3", role: "EVENT_EDITOR" }],
+    });
+    expect(ability.can("create", event("new", "c2"))).toBe(true);
     expect(ability.can("create", E2)).toBe(true);
     expect(ability.can("update", E3)).toBe(true);
-    expect(ability.can("update", E2)).toBe(false);
-    expect(ability.can("create", E1)).toBe(false);
-  });
-
-  it("a lower Grant never narrows a Church Grant", () => {
-    const ability = buildAbility(
-      grants({
-        church: [{ churchId: "c1", role: "CHURCH_EVENT_MANAGER" }],
-        event: [{ eventId: "e2", role: "EVENT_EDITOR" }],
-      })
-    );
-    expect(ability.can("manage_staff", E2)).toBe(true);
-  });
-});
-
-describe("Church Grants cover the Church's Organisers", () => {
-  it("CHURCH_ADMIN creates, edits, deletes and staffs Organisers", () => {
-    const ability = buildAbility(
-      grants({ church: [{ churchId: "c1", role: "CHURCH_ADMIN" }] })
-    );
-    for (const action of ["update", "delete", "manage_members"] as const)
-      expect(ability.can(action, O1)).toBe(true);
-    expect(
-      ability.can(
-        "create",
-        subject("Organiser", { churchId: "c1" } as Organiser)
-      )
-    ).toBe(true);
-    expect(ability.can("update", O3)).toBe(false);
-    for (const action of ALL_EVENT_ACTIONS) {
-      expect(ability.can(action, E5)).toBe(true);
-      expect(ability.can(action, E6)).toBe(true);
-    }
-  });
-
-  it("CHURCH_EVENT_MANAGER runs Organisers' Events and Series, not the Organisers", () => {
-    const ability = buildAbility(
-      grants({ church: [{ churchId: "c1", role: "CHURCH_EVENT_MANAGER" }] })
-    );
-    expect(ability.can("update", E6)).toBe(true);
-    expect(ability.can("update", S4)).toBe(true);
-    expect(ability.can("create_series", O1)).toBe(true);
-    expect(ability.can("update", O1)).toBe(false);
-    expect(ability.can("delete", O1)).toBe(false);
-    expect(ability.can("manage_members", O1)).toBe(false);
-  });
-
-  it("CHURCH_EVENT_CREATOR creates under any of its Organisers", () => {
-    const ability = buildAbility(
-      grants({ church: [{ churchId: "c1", role: "CHURCH_EVENT_CREATOR" }] })
-    );
-    expect(ability.can("create_event", O1)).toBe(true);
-    expect(ability.can("create", event("new", "c1", null, "o2"))).toBe(true);
-    expect(ability.can("create_series", O1)).toBe(false);
-  });
-});
-
-describe("Organiser ORGANISER_MANAGER on o1", () => {
-  const ability = buildAbility(
-    grants({ organiser: [{ organiserId: "o1", role: "ORGANISER_MANAGER" }] })
-  );
-
-  it("edits the Organiser and manages its Helpers, but can't delete it", () => {
-    expect(ability.can("update", O1)).toBe(true);
-    expect(ability.can("manage_members", O1)).toBe(true);
-    expect(ability.can("delete", O1)).toBe(false);
-  });
-
-  it("cascades to every Series and Event it hosts", () => {
-    for (const action of ALL_EVENT_ACTIONS) {
-      expect(ability.can(action, E5)).toBe(true);
-      expect(ability.can(action, E6)).toBe(true);
-    }
-    for (const action of ["update", "delete", "manage_staff"] as const)
-      expect(ability.can(action, S4)).toBe(true);
-    expect(ability.can("create", series("new", "c1", "o1"))).toBe(true);
-  });
-
-  it("can't host as the Church itself", () => {
+    expect(ability.can("cancel", E3)).toBe(false);
     expect(ability.can("create", event("new", "c1"))).toBe(false);
-    expect(ability.can("create", series("new", "c1"))).toBe(false);
-    expect(ability.can("create_event", C1)).toBe(false);
-    expect(ability.can("create_series", C1)).toBe(false);
   });
 
-  it("has no reach into the Church's own or another Organiser's Events", () => {
-    expect(ability.can("update", E1)).toBe(false);
-    expect(ability.can("update", E2)).toBe(false);
-    expect(ability.can("update", E7)).toBe(false);
-    expect(ability.can("update", O2)).toBe(false);
-    expect(ability.can("update", C1)).toBe(false);
-  });
-
-  it("can reach the Manage pages", () => {
-    expect(hasAnyGrant(ability)).toBe(true);
-  });
-});
-
-describe("Organiser ORGANISER_EVENT_CREATOR on o1", () => {
-  const ability = buildAbility(
-    grants({
-      organiser: [{ organiserId: "o1", role: "ORGANISER_EVENT_CREATOR" }],
-    })
-  );
-
-  it("creates Events under the Organiser, sessions of its Series included", () => {
-    expect(ability.can("create", event("new", "c1", null, "o1"))).toBe(true);
-    expect(ability.can("create", event("new", "c1", "s4", "o1"))).toBe(true);
-    expect(ability.can("create_event", O1)).toBe(true);
-    expect(ability.can("create_event", S4)).toBe(true);
-  });
-
-  it("can't create elsewhere, edit Events, create Series or edit the Organiser", () => {
-    expect(ability.can("create", event("new", "c1"))).toBe(false);
-    expect(ability.can("create", event("new", "c1", null, "o2"))).toBe(false);
-    expect(ability.can("update", E6)).toBe(false);
-    expect(ability.can("create", series("new", "c1", "o1"))).toBe(false);
-    expect(ability.can("create_series", O1)).toBe(false);
-    expect(ability.can("update", O1)).toBe(false);
+  it("a lower Grant never narrows a higher one", () => {
+    const ability = as({
+      church: [{ churchId: "c1", role: "CHURCH_ADMIN" }],
+      event: [{ eventId: "e2", role: "EVENT_HELPER" }],
+    });
+    may(ability, MANAGER, E2);
   });
 });
 
@@ -452,35 +384,27 @@ describe("create_event agrees with Event create", () => {
   const cases: Array<[string, Grants]> = [
     ["guest-like", grants({})],
     ["platform admin", grants({ isPlatformAdmin: true })],
-    ...(
-      ["CHURCH_ADMIN", "CHURCH_EVENT_MANAGER", "CHURCH_EVENT_CREATOR"] as const
-    ).map((role): [string, Grants] => [
-      `Church ${role}`,
+    ...ROLES.CHURCH.map((role): [string, Grants] => [
+      role,
       grants({ church: [{ churchId: "c1", role }] }),
     ]),
-    ...(["SERIES_MANAGER", "SERIES_SESSION_CREATOR"] as const).map(
-      (role): [string, Grants] => [
-        `Series ${role}`,
-        grants({ series: [{ seriesId: "s1", role }] }),
-      ]
-    ),
-    ...(["EVENT_MANAGER", "EVENT_EDITOR"] as const).map(
-      (role): [string, Grants] => [
-        `Event ${role}`,
-        grants({ event: [{ eventId: "e2", role }] }),
-      ]
-    ),
-    ...(["ORGANISER_MANAGER", "ORGANISER_EVENT_CREATOR"] as const).map(
-      (role): [string, Grants] => [
-        `Organiser ${role}`,
-        grants({ organiser: [{ organiserId: "o1", role }] }),
-      ]
-    ),
+    ...ROLES.ORGANISER.map((role): [string, Grants] => [
+      role,
+      grants({ organiser: [{ organiserId: "o1", role }] }),
+    ]),
+    ...ROLES.SERIES.map((role): [string, Grants] => [
+      role,
+      grants({ series: [{ seriesId: "s1", role }] }),
+    ]),
+    ...ROLES.EVENT.map((role): [string, Grants] => [
+      role,
+      grants({ event: [{ eventId: "e2", role }] }),
+    ]),
     [
       "mixed",
       grants({
-        church: [{ churchId: "c2", role: "CHURCH_EVENT_CREATOR" }],
-        organiser: [{ organiserId: "o2", role: "ORGANISER_MANAGER" }],
+        church: [{ churchId: "c2", role: "CHURCH_TEAM" }],
+        organiser: [{ organiserId: "o2", role: "ORGANISER_ADMIN" }],
         series: [{ seriesId: "s2", role: "SERIES_MANAGER" }],
       }),
     ],
@@ -524,29 +448,45 @@ describe("create_event agrees with Event create", () => {
 
 // The nav layout asks "can they do X anywhere?" with subject-type checks.
 describe("subject-type checks mean 'somewhere'", () => {
-  it("manage_members on Church: Church admins only", () => {
-    const admin = buildAbility(
-      grants({ church: [{ churchId: "c1", role: "CHURCH_ADMIN" }] })
-    );
-    const manager = buildAbility(
-      grants({ church: [{ churchId: "c1", role: "CHURCH_EVENT_MANAGER" }] })
-    );
-    expect(admin.can("manage_members", "Church")).toBe(true);
-    expect(manager.can("manage_members", "Church")).toBe(false);
+  it("manage_people on Church: Church admins only", () => {
+    expect(
+      as({ church: [{ churchId: "c1", role: "CHURCH_ADMIN" }] }).can(
+        "manage_people",
+        "Church"
+      )
+    ).toBe(true);
+    expect(
+      as({ church: [{ churchId: "c1", role: "CHURCH_TEAM" }] }).can(
+        "manage_people",
+        "Church"
+      )
+    ).toBe(false);
   });
 
-  it("create on Series: Church admins and Event managers, not creators", () => {
-    const manager = buildAbility(
-      grants({ church: [{ churchId: "c1", role: "CHURCH_EVENT_MANAGER" }] })
-    );
-    const creator = buildAbility(
-      grants({ church: [{ churchId: "c1", role: "CHURCH_EVENT_CREATOR" }] })
-    );
-    const seriesStaff = buildAbility(
-      grants({ series: [{ seriesId: "s1", role: "SERIES_MANAGER" }] })
-    );
-    expect(manager.can("create", "Series")).toBe(true);
-    expect(creator.can("create", "Series")).toBe(false);
-    expect(seriesStaff.can("create", "Series")).toBe(false);
+  it("create on Series: Church and Organiser roles, not Series or Event roles", () => {
+    expect(
+      as({ church: [{ churchId: "c1", role: "CHURCH_TEAM" }] }).can(
+        "create",
+        "Series"
+      )
+    ).toBe(true);
+    expect(
+      as({ organiser: [{ organiserId: "o1", role: "ORGANISER_TEAM" }] }).can(
+        "create",
+        "Series"
+      )
+    ).toBe(true);
+    expect(
+      as({ series: [{ seriesId: "s1", role: "SERIES_MANAGER" }] }).can(
+        "create",
+        "Series"
+      )
+    ).toBe(false);
+    expect(
+      as({ event: [{ eventId: "e1", role: "EVENT_MANAGER" }] }).can(
+        "create",
+        "Series"
+      )
+    ).toBe(false);
   });
 });

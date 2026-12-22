@@ -74,8 +74,12 @@ _Avoid_: attendees (when meaning everyone notified), subscribers
 A role a user holds on one Church, Organiser, Series or Event. Grants only ever add access; there is no grant that takes access away. Granting a role never lowers one the user already holds on the same resource.
 _Avoid_: permission, membership (when meaning the role itself), assignment
 
+**Role**:
+What a Grant lets its holder do, each role including those below it. A Church or an Organiser has a **Team**, who create Events and Series there and run only those they create, and **Admins**, who also edit it, choose its Team and run everything in it. A Series or an Event has **Managers** (edit, publish, cancel, delete, choose its people), **Editors** (edit) and **Helpers** (see who is coming): a role on that one thing, never one that creates elsewhere. Only a Church or Organiser role creates; a Series Manager also adds the Series' sessions.
+_Avoid_: member (a Church's members are its congregation), staff, owner
+
 **Capability**:
-A single thing a user may do to a kind of resource, such as updating an Event or managing a Church's members. In code, an `Action` on the Ability.
+A single thing a user may do to a kind of resource, such as cancelling an Event or choosing a Church's people. In code, an `Action` on the Ability.
 _Avoid_: permission, right
 
 **Ability**:
@@ -83,19 +87,19 @@ Everything a user may do, derived from all of their Grants at once.
 _Avoid_: permissions, access list
 
 **Role cascade**:
-A Grant reaches down the hierarchy Church → Organiser → Series → Event: a Church Grant covers every Organiser, Series and Event in that Church, an Organiser Grant covers every Series and Event it hosts, and a Series Grant covers every Event in that Series. Hosting directly as the Church needs a Church Grant; an Organiser Grant only lets a user create under that Organiser.
+A Grant reaches down the hierarchy Church → Organiser → Series → Event: a Church Admin runs every Organiser, Series and Event in that Church, an Organiser Admin every Series and Event it hosts, and a Series role is that role on every session in the Series. A Team role reaches nothing below; its holder runs what they create through the Creator Grant. Hosting directly as the Church needs a Church role; an Organiser role only lets a user create under that Organiser.
 _Avoid_: inheritance
 
 **Access request**:
-A user asking for a Grant on one Church, Organiser, Series or Event. Someone who may manage that resource's Helpers approves or denies it (for an Event, that includes its Series' managers); approving gives the Grant, and revoking takes back only the Grant it gave. An Event that has happened or was cancelled takes no new Access requests, and those still pending on it wait on nobody.
+A user asking to help with one Church, Organiser, Series or Event. Someone who may choose that resource's people approves or denies it (for an Event, that includes its Series' Managers). Approving gives the role the reviewer picks, the resource's lowest unless they pick another, and revoking takes back only the role it gave. An Event that has happened or was cancelled takes no new Access requests, and those still pending on it wait on nobody.
 _Avoid_: approval, application
 
 **Helper**:
-A user holding a Grant that came from an approved Access request.
+The lowest role on a Series or an Event: sees who is coming and their answers, and nothing more. A resource's Helpers page lists everyone who asked to help with it, whatever role they were given.
 _Avoid_: staff, volunteer
 
 **Creator Grant**:
-The Event-level Grant a user receives when they create an Event (or move a draft to another Church or Organiser), unless a Church or Organiser Grant already lets them edit every Event there. It is a normal Grant, so it can be removed or handed to someone else.
+Manager of the Event or Series a user creates (or the draft they move to another Church or Organiser), unless they are an Admin who already runs everything there. It is a normal Grant, so it can be removed or handed to someone else.
 _Avoid_: ownership, owner (an Event's owner is its Owning Church)
 
 **Manage hub**:

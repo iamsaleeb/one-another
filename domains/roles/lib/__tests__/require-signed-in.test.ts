@@ -21,7 +21,7 @@ describe("requireSignedIn", () => {
     );
     const { userId, ability } = await requireSignedIn();
     expect(userId).toBe("u1");
-    expect(ability.can("manage_members", "Church")).toBe(true);
+    expect(ability.can("manage_people", "Church")).toBe(true);
   });
 
   it("sends a guest home", async () => {

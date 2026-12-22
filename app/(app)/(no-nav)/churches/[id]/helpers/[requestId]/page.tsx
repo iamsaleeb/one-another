@@ -5,7 +5,7 @@ import { formatDistanceToNow } from "date-fns";
 import { getChurchById } from "@/domains/churches/actions/data";
 import { getAbility, churchSubject } from "@/domains/roles";
 import { getAccessRequestById } from "@/domains/access-requests";
-import { REQUESTED_ROLE, ROLE_LABELS } from "@/domains/roles/lib/roles";
+import { ROLE_LABELS } from "@/domains/roles/lib/roles";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -34,11 +34,11 @@ export default async function ChurchHelperDetailPage({ params }: Props) {
   if (!church || !request) notFound();
   if (request.churchId !== id) notFound();
 
-  if (!ability.can("manage_members", churchSubject({ id }))) notFound();
+  if (!ability.can("manage_people", churchSubject({ id }))) notFound();
 
   const backHref = `/churches/${id}/helpers`;
   const initials = request.requester.name?.slice(0, 2).toUpperCase() ?? "??";
-  const roleLabel = ROLE_LABELS[REQUESTED_ROLE[request.resourceType]];
+  const roleLabel = request.grantedRole && ROLE_LABELS[request.grantedRole];
 
   return (
     <div className="bg-background min-h-dvh">
@@ -69,9 +69,11 @@ export default async function ChurchHelperDetailPage({ params }: Props) {
             <p className="text-base font-semibold">
               {request.requester.name ?? "Unknown"}
             </p>
-            <Badge variant="secondary" className="w-fit text-xs">
-              {roleLabel}
-            </Badge>
+            {roleLabel && (
+              <Badge variant="secondary" className="w-fit text-xs">
+                {roleLabel}
+              </Badge>
+            )}
             <span
               className="text-muted-foreground text-xs"
               suppressHydrationWarning
@@ -99,6 +101,7 @@ export default async function ChurchHelperDetailPage({ params }: Props) {
 
         <RequestDetailActions
           requestId={request.id}
+          resourceType={request.resourceType}
           status={request.status}
           backHref={backHref}
         />

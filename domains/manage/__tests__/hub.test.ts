@@ -60,7 +60,7 @@ describe("Manage hub", () => {
   it("counts an Organiser member's Organiser and what it hosts", async () => {
     const ability = buildAbility(
       grants({
-        organiser: [{ organiserId: "o1", role: "ORGANISER_MANAGER" }],
+        organiser: [{ organiserId: "o1", role: "ORGANISER_ADMIN" }],
       })
     );
     expect(await getManageHub("u1", ability)).toEqual({
@@ -72,7 +72,7 @@ describe("Manage hub", () => {
 
   it("is empty for a creator who has made nothing yet", async () => {
     const ability = buildAbility(
-      grants({ church: [{ churchId: "c2", role: "CHURCH_EVENT_CREATOR" }] })
+      grants({ church: [{ churchId: "c2", role: "CHURCH_TEAM" }] })
     );
     const hub = await getManageHub("u5", ability);
     expect(hub).toEqual({ churches: 0, organisers: 0, eventsAndSeries: 0 });

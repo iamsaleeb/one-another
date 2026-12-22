@@ -445,7 +445,13 @@ export async function createEvent(
       });
       if (n.fields.requiresRegistration && input.questions?.length)
         await syncEventQuestions(id, input.questions, userId, tx);
-      await grantCreator(tx, ability, userId, id, { churchId, organiserId });
+      await grantCreator(
+        tx,
+        ability,
+        userId,
+        { type: "EVENT", id },
+        { churchId, organiserId }
+      );
       if (!isDraft && seriesId) {
         await notifySeriesFollowers(tx, seriesId, n.fields.title, id);
         // Its Series' followers are its Audience from the start.
@@ -590,7 +596,13 @@ export async function saveEvent(
       });
       // As if created there: the mover keeps editing it.
       if (moved)
-        await grantCreator(tx, ability, userId, id, { churchId, organiserId });
+        await grantCreator(
+          tx,
+          ability,
+          userId,
+          { type: "EVENT", id },
+          { churchId, organiserId }
+        );
 
       // With registration turned off the Event has no Attendees. Each one
       // keeps hearing about it as a user who saved it.
@@ -626,7 +638,7 @@ export async function cancelEvent(
   const result = await prisma.$transaction(
     async (tx): Promise<{ error: string } | Stale> => {
       await lockEvent(tx, id);
-      const event = await findForAction(tx, ability, "update", id, {
+      const event = await findForAction(tx, ability, "cancel", id, {
         churchId: true,
         title: true,
         seriesId: true,
@@ -637,7 +649,7 @@ export async function cancelEvent(
       if (hasHappened(event)) return { error: HAPPENED };
 
       await tx.event.update({
-        where: scopedTo(ability, "update", id),
+        where: scopedTo(ability, "cancel", id),
         data: { cancelledAt: new Date(), cancellationReason: reason },
       });
       await syncReminders(tx, id);
@@ -664,7 +676,7 @@ export async function uncancelEvent(
   const result = await prisma.$transaction(
     async (tx): Promise<{ error: string } | Stale> => {
       await lockEvent(tx, id);
-      const event = await findForAction(tx, ability, "update", id, {
+      const event = await findForAction(tx, ability, "cancel", id, {
         churchId: true,
         seriesId: true,
         isDraft: true,
@@ -674,7 +686,7 @@ export async function uncancelEvent(
       if (hasHappened(event)) return { error: HAPPENED };
 
       await tx.event.update({
-        where: scopedTo(ability, "update", id),
+        where: scopedTo(ability, "cancel", id),
         data: { cancelledAt: null, cancellationReason: null },
       });
       await syncReminders(tx, id);

@@ -45,7 +45,7 @@ export default async function OrganiserPage({ params }: Props) {
   const subject = organiserSubject(organiser);
   const canEdit = ability.can("update", subject);
   const canDelete = ability.can("delete", subject);
-  const canManageHelpers = ability.can("manage_members", subject);
+  const canManageHelpers = ability.can("manage_people", subject);
   const canCreateEvent = ability.can("create_event", subject);
 
   const [myAccessRequest, pendingAccessRequests] = await Promise.all([

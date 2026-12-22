@@ -20,11 +20,12 @@ export type Action =
   | "create"
   | "update"
   | "publish"
+  | "cancel"
   | "delete"
-  | "manage_staff"
+  // Choose who holds roles on it: answer its Access requests, add and
+  // remove people.
+  | "manage_people"
   | "view_attendees"
-  | "scan_attendees"
-  | "manage_members"
   // On Church/Organiser/Series: "may create an Event here". On a Church it
   // means hosted by the Church itself. Mirrors the Event `create` rules so
   // pickers can use accessibleBy; pinned by the consistency test.
@@ -51,105 +52,95 @@ type Can = AbilityBuilder<AppAbility>["can"];
 type Rule = (can: Can, resourceId: string) => void;
 type Rules<T extends ResourceType> = Record<RoleOn<T>, Rule>;
 
-const ALL_EVENT_ACTIONS: Action[] = [
-  "create",
-  "update",
+// What each role on an Event may do there; each includes the one before.
+const EVENT_HELPER: Action[] = ["view_attendees"];
+const EVENT_EDITOR: Action[] = [...EVENT_HELPER, "update"];
+const EVENT_MANAGER: Action[] = [
+  ...EVENT_EDITOR,
   "publish",
+  "cancel",
   "delete",
-  "manage_staff",
-  "view_attendees",
-  "scan_attendees",
+  "manage_people",
 ];
 
-const EVENT_STAFF_ACTIONS: Action[] = [
-  "update",
-  "publish",
-  "delete",
-  "manage_staff",
-  "view_attendees",
-  "scan_attendees",
-];
+// What each role on a Series may do to the Series itself.
+const SERIES_HELPER: Action[] = ["view_attendees"];
+const SERIES_EDITOR: Action[] = [...SERIES_HELPER, "update"];
+const SERIES_MANAGER: Action[] = [...SERIES_EDITOR, "delete", "manage_people"];
 
-const EDIT_EVENT_ACTIONS: Action[] = ["update", "publish", "delete"];
-
-// Church Grants cascade to every Organiser, Series and Event in the Church.
-// `create` on an Event or Series matches whatever its Organiser, so only a
-// Church Grant lets a user host as the Church itself.
+// A Church or Organiser team creates Events and Series there, and becomes
+// Manager of each (the Creator Grant): the team role alone runs nothing.
+// Admins run everything under it as its Managers would. Only a Church role
+// lets a user host as the Church itself (organiserId null).
 const CHURCH_RULES = {
   CHURCH_ADMIN: (can, churchId) => {
-    can(["update", "manage_members"], "Church", { id: churchId });
-    can(["create", "update", "delete", "manage_members"], "Organiser", {
+    can(["update", "manage_people"], "Church", { id: churchId });
+    can(["create_event", "create_series"], "Church", { id: churchId });
+    can(["create", "update", "delete", "manage_people"], "Organiser", {
       churchId,
     });
     can(["create_event", "create_series"], "Organiser", { churchId });
-    can(ALL_EVENT_ACTIONS, "Event", { churchId });
-    can(["create", "update", "delete", "manage_staff"], "Series", {
+    can(["create", ...SERIES_MANAGER, "create_event"], "Series", {
       churchId,
     });
-    can("create_series", "Church", { id: churchId });
-    can("create_event", "Church", { id: churchId });
-    can("create_event", "Series", { churchId });
+    can(["create", ...EVENT_MANAGER], "Event", { churchId });
   },
-  CHURCH_EVENT_MANAGER: (can, churchId) => {
-    can(ALL_EVENT_ACTIONS, "Event", { churchId });
-    can(["create", "update", "delete", "manage_staff"], "Series", {
-      churchId,
-    });
-    can(["create_event", "create_series"], "Organiser", { churchId });
-    can("create_series", "Church", { id: churchId });
-    can("create_event", "Church", { id: churchId });
-    can("create_event", "Series", { churchId });
-  },
-  CHURCH_EVENT_CREATOR: (can, churchId) => {
-    can("create", "Event", { churchId });
-    can("create_event", "Organiser", { churchId });
-    can("create_event", "Church", { id: churchId });
-    can("create_event", "Series", { churchId });
+  CHURCH_TEAM: (can, churchId) => {
+    can(["create_event", "create_series"], "Church", { id: churchId });
+    can("create", "Series", { churchId, organiserId: null });
+    can("create", "Event", { churchId, organiserId: null, seriesId: null });
   },
 } satisfies Rules<"CHURCH">;
 
-// Organiser Grants cascade to every Series and Event it hosts. They never
-// match an Event or Series hosted by the Church itself (organiserId null).
-// Deleting an Organiser is left to its Church's admins.
+// Organiser roles never reach what the Church hosts itself. Deleting an
+// Organiser is left to its Church's admins.
 const ORGANISER_RULES = {
-  ORGANISER_MANAGER: (can, organiserId) => {
-    can(["update", "manage_members"], "Organiser", { id: organiserId });
-    can(ALL_EVENT_ACTIONS, "Event", { organiserId });
-    can(["create", "update", "delete", "manage_staff"], "Series", {
+  ORGANISER_ADMIN: (can, organiserId) => {
+    can(["update", "manage_people"], "Organiser", { id: organiserId });
+    can(["create_event", "create_series"], "Organiser", {
+      id: organiserId,
+    });
+    can(["create", ...SERIES_MANAGER, "create_event"], "Series", {
       organiserId,
     });
-    can(["create_event", "create_series"], "Organiser", { id: organiserId });
-    can("create_event", "Series", { organiserId });
+    can(["create", ...EVENT_MANAGER], "Event", { organiserId });
   },
-  ORGANISER_EVENT_CREATOR: (can, organiserId) => {
-    can("create", "Event", { organiserId });
-    can("create_event", "Organiser", { id: organiserId });
-    can("create_event", "Series", { organiserId });
+  ORGANISER_TEAM: (can, organiserId) => {
+    can(["create_event", "create_series"], "Organiser", {
+      id: organiserId,
+    });
+    can("create", "Series", { organiserId });
+    can("create", "Event", { organiserId, seriesId: null });
   },
 } satisfies Rules<"ORGANISER">;
 
-// Series Grants cascade to every Event in the Series. A Series manager also
-// manages each session's Helpers, but not its attendees.
+// A Series role is that role on every session in the Series too. A Series
+// Manager adds its sessions.
 const SERIES_RULES = {
   SERIES_MANAGER: (can, seriesId) => {
-    can(["update", "manage_staff"], "Series", { id: seriesId });
-    can(["create", ...EDIT_EVENT_ACTIONS, "manage_staff"], "Event", {
-      seriesId,
-    });
-    can("create_event", "Series", { id: seriesId });
+    can([...SERIES_MANAGER, "create_event"], "Series", { id: seriesId });
+    can(["create", ...EVENT_MANAGER], "Event", { seriesId });
   },
-  SERIES_SESSION_CREATOR: (can, seriesId) => {
-    can("create", "Event", { seriesId });
-    can("create_event", "Series", { id: seriesId });
+  SERIES_EDITOR: (can, seriesId) => {
+    can(SERIES_EDITOR, "Series", { id: seriesId });
+    can(EVENT_EDITOR, "Event", { seriesId });
+  },
+  SERIES_HELPER: (can, seriesId) => {
+    can(SERIES_HELPER, "Series", { id: seriesId });
+    can(EVENT_HELPER, "Event", { seriesId });
   },
 } satisfies Rules<"SERIES">;
 
+// An Event role is on that one Event, and never lets its holder create one.
 const EVENT_RULES = {
   EVENT_MANAGER: (can, eventId) => {
-    can(EVENT_STAFF_ACTIONS, "Event", { id: eventId });
+    can(EVENT_MANAGER, "Event", { id: eventId });
   },
   EVENT_EDITOR: (can, eventId) => {
-    can(EDIT_EVENT_ACTIONS, "Event", { id: eventId });
+    can(EVENT_EDITOR, "Event", { id: eventId });
+  },
+  EVENT_HELPER: (can, eventId) => {
+    can(EVENT_HELPER, "Event", { id: eventId });
   },
 } satisfies Rules<"EVENT">;
 

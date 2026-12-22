@@ -24,7 +24,7 @@ export default async function OrganiserHelpersPage({ params }: Props) {
   const organiser = await getOrganiserById(id);
   if (!organiser) notFound();
 
-  if (!ability.can("manage_members", organiserSubject(organiser))) notFound();
+  if (!ability.can("manage_people", organiserSubject(organiser))) notFound();
 
   const [pendingRequests, resolvedRequests] = await Promise.all([
     getPendingRequestsForResource("ORGANISER", id),

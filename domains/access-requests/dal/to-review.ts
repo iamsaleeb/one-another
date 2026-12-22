@@ -9,7 +9,7 @@ import {
 import { prisma } from "@/lib/db";
 import { isPlatformAdmin, type AppAbility } from "@/domains/roles/lib/ability";
 import { takesHelpersWhere } from "@/domains/events/lib/helpers-wanted";
-import { MANAGE_HELPERS, reviewHref } from "../lib/constants";
+import { reviewHref } from "../lib/constants";
 import { parseAskingKey } from "../lib/asking-key";
 import { requesterName } from "../lib/labels";
 
@@ -45,30 +45,30 @@ const LEVELS: Record<
   }
 > = {
   EVENT: {
-    reviewsAny: (a) => a.can(MANAGE_HELPERS.EVENT, "Event"),
+    reviewsAny: (a) => a.can("manage_people", "Event"),
     reviewable: (a) => ({
-      event: accessibleBy(a, MANAGE_HELPERS.EVENT).ofType("Event"),
+      event: accessibleBy(a, "manage_people").ofType("Event"),
     }),
     resource: (r) => ({ id: r.eventId, name: r.event?.title }),
   },
   SERIES: {
-    reviewsAny: (a) => a.can(MANAGE_HELPERS.SERIES, "Series"),
+    reviewsAny: (a) => a.can("manage_people", "Series"),
     reviewable: (a) => ({
-      series: accessibleBy(a, MANAGE_HELPERS.SERIES).ofType("Series"),
+      series: accessibleBy(a, "manage_people").ofType("Series"),
     }),
     resource: (r) => ({ id: r.seriesId, name: r.series?.name }),
   },
   CHURCH: {
-    reviewsAny: (a) => a.can(MANAGE_HELPERS.CHURCH, "Church"),
+    reviewsAny: (a) => a.can("manage_people", "Church"),
     reviewable: (a) => ({
-      church: accessibleBy(a, MANAGE_HELPERS.CHURCH).ofType("Church"),
+      church: accessibleBy(a, "manage_people").ofType("Church"),
     }),
     resource: (r) => ({ id: r.churchId, name: r.church?.name }),
   },
   ORGANISER: {
-    reviewsAny: (a) => a.can(MANAGE_HELPERS.ORGANISER, "Organiser"),
+    reviewsAny: (a) => a.can("manage_people", "Organiser"),
     reviewable: (a) => ({
-      organiser: accessibleBy(a, MANAGE_HELPERS.ORGANISER).ofType("Organiser"),
+      organiser: accessibleBy(a, "manage_people").ofType("Organiser"),
     }),
     resource: (r) => ({ id: r.organiserId, name: r.organiser?.name }),
   },

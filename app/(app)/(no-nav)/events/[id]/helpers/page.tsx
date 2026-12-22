@@ -22,7 +22,7 @@ export default async function EventHelpersPage({ params }: Props) {
   const event = await getEventById(id);
   if (!event) notFound();
 
-  if (!ability.can("manage_staff", eventSubject(event))) notFound();
+  if (!ability.can("manage_people", eventSubject(event))) notFound();
 
   const [pendingRequests, resolvedRequests] = await Promise.all([
     getPendingRequestsForResource("EVENT", id),

@@ -54,7 +54,7 @@ describe("CreateEventFAB", () => {
     );
   });
 
-  it("hides New Series for EVENT_CREATOR (canCreateSeries=false)", async () => {
+  it("hides New Series when the user may not create one (canCreateSeries=false)", async () => {
     render(<CreateEventFAB canManage={true} canCreateSeries={false} />);
     await userEvent.click(screen.getByRole("button", { name: /create new/i }));
     expect(screen.queryByText("New Series")).not.toBeInTheDocument();

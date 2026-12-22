@@ -52,20 +52,18 @@ describe("getAbility", () => {
 
   it("loads all Grants for the session user", async () => {
     mockAuth.mockResolvedValue({ user: { id: "u1" } });
-    mockGrants.mockResolvedValue([
-      row("SERIES_SESSION_CREATOR", { seriesId: "s1" }),
-    ]);
+    mockGrants.mockResolvedValue([row("SERIES_HELPER", { seriesId: "s1" })]);
     const ability = await getAbility();
     expect(mockGrants).toHaveBeenCalledWith(
       expect.objectContaining({ where: { userId: "u1" } })
     );
-    expect(ability.can("create", e1)).toBe(true);
+    expect(ability.can("view_attendees", e1)).toBe(true);
     expect(ability.can("update", e1)).toBe(false);
   });
 
   it.each([
     row("CHURCH_ADMIN", { churchId: "c1" }),
-    row("ORGANISER_MANAGER", { organiserId: "o1" }),
+    row("ORGANISER_ADMIN", { organiserId: "o1" }),
     row("SERIES_MANAGER", { seriesId: "s1" }),
     row("EVENT_EDITOR", { eventId: "e1" }),
   ])("a $role row reaches the Event under it", async (held) => {

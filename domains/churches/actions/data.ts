@@ -76,9 +76,9 @@ export async function getMyChurchFollow(churchId: string, userId: string) {
   });
 }
 
-// Churches with their event managers, for the admin screen. Which Churches a user
-// may manage is decided by the caller via getChurchTargets("manage_members").
-export async function getChurchesWithEventManagers(churchIds: string[]) {
+// Churches with their teams, for the admin screen. Which Churches a user
+// may manage is decided by the caller via getChurchTargets("manage_people").
+export async function getChurchesWithTeams(churchIds: string[]) {
   if (churchIds.length === 0) return [];
   cacheTag("churches");
   cacheLife("hours");
@@ -88,7 +88,7 @@ export async function getChurchesWithEventManagers(churchIds: string[]) {
       id: true,
       name: true,
       grants: {
-        where: { role: "CHURCH_EVENT_MANAGER" },
+        where: { role: "CHURCH_TEAM" },
         select: { user: { select: { id: true, name: true, email: true } } },
         orderBy: { user: { name: "asc" } },
       },
@@ -98,6 +98,6 @@ export async function getChurchesWithEventManagers(churchIds: string[]) {
   return churches.map((c) => ({
     id: c.id,
     name: c.name,
-    eventManagers: c.grants.map((g) => g.user),
+    team: c.grants.map((g) => g.user),
   }));
 }

@@ -29,25 +29,49 @@ export type ResourceIds = Record<ResourceColumn, string | null>;
 
 const COLUMNS = Object.values(RESOURCE_COLUMN);
 
-// Each resource's roles, lowest first.
+// Each resource's roles, lowest first. Each includes those below it. A Church
+// or an Organiser has a team, who create Events and Series there, and Admins,
+// who also run it. A Series or an Event has Managers, Editors and Helpers, on
+// it alone (a Series role reaching every session in it).
 export const ROLES: { [T in ResourceType]: ReadonlyArray<RoleOn<T>> } = {
-  CHURCH: ["CHURCH_EVENT_CREATOR", "CHURCH_EVENT_MANAGER", "CHURCH_ADMIN"],
-  ORGANISER: ["ORGANISER_EVENT_CREATOR", "ORGANISER_MANAGER"],
-  SERIES: ["SERIES_SESSION_CREATOR", "SERIES_MANAGER"],
-  EVENT: ["EVENT_EDITOR", "EVENT_MANAGER"],
+  CHURCH: ["CHURCH_TEAM", "CHURCH_ADMIN"],
+  ORGANISER: ["ORGANISER_TEAM", "ORGANISER_ADMIN"],
+  SERIES: ["SERIES_HELPER", "SERIES_EDITOR", "SERIES_MANAGER"],
+  EVENT: ["EVENT_HELPER", "EVENT_EDITOR", "EVENT_MANAGER"],
 };
 
 export const ROLE_LABELS: Record<GrantRole, string> = {
   CHURCH_ADMIN: "Church Admin",
-  CHURCH_EVENT_MANAGER: "Event Manager",
-  CHURCH_EVENT_CREATOR: "Event Creator",
-  ORGANISER_MANAGER: "Organiser Manager",
-  ORGANISER_EVENT_CREATOR: "Event Creator",
+  CHURCH_TEAM: "Church Team",
+  ORGANISER_ADMIN: "Organiser Admin",
+  ORGANISER_TEAM: "Organiser Team",
   SERIES_MANAGER: "Series Manager",
-  SERIES_SESSION_CREATOR: "Session Creator",
+  SERIES_EDITOR: "Series Editor",
+  SERIES_HELPER: "Series Helper",
   EVENT_MANAGER: "Event Manager",
   EVENT_EDITOR: "Event Editor",
+  EVENT_HELPER: "Event Helper",
 };
+
+// What each role lets its holder do, in a line, for whoever gives it.
+export const ROLE_DESCRIPTIONS: Record<GrantRole, string> = {
+  CHURCH_ADMIN: "Runs the Church, its Organisers, Events and team",
+  CHURCH_TEAM: "Creates Events and Series hosted by the Church",
+  ORGANISER_ADMIN: "Runs the Organiser, its Events and team",
+  ORGANISER_TEAM: "Creates Events and Series for the Organiser",
+  SERIES_MANAGER: "Runs the Series and every session in it",
+  SERIES_EDITOR: "Edits the Series and its sessions",
+  SERIES_HELPER: "Sees who is coming to each session",
+  EVENT_MANAGER: "Runs the Event: edits, publishes, cancels, chooses helpers",
+  EVENT_EDITOR: "Edits the Event",
+  EVENT_HELPER: "Sees who is coming and their answers",
+};
+
+// Every role, as zod's enum wants them.
+export const ALL_ROLES = Object.values(ROLES).flat() as [
+  GrantRole,
+  ...GrantRole[],
+];
 
 // How high the role is on that kind of resource; -1 when it is not one of its
 // roles.
@@ -55,14 +79,16 @@ export function rank(type: ResourceType, role: GrantRole): number {
   return (ROLES[type] as readonly GrantRole[]).indexOf(role);
 }
 
-// The role an Access request asks for: always its resource's Helper role, so
-// it is not stored.
-export const REQUESTED_ROLE = {
-  CHURCH: "CHURCH_EVENT_CREATOR",
-  ORGANISER: "ORGANISER_EVENT_CREATOR",
-  SERIES: "SERIES_SESSION_CREATOR",
-  EVENT: "EVENT_EDITOR",
-} as const satisfies { [T in ResourceType]: RoleOn<T> };
+// The lowest role on that kind of resource: what an approved Access request
+// gives unless the reviewer picks another.
+export function lowestRole<T extends ResourceType>(type: T): RoleOn<T> {
+  return ROLES[type][0];
+}
+
+// The highest: what the creator of an Event or a Series gets on it.
+export function highestRole<T extends ResourceType>(type: T): RoleOn<T> {
+  return ROLES[type][ROLES[type].length - 1];
+}
 
 // The foreign key a Grant or an Access request on this resource sets.
 export function resourceColumn({ type, id }: AccessResource) {

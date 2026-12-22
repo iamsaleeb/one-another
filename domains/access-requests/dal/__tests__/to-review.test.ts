@@ -94,7 +94,7 @@ describe("Access requests to review", () => {
 
   it("asks the database nothing when no rule allows reviewing", async () => {
     const ability = buildAbility(
-      grants({ church: [{ churchId: "c1", role: "CHURCH_EVENT_CREATOR" }] })
+      grants({ church: [{ churchId: "c1", role: "CHURCH_TEAM" }] })
     );
     expect(await getRequestsToReview("me", ability)).toEqual([]);
     expect(await countRequestsToReview("me", ability)).toBe(0);

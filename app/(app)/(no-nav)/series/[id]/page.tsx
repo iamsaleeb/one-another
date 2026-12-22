@@ -64,7 +64,7 @@ export default async function SeriesDetailPage({ params }: Props) {
       seriesId: series.id,
     })
   );
-  const canManageHelpers = ability.can("manage_staff", seriesSubject(series));
+  const canManageHelpers = ability.can("manage_people", seriesSubject(series));
   const isFollowing = myFollow !== null;
 
   const [myAccessRequest, pendingAccessRequests] = await Promise.all([

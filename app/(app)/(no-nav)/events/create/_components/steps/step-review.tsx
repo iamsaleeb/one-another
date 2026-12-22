@@ -28,6 +28,7 @@ interface StepReviewProps {
   isPublishing: boolean;
   isSaving: boolean;
   published?: boolean;
+  canPublish?: boolean;
   churches: Array<{ id: string; name: string }>;
   // The Category's details couldn't be loaded, so there is nothing to sum up.
   detailsUnreadable?: boolean;
@@ -39,6 +40,7 @@ export function StepReview({
   isPublishing,
   isSaving,
   published,
+  canPublish = true,
   churches,
   detailsUnreadable,
 }: StepReviewProps) {
@@ -192,7 +194,7 @@ export function StepReview({
             {isPublishing && <Spinner />}
             {isPublishing ? "Saving..." : "Save Changes"}
           </Button>
-        ) : (
+        ) : !canPublish ? null : (
           // Publishing is one-way, so it is confirmed first.
           <AlertDialog>
             <AlertDialogTrigger asChild>

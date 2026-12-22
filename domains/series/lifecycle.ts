@@ -19,6 +19,7 @@ import {
   seriesFollowChanged,
   type LifecycleError,
 } from "@/domains/events/lifecycle";
+import { grantCreator } from "@/domains/roles/access";
 import { categoryChoiceError } from "@/domains/events/categories";
 import { monthDayIn } from "@/domains/events/categories/season";
 import {
@@ -134,10 +135,18 @@ export async function createSeries(
     async (tx): Promise<LifecycleError | { id: string }> => {
       if (organiserId && !(await belongsToChurch(tx, organiserId, churchId)))
         return { fieldErrors: { organiserId: [NOT_THIS_CHURCH] } };
-      return tx.series.create({
+      const { id } = await tx.series.create({
         data: { ...fields(input), churchId, organiserId, createdById: userId },
         select: { id: true },
       });
+      await grantCreator(
+        tx,
+        ability,
+        userId,
+        { type: "SERIES", id },
+        { churchId, organiserId }
+      );
+      return { id };
     }
   );
   if (!("id" in result)) return result;

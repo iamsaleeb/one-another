@@ -4,12 +4,13 @@
 // notifications.
 //
 // Runs after the main seed, and finds what it needs by email, name and title.
-// Who reviews a request is worked out with the app's own rules (the Ability
-// and MANAGE_HELPERS), the way reviewerIds does in domains/roles/access.ts,
+// Who reviews a request is worked out with the app's own rules (the Ability's
+// manage_people), the way reviewerIds does in domains/roles/access.ts,
 // so the seeded notifications reach the people the app itself would notify.
 
 import type {
   AccessRequestStatus,
+  GrantRole,
   PrismaClient,
   ResourceType,
 } from "@prisma/client";
@@ -22,13 +23,12 @@ import {
 } from "../domains/roles/lib/ability";
 import type { Grants } from "../domains/roles/lib/grants";
 import {
-  REQUESTED_ROLE,
   grantRow,
+  lowestRole,
   resourceColumn,
   resourceIdOf,
 } from "../domains/roles/lib/roles";
 import {
-  MANAGE_HELPERS,
   RESOURCE_PATHS,
   reviewHref,
 } from "../domains/access-requests/lib/constants";
@@ -62,12 +62,13 @@ interface Asking {
   on: Resource;
   message?: string;
   askedHoursAgo: number;
-  // How it ended, if it has. Approving gives the Grant unless `gaveGrant` is
-  // false; revoking takes it back.
+  // How it ended, if it has. Approving gives `role`, the resource's lowest
+  // when left out; revoking takes it back.
   outcome?: {
     status: Exclude<AccessRequestStatus, "PENDING">;
     by?: string; // reviewer's email; the requester for CANCELLED
     hoursAgo: number;
+    role?: GrantRole;
   };
 }
 
@@ -211,8 +212,8 @@ export async function seedAccess(prisma: PrismaClient) {
 
   // ── Event-level Grants ─────────────────────────────────────────────────────
 
-  // Event manager of one Event only: edits it, sees and checks in its
-  // attendees, and reviews its Helpers. Nothing else at St. Mark.
+  // Event Manager of one Event only: edits, publishes and cancels it, sees
+  // its attendees, and chooses its Helpers. Nothing else at St. Mark.
   await prisma.grant.create({
     data: grantRow(
       { type: "EVENT", id: midnightPraise.id },
@@ -269,6 +270,7 @@ export async function seedAccess(prisma: PrismaClient) {
         status: "APPROVED",
         by: "churchadmin2@example.com",
         hoursAgo: 290,
+        role: "EVENT_EDITOR",
       },
     },
     {
@@ -360,7 +362,7 @@ export async function seedAccess(prisma: PrismaClient) {
   for (const r of held)
     of(r.userId).held.push({ role: r.role, resourceId: resourceIdOf(r) });
 
-  // Those who may manage the resource's Helpers, other than the requester:
+  // Those who may choose the resource's people, other than the requester:
   // candidates hold a Grant somewhere along its chain. Platform admins hear
   // only when nobody else can review.
   function reviewersOf(r: Resource, requesterId: string): string[] {
@@ -370,7 +372,7 @@ export async function seedAccess(prisma: PrismaClient) {
         ([id, g]) =>
           id !== requesterId &&
           g.held.some((m) => chain.includes(m.resourceId)) &&
-          buildAbility(g).can(MANAGE_HELPERS[r.type], r.subject)
+          buildAbility(g).can("manage_people", r.subject)
       )
       .map(([id]) => id);
     if (reviewers.length > 0) return reviewers;
@@ -386,7 +388,8 @@ export async function seedAccess(prisma: PrismaClient) {
         where: { id: requesterId },
       })
     ).name;
-    const role = REQUESTED_ROLE[a.on.type];
+    const role = a.outcome?.role ?? lowestRole(a.on.type);
+    const gaveGrant = ["APPROVED", "REVOKED"].includes(a.outcome?.status ?? "");
     const askedAt = hoursAgo(a.askedHoursAgo);
     const reviewerId = a.outcome?.by ? await userId(a.outcome.by) : null;
 
@@ -401,7 +404,7 @@ export async function seedAccess(prisma: PrismaClient) {
           status: a.outcome.status,
           reviewedBy: a.outcome.status === "CANCELLED" ? null : reviewerId,
           reviewedAt: hoursAgo(a.outcome.hoursAgo),
-          gaveGrant: ["APPROVED", "REVOKED"].includes(a.outcome.status),
+          grantedRole: gaveGrant ? role : null,
         }),
       },
     });

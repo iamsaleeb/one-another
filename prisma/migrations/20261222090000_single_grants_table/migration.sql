@@ -1,5 +1,5 @@
 -- CreateEnum
-CREATE TYPE "grant_role" AS ENUM ('CHURCH_ADMIN', 'CHURCH_EVENT_MANAGER', 'CHURCH_EVENT_CREATOR', 'ORGANISER_MANAGER', 'ORGANISER_EVENT_CREATOR', 'SERIES_MANAGER', 'SERIES_SESSION_CREATOR', 'EVENT_MANAGER', 'EVENT_EDITOR');
+CREATE TYPE "grant_role" AS ENUM ('CHURCH_ADMIN', 'CHURCH_TEAM', 'ORGANISER_ADMIN', 'ORGANISER_TEAM', 'SERIES_MANAGER', 'SERIES_EDITOR', 'SERIES_HELPER', 'EVENT_MANAGER', 'EVENT_EDITOR', 'EVENT_HELPER');
 
 -- DropForeignKey
 ALTER TABLE "church_memberships" DROP CONSTRAINT "church_memberships_user_id_fkey";
@@ -26,7 +26,9 @@ ALTER TABLE "series_staff_assignments" DROP CONSTRAINT "series_staff_assignments
 ALTER TABLE "series_staff_assignments" DROP CONSTRAINT "series_staff_assignments_series_id_fkey";
 
 -- AlterTable
-ALTER TABLE "access_requests" DROP COLUMN "requested_role";
+ALTER TABLE "access_requests" DROP COLUMN "gave_grant",
+DROP COLUMN "requested_role",
+ADD COLUMN     "granted_role" "grant_role";
 
 -- DropTable
 DROP TABLE "church_memberships";

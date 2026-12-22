@@ -15,7 +15,6 @@ import {
   queueNotificationForUsers,
 } from "@/domains/notifications/queue";
 import {
-  MANAGE_HELPERS,
   RESOURCE_PATHS,
   reviewHref,
 } from "@/domains/access-requests/lib/constants";
@@ -34,9 +33,10 @@ import {
 } from "./lib/ability";
 import { loadGrants } from "./lib/grants";
 import {
-  REQUESTED_ROLE,
   grantKey,
+  highestRole,
   grantRow,
+  lowestRole,
   onAnyOf,
   rank,
   requestKey,
@@ -59,11 +59,11 @@ interface Failure {
   error: string;
 }
 
-// What the requested role is for. A user who can already do it, through any
-// Grant, has nothing to ask for.
+// What even the lowest role on a resource is for. A user who can already do
+// it, through any Grant, has nothing to ask for.
 const HELPER_CAPABILITY: Record<ResourceType, Action> = {
-  EVENT: "update",
-  SERIES: "create_event",
+  EVENT: "view_attendees",
+  SERIES: "view_attendees",
   CHURCH: "create_event",
   ORGANISER: "create_event",
 };
@@ -106,7 +106,7 @@ async function subjectOf(db: Db, r: AccessResource) {
 
 type Subject = NonNullable<Awaited<ReturnType<typeof subjectOf>>>;
 
-// The resource, if `ability` may manage its Helpers.
+// The resource, if `ability` may choose its people.
 async function managed(
   db: Db,
   ability: AppAbility,
@@ -114,8 +114,7 @@ async function managed(
 ): Promise<Failure | { subject: Subject }> {
   const subject = await subjectOf(db, r);
   if (!subject) return { error: "Resource not found." };
-  if (!ability.can(MANAGE_HELPERS[r.type], subject))
-    return { error: "Unauthorised." };
+  if (!ability.can("manage_people", subject)) return { error: "Unauthorised." };
   return { subject };
 }
 
@@ -186,7 +185,7 @@ const REQUEST = {
   seriesId: true,
   churchId: true,
   organiserId: true,
-  gaveGrant: true,
+  grantedRole: true,
   updatedAt: true,
 } as const satisfies Prisma.AccessRequestSelect;
 
@@ -245,7 +244,7 @@ async function nameOf(db: Db, r: AccessResource): Promise<string> {
   }
 }
 
-// Everyone who may manage the resource's Helpers, other than the requester:
+// Everyone who may choose the resource's people, other than the requester:
 // candidates hold a Grant on it or on the Series, Organiser or Church above
 // it, and the Ability decides. Platform admins hear only when nobody else can
 // review.
@@ -270,7 +269,7 @@ async function reviewerIds(
   });
   const reviewers: string[] = [];
   for (const { id } of candidates) {
-    if (buildAbility(await loadGrants(id)).can(MANAGE_HELPERS[r.type], subject))
+    if (buildAbility(await loadGrants(id)).can("manage_people", subject))
       reviewers.push(id);
   }
   if (reviewers.length > 0) return reviewers;
@@ -432,7 +431,7 @@ export async function requestAccess(
         message,
         reviewedBy: null,
         reviewedAt: null,
-        gaveGrant: false,
+        grantedRole: null,
       },
       select: { id: true, updatedAt: true, requesterId: true },
     });
@@ -467,10 +466,13 @@ export async function cancelAccessRequest(
   });
 }
 
+// Approving gives the role the reviewer picks (`opts.role`), the resource's
+// lowest unless they pick another. Only someone who may manage the people of
+// the resource reviews, so only a Church Admin gives a Church Admin.
 export async function reviewAccessRequest(
   requestId: string,
   decision: Extract<AccessRequestStatus, "APPROVED" | "DENIED">,
-  opts?: WriteOptions
+  opts?: WriteOptions & { role?: GrantRole }
 ): Promise<Failure | Done> {
   const { ability, userId } = await resolveWrite(opts);
   if (!userId) return { error: "Unauthorised." };
@@ -486,6 +488,8 @@ export async function reviewAccessRequest(
     if (request.requesterId === userId) return { error: "Unauthorised." };
 
     const resource = resourceOf(request);
+    const role = opts?.role ?? lowestRole(resource.type);
+    if (rank(resource.type, role) < 0) return { error: "Invalid role." };
     const gate = await managed(tx, ability, resource);
     if ("error" in gate) return gate;
 
@@ -498,27 +502,17 @@ export async function reviewAccessRequest(
     await withdrawFromReviewers(tx, request);
     await notifyOutcome(tx, resource, request, decision);
 
-    if (decision === "APPROVED") {
-      // Nothing to give when the requester can already do what the role is
-      // for, through a higher role here or a Grant that cascades from above.
-      // The request remembers whether it gave the Grant, so revoking it
-      // never takes a role it did not give.
-      const requester = buildAbility(await loadGrants(request.requesterId));
-      if (
-        !requester.can(HELPER_CAPABILITY[resource.type], gate.subject) &&
-        (await raiseTo(
-          tx,
-          resource,
-          request.requesterId,
-          REQUESTED_ROLE[resource.type],
-          userId
-        ))
-      )
-        await tx.accessRequest.update({
-          where: { id: requestId },
-          data: { gaveGrant: true },
-        });
-    }
+    // The request remembers the role it gave, so revoking it never takes a
+    // role it did not give. It gives none to someone already holding that
+    // role or a higher one here.
+    if (
+      decision === "APPROVED" &&
+      (await raiseTo(tx, resource, request.requesterId, role, userId))
+    )
+      await tx.accessRequest.update({
+        where: { id: requestId },
+        data: { grantedRole: role },
+      });
 
     return { resource, userId: request.requesterId, requestId };
   });
@@ -553,13 +547,8 @@ export async function revokeHelper(
     });
     if (count === 0) return { error: "Access is not currently approved." };
 
-    if (request.gaveGrant)
-      await deleteRole(
-        tx,
-        resource,
-        request.requesterId,
-        REQUESTED_ROLE[resource.type]
-      );
+    if (request.grantedRole)
+      await deleteRole(tx, resource, request.requesterId, request.grantedRole);
     return { resource, userId: request.requesterId, requestId };
   });
 }
@@ -628,25 +617,22 @@ export async function removeGrant(
   });
 }
 
-// The Creator Grant, given inside the Event lifecycle's transaction: unless a
-// Church Grant already lets the creator edit every Event in the Church, they
-// get EVENT_EDITOR on it. A Series Grant is not enough: the Event may later
-// leave the Series, or the Grant be revoked.
+// The Creator Grant, given inside the Event or Series lifecycle's
+// transaction: the creator becomes its Manager, unless an Admin role above
+// already lets them run everything there. `home` is where it was created, as
+// the Ability sees it.
 export async function grantCreator(
   tx: Db,
   ability: AppAbility,
   userId: string | null,
-  eventId: string,
+  created: AccessResource & { type: "EVENT" | "SERIES" },
   home: { churchId: string; organiserId: string | null }
 ) {
   if (!userId) return;
-  // A Church or Organiser Grant already covers it.
-  if (ability.can("update", eventSubject({ ...home, seriesId: null }))) return;
-  await raiseTo(
-    tx,
-    { type: "EVENT", id: eventId },
-    userId,
-    "EVENT_EDITOR",
-    userId
-  );
+  const where =
+    created.type === "EVENT"
+      ? eventSubject({ ...home, seriesId: null })
+      : seriesSubject(home);
+  if (ability.can("manage_people", where)) return;
+  await raiseTo(tx, created, userId, highestRole(created.type), userId);
 }

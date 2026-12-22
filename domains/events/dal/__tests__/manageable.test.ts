@@ -47,7 +47,7 @@ describe("Events the user may edit", () => {
   it("Church manager manages every Event in their Church", async () => {
     signInAs(
       "u1",
-      grants({ church: [{ churchId: "c1", role: "CHURCH_EVENT_MANAGER" }] })
+      grants({ church: [{ churchId: "c1", role: "CHURCH_ADMIN" }] })
     );
     expect(ids((await getManageableEventsPaged(null)).items)).toEqual([
       "e1",
@@ -71,10 +71,10 @@ describe("Events the user may edit", () => {
     expect(ids((await getManageableEventsPaged(null)).items)).toEqual(["e2"]);
   });
 
-  it("Church EVENT_CREATOR manages nothing they have no Creator Grant on", async () => {
+  it("the Church team manages nothing they have no Creator Grant on", async () => {
     signInAs(
       "u1",
-      grants({ church: [{ churchId: "c1", role: "CHURCH_EVENT_CREATOR" }] })
+      grants({ church: [{ churchId: "c1", role: "CHURCH_TEAM" }] })
     );
     expect((await getManageableEventsPaged(null)).items).toEqual([]);
   });
@@ -94,7 +94,7 @@ describe("Events the user may edit", () => {
 describe("countManageableEvents", () => {
   it("counts exactly what the list shows", async () => {
     const ability = buildAbility(
-      grants({ church: [{ churchId: "c1", role: "CHURCH_EVENT_MANAGER" }] })
+      grants({ church: [{ churchId: "c1", role: "CHURCH_ADMIN" }] })
     );
     expect(await countManageableEvents(ability)).toBe(2);
   });

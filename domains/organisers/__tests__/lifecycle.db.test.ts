@@ -25,7 +25,7 @@ const staleTags = () => (updateTag as jest.Mock).mock.calls.map((c) => c[0]);
 const admin = () =>
   as("admin", { church: [{ churchId: "c1", role: "CHURCH_ADMIN" }] });
 const organiserManager = () =>
-  as("u1", { organiser: [{ organiserId: "o1", role: "ORGANISER_MANAGER" }] });
+  as("u1", { organiser: [{ organiserId: "o1", role: "ORGANISER_ADMIN" }] });
 
 const profile = { name: "Youth", description: "High-schoolers" };
 
@@ -50,9 +50,9 @@ describe("creating an Organiser", () => {
     );
   });
 
-  it("is refused to an event manager and to another Church's admin", async () => {
+  it("is refused to the Church team and to another Church's admin", async () => {
     const manager = as("u1", {
-      church: [{ churchId: "c1", role: "CHURCH_EVENT_MANAGER" }],
+      church: [{ churchId: "c1", role: "CHURCH_TEAM" }],
     });
     expect(
       await createOrganiser({ ...profile, churchId: "c1" }, manager)
@@ -81,9 +81,9 @@ describe("editing an Organiser", () => {
     expect(staleTags()).toEqual(expect.arrayContaining(["organiser-o1"]));
   });
 
-  it("is refused to its event creators", async () => {
+  it("is refused to its team", async () => {
     const creator = as("u1", {
-      organiser: [{ organiserId: "o1", role: "ORGANISER_EVENT_CREATOR" }],
+      organiser: [{ organiserId: "o1", role: "ORGANISER_TEAM" }],
     });
     expect(await saveOrganiser("o1", profile, creator)).toEqual({
       error: "Unauthorised.",
@@ -120,7 +120,7 @@ describe("deleting an Organiser", () => {
       isDraft: false,
     });
     await prisma.grant.create({
-      data: { userId: "u1", organiserId: "o1", role: "ORGANISER_MANAGER" },
+      data: { userId: "u1", organiserId: "o1", role: "ORGANISER_ADMIN" },
     });
   });
 

@@ -86,7 +86,7 @@ export default async function ManagePage() {
                 </ItemMedia>
               }
               title="My Churches"
-              description="Event managers of your Churches"
+              description="The teams of your Churches"
               badge={hub.churches}
             />
           </ManageSection>

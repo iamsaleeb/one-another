@@ -30,7 +30,7 @@ beforeEach(async () => {
     data: {
       userId: "member",
       organiserId: "o1",
-      role: "ORGANISER_EVENT_CREATOR",
+      role: "ORGANISER_TEAM",
     },
   });
   await makeSeries("s1", "c1", "o1");
@@ -67,7 +67,7 @@ describe("Manage hub counts", () => {
 
   it("count the Organiser a member with no Organiser rule belongs to", async () => {
     const { ability } = as("member", {
-      organiser: [{ organiserId: "o1", role: "ORGANISER_EVENT_CREATOR" }],
+      organiser: [{ organiserId: "o1", role: "ORGANISER_TEAM" }],
     });
     expect(await getManageHub("member", ability)).toEqual({
       churches: 0,

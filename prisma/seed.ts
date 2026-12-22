@@ -1843,12 +1843,12 @@ async function main() {
     ],
   });
 
-  // Event Manager — can create, edit, publish, delete events and manage series at stMary
-  // Cannot manage church membership or church settings
-  const eventManager1 = await prisma.user.create({
+  // Church Team at St. Mary: creates Events and Series hosted by St. Mary
+  // and runs each one they create, but nobody else's, and not the Church.
+  const churchTeam1 = await prisma.user.create({
     data: {
       name: "Maryam Iskander",
-      email: "eventmanager@example.com",
+      email: "churchteam@example.com",
       emailVerified: new Date(),
       onboardingCompleted: true,
     },
@@ -1857,34 +1857,14 @@ async function main() {
   await prisma.grant.create({
     data: grantRow(
       { type: "CHURCH", id: stMary.id },
-      eventManager1.id,
-      "CHURCH_EVENT_MANAGER",
+      churchTeam1.id,
+      "CHURCH_TEAM",
       churchAdmin1.id
     ),
   });
 
-  // Event Creator — can create events at stGeorge; auto-assigned EVENT_EDITOR on their own events
-  // Cannot edit or delete events they did not create
-  const eventCreator1 = await prisma.user.create({
-    data: {
-      name: "George Tadros",
-      email: "eventcreator@example.com",
-      emailVerified: new Date(),
-      onboardingCompleted: true,
-    },
-  });
-
-  await prisma.grant.create({
-    data: grantRow(
-      { type: "CHURCH", id: stGeorge.id },
-      eventCreator1.id,
-      "CHURCH_EVENT_CREATOR",
-      churchAdmin3.id
-    ),
-  });
-
-  // Series Manager — can edit the Lenten Tasbeha series and add/modify its sessions
-  // Does not have church-level access; access is scoped to this series only
+  // Series Manager of Lenten Tasbeha Nights: runs the Series and every
+  // session in it, and adds sessions. Nothing else at the Church.
   const seriesManager1 = await prisma.user.create({
     data: {
       name: "Cantor George Mikhail",
@@ -1903,12 +1883,12 @@ async function main() {
     ),
   });
 
-  // Series Session Creator — can add sessions to the Young Adults series
-  // Cannot edit series metadata; can modify any event within the series
-  const seriesSessionCreator1 = await prisma.user.create({
+  // Series Editor of Young Adults Fellowship: edits the Series and its
+  // sessions, but can't add, publish, cancel or delete them.
+  const seriesEditor1 = await prisma.user.create({
     data: {
       name: "Deacon Peter Naguib",
-      email: "seriescreator@example.com",
+      email: "serieseditor@example.com",
       emailVerified: new Date(),
       onboardingCompleted: true,
     },
@@ -1917,14 +1897,15 @@ async function main() {
   await prisma.grant.create({
     data: grantRow(
       { type: "SERIES", id: youngAdults.id },
-      seriesSessionCreator1.id,
-      "SERIES_SESSION_CREATOR",
+      seriesEditor1.id,
+      "SERIES_EDITOR",
       churchAdmin2.id
     ),
   });
 
-  // Organiser Manager — runs St. Mary's Youth: edits its profile, Helpers,
-  // Events and Series. No Church Grant, so can't host as St. Mary itself.
+  // Organiser Admin of St. Mary's Youth: edits its profile, chooses its
+  // team, runs its Events and Series. No Church role, so can't host as St.
+  // Mary itself.
   const youthLeader = await prisma.user.create({
     data: {
       name: "Mariam Fahmy",
@@ -1934,17 +1915,18 @@ async function main() {
     },
   });
 
-  // Organiser Event Creator — can create Events under St. Mary's Youth only.
-  const youthHelper = await prisma.user.create({
+  // Organiser Team of St. Mary's Youth: creates Events and Series for the
+  // Youth only, and runs those they create.
+  const youthTeam = await prisma.user.create({
     data: {
       name: "Youssef Wahba",
-      email: "youthhelper@example.com",
+      email: "youthteam@example.com",
       emailVerified: new Date(),
       onboardingCompleted: true,
     },
   });
 
-  // Organiser Manager of a different Organiser in the same Church: runs
+  // Organiser Admin of a different Organiser in the same Church: runs
   // Sunday School's Events and Series, but not the Youth's.
   const sundaySchoolLead = await prisma.user.create({
     data: {
@@ -1960,19 +1942,19 @@ async function main() {
       grantRow(
         { type: "ORGANISER", id: sundaySchool.id },
         sundaySchoolLead.id,
-        "ORGANISER_MANAGER",
+        "ORGANISER_ADMIN",
         churchAdmin1.id
       ),
       grantRow(
         { type: "ORGANISER", id: stMaryYouth.id },
         youthLeader.id,
-        "ORGANISER_MANAGER",
+        "ORGANISER_ADMIN",
         churchAdmin1.id
       ),
       grantRow(
         { type: "ORGANISER", id: stMaryYouth.id },
-        youthHelper.id,
-        "ORGANISER_EVENT_CREATOR",
+        youthTeam.id,
+        "ORGANISER_TEAM",
         youthLeader.id
       ),
     ],

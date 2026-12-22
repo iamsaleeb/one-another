@@ -23,45 +23,43 @@ import {
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import {
-  addEventManagerToChurchAction,
-  removeEventManagerFromChurchAction,
-  type EventManagerActionState,
-} from "@/domains/churches/actions/event-managers";
+  addToChurchTeamAction,
+  removeFromChurchTeamAction,
+  type ChurchTeamActionState,
+} from "@/domains/churches/actions/church-team";
 import {
-  addEventManagerSchema,
-  type AddEventManagerInput,
+  addToTeamSchema,
+  type AddToTeamInput,
 } from "@/domains/churches/validations/churches";
 
-interface EventManager {
+interface TeamMember {
   id: string;
   name: string | null;
   email: string;
 }
 
-interface ChurchEventManagersCardProps {
+interface ChurchTeamCardProps {
   church: {
     id: string;
     name: string;
-    eventManagers: EventManager[];
+    team: TeamMember[];
   };
 }
 
-export function ChurchEventManagersCard({
-  church,
-}: ChurchEventManagersCardProps) {
-  const form = useForm<AddEventManagerInput>({
-    resolver: zodResolver(addEventManagerSchema),
+export function ChurchTeamCard({ church }: ChurchTeamCardProps) {
+  const form = useForm<AddToTeamInput>({
+    resolver: zodResolver(addToTeamSchema),
     defaultValues: { churchId: church.id, email: "" },
   });
   const { isSubmitting } = form.formState;
   const [addSuccess, setAddSuccess] = useState<string>();
 
-  const [removeState, setRemoveState] = useState<EventManagerActionState>({});
+  const [removeState, setRemoveState] = useState<ChurchTeamActionState>({});
   const [removePending, startRemove] = useTransition();
 
   const onAdd = form.handleSubmit(async (data) => {
     setAddSuccess(undefined);
-    const result = await addEventManagerToChurchAction(data);
+    const result = await addToChurchTeamAction(data);
     if (result.error) {
       form.setError("email", { message: result.error });
       return;
@@ -73,7 +71,7 @@ export function ChurchEventManagersCard({
   function handleRemove(targetUserId: string) {
     startRemove(async () => {
       setRemoveState(
-        await removeEventManagerFromChurchAction({
+        await removeFromChurchTeamAction({
           churchId: church.id,
           targetUserId,
         })
@@ -85,24 +83,24 @@ export function ChurchEventManagersCard({
     <Card className="gap-5 p-5">
       <h2 className="text-base font-semibold">{church.name}</h2>
 
-      {/* Event managers list */}
+      {/* Team list */}
       <div className="flex flex-col gap-2">
-        <SectionLabel>Event managers</SectionLabel>
-        {church.eventManagers.length === 0 ? (
+        <SectionLabel>Team</SectionLabel>
+        {church.team.length === 0 ? (
           <p className="text-muted-foreground text-sm">
-            No event managers assigned yet.
+            Nobody on the team yet.
           </p>
         ) : (
           <ItemGroup spacing="sm">
-            {church.eventManagers.map((manager) => (
-              <Item key={manager.id} role="listitem" className="gap-2 p-0">
+            {church.team.map((member) => (
+              <Item key={member.id} role="listitem" className="gap-2 p-0">
                 <ItemContent className="gap-0">
                   <ItemTitle variant="truncate">
-                    {manager.name ?? manager.email}
+                    {member.name ?? member.email}
                   </ItemTitle>
-                  {manager.name && (
+                  {member.name && (
                     <ItemDescription className="truncate text-xs">
-                      {manager.email}
+                      {member.email}
                     </ItemDescription>
                   )}
                 </ItemContent>
@@ -113,8 +111,8 @@ export function ChurchEventManagersCard({
                     size="icon"
                     className="text-destructive hover:text-destructive size-8 shrink-0"
                     disabled={removePending}
-                    onClick={() => handleRemove(manager.id)}
-                    aria-label={`Remove ${manager.name ?? manager.email}`}
+                    onClick={() => handleRemove(member.id)}
+                    aria-label={`Remove ${member.name ?? member.email}`}
                   >
                     <Trash2 className="size-4" />
                   </Button>
@@ -137,7 +135,7 @@ export function ChurchEventManagersCard({
         )}
       </div>
 
-      {/* Add event manager form */}
+      {/* Add to team form */}
       <form onSubmit={onAdd} noValidate className="flex flex-col gap-3">
         <Controller
           control={form.control}
@@ -145,13 +143,13 @@ export function ChurchEventManagersCard({
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
               <FieldLabel htmlFor={`email-${church.id}`}>
-                Add event manager by email
+                Add to team by email
               </FieldLabel>
               <ButtonGroup className="w-full">
                 <Input
                   id={`email-${church.id}`}
                   type="email"
-                  placeholder="manager@example.com"
+                  placeholder="name@example.com"
                   disabled={isSubmitting}
                   aria-invalid={fieldState.invalid}
                   {...field}
@@ -171,8 +169,8 @@ export function ChurchEventManagersCard({
 }
 
 // The card while it loads: same Card and spacing, placeholders for the
-// Church's name, its Event managers and the add field.
-export function ChurchEventManagersCardSkeleton() {
+// Church's name, its team and the add field.
+export function ChurchTeamCardSkeleton() {
   return (
     <Card className="gap-5 p-5">
       <Skeleton className="h-6 w-48" />

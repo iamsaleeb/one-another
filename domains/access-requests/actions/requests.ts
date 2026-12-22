@@ -32,7 +32,8 @@ export async function reviewRequestAction(
   const parsed = ReviewRequestSchema.safeParse(input);
   if (!parsed.success) return { error: "Invalid input." };
 
-  return reviewAccessRequest(parsed.data.requestId, parsed.data.decision);
+  const { requestId, decision, role } = parsed.data;
+  return reviewAccessRequest(requestId, decision, { role });
 }
 
 export async function cancelRequestAction(

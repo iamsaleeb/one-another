@@ -453,14 +453,15 @@ enum PlatformRole {
 // for: domains/roles/lib/roles.ts derives each level's roles from it.
 enum GrantRole {
   CHURCH_ADMIN
-  CHURCH_EVENT_MANAGER
-  CHURCH_EVENT_CREATOR
-  ORGANISER_MANAGER
-  ORGANISER_EVENT_CREATOR
+  CHURCH_TEAM
+  ORGANISER_ADMIN
+  ORGANISER_TEAM
   SERIES_MANAGER
-  SERIES_SESSION_CREATOR
+  SERIES_EDITOR
+  SERIES_HELPER
   EVENT_MANAGER
   EVENT_EDITOR
+  EVENT_HELPER
 
   @@map("grant_role")
 }
@@ -540,9 +541,9 @@ enum AccessRequestStatus {
 // An Access request (see GLOSSARY.md). Exactly one of eventId / seriesId /
 // churchId / organiserId is set, the one resourceType names (by the app; the
 // database does not check it), so a request goes when its resource does. It
-// asks for its resource's Helper role (REQUESTED_ROLE), so the role is not
-// stored. gaveGrant records whether approving it created that role, which is
-// what revoking it may take back.
+// asks to help, not for a role: the reviewer picks the role on approving it.
+// grantedRole is the role approving it gave, if it gave one, which is all
+// revoking it may take back.
 model AccessRequest {
   id           String              @id @default(cuid())
   requesterId  String              @map("requester_id")
@@ -555,7 +556,7 @@ model AccessRequest {
   status       AccessRequestStatus @default(PENDING)
   reviewedBy   String?             @map("reviewed_by")
   reviewedAt   DateTime?           @map("reviewed_at")
-  gaveGrant    Boolean             @default(false) @map("gave_grant")
+  grantedRole  GrantRole?          @map("granted_role")
   createdAt    DateTime            @default(now()) @map("created_at")
   updatedAt    DateTime            @updatedAt @map("updated_at")
 

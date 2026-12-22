@@ -100,8 +100,9 @@ export default async function EventDetailPage({ params }: Props) {
   const canEdit = ability.can("update", subject);
   // Only a draft is deleted; a published Event is cancelled instead.
   const canDelete = event.isDraft && ability.can("delete", subject);
+  const canCancel = ability.can("cancel", subject);
   const canViewAttendees = ability.can("view_attendees", subject);
-  const canManageStaff = ability.can("manage_staff", subject);
+  const canManageStaff = ability.can("manage_people", subject);
 
   const [myAccessRequest, pendingAccessRequests] = await Promise.all([
     userId
@@ -133,7 +134,7 @@ export default async function EventDetailPage({ params }: Props) {
           resourceId={id}
           resourceName={event.title}
           isAuthenticated={!!userId}
-          hasContributorAccess={canEdit}
+          hasContributorAccess={canEdit || canViewAttendees}
           myRequest={myAccessRequest ?? null}
           pendingCount={pendingAccessRequests.length}
           isApprover={canManageStaff}
@@ -181,11 +182,11 @@ export default async function EventDetailPage({ params }: Props) {
               />
               <h1 className="text-xl leading-snug font-bold">{event.title}</h1>
             </div>
-            {canEdit && (
+            {(canEdit || canViewAttendees) && (
               <div className="flex shrink-0 flex-col items-end gap-2">
                 <div className="flex items-center gap-2">
                   {/* An Event that has happened is read-only. */}
-                  {!happened && (
+                  {canEdit && !happened && (
                     <Button
                       asChild
                       variant="outline"
@@ -197,7 +198,7 @@ export default async function EventDetailPage({ params }: Props) {
                       </Link>
                     </Button>
                   )}
-                  {happened ? null : event.cancelledAt ? (
+                  {!canCancel || happened ? null : event.cancelledAt ? (
                     <UncancelEventButton eventId={id} />
                   ) : (
                     <CancelEventButton eventId={id} />

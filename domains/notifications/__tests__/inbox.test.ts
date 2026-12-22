@@ -27,8 +27,8 @@ const row = (over: object = {}) => ({
   ...over,
 });
 
-const list = () =>
-  getInboxNotifications({ userId: "u-1", page: 1, pageSize: 20 });
+const list = async () =>
+  (await getInboxNotifications({ userId: "u-1", limit: 20 })).items;
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -43,8 +43,7 @@ describe("getInboxNotifications", () => {
     expect(mockFindMany).toHaveBeenCalledWith({
       where: { userId: "u-1" },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      skip: 0,
-      take: 20,
+      take: 21,
       select: {
         id: true,
         type: true,
@@ -55,11 +54,48 @@ describe("getInboxNotifications", () => {
     });
   });
 
-  it("paginates page 2 with skip=20", async () => {
+  it("continues after the cursor, ties broken by id", async () => {
     mockFindMany.mockResolvedValue([]);
-    await getInboxNotifications({ userId: "u-1", page: 2, pageSize: 20 });
+    await getInboxNotifications({
+      userId: "u-1",
+      cursor: { createdAt: "2026-01-15T10:00:00.000Z", id: "n-5" },
+      limit: 20,
+    });
     expect(mockFindMany).toHaveBeenCalledWith(
-      expect.objectContaining({ skip: 20 })
+      expect.objectContaining({
+        where: {
+          userId: "u-1",
+          OR: [
+            { createdAt: { lt: createdAt } },
+            { createdAt, id: { lt: "n-5" } },
+          ],
+        },
+      })
+    );
+  });
+
+  it("has more when a row past the limit exists, and points past the last shown", async () => {
+    mockFindMany.mockResolvedValue([
+      row({ id: "n-3" }),
+      row({ id: "n-2" }),
+      row({ id: "n-1" }),
+    ]);
+
+    const page = await getInboxNotifications({ userId: "u-1", limit: 2 });
+
+    expect(page.items.map((n) => n.id)).toEqual(["n-3", "n-2"]);
+    expect(page.hasMore).toBe(true);
+    expect(page.nextCursor).toEqual({
+      createdAt: "2026-01-15T10:00:00.000Z",
+      id: "n-2",
+    });
+  });
+
+  it("has no more, and no cursor, on the last page", async () => {
+    mockFindMany.mockResolvedValue([row()]);
+
+    expect(await getInboxNotifications({ userId: "u-1", limit: 2 })).toEqual(
+      expect.objectContaining({ hasMore: false, nextCursor: null })
     );
   });
 

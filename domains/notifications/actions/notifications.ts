@@ -6,10 +6,13 @@ import { updateTag, revalidatePath } from "next/cache";
 import type { NotificationType } from "@prisma/client";
 import { REGISTRY } from "../registry";
 import { notificationPreferenceSchema } from "../validations/preferences";
+import { inboxCursorSchema } from "../validations/inbox";
 import {
   markNotificationsRead,
   getInboxNotifications,
-  type InboxNotification,
+  INBOX_PAGE_SIZE,
+  type InboxCursor,
+  type InboxPage,
 } from "../inbox";
 import { getStoredNotificationPreferences } from "@/domains/profile/actions/data";
 
@@ -120,20 +123,14 @@ export async function markReadAction(): Promise<void> {
   revalidatePath("/", "layout");
 }
 
-const NOTIFICATIONS_PAGE_SIZE = 20;
-
 export async function loadMoreNotificationsAction(
-  page: number
-): Promise<{ items: InboxNotification[]; hasMore: boolean }> {
+  cursor: InboxCursor
+): Promise<InboxPage> {
   const session = await auth();
   if (!session?.user?.id) throw new Error("Unauthorized");
-  const rows = await getInboxNotifications({
+  return getInboxNotifications({
     userId: session.user.id,
-    page,
-    pageSize: NOTIFICATIONS_PAGE_SIZE + 1,
+    cursor: inboxCursorSchema.parse(cursor),
+    limit: INBOX_PAGE_SIZE,
   });
-  return {
-    items: rows.slice(0, NOTIFICATIONS_PAGE_SIZE),
-    hasMore: rows.length > NOTIFICATIONS_PAGE_SIZE,
-  };
 }

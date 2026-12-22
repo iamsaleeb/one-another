@@ -21,17 +21,23 @@ jest.mock("@/lib/db", () => {
 });
 
 jest.mock("@/domains/notifications/inbox", () => ({
+  INBOX_PAGE_SIZE: 20,
+  getInboxNotifications: jest.fn(),
   markNotificationsRead: jest.fn(),
 }));
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { updateTag, revalidatePath } from "next/cache";
-import { markNotificationsRead } from "@/domains/notifications/inbox";
+import {
+  getInboxNotifications,
+  markNotificationsRead,
+} from "@/domains/notifications/inbox";
 import {
   getNotificationPreferencesAction,
   updateNotificationPreferenceAction,
   markReadAction,
+  loadMoreNotificationsAction,
 } from "@/domains/notifications/actions/notifications";
 
 const mockAuth = auth as jest.Mock;
@@ -237,5 +243,35 @@ describe("markReadAction", () => {
 
     await expect(markReadAction()).rejects.toThrow("Unauthorized");
     expect(mockMarkNotificationsRead).not.toHaveBeenCalled();
+  });
+});
+
+describe("loadMoreNotificationsAction", () => {
+  const cursor = { createdAt: "2026-01-15T10:00:00.000Z", id: "n-20" };
+  const page = { items: [], hasMore: false, nextCursor: null };
+
+  it("loads the page after the cursor for the signed-in user", async () => {
+    jest.mocked(getInboxNotifications).mockResolvedValue(page);
+
+    expect(await loadMoreNotificationsAction(cursor)).toBe(page);
+    expect(getInboxNotifications).toHaveBeenCalledWith({
+      userId: "user-1",
+      cursor,
+      limit: 20,
+    });
+  });
+
+  it("refuses a malformed cursor", async () => {
+    await expect(
+      loadMoreNotificationsAction({ createdAt: "yesterday", id: "n-20" })
+    ).rejects.toThrow();
+    expect(getInboxNotifications).not.toHaveBeenCalled();
+  });
+
+  it("refuses a guest", async () => {
+    mockAuth.mockResolvedValue(null);
+    await expect(loadMoreNotificationsAction(cursor)).rejects.toThrow(
+      "Unauthorized"
+    );
   });
 });

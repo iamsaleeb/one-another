@@ -3,15 +3,18 @@
 import { useState } from "react";
 import { Tabs, TabsBar, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { NotificationList } from "./notification-list";
-import type { InboxNotification } from "@/domains/notifications/inbox";
+import type {
+  InboxCursor,
+  InboxNotification,
+} from "@/domains/notifications/inbox";
 import { isInboxFilter, type InboxFilter } from "./types";
 
 export function InboxTabs({
   initialNotifications,
-  hasMore,
+  nextCursor,
 }: {
   initialNotifications: InboxNotification[];
-  hasMore: boolean;
+  nextCursor: InboxCursor | null;
 }) {
   const [active, setActive] = useState<InboxFilter>("all");
 
@@ -37,7 +40,7 @@ export function InboxTabs({
       <NotificationList
         key={listKey}
         initialNotifications={initialNotifications}
-        hasMore={hasMore}
+        nextCursor={nextCursor}
         filter={active}
       />
     </Tabs>

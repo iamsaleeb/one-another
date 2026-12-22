@@ -28,23 +28,26 @@ import {
 import { ItemGroup, ItemSeparator } from "@/components/ui/item";
 import { Spinner } from "@/components/ui/spinner";
 import { TabsContent } from "@/components/ui/tabs";
-import type { InboxNotification } from "@/domains/notifications/inbox";
+import type {
+  InboxCursor,
+  InboxNotification,
+} from "@/domains/notifications/inbox";
 import type { InboxFilter } from "./types";
 
 // The Inbox's two tab panels. One component, so both share the notifications
 // loaded so far and what has been marked read.
 export function NotificationList({
   initialNotifications,
-  hasMore: initialHasMore,
+  nextCursor: initialCursor,
   filter,
 }: {
   initialNotifications: InboxNotification[];
-  hasMore: boolean;
+  // Where the next page starts; null when there is none.
+  nextCursor: InboxCursor | null;
   filter: InboxFilter;
 }) {
   const [notifications, setNotifications] = useState(initialNotifications);
-  const [hasMore, setHasMore] = useState(initialHasMore);
-  const [page, setPage] = useState(1);
+  const [nextCursor, setNextCursor] = useState(initialCursor);
   const hasUnread = notifications.some((n) => n.readAt === null);
   // Shown read as soon as the Inbox marks them, before the server answers;
   // back to unread if marking fails.
@@ -80,12 +83,11 @@ export function NotificationList({
   }, [hasUnread, filter]);
 
   function handleLoadMore() {
-    const nextPage = page + 1;
+    if (!nextCursor) return;
     startTransition(async () => {
-      const result = await loadMoreNotificationsAction(nextPage);
+      const result = await loadMoreNotificationsAction(nextCursor);
       setNotifications((prev) => [...prev, ...result.items]);
-      setHasMore(result.hasMore);
-      setPage(nextPage);
+      setNextCursor(result.nextCursor);
     });
   }
 
@@ -116,7 +118,7 @@ export function NotificationList({
             ))}
           </ItemGroup>
         </Card>
-        {hasMore && (
+        {nextCursor && (
           <Button
             variant="outline"
             className="w-full"

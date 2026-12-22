@@ -669,7 +669,7 @@ describe("Access request notifications", () => {
       {
         userId: "u1",
         title: "Request approved",
-        body: "You can now help with Event e1.",
+        body: "Approved as Event Helper for Event e1.",
         data: { type: "access_request", url: "/events/e1" },
       },
     ]);

@@ -1,6 +1,10 @@
 "use client";
 
-import type { AccessRequestStatus, ResourceType } from "@prisma/client";
+import type {
+  AccessRequestStatus,
+  GrantRole,
+  ResourceType,
+} from "@prisma/client";
 import {
   Drawer,
   DrawerBody,
@@ -16,6 +20,8 @@ interface MyRequest {
   createdAt: Date;
   reviewedAt: Date | null;
   message: string | null;
+  // The role an approval gave, if any.
+  grantedRole?: GrantRole | null;
 }
 
 interface Props {

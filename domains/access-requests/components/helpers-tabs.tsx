@@ -44,7 +44,7 @@ export function HelpersTabs({
           )}
         </TabsTrigger>
         <TabsTrigger value="members" className="flex-1">
-          Members
+          Approved
         </TabsTrigger>
         <TabsTrigger value="history" className="flex-1">
           History
@@ -80,7 +80,7 @@ export function HelpersTabs({
           {members.length === 0 ? (
             <Empty>
               <EmptyHeader>
-                <EmptyTitle>No approved members</EmptyTitle>
+                <EmptyTitle>No one approved yet</EmptyTitle>
               </EmptyHeader>
             </Empty>
           ) : (

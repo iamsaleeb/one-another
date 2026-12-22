@@ -5,10 +5,11 @@ import { prisma } from "@/lib/db";
 import type { AppAbility } from "@/domains/roles/lib/ability";
 import { upcomingPublicEvents } from "@/domains/events/lib/visibility";
 
-// Series the user may edit. Not cached across requests: the result depends on
-// the user's current Grants.
+// Series the user holds a role on: every Series role, a Helper's included, may
+// see who is coming. Not cached across requests: the result depends on the
+// user's current Grants.
 function manageable(ability: AppAbility) {
-  return accessibleBy(ability, "update").ofType("Series");
+  return accessibleBy(ability, "view_attendees").ofType("Series");
 }
 
 export async function getManageableSeries(ability: AppAbility) {
@@ -24,7 +25,7 @@ export async function getManageableSeries(ability: AppAbility) {
 
 export type ManageableSeries = Awaited<ReturnType<typeof getManageableSeries>>;
 
-// How many Series the user may edit: the length of the list above.
+// How many Series the user works on: the length of the list above.
 export async function countManageableSeries(
   ability: AppAbility
 ): Promise<number> {

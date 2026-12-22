@@ -9,7 +9,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { HostTarget } from "@/domains/roles/lib/host-target";
-import { CHURCH_ITSELF, hostOptions, settleHost } from "../lib/host-choice";
+import {
+  CHURCH_ITSELF,
+  hostOptions,
+  settleHost,
+  showsHost,
+} from "../lib/host-choice";
 
 interface HostedByPickerProps {
   id?: string;
@@ -25,8 +30,8 @@ interface HostedByPickerProps {
   invalid?: boolean;
 }
 
-// Hidden when there is nothing to choose: a small Church with no Organisers,
-// or a user who may host in only one way (see Hosted by in GLOSSARY.md).
+// Hidden when the host can only be the Church itself; locked when the user may
+// host under only one Organiser (see Hosted by in GLOSSARY.md).
 export function HostedByPicker({
   id,
   target,
@@ -42,10 +47,11 @@ export function HostedByPicker({
     if (target && (value ?? null) !== settled) onSettle(settled);
   }, [target, value, settled, onSettle]);
 
-  if (options.length <= 1) return null;
+  if (!showsHost(target)) return null;
   return (
     <Select
       value={settled ?? CHURCH_ITSELF}
+      disabled={options.length === 1}
       onValueChange={(v) => onChange(v === CHURCH_ITSELF ? null : v)}
     >
       <SelectTrigger id={id} aria-invalid={invalid}>

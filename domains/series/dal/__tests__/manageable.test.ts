@@ -18,7 +18,7 @@ import { grants, platformAdmin } from "@/domains/roles/testing";
 
 const ids = (rows: Array<{ id: string }>) => rows.map((r) => r.id).sort();
 
-describe("Series the user may edit", () => {
+describe("Series the user works on", () => {
   it("a Church manager edits every Series in their Church", async () => {
     const ability = buildAbility(
       grants({ church: [{ churchId: "c1", role: "CHURCH_ADMIN" }] })
@@ -32,6 +32,13 @@ describe("Series the user may edit", () => {
       grants({ series: [{ seriesId: "s3", role: "SERIES_MANAGER" }] })
     );
     expect(ids(await getManageableSeries(ability))).toEqual(["s3"]);
+  });
+
+  it("a Series helper sees just their Series", async () => {
+    const ability = buildAbility(
+      grants({ series: [{ seriesId: "s2", role: "SERIES_HELPER" }] })
+    );
+    expect(ids(await getManageableSeries(ability))).toEqual(["s2"]);
   });
 
   it("an Event editor edits no Series", async () => {

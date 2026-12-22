@@ -12,16 +12,18 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
+// Only for users who may start an Event from scratch: a Church or Organiser
+// role. Event and Series roles add nothing here.
 export function CreateEventFAB({
-  canManage,
+  canCreateEvent,
   canCreateSeries,
 }: {
-  canManage: boolean;
+  canCreateEvent: boolean;
   canCreateSeries: boolean;
 }) {
   const [open, setOpen] = useState(false);
 
-  if (!canManage) return null;
+  if (!canCreateEvent) return null;
 
   return (
     <div className="bottom-nav-fab vt-fab fixed right-4 z-50">

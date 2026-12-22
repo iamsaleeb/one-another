@@ -22,9 +22,21 @@ describe("HostedByPicker", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("is hidden when the user may host in only one way", () => {
-    const onSettle = jest.fn();
+  it("is hidden when the user may host only as the Church", () => {
     const { container } = render(
+      <HostedByPicker
+        target={{ ...big, organisers: [] }}
+        value={undefined}
+        onChange={jest.fn()}
+        onSettle={jest.fn()}
+      />
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("shows a sole Organiser, locked, and holds it", () => {
+    const onSettle = jest.fn();
+    render(
       <HostedByPicker
         target={{ ...big, hostsDirectly: false }}
         value={undefined}
@@ -32,8 +44,9 @@ describe("HostedByPicker", () => {
         onSettle={onSettle}
       />
     );
-    expect(container).toBeEmptyDOMElement();
-    // ...but the form still holds that one way.
+    const select = screen.getByRole("combobox");
+    expect(select).toHaveTextContent("Youth");
+    expect(select).toBeDisabled();
     expect(onSettle).toHaveBeenCalledWith("o1");
   });
 

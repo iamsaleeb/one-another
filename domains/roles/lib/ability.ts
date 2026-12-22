@@ -193,6 +193,16 @@ export function isPlatformAdmin(ability: AppAbility): boolean {
   );
 }
 
+// Whether the user may start a new Event or Series from scratch somewhere:
+// only a Church or Organiser role creates. A Series Manager adds sessions
+// from the Series itself, so does not count.
+export function canCreateSomewhere(
+  ability: AppAbility,
+  action: "create_event" | "create_series"
+): boolean {
+  return ability.can(action, "Church") || ability.can(action, "Organiser");
+}
+
 // True when the user holds any Grant at all (the Manage gate).
 export function hasAnyGrant(ability: AppAbility): boolean {
   return ability.rules.length > 0;

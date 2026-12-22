@@ -1,5 +1,6 @@
 // Permissions (CASL Ability built from DB-loaded Grants; see ADR 0001)
 export {
+  canCreateSomewhere,
   hasAnyGrant,
   eventSubject,
   seriesSubject,

@@ -21,6 +21,17 @@ export function hostOptions(target: HostTarget | undefined): HostOption[] {
   ];
 }
 
+// Whether the form shows "Hosted by". Hidden only when the host can't be
+// anything but the Church already chosen above it; a sole Organiser is still
+// shown, locked, so the user sees who will host.
+export function showsHost(target: HostTarget | undefined): boolean {
+  const options = hostOptions(target);
+  return (
+    options.length > 1 ||
+    (options.length === 1 && options[0].value !== CHURCH_ITSELF)
+  );
+}
+
 // The Organiser a form should hold for this Church (null: the Church
 // itself). A choice still on offer stands. Otherwise the user's only own
 // Organiser, if they hold a Grant on exactly one; else the Church itself if

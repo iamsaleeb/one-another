@@ -40,6 +40,7 @@ import {
   onAnyOf,
   rank,
   requestKey,
+  ROLE_LABELS,
   resourceColumn,
   resourceIdOf,
   type AccessResource,
@@ -328,7 +329,8 @@ async function notifyOutcome(
   db: Db,
   r: AccessResource,
   request: { id: string; updatedAt: Date; requesterId: string },
-  decision: "APPROVED" | "DENIED"
+  decision: "APPROVED" | "DENIED",
+  role: GrantRole
 ) {
   const name = await nameOf(db, r);
   await queueNotification(
@@ -338,7 +340,7 @@ async function notifyOutcome(
       ...(decision === "APPROVED"
         ? {
             title: "Request approved",
-            body: `You can now help with ${name}.`,
+            body: `Approved as ${ROLE_LABELS[role]} for ${name}.`,
           }
         : {
             title: "Request declined",
@@ -500,7 +502,7 @@ export async function reviewAccessRequest(
     });
     if (count === 0) return { error: "Request was already processed." };
     await withdrawFromReviewers(tx, request);
-    await notifyOutcome(tx, resource, request, decision);
+    await notifyOutcome(tx, resource, request, decision, role);
 
     // The request remembers the role it gave, so revoking it never takes a
     // role it did not give. It gives none to someone already holding that

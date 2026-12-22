@@ -65,6 +65,9 @@ export default async function SeriesDetailPage({ params }: Props) {
     })
   );
   const canManageHelpers = ability.can("manage_people", seriesSubject(series));
+  // Every Series role may see who is coming: anyone with one has no need to
+  // ask to help.
+  const hasRole = ability.can("view_attendees", seriesSubject(series));
   const isFollowing = myFollow !== null;
 
   const [myAccessRequest, pendingAccessRequests] = await Promise.all([
@@ -86,7 +89,7 @@ export default async function SeriesDetailPage({ params }: Props) {
           resourceId={series.id}
           resourceName={series.name}
           isAuthenticated={!!userId}
-          hasContributorAccess={canAddSession}
+          hasContributorAccess={hasRole}
           myRequest={myAccessRequest ?? null}
           pendingCount={pendingAccessRequests.length}
           isApprover={canManageHelpers}

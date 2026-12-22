@@ -2,6 +2,7 @@ import { subject } from "@casl/ability";
 import type { Church, Event, Organiser, Series } from "@prisma/client";
 import {
   buildAbility,
+  canCreateSomewhere,
   hasAnyGrant,
   isPlatformAdmin,
   type Action,
@@ -488,5 +489,21 @@ describe("subject-type checks mean 'somewhere'", () => {
         "Series"
       )
     ).toBe(false);
+  });
+});
+
+describe("canCreateSomewhere", () => {
+  it.each([
+    [{ church: [{ churchId: "c1", role: "CHURCH_TEAM" }] }, true],
+    [{ church: [{ churchId: "c1", role: "CHURCH_ADMIN" }] }, true],
+    [{ organiser: [{ organiserId: "o1", role: "ORGANISER_TEAM" }] }, true],
+    [{ isPlatformAdmin: true }, true],
+    [{ series: [{ seriesId: "s1", role: "SERIES_MANAGER" }] }, false],
+    [{ event: [{ eventId: "e1", role: "EVENT_MANAGER" }] }, false],
+    [{}, false],
+  ] as const)("%j may create Events: %s", (g, expected) => {
+    const ability = as(g as Parameters<typeof grants>[0]);
+    expect(canCreateSomewhere(ability, "create_event")).toBe(expected);
+    expect(canCreateSomewhere(ability, "create_series")).toBe(expected);
   });
 });

@@ -43,7 +43,7 @@ import { grants, platformAdmin, signInAs } from "@/domains/roles/testing";
 
 const ids = (rows: Array<{ id: string }>) => rows.map((r) => r.id).sort();
 
-describe("Events the user may edit", () => {
+describe("Events the user works on", () => {
   it("Church manager manages every Event in their Church", async () => {
     signInAs(
       "u1",
@@ -69,6 +69,14 @@ describe("Events the user may edit", () => {
       grants({ event: [{ eventId: "e2", role: "EVENT_EDITOR" }] })
     );
     expect(ids((await getManageableEventsPaged(null)).items)).toEqual(["e2"]);
+  });
+
+  it("Event helper sees just that Event", async () => {
+    signInAs(
+      "u1",
+      grants({ event: [{ eventId: "e1", role: "EVENT_HELPER" }] })
+    );
+    expect(ids((await getManageableEventsPaged(null)).items)).toEqual(["e1"]);
   });
 
   it("the Church team manages nothing they have no Creator Grant on", async () => {

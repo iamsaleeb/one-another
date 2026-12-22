@@ -24,6 +24,7 @@ import {
 import {
   accountDeleted,
   attendEvent,
+  cancelEvent,
   saveEventForUser,
   unattendEvent,
   unsaveEventForUser,
@@ -186,6 +187,58 @@ describe("attendEvent", () => {
       ])
     );
     expect(staleTags()).not.toContain("events-list");
+  });
+
+  describe("racing a cancel", () => {
+    const admin = () =>
+      as("admin", { church: [{ churchId: "c1", role: "CHURCH_ADMIN" }] });
+
+    // Holds the Event row while both start, so they queue on lockEvent in
+    // this order, then lets them go.
+    async function queuedOnEvent(
+      first: () => Promise<unknown>,
+      second: () => Promise<unknown>
+    ): Promise<unknown[]> {
+      let started: Promise<unknown[]> = Promise.resolve([]);
+      await prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT 1 FROM events WHERE id = 'e1' FOR UPDATE`;
+        const a = first();
+        await new Promise((r) => setTimeout(r, 200));
+        const b = second();
+        await new Promise((r) => setTimeout(r, 200));
+        started = Promise.all([a, b]);
+      });
+      return started;
+    }
+
+    it("refuses a join that waited behind the cancel", async () => {
+      const [cancelled, joined] = await queuedOnEvent(
+        () => cancelEvent("e1", "Rain", admin()),
+        () => attendEvent("e1", {}, as("u1"))
+      );
+
+      expect(cancelled).toEqual({});
+      expect(joined).toEqual({ error: "This event has been cancelled." });
+      expect(await attendees()).toEqual([]);
+    });
+
+    it("keeps a join that got in first in the cancelled Event's Audience", async () => {
+      const [joined, cancelled] = await queuedOnEvent(
+        () => attendEvent("e1", {}, as("u1")),
+        () => cancelEvent("e1", "Rain", admin())
+      );
+
+      expect(joined).toEqual({});
+      expect(cancelled).toEqual({});
+      // Still registered, so the cancellation notice reaches them.
+      expect(await audienceIds(prisma, "e1")).toEqual(["u1"]);
+      expect(
+        await prisma.event.findUniqueOrThrow({
+          where: { id: "e1" },
+          select: { cancelledAt: true },
+        })
+      ).toEqual({ cancelledAt: expect.any(Date) });
+    });
   });
 });
 

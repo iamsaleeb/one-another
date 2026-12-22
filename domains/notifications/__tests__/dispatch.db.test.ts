@@ -155,4 +155,45 @@ describe("dispatchPending", () => {
 
     expect(await enqueuedAt(t.id)).toEqual(later);
   });
+
+  it("sends the rest when unmarking a failed trigger fails too", async () => {
+    // More than one batch, the failing trigger first.
+    const triggers = [];
+    for (let i = 0; i < 25; i++)
+      triggers.push(await make(`e${i}`, { fireAt: at(i * 1000) }));
+    const [bad, ...rest] = triggers;
+    const { transport, sent } = fakeTransport((id) => id === bad.id);
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
+    // The database refuses to unmark it.
+    await prisma.$executeRawUnsafe(`
+      CREATE FUNCTION refuse_unmark() RETURNS trigger AS $$
+      BEGIN
+        IF NEW.enqueued_at IS NULL AND NEW.key = 'e0' THEN
+          RAISE EXCEPTION 'unmark refused';
+        END IF;
+        RETURN NEW;
+      END $$ LANGUAGE plpgsql`);
+    await prisma.$executeRawUnsafe(`
+      CREATE TRIGGER refuse_unmark BEFORE UPDATE ON notification_triggers
+      FOR EACH ROW EXECUTE FUNCTION refuse_unmark()`);
+
+    try {
+      expect(await dispatchPending(transport, NOW)).toEqual({
+        dispatched: 24,
+      });
+    } finally {
+      await prisma.$executeRawUnsafe(
+        "DROP TRIGGER refuse_unmark ON notification_triggers"
+      );
+      await prisma.$executeRawUnsafe("DROP FUNCTION refuse_unmark()");
+    }
+
+    expect(sent.map((s) => s.m.triggerId).sort()).toEqual(
+      rest.map((t) => t.id).sort()
+    );
+    expect(error).toHaveBeenCalledWith(
+      `Failed to unmark notification trigger ${bad.id}:`,
+      expect.anything()
+    );
+  });
 });

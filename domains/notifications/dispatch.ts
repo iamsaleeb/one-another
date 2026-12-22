@@ -67,16 +67,26 @@ export async function dispatchPending(
     } catch (err) {
       console.error(`Failed to dispatch notification trigger ${t.id}:`, err);
       // Only this run's mark: a trigger moved or claimed again since is not
-      // this run's to unmark.
-      await prisma.notificationTrigger.updateMany({
-        where: { id: t.id, enqueuedAt: now },
-        data: { enqueuedAt: null },
-      });
+      // this run's to unmark. If unmarking fails too, the trigger waits for
+      // the sweeper's overdue pass; the rest of the batch still goes out.
+      try {
+        await prisma.notificationTrigger.updateMany({
+          where: { id: t.id, enqueuedAt: now },
+          data: { enqueuedAt: null },
+        });
+      } catch (resetErr) {
+        console.error(
+          `Failed to unmark notification trigger ${t.id}:`,
+          resetErr
+        );
+      }
     }
   }
 
   for (let i = 0; i < claimed.length; i += CONCURRENCY) {
-    await Promise.all(claimed.slice(i, i + CONCURRENCY).map(dispatch));
+    // Settled, not all: one trigger's failure must not strand the rest,
+    // which are already marked and would otherwise wait for their fire time.
+    await Promise.allSettled(claimed.slice(i, i + CONCURRENCY).map(dispatch));
   }
   return { dispatched };
 }
@@ -84,13 +94,18 @@ export async function dispatchPending(
 // Dispatches once the response is done, which is after the caller's
 // transaction has committed; a rolled-back one leaves nothing to find.
 // Outside a request (scripts, tests) there is nothing to wait for and `after`
-// throws: the sweeper dispatches instead.
+// throws: the sweeper dispatches instead. Any other failure (no waitUntil, a
+// broken request context) is a deployment fault and must not pass silently.
 export function requestDispatch(): void {
   try {
     after(() => dispatchPending());
   } catch (err) {
-    if (err instanceof Error && err.message.includes("outside a request scope"))
+    // The message thrown by next/dist/server/after/after.js.
+    if (
+      err instanceof Error &&
+      err.message.includes("`after` was called outside a request scope")
+    )
       return;
-    console.error("Failed to schedule notification dispatch:", err);
+    throw err;
   }
 }

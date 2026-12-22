@@ -27,7 +27,8 @@ export interface Transport {
 }
 
 // The queue's longest retention. A message's delay may not exceed its
-// retention, and the default (a day) is shorter than dispatch's seven days.
+// retention, and the default (a day) is shorter than dispatch's six-day
+// horizon; the day left over is room for retries.
 const RETENTION_SECONDS = 7 * 24 * 60 * 60;
 
 const vercelQueues: Transport = {

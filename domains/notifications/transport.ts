@@ -1,5 +1,6 @@
 import "server-only";
-import { send, type RetryHandler } from "@vercel/queue";
+import type { RetryHandler } from "@vercel/queue";
+import { send } from "./queue-client";
 
 export const TOPICS = {
   triggers: "notification-triggers",

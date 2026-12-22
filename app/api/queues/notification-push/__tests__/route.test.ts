@@ -1,13 +1,14 @@
 /**
  * @jest-environment node
  */
-import { handleCallback, type MessageMetadata } from "@vercel/queue";
+import type { MessageMetadata } from "@vercel/queue";
+import { handleCallback } from "@/domains/notifications/queue-client";
 import { deliverPush } from "@/domains/notifications/push-delivery";
 import { consumerRetry } from "@/domains/notifications/transport";
 import { POST } from "../route";
 
 // The route is the handler itself, so a test calls it with a message.
-jest.mock("@vercel/queue", () => ({
+jest.mock("@/domains/notifications/queue-client", () => ({
   handleCallback: jest.fn((handler: unknown) => handler),
 }));
 jest.mock("@/domains/notifications/push-delivery", () => ({

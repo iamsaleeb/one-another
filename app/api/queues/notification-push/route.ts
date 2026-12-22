@@ -1,4 +1,4 @@
-import { handleCallback } from "@vercel/queue";
+import { handleCallback } from "@/domains/notifications/queue-client";
 import { deliverPush } from "@/domains/notifications/push-delivery";
 import {
   consumerRetry,

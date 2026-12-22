@@ -1,11 +1,12 @@
 /**
  * @jest-environment node
  */
-jest.mock("@vercel/queue", () => ({ send: jest.fn() }));
+jest.mock("../queue-client", () => ({ send: jest.fn() }));
 jest.mock("../fan-out", () => ({ fanOut: jest.fn() }));
 jest.mock("../push-delivery", () => ({ deliverPush: jest.fn() }));
 
-import { send, type MessageMetadata } from "@vercel/queue";
+import type { MessageMetadata } from "@vercel/queue";
+import { send } from "../queue-client";
 import { fanOut } from "../fan-out";
 import { deliverPush } from "../push-delivery";
 import { consumerRetry, getTransport, TOPICS } from "../transport";

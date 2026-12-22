@@ -1,4 +1,4 @@
-import { handleCallback } from "@vercel/queue";
+import { handleCallback } from "@/domains/notifications/queue-client";
 import { dispatchPending } from "@/domains/notifications/dispatch";
 import { fanOut } from "@/domains/notifications/fan-out";
 import {

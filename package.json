@@ -70,6 +70,9 @@
     "test-exclude": {
       "minimatch": "^11.0.19"
     },
+    "@vercel/queue": {
+      "minimatch": "^11.0.19"
+    },
     "mysql2": "^3.27.0",
     "parse5": "^8.1.1",
     "plist": "^5.0.1"

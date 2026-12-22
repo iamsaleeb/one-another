@@ -24,13 +24,16 @@ export async function trigger<T extends NotificationType>(
     throw new Error(
       `Invalid ${input.type} trigger data: ${parsed.error.message}`
     );
-  const fireAt = input.fireAt ?? new Date();
+  // Bound, not now(): the column has no time zone, and now() would be read
+  // in the session's, where Prisma writes UTC.
+  const now = new Date();
+  const fireAt = input.fireAt ?? now;
 
   await tx.$executeRaw`
     INSERT INTO notification_triggers AS t
       (id, type, key, data, fire_at, updated_at)
     VALUES (${randomUUID()}, ${input.type}::notification_type, ${input.key},
-      ${JSON.stringify(parsed.data)}::jsonb, ${fireAt}, now())
+      ${JSON.stringify(parsed.data)}::jsonb, ${fireAt}, ${now})
     ON CONFLICT (type, key) DO UPDATE SET
       data = EXCLUDED.data,
       fire_at = EXCLUDED.fire_at,
@@ -42,7 +45,7 @@ export async function trigger<T extends NotificationType>(
         THEN t.enqueued_at END,
       fired_at = NULL,
       withdrawn_at = NULL,
-      updated_at = now()`;
+      updated_at = ${now}`;
 
   requestDispatch();
 }

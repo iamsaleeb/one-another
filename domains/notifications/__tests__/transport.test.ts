@@ -15,18 +15,26 @@ const message = {
   generation: 0,
   fireAt: "2030-06-01T08:00:00.000Z",
 };
-const key = "t1:0:2030-06-01T08:00:00.000Z";
+// As dispatch makes it: one claim of one fireAt of one generation.
+const key = "t1:0:2030-06-01T08:00:00.000Z:2030-05-31T08:00:00.000Z";
 
-const original = process.env.VERCEL;
-beforeEach(() => jest.clearAllMocks());
+const ENV = ["VERCEL", "VERCEL_DEPLOYMENT_ID"] as const;
+const original = Object.fromEntries(ENV.map((k) => [k, process.env[k]]));
+beforeEach(() => {
+  jest.clearAllMocks();
+  for (const k of ENV) delete process.env[k];
+});
 afterEach(() => {
-  if (original === undefined) delete process.env.VERCEL;
-  else process.env.VERCEL = original;
+  for (const k of ENV) {
+    if (original[k] === undefined) delete process.env[k];
+    else process.env[k] = original[k];
+  }
 });
 
-describe("on Vercel", () => {
+describe("on a Vercel deployment", () => {
   beforeEach(() => {
     process.env.VERCEL = "1";
+    process.env.VERCEL_DEPLOYMENT_ID = "dpl_123";
   });
 
   it("sends through Vercel Queues", async () => {
@@ -49,8 +57,13 @@ describe("on Vercel", () => {
 });
 
 describe("off Vercel", () => {
-  beforeEach(() => {
-    delete process.env.VERCEL;
+  // `vercel env pull` writes VERCEL=1 into .env.local; that is still local.
+  it("stays in-process with only the pulled VERCEL flag", async () => {
+    process.env.VERCEL = "1";
+    await getTransport().sendPush({ deliveryIds: ["d1"] });
+
+    expect(deliverPush).toHaveBeenCalledWith(["d1"]);
+    expect(send).not.toHaveBeenCalled();
   });
 
   it("fans out a due trigger in-process, pushing the same way", async () => {

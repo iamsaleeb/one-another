@@ -62,8 +62,11 @@ const inline: Transport = {
   },
 };
 
+// Keyed as @vercel/queue keys its own sends: on the deployment id, which only
+// a deployed function has. VERCEL alone is no sign: `vercel env pull` writes
+// it into .env.local.
 export function getTransport(): Transport {
-  return process.env.VERCEL ? vercelQueues : inline;
+  return process.env.VERCEL_DEPLOYMENT_ID ? vercelQueues : inline;
 }
 
 // Both consumers' retry: backoff from 10s up to five minutes, then the

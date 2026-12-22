@@ -103,7 +103,10 @@ export function requestDispatch(): void {
   try {
     after(() => dispatchPending());
   } catch (err) {
-    // The message thrown by next/dist/server/after/after.js.
+    // Matches the message thrown in next/dist/server/after/after.js. If a
+    // Next upgrade rewords it, "commits outside a request, where dispatch
+    // cannot be scheduled" in __tests__/triggers.db.test.ts fails: it calls
+    // the real `after`.
     if (
       err instanceof Error &&
       err.message.includes("`after` was called outside a request scope")

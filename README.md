@@ -256,7 +256,7 @@ To run it once in production, use `vercel schedules invoke notification-sweeper`
 
 ### Local development
 
-Off Vercel there is no queue, so queued work runs in-process as soon as the request that caused it finishes. A delayed trigger, such as a reminder, can't be held: it is sent only when you run the sweeper 15 minutes or more after it was due. Send the headers the scheduler would:
+Outside a Vercel deployment (a pulled `.env.local` included) there is no queue, so queued work runs in-process as soon as the request that caused it finishes. A delayed trigger, such as a reminder, can't be held, and nothing runs the sweeper locally: once it is due, run the sweeper by hand to send it (it picks up a trigger 15 minutes after it was due). Send the headers the scheduler would:
 
 ```powershell
 Invoke-RestMethod -Method Post -Uri "http://localhost:3000/api/cron/notification-sweeper" -Headers @{

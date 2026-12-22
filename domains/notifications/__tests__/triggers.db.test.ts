@@ -63,6 +63,27 @@ describe("trigger", () => {
     expect(fireAt.getTime()).toBeLessThanOrEqual(Date.now());
   });
 
+  // updated_at is a UTC timestamp, as Prisma writes them, whatever the
+  // session's time zone.
+  it("stamps updatedAt in UTC on insert and on update", async () => {
+    const inZone = (zone: string) =>
+      prisma.$transaction(async (tx) => {
+        await tx.$executeRawUnsafe(`SET LOCAL TIME ZONE '${zone}'`);
+        await trigger(tx, {
+          type: "EVENT_CANCELLED",
+          key: "e1",
+          data: { eventId: "e1" },
+        });
+      });
+    for (const zone of ["Pacific/Kiritimati", "America/Adak"]) {
+      const before = Date.now();
+      await inZone(zone);
+      const { updatedAt } = await row("e1");
+      expect(updatedAt.getTime()).toBeGreaterThanOrEqual(before);
+      expect(updatedAt.getTime()).toBeLessThanOrEqual(Date.now());
+    }
+  });
+
   it("revives a fired row as a new generation", async () => {
     await fired("e1", []);
     const at = soon();

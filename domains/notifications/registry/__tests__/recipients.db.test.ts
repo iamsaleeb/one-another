@@ -16,6 +16,8 @@ import { REGISTRY, definitionOf } from "..";
 const START = new Date("2027-01-02T09:00:00.000Z");
 
 // c1 ── s1 ── e2      c1 ── e1
+afterEach(() => jest.restoreAllMocks());
+
 beforeEach(async () => {
   await Promise.all(["admin", "u1", "u2", "u3"].map((id) => makeUser(id)));
   await makeChurch("c1");
@@ -59,6 +61,19 @@ describe("EVENT_REMINDER", () => {
   it("reaches those whose offset is this one, 2 hours by default", async () => {
     expect((await recipients()).sort()).toEqual(["u1", "u2"]);
     expect(await recipients({ hours: 24 })).toEqual(["u3"]);
+  });
+
+  it("gives a preference with no config the default offset", async () => {
+    await makeUser("u4");
+    await attend("e1", "u4");
+    await prisma.notificationPreference.create({
+      data: { userId: "u4", type: "EVENT_REMINDER" },
+    });
+    expect((await recipients()).sort()).toEqual(["u1", "u2", "u4"]);
+  });
+
+  it("reaches nobody once the Event is gone", async () => {
+    expect(await recipients({ eventId: "gone" })).toEqual([]);
   });
 
   it.each([
@@ -252,6 +267,5 @@ describe("pushDisabled", () => {
         { userId: "u3", type: "EVENT_CANCELLED" },
       ])
     ).toEqual(new Set(["u1:EVENT_CANCELLED", "u2:EVENT_CANCELLED"]));
-    jest.restoreAllMocks();
   });
 });

@@ -83,7 +83,7 @@ function stillMatters(): Prisma.AccessRequestWhereInput {
 // Which requests wait on the user, or null when none can.
 //
 // A platform admin may review anything, but is asked only when nobody else
-// can (see reviewerIds in domains/roles/access.ts); they are shown just the
+// can (see reviewerIds in domains/roles/reviewers.ts); they are shown just the
 // requests they were asked about, so the hub agrees with their notifications.
 //
 // Anyone else sees what their Grants let them review. Each level is sent only

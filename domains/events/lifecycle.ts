@@ -23,6 +23,7 @@ import {
   queueNotificationForUsers,
   syncEventReminders,
 } from "@/domains/notifications/queue";
+import { audienceIds } from "./audience";
 import { categoryChoiceError, getCategory } from "./categories";
 import {
   belongsToChurch,
@@ -246,32 +247,6 @@ async function findForAction<S extends Prisma.EventSelect>(
 
 const seriesSessionKey = (seriesId: string, eventId: string) =>
   `${seriesId}:${eventId}`;
-
-// Who hears about an Event (see Audience in GLOSSARY.md): its Attendees, those
-// who saved it, and the followers of its Series. With `userId`, just whether
-// that user does.
-async function audienceIds(
-  db: Db,
-  eventId: string,
-  userId?: string
-): Promise<string[]> {
-  const users = await db.user.findMany({
-    where: {
-      ...(userId ? { id: userId } : {}),
-      OR: [
-        { eventAttendances: { some: { eventId } } },
-        { savedEvents: { some: { eventId } } },
-        {
-          seriesFollows: {
-            some: { series: { events: { some: { id: eventId } } } },
-          },
-        },
-      ],
-    },
-    select: { id: true },
-  });
-  return users.map((u) => u.id);
-}
 
 async function registrationsBecomeSaves(db: Db, eventId: string) {
   const attendees = await db.eventAttendee.findMany({

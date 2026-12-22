@@ -5,7 +5,7 @@
 //
 // Runs after the main seed, and finds what it needs by email, name and title.
 // Who reviews a request is worked out with the app's own rules (the Ability's
-// manage_people), the way reviewerIds does in domains/roles/access.ts,
+// manage_people), the way reviewerIds does in domains/roles/reviewers.ts,
 // so the seeded notifications reach the people the app itself would notify.
 
 import type {

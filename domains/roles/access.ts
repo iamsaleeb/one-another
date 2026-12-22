@@ -23,22 +23,16 @@ import { askingKey } from "@/domains/access-requests/lib/asking-key";
 import { takesHelpers } from "@/domains/events/lib/helpers-wanted";
 import { requesterName } from "@/domains/access-requests/lib/labels";
 import {
-  buildAbility,
-  churchSubject,
-  eventSubject,
   newEventSubject,
-  organiserSubject,
   seriesSubject,
   type Action,
   type AppAbility,
 } from "./lib/ability";
-import { loadGrants } from "./lib/grants";
 import {
   grantKey,
   highestRole,
   grantRow,
   lowestRole,
-  onAnyOf,
   rank,
   requestKey,
   RESOURCE_IDS_SELECT,
@@ -46,9 +40,10 @@ import {
   resourceColumn,
   resourceIdOf,
   type AccessResource,
-  type ResourceIds,
 } from "./lib/roles";
+import { subjectOf, type Subject } from "./lib/subject";
 import { resolveWrite, type WriteOptions } from "./lib/scoped-writes";
+import { resourceName, reviewerIds } from "./reviewers";
 
 // Grants and Access requests (see GLOSSARY.md). Every Grant the app gives or
 // takes away goes through here, so the rules hold everywhere: granting never
@@ -73,47 +68,6 @@ const LOWEST_ROLE_CAPABILITY: Record<ResourceType, Action> = {
 
 // ---------------------------------------------------------------------------
 // Resources and their Grant rows
-
-async function subjectOf(db: Db, r: AccessResource) {
-  switch (r.type) {
-    case "EVENT": {
-      const event = await db.event.findUnique({
-        where: { id: r.id },
-        select: {
-          id: true,
-          churchId: true,
-          organiserId: true,
-          seriesId: true,
-          isDraft: true,
-        },
-      });
-      return event && eventSubject(event);
-    }
-    case "SERIES": {
-      const series = await db.series.findUnique({
-        where: { id: r.id },
-        select: { id: true, churchId: true, organiserId: true },
-      });
-      return series && seriesSubject(series);
-    }
-    case "CHURCH": {
-      const church = await db.church.findUnique({
-        where: { id: r.id },
-        select: { id: true },
-      });
-      return church && churchSubject(church);
-    }
-    case "ORGANISER": {
-      const organiser = await db.organiser.findUnique({
-        where: { id: r.id },
-        select: { id: true, churchId: true },
-      });
-      return organiser && organiserSubject(organiser);
-    }
-  }
-}
-
-type Subject = NonNullable<Awaited<ReturnType<typeof subjectOf>>>;
 
 // The resource, if `ability` may choose its people.
 async function managed(
@@ -209,88 +163,9 @@ function resourceOf(
 
 // Each asking (see askingKey) is news once.
 
-async function nameOf(db: Db, r: AccessResource): Promise<string> {
-  switch (r.type) {
-    case "EVENT":
-      return (
-        (
-          await db.event.findUnique({
-            where: { id: r.id },
-            select: { title: true },
-          })
-        )?.title ?? "an event"
-      );
-    case "SERIES":
-      return (
-        (
-          await db.series.findUnique({
-            where: { id: r.id },
-            select: { name: true },
-          })
-        )?.name ?? "a series"
-      );
-    case "CHURCH":
-      return (
-        (
-          await db.church.findUnique({
-            where: { id: r.id },
-            select: { name: true },
-          })
-        )?.name ?? "a church"
-      );
-    case "ORGANISER":
-      return (
-        (
-          await db.organiser.findUnique({
-            where: { id: r.id },
-            select: { name: true },
-          })
-        )?.name ?? "an organiser"
-      );
-  }
-}
-
-// Everyone who may choose the resource's people, other than the requester:
-// candidates hold a Grant on it or on the Series, Organiser or Church above
-// it, and the Ability decides. Platform admins hear only when nobody else can
-// review.
-async function reviewerIds(
-  db: Db,
-  r: AccessResource,
-  subject: Subject,
-  requesterId: string
-): Promise<string[]> {
-  // The resource and those above it: a Grant on any of them may reach it.
-  const chain = {
-    ...(subject as Partial<ResourceIds>),
-    ...resourceColumn(r),
-  };
-
-  const candidates = await db.user.findMany({
-    where: {
-      id: { not: requesterId },
-      grants: { some: { OR: onAnyOf(chain) } },
-    },
-    select: { id: true },
-  });
-  const reviewers: string[] = [];
-  for (const { id } of candidates) {
-    if (buildAbility(await loadGrants(id)).can("manage_people", subject))
-      reviewers.push(id);
-  }
-  if (reviewers.length > 0) return reviewers;
-
-  const admins = await db.platformRoleAssignment.findMany({
-    where: { role: "PLATFORM_ADMIN", userId: { not: requesterId } },
-    select: { userId: true },
-  });
-  return admins.map((a) => a.userId);
-}
-
 async function notifyReviewers(
   db: Db,
   r: AccessResource,
-  subject: Subject,
   request: { id: string; updatedAt: Date; requesterId: string }
 ) {
   const [requester, name] = await Promise.all([
@@ -298,10 +173,10 @@ async function notifyReviewers(
       where: { id: request.requesterId },
       select: { name: true },
     }),
-    nameOf(db, r),
+    resourceName(db, r),
   ]);
   await queueNotificationForUsers(
-    await reviewerIds(db, r, subject, request.requesterId),
+    await reviewerIds(db, r, request.requesterId),
     {
       type: NotificationType.ROLE_REQUEST_RECEIVED,
       title: "New helper request",
@@ -337,7 +212,7 @@ async function notifyOutcome(
   decision: "APPROVED" | "DENIED",
   role: GrantRole
 ) {
-  const name = await nameOf(db, r);
+  const name = await resourceName(db, r);
   await queueNotification(
     {
       userId: request.requesterId,
@@ -449,7 +324,7 @@ export async function requestAccess(
       },
       select: { id: true, updatedAt: true, requesterId: true },
     });
-    await notifyReviewers(tx, resource, subject, request);
+    await notifyReviewers(tx, resource, request);
     return { resource, userId };
   });
 }

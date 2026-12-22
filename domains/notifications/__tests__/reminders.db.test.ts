@@ -313,7 +313,6 @@ it("attending writes no reminder", async () => {
   expect(await attendEvent("e2", {}, as("u1"))).toEqual({});
 
   expect(await prisma.notificationTrigger.count()).toBe(0);
-  expect(await prisma.legacyNotification.count()).toBe(0);
 });
 
 it("updating the reminder preference writes only the preference", async () => {
@@ -335,5 +334,4 @@ it("updating the reminder preference writes only the preference", async () => {
     }),
   ]);
   expect(await reminders()).toEqual(triggers);
-  expect(await prisma.legacyNotification.count()).toBe(0);
 });

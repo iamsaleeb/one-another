@@ -39,7 +39,6 @@ const CAMP_END = new Date("2030-06-03T15:00:00.000Z");
 // no Audience change writes one.
 async function expectNoReminderWrites() {
   expect(await prisma.notificationTrigger.count()).toBe(0);
-  expect(await prisma.legacyNotification.count()).toBe(0);
 }
 
 const attendees = (eventId = "e1") =>

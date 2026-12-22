@@ -649,7 +649,6 @@ describe("saveEvent", () => {
       expect(
         await prisma.event.findUniqueOrThrow({ where: { id: "e1" } })
       ).toMatchObject({ isDraft: true });
-      expect(await prisma.legacyNotification.count()).toBe(0);
       expect(await prisma.notificationTrigger.count()).toBe(0);
     });
 
@@ -728,7 +727,6 @@ describe("saveEvent", () => {
       expect(
         await prisma.event.findUniqueOrThrow({ where: { id: "e1" } })
       ).toMatchObject({ isDraft: true });
-      expect(await prisma.legacyNotification.count()).toBe(0);
       expect(await prisma.notificationTrigger.count()).toBe(0);
       expect(updateTag).not.toHaveBeenCalled();
     });

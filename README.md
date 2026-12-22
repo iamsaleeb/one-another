@@ -192,22 +192,20 @@ app/
   (auth)/         # Unauthenticated routes (login, register)
   api/
     auth/         # Auth.js route handler
+    cron/
+      notification-sweeper/  # POST — scheduled notification recovery
+    queues/       # Private queue consumers for notification triggers and pushes
     upload/       # POST — generate Vercel Blob client upload token
     push/
       register-token/  # POST — upsert device FCM token for authenticated user
-components/
-  push-notification-provider.tsx  # Capacitor permission + FCM token registration
-  notification-settings.tsx       # Per-user notification preference UI
+domains/
+  notifications/  # Triggers, type registry, delivery, preferences and their UI
 lib/
   actions/        # Server actions
-    notifications.ts  # Save/fetch notification preferences
   data/           # Data fetching helpers
   hooks/          # Custom React hooks
   validations/    # Zod schemas
   firebase-admin.ts        # Firebase Admin SDK singleton
-  notifications.ts         # FCM multicast send + stale token cleanup
-  schedule-notification.ts # Schedule / cancel ScheduledNotification rows
-  notification-types.ts    # Notification type keys and metadata
 scripts/
 prisma/
   schema.prisma   # Database schema
@@ -221,17 +219,24 @@ Push notifications are delivered via [Firebase Cloud Messaging (FCM)](https://fi
 ### How it works
 
 1. **Token registration** — When the app opens on a native device, `PushNotificationProvider` requests permission and registers with FCM. The FCM token is sent to `/api/push/register-token` and stored in the `PushToken` table.
-2. **Scheduling** — Server actions write rows to the `ScheduledNotification` table when users attend events. Each row contains the user ID, notification type, scheduled time, and message payload.
-3. **Delivery** — A daily Vercel Schedule calls the private function `app/api/cron/process-notifications`. The handler checks the user's opt-out preferences and sends via `firebase-admin` `sendEachForMulticast`.
-4. **Stale token cleanup** — Tokens that FCM rejects as invalid or unregistered are automatically deleted from the database.
+2. **Triggers** — When something happens, or falls due later, the change that causes it records a `NotificationTrigger` row in the same database transaction. A reminder is a trigger with a future time.
+3. **Fan-out** — The trigger goes on the `notification-triggers` [Vercel Queues](https://vercel.com/docs/queues) topic, delayed until it is due. Its consumer works out who should hear, adds an inbox item for each of them and puts their pushes on the `notification-push` topic.
+4. **Delivery** — The `notification-push` consumer checks the user's opt-out preferences and sends via `firebase-admin` `sendEachForMulticast`, retrying failures.
+5. **Stale token cleanup** — Tokens that FCM rejects as invalid or unregistered are automatically deleted from the database.
+
+The consumers are `app/api/queues/*`, declared as triggers in `vercel.json`.
 
 ### Notification types
 
-| Type                 | When sent                                                                             |
-| -------------------- | ------------------------------------------------------------------------------------- |
-| `EVENT_REMINDER`     | Before an event the user is attending (configurable: 1h, 2h, 4h, or 24h — default 2h) |
-| `NEW_SERIES_SESSION` | When a new session is added to a series the user follows                              |
-| `EVENT_CANCELLED`    | When an event the user is attending is cancelled                                      |
+Each type is defined in `domains/notifications/registry/`.
+
+| Type                    | When sent                                                                             |
+| ----------------------- | ------------------------------------------------------------------------------------- |
+| `EVENT_REMINDER`        | Before an event the user is attending (configurable: 1h, 2h, 4h, or 24h — default 2h) |
+| `NEW_SERIES_SESSION`    | When a new session is added to a series the user follows                              |
+| `EVENT_CANCELLED`       | When an event the user is attending is cancelled                                      |
+| `ROLE_REQUEST_RECEIVED` | When someone requests a role the user can review                                      |
+| `ROLE_REQUEST_OUTCOME`  | When the user's role request is approved or denied                                    |
 
 ### Firebase setup
 
@@ -243,32 +248,36 @@ Push notifications are delivered via [Firebase Cloud Messaging (FCM)](https://fi
 
 > **Important:** `FIREBASE_PRIVATE_KEY` must use literal `\n` for newlines in `.env.local`, not actual line breaks.
 
-### Scheduled delivery
+### Scheduled sweeper
 
-Notification delivery runs on a static [Vercel Schedule](https://vercel.com/docs/schedules), `process-notifications` in `vercel.json`, once a day at 00:00 UTC. Its function has the `schedule/v1beta` trigger, so on Vercel it has no public URL and only the scheduler can call it: there is no secret to configure. Schedules start active in production and inactive in preview and staging.
+A static [Vercel Schedule](https://vercel.com/docs/schedules), `notification-sweeper` in `vercel.json`, runs every 15 minutes. It queues triggers that have come within six days of being due (the queue keeps a message for seven), and re-sends triggers and pushes that are overdue because a message was lost. Its function has the `schedule/v1beta` trigger, so on Vercel it has no public URL and only the scheduler can call it: there is no secret to configure. Schedules start active in production and inactive in preview and staging.
 
-Until this runs more often, notifications can arrive up to a day late, in the inbox as well as by push, and a reminder for an event that has already started is not pushed.
+To run it once in production, use `vercel schedules invoke notification-sweeper`.
 
-To run it once in production, use `vercel schedules invoke process-notifications`. During local development, send the headers the scheduler would:
+### Local development
+
+Off Vercel there is no queue, so queued work runs in-process as soon as the request that caused it finishes. A delayed trigger, such as a reminder, can't be held: it is sent only when you run the sweeper 15 minutes or more after it was due. Send the headers the scheduler would:
 
 ```powershell
-Invoke-RestMethod -Method Post -Uri "http://localhost:3000/api/cron/process-notifications" -Headers @{
+Invoke-RestMethod -Method Post -Uri "http://localhost:3000/api/cron/notification-sweeper" -Headers @{
   "ce-specversion" = "1.0"
   "ce-type" = "com.vercel.schedule.v1beta"
   "ce-source" = "local"
   "ce-id" = "local"
   "ce-vssscheduledat" = (Get-Date).ToUniversalTime().ToString("o")
   "ce-vssscheduleid" = "local"
-  "ce-vssschedulename" = "process-notifications"
+  "ce-vssschedulename" = "notification-sweeper"
   "ce-vssnamespace" = "default"
   "ce-vssschedulesource" = "static"
-  "ce-vssexpression" = "0 0 * * *"
+  "ce-vssexpression" = "*/15 * * * *"
 }
 ```
 
+Pushes also need the Firebase credentials above. The inbox works without them.
+
 ### User preferences
 
-Users can opt out of individual notification types at **Profile → Notifications**. All notifications are enabled by default (opt-out model). A `NotificationPreference` row is only written when the user disables a type or saves a custom config (e.g. a non-default `EVENT_REMINDER` lead time); re-enabling with no custom config deletes the row. Preferences are checked at send time, so changes take effect immediately even for already-scheduled notifications.
+Users can opt out of the push for each notification type at **Profile → Notifications**; the inbox item still appears. All pushes are enabled by default (opt-out model). A `NotificationPreference` row is only written when the user disables a type or saves a custom config (e.g. a non-default `EVENT_REMINDER` lead time); re-enabling with no custom config deletes the row. Preferences are read when a notification goes out, so changes apply to reminders already scheduled.
 
 ## Mobile (Capacitor)
 

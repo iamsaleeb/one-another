@@ -1,16 +1,14 @@
 /**
  * @jest-environment node
  */
-import { processNotifications } from "@/domains/notifications/process";
+import { sweep } from "@/domains/notifications/sweep";
 import { POST } from "../route";
 
-jest.mock("@/domains/notifications/process", () => ({
-  processNotifications: jest.fn(),
-}));
+jest.mock("@/domains/notifications/sweep", () => ({ sweep: jest.fn() }));
 
-const mockProcess = jest.mocked(processNotifications);
+const mockSweep = jest.mocked(sweep);
 
-const URL = "http://localhost/api/cron/process-notifications";
+const URL = "http://localhost/api/cron/notification-sweeper";
 
 // What Vercel's scheduler sends
 const scheduleHeaders = {
@@ -20,34 +18,36 @@ const scheduleHeaders = {
   "ce-id": "execution-1",
   "ce-vssscheduledat": "2026-12-21T00:00:00.000Z",
   "ce-vssscheduleid": "schedule-1",
-  "ce-vssschedulename": "process-notifications",
+  "ce-vssschedulename": "notification-sweeper",
   "ce-vssnamespace": "default",
   "ce-vssschedulesource": "static",
-  "ce-vssexpression": "0 0 * * *",
+  "ce-vssexpression": "*/15 * * * *",
 };
 
 beforeEach(() => {
-  mockProcess.mockReset().mockResolvedValue({ processed: 0, failed: 0 });
+  mockSweep
+    .mockReset()
+    .mockResolvedValue({ redispatched: 0, dispatched: 0, repushed: 0 });
 });
 
-it("processes notifications when the schedule fires", async () => {
+it("sweeps when the schedule fires", async () => {
   const res = await POST(
     new Request(URL, { method: "POST", headers: scheduleHeaders })
   );
 
   expect(res.status).toBe(200);
-  expect(mockProcess).toHaveBeenCalledTimes(1);
+  expect(mockSweep).toHaveBeenCalledTimes(1);
 });
 
 it("rejects a request that is not a schedule run", async () => {
   const res = await POST(new Request(URL, { method: "POST" }));
 
   expect(res.status).toBe(400);
-  expect(mockProcess).not.toHaveBeenCalled();
+  expect(mockSweep).not.toHaveBeenCalled();
 });
 
-it("fails the run when processing throws", async () => {
-  mockProcess.mockRejectedValue(new Error("database down"));
+it("fails the run when the sweep throws", async () => {
+  mockSweep.mockRejectedValue(new Error("database down"));
 
   await expect(
     POST(new Request(URL, { method: "POST", headers: scheduleHeaders }))

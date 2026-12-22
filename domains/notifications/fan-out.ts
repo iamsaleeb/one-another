@@ -32,13 +32,16 @@ interface FannedOut {
   pushIds: string[];
 }
 
+// Handed back to dispatch: the message came too early.
+const REQUEUED = "requeued";
+
 export async function fanOut(
   m: TriggerMessage,
   transport: Transport = getTransport(),
   now = new Date()
-): Promise<{ notified: number }> {
+): Promise<{ notified: number; requeued?: true }> {
   const done = await prisma.$transaction(
-    async (tx): Promise<FannedOut | null> => {
+    async (tx): Promise<FannedOut | typeof REQUEUED | null> => {
       // Locked, then checked: withdraw() updates this row first, so it either
       // lands before (and this sees withdrawnAt) or waits for the commit (and
       // then withdraws the deliveries written here).
@@ -63,7 +66,7 @@ export async function fanOut(
           where: { id: t.id },
           data: { enqueuedAt: null },
         });
-        return null;
+        return REQUEUED;
       }
 
       const fire = () =>
@@ -128,6 +131,8 @@ export async function fanOut(
     { timeout: TX_TIMEOUT_MS }
   );
   if (!done) return { notified: 0 };
+  // The caller dispatches again, so it is not left for the sweeper.
+  if (done === REQUEUED) return { notified: 0, requeued: true };
 
   // Committed, so a failed send is not retried through the queue (the trigger
   // has fired): its deliveries stay PENDING for the sweeper to re-send.

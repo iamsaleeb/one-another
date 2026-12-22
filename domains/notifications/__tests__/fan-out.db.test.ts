@@ -190,7 +190,10 @@ describe("fanOut", () => {
     const t = await cancelled(["u1"], { fireAt: at(10 * 60_000) });
     const { transport, pushed } = fakeTransport();
 
-    expect(await fanOut(message(t), transport, NOW)).toEqual({ notified: 0 });
+    expect(await fanOut(message(t), transport, NOW)).toEqual({
+      notified: 0,
+      requeued: true,
+    });
 
     await expectNothingWritten(t.id);
     expect((await triggerRow(t.id)).enqueuedAt).toBeNull();

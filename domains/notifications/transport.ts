@@ -1,5 +1,5 @@
 import "server-only";
-import { send } from "@vercel/queue";
+import { send, type RetryHandler } from "@vercel/queue";
 
 export const TOPICS = {
   triggers: "notification-triggers",
@@ -44,6 +44,32 @@ const vercelQueues: Transport = {
   },
 };
 
+// Off Vercel (local dev, scripts) there are no Queues credentials, so the
+// consumers run in-process. A delay cannot be honoured: the trigger stays
+// marked and the sweeper sends it again once it is overdue. The imports are
+// lazy because fan-out imports this module. Run from dispatch, this is inside
+// an `after` callback, where fan-out's revalidateTag still has its request
+// and is flushed when the callbacks finish.
+const inline: Transport = {
+  async sendTrigger(m, { delaySeconds }) {
+    if (delaySeconds > 0) return;
+    const { fanOut } = await import("./fan-out");
+    await fanOut(m, inline);
+  },
+  async sendPush(m) {
+    const { deliverPush } = await import("./push-delivery");
+    await deliverPush(m.deliveryIds);
+  },
+};
+
 export function getTransport(): Transport {
-  return vercelQueues;
+  return process.env.VERCEL ? vercelQueues : inline;
 }
+
+// Both consumers' retry: backoff from 10s up to five minutes, then the
+// message is dropped. Each consumer's own state (an unfired trigger, a PENDING
+// delivery) is still there for the sweeper.
+export const consumerRetry: RetryHandler = (_e, meta) =>
+  meta.deliveryCount > 6
+    ? { acknowledge: true }
+    : { afterSeconds: Math.min(300, 2 ** meta.deliveryCount * 5) };

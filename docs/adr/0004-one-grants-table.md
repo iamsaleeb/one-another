@@ -8,7 +8,7 @@ All roles are one enum, `GrantRole`, and each role's name starts with the kind o
 
 Only a Church or an Organiser role creates. Each has a Team (`CHURCH_TEAM`, `ORGANISER_TEAM`), who create Events and Series there, and Admins (`CHURCH_ADMIN`, `ORGANISER_ADMIN`), who also edit it, choose its people and run everything in it. A Series or an Event has a Manager, an Editor and a Helper, on that one thing; a Series role is that role on every session in it, and a Series Manager adds sessions. Each role includes those below it, lowest first in `ROLES`.
 
-A Team role runs nothing on its own: whoever creates an Event or Series becomes its Manager (the Creator Grant), so a Team member runs what they made and nobody else's. Admins are Managers of everything under them without one. The two words differ on purpose: Admin is for a group of people and its profile, Manager for one Event or Series.
+A Team role runs nothing on its own: whoever creates an Event or Series becomes its Manager (the Creator Grant), so someone on the Team runs what they made and nobody else's. Admins are Managers of everything under them without one, as Series Managers are of its sessions. Moving a draft gives the mover the Creator Grant where it lands, so only someone who already runs it may move it. A Helper's rules carry `isDraft: false`: every check and query built from them leaves drafts out. The two words differ on purpose: Admin is for a group of people and its profile, Manager for one Event or Series.
 
 `domains/roles/lib/roles.ts` is the one place that knows the kinds of resource, their columns and their roles. What a role allows is not in the database: it is in `domains/roles/lib/ability.ts`, so it is typed, reviewed and tested like other code.
 

@@ -211,11 +211,7 @@ export function QuestionsForm({
                       className="flex flex-col gap-2"
                     >
                       {q.options.map((opt) => (
-                        <Field
-                          key={opt}
-                          orientation="horizontal"
-                          className="min-h-[44px]"
-                        >
+                        <Field key={opt} orientation="horizontal">
                           <RadioGroupItem value={opt} id={`${q.id}-${opt}`} />
                           <FieldLabel
                             htmlFor={`${q.id}-${opt}`}

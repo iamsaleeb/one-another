@@ -11,7 +11,7 @@ import {
 import {
   getAbility,
   getSessionUserId,
-  eventSubject,
+  newEventSubject,
   seriesSubject,
 } from "@/domains/roles";
 import { InfoField } from "@/components/info-field";
@@ -58,13 +58,13 @@ export default async function SeriesDetailPage({ params }: Props) {
   const canDelete = ability.can("delete", seriesSubject(series));
   const canAddSession = ability.can(
     "create",
-    eventSubject({
+    newEventSubject({
       churchId: series.churchId,
       organiserId: series.organiserId,
       seriesId: series.id,
     })
   );
-  const canManageHelpers = ability.can("manage_people", seriesSubject(series));
+  const canManagePeople = ability.can("manage_people", seriesSubject(series));
   // Every Series role may see who is coming: anyone with one has no need to
   // ask to help.
   const hasRole = ability.can("view_attendees", seriesSubject(series));
@@ -74,7 +74,7 @@ export default async function SeriesDetailPage({ params }: Props) {
     userId
       ? getMyRequestForResource("SERIES", series.id, userId)
       : Promise.resolve(null),
-    canManageHelpers
+    canManagePeople
       ? getPendingRequestsForResource("SERIES", series.id)
       : Promise.resolve([]),
   ]);
@@ -92,7 +92,7 @@ export default async function SeriesDetailPage({ params }: Props) {
           hasContributorAccess={hasRole}
           myRequest={myAccessRequest ?? null}
           pendingCount={pendingAccessRequests.length}
-          isApprover={canManageHelpers}
+          isApprover={canManagePeople}
         />
       </div>
 

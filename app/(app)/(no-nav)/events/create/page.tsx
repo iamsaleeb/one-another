@@ -3,7 +3,11 @@ import { EventWizard } from "./_components/event-wizard";
 import { PageHeader } from "@/components/page-header";
 import { getSeriesForEvent } from "@/domains/series/actions/data";
 import { getQuestionLibraryForUser } from "@/domains/events/questions/dal";
-import { eventSubject, getHostTargets, requireSignedIn } from "@/domains/roles";
+import {
+  newEventSubject,
+  getHostTargets,
+  requireSignedIn,
+} from "@/domains/roles";
 
 interface Props {
   searchParams: Promise<{ seriesId?: string; organiserId?: string }>;
@@ -28,7 +32,7 @@ export default async function CreateEventPage({ searchParams }: Props) {
       !series ||
       !ability.can(
         "create",
-        eventSubject({
+        newEventSubject({
           churchId: series.church.id,
           organiserId: series.organiserId,
           seriesId: series.id,

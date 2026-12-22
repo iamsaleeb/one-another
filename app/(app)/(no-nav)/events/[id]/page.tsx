@@ -102,13 +102,13 @@ export default async function EventDetailPage({ params }: Props) {
   const canDelete = event.isDraft && ability.can("delete", subject);
   const canCancel = ability.can("cancel", subject);
   const canViewAttendees = ability.can("view_attendees", subject);
-  const canManageStaff = ability.can("manage_people", subject);
+  const canManagePeople = ability.can("manage_people", subject);
 
   const [myAccessRequest, pendingAccessRequests] = await Promise.all([
     userId
       ? getMyRequestForResource("EVENT", id, userId)
       : Promise.resolve(null),
-    canManageStaff
+    canManagePeople
       ? getPendingRequestsForResource("EVENT", id)
       : Promise.resolve([]),
   ]);
@@ -137,7 +137,7 @@ export default async function EventDetailPage({ params }: Props) {
           hasContributorAccess={canEdit || canViewAttendees}
           myRequest={myAccessRequest ?? null}
           pendingCount={pendingAccessRequests.length}
-          isApprover={canManageStaff}
+          isApprover={canManagePeople}
           takesHelpers={takesHelpers(event)}
         />
       </div>

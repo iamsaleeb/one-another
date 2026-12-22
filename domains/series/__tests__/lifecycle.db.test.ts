@@ -90,7 +90,7 @@ describe("creating a Series", () => {
     );
   });
 
-  it("makes a team member the Manager of the Series they created", async () => {
+  it("makes someone on the Team the Manager of the Series they created", async () => {
     const team = as("u1", {
       church: [{ churchId: "c1", role: "CHURCH_TEAM" }],
     });

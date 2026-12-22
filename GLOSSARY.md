@@ -91,15 +91,15 @@ A Grant reaches down the hierarchy Church → Organiser → Series → Event: a 
 _Avoid_: inheritance
 
 **Access request**:
-A user asking to help with one Church, Organiser, Series or Event. Someone who may choose that resource's people approves or denies it (for an Event, that includes its Series' Managers). Approving gives the role the reviewer picks, the resource's lowest unless they pick another, and revoking takes back only the role it gave. An Event that has happened or was cancelled takes no new Access requests, and those still pending on it wait on nobody.
+A user asking to help with one Church, Organiser, Series or Event. Someone who may choose that resource's people approves or denies it (for an Event, that includes its Series' Managers). Approving gives the role the reviewer picks, the resource's lowest unless they pick another, and revoking takes back only the role it gave. A draft takes none (to anyone who can't edit it, it doesn't exist), nor does an Event that has happened or was cancelled, and those still pending on such an Event wait on nobody. While a request stands approved, its requester can't ask again.
 _Avoid_: approval, application
 
 **Helper**:
-The lowest role on a Series or an Event: sees who is coming and their answers, and nothing more. A resource's Helpers page lists everyone who asked to help with it, whatever role they were given.
+The lowest role on a Series or an Event: sees who is coming and their answers, and nothing more. Never a draft, which is only for those who may edit it. A resource's Helpers page lists everyone who asked to help with it, whatever role they were given.
 _Avoid_: staff, volunteer
 
 **Creator Grant**:
-Manager of the Event or Series a user creates (or the draft they move to another Church or Organiser), unless they are an Admin who already runs everything there. It is a normal Grant, so it can be removed or handed to someone else.
+Manager of the Event or Series a user creates (or the draft they move to another Church or Organiser), unless a role above already lets them run everything there: an Admin's, or a Series Manager's for a session. Only those who already run a draft (may choose its people) may move it, so an Editor never becomes Manager this way. It is a normal Grant, so it can be removed or handed to someone else.
 _Avoid_: ownership, owner (an Event's owner is its Owning Church)
 
 **Manage hub**:

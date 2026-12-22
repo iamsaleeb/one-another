@@ -3,7 +3,7 @@
 import {
   cancelAccessRequest,
   requestAccess,
-  revokeHelper,
+  revokeAccess,
   reviewAccessRequest,
 } from "@/domains/roles/access";
 import {
@@ -51,5 +51,5 @@ export async function revokeAccessAction(
   const parsed = RevokeAccessSchema.safeParse(input);
   if (!parsed.success) return { error: "Invalid input." };
 
-  return revokeHelper(parsed.data.requestId);
+  return revokeAccess(parsed.data.requestId);
 }

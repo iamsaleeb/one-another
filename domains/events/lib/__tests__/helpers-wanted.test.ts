@@ -7,7 +7,11 @@ const earlier = new Date("2030-05-31T10:00:00.000Z");
 
 const cases = [
   ["upcoming", { isDraft: false, datetime: later, cancelledAt: null }, true],
-  ["a draft", { isDraft: true, datetime: null, cancelledAt: null }, true],
+  [
+    "a draft, only for its editors",
+    { isDraft: true, datetime: null, cancelledAt: null },
+    false,
+  ],
   ["happened", { isDraft: false, datetime: earlier, cancelledAt: null }, false],
   [
     "cancelled",

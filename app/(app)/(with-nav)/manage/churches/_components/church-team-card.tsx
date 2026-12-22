@@ -32,7 +32,7 @@ import {
   type AddToTeamInput,
 } from "@/domains/churches/validations/churches";
 
-interface TeamMember {
+interface TeamPerson {
   id: string;
   name: string | null;
   email: string;
@@ -42,7 +42,7 @@ interface ChurchTeamCardProps {
   church: {
     id: string;
     name: string;
-    team: TeamMember[];
+    team: TeamPerson[];
   };
 }
 

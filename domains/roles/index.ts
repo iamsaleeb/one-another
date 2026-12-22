@@ -3,6 +3,7 @@ export {
   canCreateSomewhere,
   hasAnyGrant,
   eventSubject,
+  newEventSubject,
   seriesSubject,
   churchSubject,
   organiserSubject,

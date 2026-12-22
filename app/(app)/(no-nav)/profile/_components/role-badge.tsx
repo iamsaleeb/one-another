@@ -18,20 +18,23 @@ import {
 
 export type RoleBadgeRole = PlatformRole | RoleOn<"CHURCH">;
 
-const BADGE_LABELS: Record<RoleBadgeRole, string> = {
-  PLATFORM_ADMIN: "Platform Admin",
-  CHURCH_ADMIN: ROLE_LABELS.CHURCH_ADMIN,
-  CHURCH_TEAM: ROLE_LABELS.CHURCH_TEAM,
-};
-
-const BADGE_DESCRIPTIONS: Record<RoleBadgeRole, string> = {
-  PLATFORM_ADMIN: "Full access across all churches and events on the platform.",
-  CHURCH_ADMIN: `${ROLE_DESCRIPTIONS.CHURCH_ADMIN}.`,
-  CHURCH_TEAM: `${ROLE_DESCRIPTIONS.CHURCH_TEAM}, and runs the ones they create.`,
-};
+// A platform admin isn't a role on any resource, so it has its own words.
+function badgeText(role: RoleBadgeRole): {
+  label: string;
+  description: string;
+} {
+  return role === "PLATFORM_ADMIN"
+    ? {
+        label: "Platform Admin",
+        description:
+          "Full access across all churches and events on the platform.",
+      }
+    : { label: ROLE_LABELS[role], description: `${ROLE_DESCRIPTIONS[role]}.` };
+}
 
 export function RoleBadge({ role }: { role: RoleBadgeRole }) {
   const [open, setOpen] = useState(false);
+  const { label, description } = badgeText(role);
 
   return (
     <TooltipProvider>
@@ -43,11 +46,11 @@ export function RoleBadge({ role }: { role: RoleBadgeRole }) {
             onClick={() => setOpen((v) => !v)}
           >
             <Shield className="h-3 w-3" />
-            {BADGE_LABELS[role]}
+            {label}
           </Badge>
         </TooltipTrigger>
         <TooltipContent side="bottom" className="max-w-56 text-center">
-          {BADGE_DESCRIPTIONS[role]}
+          {description}
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>

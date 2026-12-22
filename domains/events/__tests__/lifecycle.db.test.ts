@@ -160,8 +160,9 @@ describe("createEvent", () => {
     expect(
       await prisma.event.findUniqueOrThrow({ where: { id: result.id } })
     ).toMatchObject({ churchId: "c1", seriesId: "s1" });
-    // A Series Grant is not enough to keep editing it, so it gets one.
-    expect(await prisma.grant.count()).toBe(1);
+    // The Series Manager already runs every session, so no Grant of its own
+    // that would outlive their Series role.
+    expect(await prisma.grant.count()).toBe(0);
   });
 
   it("refuses Series staff outside their Series", async () => {
@@ -1608,6 +1609,29 @@ describe("Organiser", () => {
     expect(await prisma.grant.findMany({ where: { eventId: "e1" } })).toEqual([
       expect.objectContaining({ userId: "creator", role: "EVENT_MANAGER" }),
     ]);
+  });
+
+  it("refuses a move by an Editor, who would become its Manager", async () => {
+    await makeEvent({
+      id: "e1",
+      churchId: "c1",
+      organiserId: "o1",
+      isDraft: true,
+    });
+    // May create as the Church, and edit e1, but not run it.
+    const editor = as("u1", {
+      church: [{ churchId: "c1", role: "CHURCH_TEAM" }],
+      event: [{ eventId: "e1", role: "EVENT_EDITOR" }],
+    });
+    expect(
+      await saveEvent("e1", input({ organiserId: null, isDraft: true }), editor)
+    ).toEqual({ error: "Unauthorised." });
+    expect(await organiserOf("e1")).toBe("o1");
+    expect(await prisma.grant.count({ where: { eventId: "e1" } })).toBe(0);
+    // ...while saving it where it is still works.
+    expect(
+      await saveEvent("e1", input({ organiserId: "o1", isDraft: true }), editor)
+    ).toEqual({});
   });
 
   it("refuses a draft moved where the mover may not create", async () => {

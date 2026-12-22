@@ -46,7 +46,7 @@ describe("My Organisers", () => {
     expect(ids(await getMyOrganisers("u9", admin))).toEqual(["o1", "o2"]);
   });
 
-  it("a Church team member sees none they don't belong to", async () => {
+  it("someone on a Church Team sees none they don't belong to", async () => {
     const manager = buildAbility(
       grants({ church: [{ churchId: "c1", role: "CHURCH_TEAM" }] })
     );

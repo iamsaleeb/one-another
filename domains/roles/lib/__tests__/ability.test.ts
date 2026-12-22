@@ -3,7 +3,7 @@ import type { Church, Event, Organiser, Series } from "@prisma/client";
 import {
   buildAbility,
   canCreateSomewhere,
-  eventSubject,
+  newEventSubject,
   hasAnyGrant,
   isPlatformAdmin,
   type Action,
@@ -328,12 +328,7 @@ describe("SERIES_HELPER on s1", () => {
     mayNot(
       ability,
       HELPER,
-      eventSubject({
-        churchId: "c1",
-        organiserId: null,
-        seriesId: "s1",
-        id: "e2",
-      })
+      newEventSubject({ churchId: "c1", organiserId: null, seriesId: "s1" })
     );
   });
 });

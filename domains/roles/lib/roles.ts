@@ -29,6 +29,14 @@ export type ResourceIds = Record<ResourceColumn, string | null>;
 
 const COLUMNS = Object.values(RESOURCE_COLUMN);
 
+// Every resource column, for a `select` on a Grant or an Access request.
+export const RESOURCE_IDS_SELECT = {
+  churchId: true,
+  organiserId: true,
+  seriesId: true,
+  eventId: true,
+} as const satisfies Record<ResourceColumn, true>;
+
 // Each resource's roles, lowest first. Each includes those below it. A Church
 // or an Organiser has a team, who create Events and Series there, and Admins,
 // who also run it. A Series or an Event has Managers, Editors and Helpers, on
@@ -55,14 +63,17 @@ export const ROLE_LABELS: Record<GrantRole, string> = {
 
 // What each role lets its holder do, in a line, for whoever gives it.
 export const ROLE_DESCRIPTIONS: Record<GrantRole, string> = {
-  CHURCH_ADMIN: "Runs the Church, its Organisers, Events and team",
-  CHURCH_TEAM: "Creates Events and Series hosted by the Church",
-  ORGANISER_ADMIN: "Runs the Organiser, its Events and team",
-  ORGANISER_TEAM: "Creates Events and Series for the Organiser",
+  CHURCH_ADMIN: "Runs the Church, its Organisers, Events and Team",
+  CHURCH_TEAM:
+    "Creates Events and Series hosted by the Church, and runs those they create",
+  ORGANISER_ADMIN: "Runs the Organiser, its Events and Team",
+  ORGANISER_TEAM:
+    "Creates Events and Series for the Organiser, and runs those they create",
   SERIES_MANAGER: "Runs the Series and every session in it",
   SERIES_EDITOR: "Edits the Series and its sessions",
   SERIES_HELPER: "Sees who is coming to each session",
-  EVENT_MANAGER: "Runs the Event: edits, publishes, cancels, chooses helpers",
+  EVENT_MANAGER:
+    "Runs the Event: edits, publishes, cancels, deletes, chooses its people",
   EVENT_EDITOR: "Edits the Event",
   EVENT_HELPER: "Sees who is coming and their answers",
 };

@@ -26,6 +26,7 @@ import {
   buildAbility,
   churchSubject,
   eventSubject,
+  newEventSubject,
   organiserSubject,
   seriesSubject,
   type Action,
@@ -40,6 +41,7 @@ import {
   onAnyOf,
   rank,
   requestKey,
+  RESOURCE_IDS_SELECT,
   ROLE_LABELS,
   resourceColumn,
   resourceIdOf,
@@ -60,9 +62,9 @@ interface Failure {
   error: string;
 }
 
-// What even the lowest role on a resource is for. A user who can already do
-// it, through any Grant, has nothing to ask for.
-const HELPER_CAPABILITY: Record<ResourceType, Action> = {
+// What even the lowest role on each kind of resource lets its holder do. A
+// user who can already do it there, through any Grant, has nothing to ask for.
+const LOWEST_ROLE_CAPABILITY: Record<ResourceType, Action> = {
   EVENT: "view_attendees",
   SERIES: "view_attendees",
   CHURCH: "create_event",
@@ -188,10 +190,7 @@ const REQUEST = {
   requesterId: true,
   status: true,
   resourceType: true,
-  eventId: true,
-  seriesId: true,
-  churchId: true,
-  organiserId: true,
+  ...RESOURCE_IDS_SELECT,
   grantedRole: true,
   updatedAt: true,
 } as const satisfies Prisma.AccessRequestSelect;
@@ -407,14 +406,17 @@ export async function requestAccess(
   return change(async (tx) => {
     const subject = await subjectOf(tx, resource);
     if (!subject) return { error: "Resource not found." };
-    if (ability.can(HELPER_CAPABILITY[resource.type], subject))
+    if (ability.can(LOWEST_ROLE_CAPABILITY[resource.type], subject))
       return { error: "You already have access to this resource." };
     if (resource.type === "EVENT") {
       const event = await tx.event.findUnique({
         where: { id: resource.id },
         select: { isDraft: true, datetime: true, cancelledAt: true },
       });
-      if (event && !takesHelpers(event))
+      // A draft is only for those who may edit it: to anyone else it doesn't
+      // exist, so asking about one says no more than a wrong id would.
+      if (!event || event.isDraft) return { error: "Resource not found." };
+      if (!takesHelpers(event))
         return { error: "This Event no longer takes helpers." };
     }
 
@@ -425,6 +427,10 @@ export async function requestAccess(
     });
     if (existing?.status === "PENDING")
       return { error: "You already have a pending request." };
+    // Asking anew would clear the role the approval gave, and with it the
+    // record revoking relies on.
+    if (existing?.status === "APPROVED")
+      return { error: "You already have access to this resource." };
 
     const request = await tx.accessRequest.upsert({
       where: key,
@@ -529,7 +535,7 @@ export async function reviewAccessRequest(
 // Takes back the Grant an approved Access request gave. A role it did not
 // give (held already, or a promotion since) is not the request's to take, so
 // it stays.
-export async function revokeHelper(
+export async function revokeAccess(
   requestId: string,
   opts?: WriteOptions
 ): Promise<Failure | Done> {
@@ -626,20 +632,25 @@ export async function removeGrant(
 }
 
 // The Creator Grant, given inside the Event or Series lifecycle's
-// transaction: the creator becomes its Manager, unless an Admin role above
-// already lets them run everything there. `home` is where it was created, as
-// the Ability sees it.
+// transaction: the creator becomes its Manager, unless a role above (an
+// Admin's, or a Series Manager's for a session) already lets them run
+// everything there, so no Grant outlives the role that made it redundant.
+// `home` is where it was created, as the Ability sees it.
 export async function grantCreator(
   tx: Db,
   ability: AppAbility,
   userId: string | null,
   created: AccessResource & { type: "EVENT" | "SERIES" },
-  home: { churchId: string; organiserId: string | null }
+  home: {
+    churchId: string;
+    organiserId: string | null;
+    seriesId?: string | null;
+  }
 ) {
   if (!userId) return;
   const where =
     created.type === "EVENT"
-      ? eventSubject({ ...home, seriesId: null })
+      ? newEventSubject({ ...home, seriesId: home.seriesId ?? null })
       : seriesSubject(home);
   if (ability.can("manage_people", where)) return;
   await raiseTo(tx, created, userId, highestRole(created.type), userId);

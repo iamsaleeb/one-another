@@ -26,7 +26,7 @@ import {
   removeGrant,
   requestAccess,
   reviewAccessRequest,
-  revokeHelper,
+  revokeAccess,
 } from "../access";
 import {
   ROLES,
@@ -148,6 +148,30 @@ describe("requestAccess", () => {
         await requestAccess({ type: "EVENT", id }, undefined, as("u1"))
       ).toEqual({ error: "This Event no longer takes helpers." });
     expect(await prisma.accessRequest.count()).toBe(0);
+  });
+
+  it("treats a draft as missing, naming nothing", async () => {
+    await makeEvent({ id: "draft", churchId: "c1", isDraft: true });
+    expect(
+      await requestAccess({ type: "EVENT", id: "draft" }, undefined, as("u1"))
+    ).toEqual({ error: "Resource not found." });
+    expect(await prisma.accessRequest.count()).toBe(0);
+    expect(await prisma.notification.count()).toBe(0);
+  });
+
+  it("refuses asking anew while approved, keeping the role it gave", async () => {
+    const id = await pendingRequest();
+    await reviewAccessRequest(id, "APPROVED", admin());
+    // The role went some other way; the approval still records it.
+    await prisma.grant.deleteMany({ where: { userId: "u1" } });
+
+    expect(await requestAccess(E1, undefined, as("u1"))).toEqual({
+      error: "You already have access to this resource.",
+    });
+    expect(await requestOf("u1")).toMatchObject({
+      status: "APPROVED",
+      grantedRole: "EVENT_HELPER",
+    });
   });
 
   it("refuses a second pending request", async () => {
@@ -315,7 +339,7 @@ describe("reviewAccessRequest", () => {
   });
 });
 
-describe("revokeHelper", () => {
+describe("revokeAccess", () => {
   async function helper() {
     const id = await pendingRequest();
     await reviewAccessRequest(id, "APPROVED", admin());
@@ -325,7 +349,7 @@ describe("revokeHelper", () => {
   it("takes back the Grant the request gave", async () => {
     const id = await helper();
 
-    expect(await revokeHelper(id, admin())).toEqual({});
+    expect(await revokeAccess(id, admin())).toEqual({});
 
     expect(await eventRole("u1")).toBeNull();
     expect((await requestOf("u1")).status).toBe("REVOKED");
@@ -335,7 +359,7 @@ describe("revokeHelper", () => {
     const id = await helper();
     await grant(E1, "u1", "EVENT_MANAGER", admin());
 
-    expect(await revokeHelper(id, admin())).toEqual({});
+    expect(await revokeAccess(id, admin())).toEqual({});
 
     expect(await eventRole("u1")).toBe("EVENT_MANAGER");
     expect((await requestOf("u1")).status).toBe("REVOKED");
@@ -348,7 +372,7 @@ describe("revokeHelper", () => {
     await reviewAccessRequest(id, "APPROVED", admin());
     expect((await requestOf("u1")).grantedRole).toBeNull();
 
-    expect(await revokeHelper(id, admin())).toEqual({});
+    expect(await revokeAccess(id, admin())).toEqual({});
 
     expect(await churchRole("u1")).toBe("CHURCH_TEAM");
     expect((await requestOf("u1")).status).toBe("REVOKED");
@@ -356,24 +380,24 @@ describe("revokeHelper", () => {
 
   it("takes back the Grant again after asking anew", async () => {
     const id = await helper();
-    await revokeHelper(id, admin());
+    await revokeAccess(id, admin());
     await requestAccess(E1, undefined, as("u1"));
     await reviewAccessRequest(id, "APPROVED", admin());
 
-    expect(await revokeHelper(id, admin())).toEqual({});
+    expect(await revokeAccess(id, admin())).toEqual({});
     expect(await eventRole("u1")).toBeNull();
   });
 
   it("refuses a request that is not approved", async () => {
     const id = await pendingRequest();
-    expect(await revokeHelper(id, admin())).toEqual({
+    expect(await revokeAccess(id, admin())).toEqual({
       error: "Access is not currently approved.",
     });
   });
 
   it("refuses someone who may not manage the Helpers", async () => {
     const id = await helper();
-    expect(await revokeHelper(id, as("u2"))).toEqual({
+    expect(await revokeAccess(id, as("u2"))).toEqual({
       error: "Unauthorised.",
     });
     expect(await eventRole("u1")).toBe("EVENT_HELPER");
@@ -489,7 +513,7 @@ describe("grantCreator", () => {
   const CHURCH_HOME = { churchId: "c1", organiserId: null };
   const O1_HOME = { churchId: "c1", organiserId: "o1" };
 
-  it("makes a team member Manager of the Event they created", async () => {
+  it("makes someone on the Team Manager of the Event they created", async () => {
     const { ability } = as("u1", {
       church: [{ churchId: "c1", role: "CHURCH_TEAM" }],
     });
@@ -497,7 +521,7 @@ describe("grantCreator", () => {
     expect(await eventRole("u1")).toBe("EVENT_MANAGER");
   });
 
-  it("makes a team member Manager of the Series they created", async () => {
+  it("makes someone on the Team Manager of the Series they created", async () => {
     const { ability } = as("u1", {
       organiser: [{ organiserId: "o1", role: "ORGANISER_TEAM" }],
     });
@@ -505,7 +529,7 @@ describe("grantCreator", () => {
     expect(await seriesRole("u1")).toBe("SERIES_MANAGER");
   });
 
-  it("makes a Series Manager Manager of the session they added", async () => {
+  it("gives a Series Manager nothing for a session, which they already run", async () => {
     const { ability } = as("u1", {
       series: [{ seriesId: "s1", role: "SERIES_MANAGER" }],
     });
@@ -514,9 +538,9 @@ describe("grantCreator", () => {
       ability,
       "u1",
       { type: "EVENT", id: "e2" },
-      CHURCH_HOME
+      { ...CHURCH_HOME, seriesId: "s1" }
     );
-    expect(await eventRole("u1", "e2")).toBe("EVENT_MANAGER");
+    expect(await prisma.grant.count({ where: { userId: "u1" } })).toBe(0);
   });
 
   it("gives nothing to an Admin, who runs everything there already", async () => {
@@ -736,7 +760,7 @@ describe("Helpers on an Organiser", () => {
     ).toEqual({});
     expect(await organiserRole("u1")).toBe("ORGANISER_TEAM");
 
-    expect(await revokeHelper(id, organiserManager())).toEqual({});
+    expect(await revokeAccess(id, organiserManager())).toEqual({});
     expect(await organiserRole("u1")).toBeNull();
   });
 

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
+import type { z } from "zod";
 import type { ResourceType } from "@prisma/client";
 import { CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -29,16 +29,15 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import {
-  ALL_ROLES,
   ROLES,
   ROLE_DESCRIPTIONS,
   ROLE_LABELS,
   lowestRole,
 } from "@/domains/roles/lib/roles";
 import { reviewRequestAction } from "@/domains/access-requests/actions/requests";
+import { approveFormSchema } from "@/domains/access-requests/validations/requests";
 
-const FormSchema = z.object({ role: z.enum(ALL_ROLES) });
-type FormValues = z.infer<typeof FormSchema>;
+type FormValues = z.infer<ReturnType<typeof approveFormSchema>>;
 
 interface Props {
   requestId: string;
@@ -57,7 +56,7 @@ export function ApproveDialog({
 }: Props) {
   const [open, setOpen] = useState(false);
   const form = useForm<FormValues>({
-    resolver: zodResolver(FormSchema),
+    resolver: zodResolver(approveFormSchema(resourceType)),
     defaultValues: { role: lowestRole(resourceType) },
   });
   const { isSubmitting } = form.formState;
@@ -107,11 +106,7 @@ export function ApproveDialog({
                   className="flex flex-col gap-2"
                 >
                   {ROLES[resourceType].map((role) => (
-                    <Field
-                      key={role}
-                      orientation="horizontal"
-                      className="min-h-[44px]"
-                    >
+                    <Field key={role} orientation="horizontal">
                       <RadioGroupItem value={role} id={`role-${role}`} />
                       <FieldContent>
                         <FieldLabel htmlFor={`role-${role}`}>

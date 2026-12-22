@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { prisma } from "@/lib/db";
 import type { GrantRole } from "@prisma/client";
-import { resourceIdOf } from "./roles";
+import { RESOURCE_IDS_SELECT, resourceIdOf } from "./roles";
 
 // One role the user holds. The role says which kind of resource the id names.
 export interface HeldGrant {
@@ -26,10 +26,7 @@ export const loadGrants = cache(async (userId: string): Promise<Grants> => {
       where: { userId },
       select: {
         role: true,
-        churchId: true,
-        organiserId: true,
-        seriesId: true,
-        eventId: true,
+        ...RESOURCE_IDS_SELECT,
       },
     }),
   ]);

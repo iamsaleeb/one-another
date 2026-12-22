@@ -168,11 +168,18 @@ export function buildAbility(grants: Grants | null): AppAbility {
 
 // Typed subjects. Each requires every field the rules read, so a record loaded
 // with a too-narrow `select` fails to compile instead of silently denying.
-// An Event without `id` asks "could a new Event be created here?".
 export function eventSubject(
-  event: Pick<Event, "churchId" | "organiserId" | "seriesId"> & { id?: string }
+  event: Pick<Event, "id" | "churchId" | "organiserId" | "seriesId" | "isDraft">
 ) {
   return subject("Event", event as Event);
+}
+
+// A place an Event could be: "could a new Event be created here?", or "may
+// this user choose the people of every Event here?".
+export function newEventSubject(
+  place: Pick<Event, "churchId" | "organiserId" | "seriesId">
+) {
+  return subject("Event", place as Event);
 }
 
 export function seriesSubject(

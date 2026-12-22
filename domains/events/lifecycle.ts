@@ -7,6 +7,7 @@ import { prisma, type Db } from "@/lib/db";
 import { isValidTimeZone } from "@/lib/datetime";
 import {
   eventSubject,
+  newEventSubject,
   type Action,
   type AppAbility,
 } from "@/domains/roles/lib/ability";
@@ -427,7 +428,7 @@ export async function createEvent(
       if (
         !ability.can(
           "create",
-          eventSubject({ churchId, organiserId, seriesId })
+          newEventSubject({ churchId, organiserId, seriesId })
         )
       )
         return { error: "Unauthorised." };
@@ -450,7 +451,7 @@ export async function createEvent(
         ability,
         userId,
         { type: "EVENT", id },
-        { churchId, organiserId }
+        { churchId, organiserId, seriesId }
       );
       if (!isDraft && seriesId) {
         await notifySeriesFollowers(tx, seriesId, n.fields.title, id);
@@ -535,26 +536,23 @@ export async function saveEvent(
 
       const moved =
         churchId !== existing.churchId || organiserId !== existing.organiserId;
+      // Moving a draft takes it from whoever runs it where it is, and makes
+      // the mover its Manager there (the Creator Grant). So only those who
+      // already run it (may choose its people) may move it: an Editor edits
+      // it where it is.
       if (
         moved &&
-        !ability.can(
-          "create",
-          eventSubject({ churchId, organiserId, seriesId })
-        )
+        (!ability.can("manage_people", eventSubject({ ...existing, id })) ||
+          !ability.can(
+            "create",
+            newEventSubject({ churchId, organiserId, seriesId })
+          ))
       )
         return { error: "Unauthorised." };
 
       if (
         publishing &&
-        !ability.can(
-          "publish",
-          eventSubject({
-            id,
-            churchId: existing.churchId,
-            organiserId: existing.organiserId,
-            seriesId: existing.seriesId,
-          })
-        )
+        !ability.can("publish", eventSubject({ ...existing, id }))
       )
         return { error: "Unauthorised." };
 
@@ -601,7 +599,7 @@ export async function saveEvent(
           ability,
           userId,
           { type: "EVENT", id },
-          { churchId, organiserId }
+          { churchId, organiserId, seriesId }
         );
 
       // With registration turned off the Event has no Attendees. Each one

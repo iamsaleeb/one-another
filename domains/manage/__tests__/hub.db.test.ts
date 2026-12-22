@@ -75,4 +75,37 @@ describe("Manage hub counts", () => {
       eventsAndSeries: 0,
     });
   });
+
+  it("count a Series helper's published sessions, never a draft one", async () => {
+    await makeEvent({
+      id: "session",
+      churchId: "c1",
+      organiserId: "o1",
+      seriesId: "s1",
+      isDraft: false,
+      datetime: at(1),
+      endDatetime: at(2),
+    });
+    await makeEvent({
+      id: "draft-session",
+      churchId: "c1",
+      organiserId: "o1",
+      seriesId: "s1",
+      isDraft: true,
+    });
+    const helper = as("member", {
+      series: [{ seriesId: "s1", role: "SERIES_HELPER" }],
+    });
+    // The Series and its published session.
+    expect((await getManageHub("member", helper.ability)).eventsAndSeries).toBe(
+      2
+    );
+    const editor = as("member", {
+      series: [{ seriesId: "s1", role: "SERIES_EDITOR" }],
+    });
+    // An editor sees the draft session too.
+    expect((await getManageHub("member", editor.ability)).eventsAndSeries).toBe(
+      3
+    );
+  });
 });

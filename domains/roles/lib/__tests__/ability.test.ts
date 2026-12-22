@@ -3,6 +3,7 @@ import type { Church, Event, Organiser, Series } from "@prisma/client";
 import {
   buildAbility,
   canCreateSomewhere,
+  eventSubject,
   hasAnyGrant,
   isPlatformAdmin,
   type Action,
@@ -28,8 +29,10 @@ const event = (
   id: string,
   churchId: string,
   seriesId: string | null = null,
-  organiserId: string | null = null
-) => subject("Event", { id, churchId, organiserId, seriesId } as Event);
+  organiserId: string | null = null,
+  isDraft = false
+) =>
+  subject("Event", { id, churchId, organiserId, seriesId, isDraft } as Event);
 
 type Subj = Parameters<AppAbility["can"]>[1];
 
@@ -318,6 +321,21 @@ describe("SERIES_HELPER on s1", () => {
     mayNot(ability, ["update"], S1);
     mayNot(ability, ["view_attendees"], E1, E3);
   });
+
+  it("never reaches a draft session", () => {
+    mayNot(ability, HELPER, event("draft", "c1", "s1", null, true));
+    // An Event whose draft state isn't known is denied, not assumed published.
+    mayNot(
+      ability,
+      HELPER,
+      eventSubject({
+        churchId: "c1",
+        organiserId: null,
+        seriesId: "s1",
+        id: "e2",
+      })
+    );
+  });
 });
 
 describe.each([
@@ -340,6 +358,12 @@ describe.each([
 
   it("can reach the Manage pages", () => {
     expect(hasAnyGrant(ability)).toBe(true);
+  });
+
+  it("reaches the Event while a draft only if it may edit it", () => {
+    const draft = event("e2", "c1", "s1", null, true);
+    if (allowed.includes("update")) may(ability, allowed, draft);
+    else mayNot(ability, HELPER, draft);
   });
 });
 

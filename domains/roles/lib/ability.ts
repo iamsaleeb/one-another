@@ -114,6 +114,12 @@ const ORGANISER_RULES = {
   },
 } satisfies Rules<"ORGANISER">;
 
+// A Helper sees who is coming and nothing more, so never a draft: a draft is
+// only for those who may edit it, and has nobody coming yet. Every check and
+// every query built from these rules (lists, counts, the responses page)
+// leaves drafts out for Helpers.
+const PUBLISHED = { isDraft: false } as const;
+
 // A Series role is that role on every session in the Series too. A Series
 // Manager adds its sessions.
 const SERIES_RULES = {
@@ -127,7 +133,7 @@ const SERIES_RULES = {
   },
   SERIES_HELPER: (can, seriesId) => {
     can(SERIES_HELPER, "Series", { id: seriesId });
-    can(EVENT_HELPER, "Event", { seriesId });
+    can(EVENT_HELPER, "Event", { seriesId, ...PUBLISHED });
   },
 } satisfies Rules<"SERIES">;
 
@@ -140,7 +146,7 @@ const EVENT_RULES = {
     can(EVENT_EDITOR, "Event", { id: eventId });
   },
   EVENT_HELPER: (can, eventId) => {
-    can(EVENT_HELPER, "Event", { id: eventId });
+    can(EVENT_HELPER, "Event", { id: eventId, ...PUBLISHED });
   },
 } satisfies Rules<"EVENT">;
 

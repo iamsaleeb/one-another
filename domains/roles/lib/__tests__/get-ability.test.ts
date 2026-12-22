@@ -34,6 +34,7 @@ const e1 = subject("Event", {
   churchId: "c1",
   organiserId: "o1",
   seriesId: "s1",
+  isDraft: false,
 } as Event);
 
 beforeEach(() => {

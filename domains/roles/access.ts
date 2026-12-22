@@ -77,7 +77,13 @@ async function subjectOf(db: Db, r: AccessResource) {
     case "EVENT": {
       const event = await db.event.findUnique({
         where: { id: r.id },
-        select: { id: true, churchId: true, organiserId: true, seriesId: true },
+        select: {
+          id: true,
+          churchId: true,
+          organiserId: true,
+          seriesId: true,
+          isDraft: true,
+        },
       });
       return event && eventSubject(event);
     }

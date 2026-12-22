@@ -3,7 +3,8 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { updateTag, revalidatePath } from "next/cache";
-import { NOTIFICATION_TYPES, type NotificationTypeKey } from "../types";
+import type { NotificationType } from "@prisma/client";
+import { REGISTRY } from "../registry";
 import { notificationPreferenceSchema } from "../validations/preferences";
 import {
   markNotificationsRead,
@@ -13,7 +14,7 @@ import {
 import { getStoredNotificationPreferences } from "@/domains/profile/actions/data";
 
 export type NotificationPreferenceMap = {
-  [K in NotificationTypeKey]: {
+  [K in NotificationType]: {
     enabled: boolean;
     config: K extends "EVENT_REMINDER"
       ? { hoursBeforeEvent: number }
@@ -36,13 +37,9 @@ export async function getNotificationPreferencesAction(): Promise<NotificationPr
   const storedMap = Object.fromEntries(stored.map((p) => [p.type, p]));
 
   return Object.fromEntries(
-    (Object.keys(NOTIFICATION_TYPES) as NotificationTypeKey[]).map((key) => {
+    (Object.keys(REGISTRY) as NotificationType[]).map((key) => {
       const stored = storedMap[key];
-      const typeConfig = (
-        NOTIFICATION_TYPES[key] as {
-          config?: { hoursBeforeEvent: { default: number } };
-        }
-      ).config;
+      const typeConfig = REGISTRY[key].preferenceConfig;
 
       const defaultConfig = typeConfig
         ? { hoursBeforeEvent: typeConfig.hoursBeforeEvent.default }
@@ -74,7 +71,7 @@ export async function getNotificationPreferencesAction(): Promise<NotificationPr
  * Reminders need nothing more: each reads the preference as it fires.
  */
 export async function updateNotificationPreferenceAction(
-  type: NotificationTypeKey,
+  type: NotificationType,
   enabled: boolean,
   config?: Record<string, unknown>
 ): Promise<{ error?: string }> {

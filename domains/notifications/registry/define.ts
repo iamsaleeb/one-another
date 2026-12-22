@@ -40,6 +40,12 @@ export interface NotificationDefinition<D, S> {
   };
 }
 
+// What the settings screen shows of a type, plain enough to pass to the client.
+export type NotificationTypeInfo = Pick<
+  NotificationDefinition<unknown, unknown>,
+  "type" | "label" | "description" | "preferenceConfig"
+>;
+
 export function defineNotification<D, S>(
   d: NotificationDefinition<D, S>
 ): NotificationDefinition<D, S> {

@@ -27,7 +27,7 @@ const unreadNotification = {
   type: "EVENT_REMINDER",
   title: "Test event",
   body: "Starting soon",
-  data: null,
+  data: { url: "/events/e1" },
   sentAt: new Date().toISOString(),
   readAt: null,
 };
@@ -37,7 +37,7 @@ const readNotification = {
   type: "EVENT_REMINDER",
   title: "Past event",
   body: "Already read",
-  data: null,
+  data: { url: "/events/e1" },
   sentAt: new Date().toISOString(),
   readAt: new Date().toISOString(),
 };

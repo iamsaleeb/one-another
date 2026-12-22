@@ -40,7 +40,10 @@ async function main() {
   await prisma.eventQuestion.deleteMany();
   await prisma.questionLibraryItem.deleteMany();
   await prisma.accessRequest.deleteMany();
-  await prisma.legacyNotification.deleteMany();
+  await prisma.delivery.deleteMany();
+  await prisma.notification.deleteMany();
+  // Triggers have no parent row: left behind, they would collide on reseed.
+  await prisma.notificationTrigger.deleteMany();
   await prisma.notificationPreference.deleteMany();
   await prisma.pushToken.deleteMany();
   await prisma.seriesFollower.deleteMany();

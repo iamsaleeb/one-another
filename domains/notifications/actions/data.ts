@@ -6,7 +6,5 @@ import { prisma } from "@/lib/db";
 export async function getCachedUnreadCount(userId: string): Promise<number> {
   cacheTag(`user-notifications-${userId}`);
   cacheLife("minutes");
-  return prisma.legacyNotification.count({
-    where: { userId, sentAt: { not: null }, readAt: null },
-  });
+  return prisma.notification.count({ where: { userId, readAt: null } });
 }

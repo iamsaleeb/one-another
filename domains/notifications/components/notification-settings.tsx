@@ -15,27 +15,27 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
-import {
-  NOTIFICATION_TYPES,
-  type NotificationTypeKey,
-} from "@/domains/notifications/types";
+import type { NotificationType } from "@prisma/client";
+import type { NotificationTypeInfo } from "../registry/define";
 import {
   updateNotificationPreferenceAction,
   type NotificationPreferenceMap,
 } from "../actions/notifications";
 
 interface Props {
+  // From the registry, which only the server can read.
+  types: NotificationTypeInfo[];
   preferences: NotificationPreferenceMap;
 }
 
-export function NotificationSettings({ preferences }: Props) {
+export function NotificationSettings({ types, preferences }: Props) {
   const [, startTransition] = useTransition();
   const [optimisticPrefs, updateOptimistic] = useOptimistic(
     preferences,
     (
       state,
       update: {
-        type: NotificationTypeKey;
+        type: NotificationType;
         enabled: boolean;
         config?: Record<string, unknown>;
       }
@@ -49,7 +49,7 @@ export function NotificationSettings({ preferences }: Props) {
     })
   );
 
-  function handleToggle(type: NotificationTypeKey, enabled: boolean) {
+  function handleToggle(type: NotificationType, enabled: boolean) {
     startTransition(async () => {
       const currentConfig = optimisticPrefs[type].config;
       updateOptimistic({
@@ -66,7 +66,7 @@ export function NotificationSettings({ preferences }: Props) {
   }
 
   function handleConfigChange(
-    type: NotificationTypeKey,
+    type: NotificationType,
     key: string,
     value: number
   ) {
@@ -90,20 +90,10 @@ export function NotificationSettings({ preferences }: Props) {
 
   return (
     <div className="flex flex-col gap-3">
-      {(Object.keys(NOTIFICATION_TYPES) as NotificationTypeKey[]).map((key) => {
-        const typeDef = NOTIFICATION_TYPES[key];
+      {types.map((typeDef) => {
+        const key = typeDef.type;
         const pref = optimisticPrefs[key];
-        const typeConfig = (
-          typeDef as {
-            config?: {
-              hoursBeforeEvent: {
-                options: readonly number[];
-                optionLabels: Record<number, string>;
-                label: string;
-              };
-            };
-          }
-        ).config;
+        const typeConfig = typeDef.preferenceConfig;
 
         return (
           <Collapsible key={key} open={pref.enabled} asChild>
@@ -145,7 +135,8 @@ export function NotificationSettings({ preferences }: Props) {
                         (
                           pref.config as
                             { hoursBeforeEvent: number } | undefined
-                        )?.hoursBeforeEvent ?? 2
+                        )?.hoursBeforeEvent ??
+                        typeConfig.hoursBeforeEvent.default
                       }
                       onChange={(e) =>
                         handleConfigChange(
@@ -157,11 +148,7 @@ export function NotificationSettings({ preferences }: Props) {
                     >
                       {typeConfig.hoursBeforeEvent.options.map((hours) => (
                         <NativeSelectOption key={hours} value={hours}>
-                          {
-                            typeConfig.hoursBeforeEvent.optionLabels[
-                              hours as keyof typeof typeConfig.hoursBeforeEvent.optionLabels
-                            ]
-                          }
+                          {typeConfig.hoursBeforeEvent.optionLabels[hours]}
                         </NativeSelectOption>
                       ))}
                     </NativeSelect>

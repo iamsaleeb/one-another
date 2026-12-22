@@ -24,10 +24,7 @@ const TYPE_ICON: Record<string, ElementType> = {
 function getHref(data: unknown): string | null {
   if (!data || typeof data !== "object" || Array.isArray(data)) return null;
   const d = data as Record<string, unknown>;
-  if (isAppPath(d.url)) return d.url;
-  if (typeof d.eventId === "string") return `/events/${d.eventId}`;
-  if (typeof d.seriesId === "string") return `/series/${d.seriesId}`;
-  return null;
+  return isAppPath(d.url) ? d.url : null;
 }
 
 export function NotificationItem({

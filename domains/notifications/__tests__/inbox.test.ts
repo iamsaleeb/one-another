@@ -1,6 +1,6 @@
 jest.mock("@/lib/db", () => ({
   prisma: {
-    legacyNotification: {
+    notification: {
       findMany: jest.fn(),
       updateMany: jest.fn(),
     },
@@ -13,31 +13,43 @@ import {
   markNotificationsRead,
 } from "@/domains/notifications/inbox";
 
-const mockFindMany = prisma.legacyNotification.findMany as jest.Mock;
-const mockUpdateMany = prisma.legacyNotification.updateMany as jest.Mock;
+// What fan-out to inbox does end to end is in inbox.db.test.ts.
+const mockFindMany = prisma.notification.findMany as jest.Mock;
+const mockUpdateMany = prisma.notification.updateMany as jest.Mock;
+
+const createdAt = new Date("2026-01-15T10:00:00.000Z");
+const row = (over: object = {}) => ({
+  id: "n-1",
+  type: "EVENT_CANCELLED",
+  data: { eventId: "e1", eventTitle: "Sunday Worship" },
+  createdAt,
+  readAt: null,
+  ...over,
+});
+
+const list = () =>
+  getInboxNotifications({ userId: "u-1", page: 1, pageSize: 20 });
 
 beforeEach(() => {
   jest.clearAllMocks();
 });
 
 describe("getInboxNotifications", () => {
-  it("fetches sent notifications ordered by sentAt desc", async () => {
+  it("fetches the user's notifications, newest first", async () => {
     mockFindMany.mockResolvedValue([]);
 
-    await getInboxNotifications({ userId: "u-1", page: 1, pageSize: 20 });
+    await list();
 
     expect(mockFindMany).toHaveBeenCalledWith({
-      where: { userId: "u-1", sentAt: { not: null } },
-      orderBy: { sentAt: "desc" },
+      where: { userId: "u-1" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       skip: 0,
       take: 20,
       select: {
         id: true,
         type: true,
-        title: true,
-        body: true,
         data: true,
-        sentAt: true,
+        createdAt: true,
         readAt: true,
       },
     });
@@ -51,63 +63,50 @@ describe("getInboxNotifications", () => {
     );
   });
 
-  it("serializes Date fields to ISO strings for RSC boundary", async () => {
-    const sentAt = new Date("2026-01-15T10:00:00.000Z");
-    const readAt = new Date("2026-01-15T11:00:00.000Z");
+  it("renders each row from its snapshot, linking by url only", async () => {
     mockFindMany.mockResolvedValue([
-      {
-        id: "n-1",
-        type: "EVENT_REMINDER",
-        title: "T",
-        body: "B",
-        data: null,
-        sentAt,
-        readAt,
-      },
+      row({ readAt: new Date("2026-01-15T11:00:00.000Z") }),
     ]);
 
-    const results = await getInboxNotifications({
-      userId: "u-1",
-      page: 1,
-      pageSize: 20,
-    });
-
-    expect(results[0].sentAt).toBe("2026-01-15T10:00:00.000Z");
-    expect(results[0].readAt).toBe("2026-01-15T11:00:00.000Z");
+    expect(await list()).toEqual([
+      {
+        id: "n-1",
+        type: "EVENT_CANCELLED",
+        title: "Event Cancelled",
+        body: "Sunday Worship has been cancelled",
+        data: { url: "/events/e1" },
+        sentAt: "2026-01-15T10:00:00.000Z",
+        readAt: "2026-01-15T11:00:00.000Z",
+      },
+    ]);
   });
 
   it("serializes null readAt as null", async () => {
-    const sentAt = new Date("2026-01-15T10:00:00.000Z");
+    mockFindMany.mockResolvedValue([row()]);
+
+    expect((await list())[0].readAt).toBeNull();
+  });
+
+  it("skips and logs a row whose snapshot does not parse", async () => {
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
     mockFindMany.mockResolvedValue([
-      {
-        id: "n-1",
-        type: "EVENT_REMINDER",
-        title: "T",
-        body: "B",
-        data: null,
-        sentAt,
-        readAt: null,
-      },
+      row({ id: "bad", data: { eventId: "e1" } }),
+      row(),
     ]);
 
-    const results = await getInboxNotifications({
-      userId: "u-1",
-      page: 1,
-      pageSize: 20,
-    });
-
-    expect(results[0].readAt).toBeNull();
+    expect((await list()).map((n) => n.id)).toEqual(["n-1"]);
+    expect(error).toHaveBeenCalledWith(expect.stringContaining("bad"));
   });
 });
 
 describe("markNotificationsRead", () => {
-  it("sets readAt on all unread sent notifications for user", async () => {
+  it("sets readAt on all the user's unread notifications", async () => {
     mockUpdateMany.mockResolvedValue({ count: 4 });
 
     await markNotificationsRead("u-1");
 
     expect(mockUpdateMany).toHaveBeenCalledWith({
-      where: { userId: "u-1", sentAt: { not: null }, readAt: null },
+      where: { userId: "u-1", readAt: null },
       data: { readAt: expect.any(Date) },
     });
   });

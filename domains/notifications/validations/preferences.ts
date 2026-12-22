@@ -1,8 +1,9 @@
 import { z } from "zod";
-import { NOTIFICATION_TYPES, NotificationType } from "../types";
+import { NotificationType } from "@prisma/client";
+import { REGISTRY } from "../registry";
 
 const reminderHours =
-  NOTIFICATION_TYPES.EVENT_REMINDER.config?.hoursBeforeEvent.options ?? [];
+  REGISTRY.EVENT_REMINDER.preferenceConfig?.hoursBeforeEvent.options ?? [];
 
 // One preference update. Only Event reminders carry a config, and its lead
 // time must be one of the options the settings page offers.

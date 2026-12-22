@@ -1,13 +1,17 @@
 import type { NotificationType } from "@prisma/client";
 import type { z } from "zod";
-import type { NotificationDefinition } from "./define";
+import type { NotificationDefinition, NotificationTypeInfo } from "./define";
 import { eventCancelled } from "./event-cancelled";
 import { eventReminder } from "./event-reminder";
 import { newSeriesSession } from "./new-series-session";
 import { roleRequestOutcome } from "./role-request-outcome";
 import { roleRequestReceived } from "./role-request-received";
 
-export type { NotificationDefinition, Rendered } from "./define";
+export type {
+  NotificationDefinition,
+  NotificationTypeInfo,
+  Rendered,
+} from "./define";
 
 const definitions = {
   EVENT_REMINDER: eventReminder,
@@ -30,4 +34,16 @@ export function definitionOf<T extends NotificationType>(
   type: T
 ): NotificationDefinition<DataOf<T>, unknown> {
   return REGISTRY[type];
+}
+
+// In the order the settings screen lists them.
+export function notificationTypes(): NotificationTypeInfo[] {
+  return Object.values(REGISTRY).map(
+    ({ type, label, description, preferenceConfig }) => ({
+      type,
+      label,
+      description,
+      preferenceConfig,
+    })
+  );
 }

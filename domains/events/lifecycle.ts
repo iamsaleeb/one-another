@@ -18,9 +18,8 @@ import {
   type WriteOptions,
 } from "@/domains/roles/lib/scoped-writes";
 import { grantCreator } from "@/domains/roles/access";
-import { syncEventReminders } from "@/domains/notifications/queue";
+import { syncReminderTriggers } from "@/domains/notifications/reminders";
 import { trigger, withdraw } from "@/domains/notifications/triggers";
-import { audienceIds } from "./audience";
 import { categoryChoiceError, getCategory } from "./categories";
 import {
   belongsToChurch,
@@ -29,7 +28,7 @@ import {
 import { monthDayIn } from "./categories/season";
 import { checkDetails, readDetails } from "./categories/details";
 import { hasEnded, hasHappened } from "./lib/timing";
-import { isPubliclyVisible, publishedEvent } from "./lib/visibility";
+import { isPubliclyVisible } from "./lib/visibility";
 import { lockedQuestionsError, syncEventQuestions } from "./questions/dal";
 import { checkAnswers, saveAnswers } from "./questions/responses";
 import type { ResponseInput } from "./questions/validations";
@@ -266,33 +265,6 @@ async function recordNewSession(db: Db, seriesId: string, eventId: string) {
   });
 }
 
-// Reminders follow one rule rather than a fix per transition: after any change
-// the Event's reminders are made to match it (see syncEventReminders). A
-// deleted Event has none. With `only`, just that user's reminder is synced:
-// one user joining or leaving the Audience costs one row, not one per member.
-async function syncReminders(
-  db: Db,
-  eventId: string,
-  only?: { userId: string }
-) {
-  const event = await db.event.findUnique({
-    where: { id: eventId },
-    select: { title: true, datetime: true, isDraft: true, cancelledAt: true },
-  });
-  const audience = event ? await audienceIds(db, eventId, only?.userId) : [];
-  await syncEventReminders(
-    {
-      id: eventId,
-      title: event?.title ?? "",
-      datetime: event?.datetime ?? null,
-      live: !!event && !event.isDraft && !event.cancelledAt,
-    },
-    audience,
-    db,
-    only
-  );
-}
-
 const cancelledKey = (eventId: string) => `cancelled:${eventId}`;
 
 async function recordCancellation(db: Db, eventId: string) {
@@ -387,10 +359,9 @@ export async function createEvent(
         { type: "EVENT", id },
         { churchId, organiserId, seriesId }
       );
-      if (!isDraft && seriesId) {
-        await recordNewSession(tx, seriesId, id);
-        // Its Series' followers are its Audience from the start.
-        await syncReminders(tx, id);
+      if (!isDraft) {
+        await syncReminderTriggers(tx, id);
+        if (seriesId) await recordNewSession(tx, seriesId, id);
       }
       return { id, churchId, organiserId, seriesId };
     },
@@ -544,7 +515,7 @@ export async function saveEvent(
       if (questions !== undefined)
         await syncEventQuestions(id, questions, userId, tx);
 
-      await syncReminders(tx, id);
+      await syncReminderTriggers(tx, id);
 
       // A session that just became public is news to its Series' followers.
       if (publishing && seriesId) await recordNewSession(tx, seriesId, id);
@@ -582,7 +553,7 @@ export async function cancelEvent(
         where: scopedTo(ability, "cancel", id),
         data: { cancelledAt: new Date(), cancellationReason: reason },
       });
-      await syncReminders(tx, id);
+      await syncReminderTriggers(tx, id);
       // Uncancelling does not send it again: "new session" would be stale.
       if (event.seriesId)
         await withdraw(tx, {
@@ -623,7 +594,7 @@ export async function uncancelEvent(
         where: scopedTo(ability, "cancel", id),
         data: { cancelledAt: null, cancellationReason: null },
       });
-      await syncReminders(tx, id);
+      await syncReminderTriggers(tx, id);
       await withdrawCancelledNotice(tx, id);
 
       return { id, ...event };
@@ -671,10 +642,11 @@ export async function deleteEvent(
 // Attendance and saving
 //
 // An Attendee joining or leaving, or a user saving or unsaving, is an Event
-// change too: their reminder and the Event's pages follow it. Each runs under
-// a lock on the Event row, so it sees the Event as a concurrent cancel or save
-// leaves it, and capacity is counted with no other join in flight. Neither
-// needs a Grant, only a signed-in user.
+// change too: the Event's pages follow it. Reminders need nothing: each finds
+// its Audience as it fires. Each runs under a lock on the Event row, so it
+// sees the Event as a concurrent cancel or save leaves it, and capacity is
+// counted with no other join in flight. Neither needs a Grant, only a
+// signed-in user.
 
 export interface Registration {
   selectedDays?: string[];
@@ -802,8 +774,6 @@ export async function attendEvent(
             select: { id: true },
           });
       await saveAnswers(tx, attendee.id, answers);
-
-      await syncReminders(tx, id, { userId });
       return {};
     }
   );
@@ -825,7 +795,6 @@ export async function unattendEvent(
   await prisma.$transaction(async (tx) => {
     await lockEvent(tx, id);
     await tx.eventAttendee.deleteMany({ where: { eventId: id, userId } });
-    await syncReminders(tx, id, { userId });
   });
 
   invalidateAttendance(id, userId);
@@ -855,7 +824,6 @@ export async function saveEventForUser(
         data: [{ eventId: id, userId }],
         skipDuplicates: true,
       });
-      await syncReminders(tx, id, { userId });
       return {};
     }
   );
@@ -877,63 +845,10 @@ export async function unsaveEventForUser(
   await prisma.$transaction(async (tx) => {
     await lockEvent(tx, id);
     await tx.savedEvent.deleteMany({ where: { eventId: id, userId } });
-    await syncReminders(tx, id, { userId });
   });
 
   invalidateSaved(id, userId);
   return {};
-}
-
-// ---------------------------------------------------------------------------
-// A user followed or unfollowed a Series
-//
-// Takes the Series lifecycle's transaction. Following puts the user in the
-// Audience of every session still to come, so each one's reminder is
-// re-synced for them; unfollowing takes them out of those they joined only by
-// following.
-
-export async function seriesFollowChanged(
-  tx: Db,
-  seriesId: string,
-  userId: string
-) {
-  const events = await tx.event.findMany({
-    where: { seriesId, datetime: { gt: new Date() }, ...publishedEvent },
-    select: { id: true },
-    // A stable order, so two follows of one Series never lock in a cycle.
-    orderBy: { id: "asc" },
-  });
-  // Each session is locked like any Audience change, so a concurrent cancel
-  // or save is seen as it leaves the Event.
-  for (const { id } of events) {
-    await lockEvent(tx, id);
-    await syncReminders(tx, id, { userId });
-  }
-}
-
-// ---------------------------------------------------------------------------
-// A user's reminder preference changed
-//
-// Takes the caller's transaction, so the preference and the reminders that
-// follow from it commit together. Each upcoming Event the user attends gets
-// their reminder re-synced at the new lead time, including one the old lead
-// time had already skipped.
-
-export async function reminderPreferenceChanged(tx: Db, userId: string) {
-  const events = await tx.event.findMany({
-    where: {
-      OR: [
-        { attendees: { some: { userId } } },
-        { savedBy: { some: { userId } } },
-        { series: { followers: { some: { userId } } } },
-      ],
-      datetime: { gt: new Date() },
-      isDraft: false,
-      cancelledAt: null,
-    },
-    select: { id: true },
-  });
-  for (const { id } of events) await syncReminders(tx, id, { userId });
 }
 
 // ---------------------------------------------------------------------------
@@ -994,10 +909,9 @@ export async function seriesDeleted(
     type: "NEW_SERIES_SESSION",
     key: events.map((e) => seriesSessionKey(seriesId, e.id)),
   });
-  await tx.event.updateMany({ where: { seriesId }, data: { seriesId: null } });
   // Its followers leave the Audience of every session they had not saved or
-  // registered for.
-  for (const { id } of events) await syncReminders(tx, id);
+  // registered for: reminders follow, as they find their Audience on firing.
+  await tx.event.updateMany({ where: { seriesId }, data: { seriesId: null } });
 
   return () => invalidate(...events.map((e) => ({ ...e, seriesId })));
 }

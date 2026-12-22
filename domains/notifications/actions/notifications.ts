@@ -3,12 +3,7 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { updateTag, revalidatePath } from "next/cache";
-import {
-  NOTIFICATION_TYPES,
-  NotificationType,
-  type NotificationTypeKey,
-} from "../types";
-import { reminderPreferenceChanged } from "@/domains/events/lifecycle";
+import { NOTIFICATION_TYPES, type NotificationTypeKey } from "../types";
 import { notificationPreferenceSchema } from "../validations/preferences";
 import {
   markNotificationsRead,
@@ -76,7 +71,7 @@ export async function getNotificationPreferencesAction(): Promise<NotificationPr
 
 /**
  * Update (upsert) a single notification preference for the current user.
- * Changing EVENT_REMINDER re-syncs the user's reminders in the same transaction.
+ * Reminders need nothing more: each reads the preference as it fires.
  */
 export async function updateNotificationPreferenceAction(
   type: NotificationTypeKey,
@@ -99,34 +94,22 @@ export async function updateNotificationPreferenceAction(
   const pref = parsed.data;
 
   const userId = session.user.id;
-  await prisma.$transaction(
-    async (tx) => {
-      if (pref.enabled && !pref.config) {
-        // Nothing non-default to persist — delete the row so absence correctly
-        // signals "enabled" (true opt-out model). deleteMany is a no-op when absent.
-        await tx.notificationPreference.deleteMany({
-          where: { userId, type: pref.type },
-        });
-      } else {
-        // Disabled, or re-enabled with a custom config (e.g. hoursBeforeEvent) that
-        // needs to be remembered — persist the row.
-        const { type, enabled, config } = pref;
-        await tx.notificationPreference.upsert({
-          where: { userId_type: { userId, type } },
-          update: { enabled, config },
-          create: { userId, type, enabled, config },
-        });
-      }
-
-      // Any EVENT_REMINDER write can move the lead time, including back to the
-      // default when the row is deleted. Opting out is applied at send time.
-      if (pref.type === NotificationType.EVENT_REMINDER) {
-        await reminderPreferenceChanged(tx, userId);
-      }
-    },
-    // Re-syncing runs a few statements per upcoming Event the user attends.
-    { timeout: 15_000 }
-  );
+  if (pref.enabled && !pref.config) {
+    // Nothing non-default to persist — delete the row so absence correctly
+    // signals "enabled" (true opt-out model). deleteMany is a no-op when absent.
+    await prisma.notificationPreference.deleteMany({
+      where: { userId, type: pref.type },
+    });
+  } else {
+    // Disabled, or re-enabled with a custom config (e.g. hoursBeforeEvent) that
+    // needs to be remembered — persist the row.
+    const { type, enabled, config } = pref;
+    await prisma.notificationPreference.upsert({
+      where: { userId_type: { userId, type } },
+      update: { enabled, config },
+      create: { userId, type, enabled, config },
+    });
+  }
 
   updateTag(`user-notifications-${userId}`);
   return {};

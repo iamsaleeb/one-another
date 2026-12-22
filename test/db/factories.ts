@@ -77,14 +77,3 @@ export function triggerOf(type: NotificationType, key: string) {
     where: { type_key: { type, key } },
   });
 }
-
-// Reminders still waiting to go out.
-export function pending(
-  type: NotificationType,
-  where: Prisma.LegacyNotificationWhereInput = {}
-) {
-  return prisma.legacyNotification.findMany({
-    where: { type, sentAt: null, cancelledAt: null, ...where },
-    orderBy: { userId: "asc" },
-  });
-}

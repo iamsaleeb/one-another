@@ -23,7 +23,6 @@ import {
   makeOrganiser,
   makeSeries,
   makeUser,
-  pending,
   triggerOf,
 } from "@/test/db/factories";
 import {
@@ -46,6 +45,12 @@ const staleTags = () => (updateTag as jest.Mock).mock.calls.map((c) => c[0]);
 
 const sessionNotice = () => triggerOf("NEW_SERIES_SESSION", "s1:e1");
 const cancelledNotice = () => triggerOf("EVENT_CANCELLED", "cancelled:e1");
+// Its default offset; the rest are covered in notifications/__tests__/reminders.
+const reminder = () => triggerOf("EVENT_REMINDER", "e1:2");
+const liveReminders = () =>
+  prisma.notificationTrigger.count({
+    where: { type: "EVENT_REMINDER", withdrawnAt: null },
+  });
 
 // All a draft makes stale: its own pages.
 const draftTags = (id: string) => [`event-${id}`, `event-questions-${id}`];
@@ -583,7 +588,7 @@ describe("saveEvent", () => {
       await follow("s1", "u2");
     });
 
-    it("publishing schedules its Audience's reminders and records the new session", async () => {
+    it("publishing schedules its reminders and records the new session", async () => {
       expect(
         await saveEvent(
           "e1",
@@ -592,19 +597,8 @@ describe("saveEvent", () => {
         )
       ).toEqual({});
 
-      // The attendee, and the Series follower who has it saved by following.
-      expect(await pending("EVENT_REMINDER")).toEqual([
-        expect.objectContaining({
-          userId: "u1",
-          dedupeKey: "e1",
-          scheduledFor: REMINDER_AT,
-        }),
-        expect.objectContaining({
-          userId: "u2",
-          dedupeKey: "e1",
-          scheduledFor: REMINDER_AT,
-        }),
-      ]);
+      expect(await liveReminders()).toBe(4);
+      expect(await reminder()).toMatchObject({ fireAt: REMINDER_AT });
       expect(await sessionNotice()).toMatchObject({
         data: { seriesId: "s1", eventId: "e1" },
         firedAt: null,
@@ -619,6 +613,7 @@ describe("saveEvent", () => {
       await prisma.notificationTrigger.updateMany({
         data: { firedAt: new Date() },
       });
+      jest.mocked(trigger).mockClear();
 
       await saveEvent(
         "e1",
@@ -631,7 +626,8 @@ describe("saveEvent", () => {
         generation: 0,
         firedAt: expect.any(Date),
       });
-      expect(trigger).toHaveBeenCalledTimes(1);
+      // Nor are its reminders, as the start is unchanged.
+      expect(trigger).not.toHaveBeenCalled();
     });
 
     it("a published Event never goes back to draft", async () => {
@@ -643,7 +639,7 @@ describe("saveEvent", () => {
       expect(
         await prisma.event.findUniqueOrThrow({ where: { id: "e1" } })
       ).toMatchObject({ isDraft: false });
-      expect(await pending("EVENT_REMINDER")).toHaveLength(2);
+      expect(await liveReminders()).toBe(4);
       expect(await sessionNotice()).toMatchObject({ withdrawnAt: null });
     });
 
@@ -717,16 +713,9 @@ describe("saveEvent", () => {
         admin()
       );
 
-      expect(await pending("EVENT_REMINDER")).toEqual([
-        expect.objectContaining({
-          userId: "u1",
-          scheduledFor: new Date("2030-06-02T16:00:00.000Z"),
-        }),
-        expect.objectContaining({
-          userId: "u2",
-          scheduledFor: new Date("2030-06-02T16:00:00.000Z"),
-        }),
-      ]);
+      expect(await reminder()).toMatchObject({
+        fireAt: new Date("2030-06-02T16:00:00.000Z"),
+      });
     });
 
     it("a failure part-way through rolls the whole change back", async () => {
@@ -1298,7 +1287,7 @@ describe("cancelEvent and uncancelEvent", () => {
     expect(
       await prisma.event.findUniqueOrThrow({ where: { id: "e1" } })
     ).toMatchObject({ cancellationReason: "Rain" });
-    expect(await pending("EVENT_REMINDER")).toEqual([]);
+    expect(await liveReminders()).toBe(0);
     expect(await cancelledNotice()).toMatchObject({
       data: { eventId: "e1" },
       generation: 0,
@@ -1351,9 +1340,9 @@ describe("cancelEvent and uncancelEvent", () => {
   });
 });
 
-// Each attendee has exactly one pending reminder exactly when the Event is
-// published, not cancelled and still ahead, with its time and title.
-describe("reminders follow the Event", () => {
+// An Event has live reminders exactly when it is published, not cancelled and
+// still ahead (each offset is covered in notifications/__tests__/reminders).
+describe("notices follow the Event", () => {
   beforeEach(async () => {
     await makeEvent({
       id: "e1",
@@ -1376,10 +1365,8 @@ describe("reminders follow the Event", () => {
     await cancelEvent("e1", "Rain", admin());
     await uncancelEvent("e1", admin());
 
-    expect(await pending("EVENT_REMINDER")).toEqual([
-      expect.objectContaining({ userId: "u1", scheduledFor: REMINDER_AT }),
-      expect.objectContaining({ userId: "u2", scheduledFor: REMINDER_AT }),
-    ]);
+    expect(await liveReminders()).toBe(4);
+    expect(await reminder()).toMatchObject({ fireAt: REMINDER_AT });
   });
 
   it("uncancel withdraws the cancellation notice", async () => {
@@ -1416,18 +1403,6 @@ describe("reminders follow the Event", () => {
     expect(await sessionNotice()).toEqual(withdrawn);
   });
 
-  it("renaming rewrites the reminder's text", async () => {
-    await saveEvent(
-      "e1",
-      input({ seriesId: "s1", title: "Beach Day" }),
-      admin()
-    );
-
-    const [reminder] = await pending("EVENT_REMINDER");
-    expect(reminder.body).toBe("Beach Day starts in 2 hours");
-    expect(reminder.data).toMatchObject({ eventTitle: "Beach Day" });
-  });
-
   it("a cancelled Event gets no reminders, even when rescheduled", async () => {
     await cancelEvent("e1", "Rain", admin());
     await saveEvent(
@@ -1436,26 +1411,7 @@ describe("reminders follow the Event", () => {
       admin()
     );
 
-    expect(await pending("EVENT_REMINDER")).toEqual([]);
-  });
-
-  it("a reminder that has gone out is left alone", async () => {
-    await prisma.legacyNotification.updateMany({
-      where: { type: "EVENT_REMINDER" },
-      data: { sentAt: new Date() },
-    });
-
-    await saveEvent(
-      "e1",
-      input({ seriesId: "s1", title: "Beach Day" }),
-      admin()
-    );
-
-    const [sent] = await prisma.legacyNotification.findMany({
-      where: { type: "EVENT_REMINDER" },
-    });
-    expect(sent.body).toBe("Picnic starts in 2 hours");
-    expect(await pending("EVENT_REMINDER")).toEqual([]);
+    expect(await liveReminders()).toBe(0);
   });
 
   it("an Event whose reminder time has passed gets none", async () => {
@@ -1466,7 +1422,7 @@ describe("reminders follow the Event", () => {
       admin()
     );
 
-    expect(await pending("EVENT_REMINDER")).toEqual([]);
+    expect(await liveReminders()).toBe(0);
   });
 });
 
@@ -1527,7 +1483,7 @@ describe("turning registration off", () => {
     );
   });
 
-  it("turns each registration into a save, keeping their reminder", async () => {
+  it("turns each registration into a save, keeping them in its Audience", async () => {
     expect(
       await saveEvent("e1", input({ requiresRegistration: false }), admin())
     ).toEqual({});
@@ -1541,9 +1497,6 @@ describe("turning registration off", () => {
         select: { userId: true },
       })
     ).toEqual([{ userId: "u1" }]);
-    expect(await pending("EVENT_REMINDER")).toEqual([
-      expect.objectContaining({ userId: "u1", dedupeKey: "e1" }),
-    ]);
   });
 });
 

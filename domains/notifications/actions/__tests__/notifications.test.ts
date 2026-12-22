@@ -16,18 +16,9 @@ jest.mock("@/lib/db", () => {
       upsert: jest.fn(),
       deleteMany: jest.fn(),
     },
-    $transaction: jest.fn(),
   };
-  prisma.$transaction.mockImplementation(
-    async (fn: (tx: typeof prisma) => unknown) => fn(prisma)
-  );
   return { prisma };
 });
-
-// The re-sync itself is covered against Postgres in reminder-preference.db.test.ts.
-jest.mock("@/domains/events/lifecycle", () => ({
-  reminderPreferenceChanged: jest.fn(),
-}));
 
 jest.mock("@/domains/notifications/inbox", () => ({
   markNotificationsRead: jest.fn(),
@@ -36,7 +27,6 @@ jest.mock("@/domains/notifications/inbox", () => ({
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { updateTag, revalidatePath } from "next/cache";
-import { reminderPreferenceChanged } from "@/domains/events/lifecycle";
 import { markNotificationsRead } from "@/domains/notifications/inbox";
 import {
   getNotificationPreferencesAction,
@@ -49,7 +39,6 @@ const mockPrefFindMany = prisma.notificationPreference.findMany as jest.Mock;
 const mockPrefUpsert = prisma.notificationPreference.upsert as jest.Mock;
 const mockPrefDeleteMany = prisma.notificationPreference
   .deleteMany as jest.Mock;
-const mockReminderPreferenceChanged = reminderPreferenceChanged as jest.Mock;
 const mockUpdateTag = updateTag as jest.Mock;
 const mockRevalidatePath = revalidatePath as jest.Mock;
 const mockMarkNotificationsRead = markNotificationsRead as jest.Mock;
@@ -127,15 +116,6 @@ describe("updateNotificationPreferenceAction", () => {
       expect(mockPrefUpsert).not.toHaveBeenCalled();
       expect(mockUpdateTag).toHaveBeenCalledWith("user-notifications-user-1");
     });
-
-    it("re-syncs reminders when EVENT_REMINDER returns to the default", async () => {
-      await updateNotificationPreferenceAction("EVENT_REMINDER", true);
-
-      expect(mockReminderPreferenceChanged).toHaveBeenCalledWith(
-        prisma,
-        "user-1"
-      );
-    });
   });
 
   describe("persisted row: disabled or enabled with custom config", () => {
@@ -171,23 +151,6 @@ describe("updateNotificationPreferenceAction", () => {
         })
       );
       expect(mockPrefDeleteMany).not.toHaveBeenCalled();
-    });
-
-    it("re-syncs reminders in the transaction when EVENT_REMINDER changes", async () => {
-      await updateNotificationPreferenceAction("EVENT_REMINDER", true, {
-        hoursBeforeEvent: 4,
-      });
-
-      expect(mockReminderPreferenceChanged).toHaveBeenCalledWith(
-        prisma,
-        "user-1"
-      );
-    });
-
-    it("does not re-sync reminders for other types", async () => {
-      await updateNotificationPreferenceAction("EVENT_CANCELLED", false);
-
-      expect(mockReminderPreferenceChanged).not.toHaveBeenCalled();
     });
   });
 
@@ -243,7 +206,6 @@ describe("updateNotificationPreferenceAction", () => {
     expect(result.error).toBe("Invalid notification preference");
     expect(mockPrefUpsert).not.toHaveBeenCalled();
     expect(mockPrefDeleteMany).not.toHaveBeenCalled();
-    expect(mockReminderPreferenceChanged).not.toHaveBeenCalled();
   });
 
   it("accepts every lead time the settings page offers", async () => {

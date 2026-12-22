@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 
 import { updateTag } from "next/cache";
-import { NotificationType, type Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import { prisma, type Db } from "@/lib/db";
 import { isValidTimeZone } from "@/lib/datetime";
 import {
@@ -18,11 +18,8 @@ import {
   type WriteOptions,
 } from "@/domains/roles/lib/scoped-writes";
 import { grantCreator } from "@/domains/roles/access";
-import {
-  cancelManyNotifications,
-  queueNotificationForUsers,
-  syncEventReminders,
-} from "@/domains/notifications/queue";
+import { syncEventReminders } from "@/domains/notifications/queue";
+import { trigger, withdraw } from "@/domains/notifications/triggers";
 import { audienceIds } from "./audience";
 import { categoryChoiceError, getCategory } from "./categories";
 import {
@@ -41,7 +38,7 @@ import { createEventSchema, type SaveDraftInput } from "./validations/event";
 
 // The Event lifecycle (see GLOSSARY.md): every change to an Event's state, and
 // everything that must follow from it. A change commits together with the
-// notifications it queues or withdraws and the Creator Grant it gives; the
+// notifications it records or withdraws and the Creator Grant it gives; the
 // pages it made stale are invalidated once it has committed. Callers say what
 // happened and never clean up after it.
 
@@ -261,41 +258,12 @@ async function registrationsBecomeSaves(db: Db, eventId: string) {
   await db.eventAttendee.deleteMany({ where: { eventId } });
 }
 
-async function notifySeriesFollowers(
-  db: Db,
-  seriesId: string,
-  title: string,
-  eventId: string
-) {
-  const followers = await db.seriesFollower.findMany({
-    where: { seriesId },
-    select: { userId: true },
+async function recordNewSession(db: Db, seriesId: string, eventId: string) {
+  await trigger(db, {
+    type: "NEW_SERIES_SESSION",
+    key: seriesSessionKey(seriesId, eventId),
+    data: { seriesId, eventId },
   });
-  await queueNotificationForUsers(
-    followers.map((f) => f.userId),
-    {
-      type: NotificationType.NEW_SERIES_SESSION,
-      title: "New Session Added",
-      body: `A new session has been added: ${title}`,
-      data: { type: "new_session", seriesId, eventId },
-      dedupeKey: seriesSessionKey(seriesId, eventId),
-    },
-    db
-  );
-}
-
-async function withdrawSeriesSession(
-  db: Db,
-  seriesId: string,
-  eventId: string
-) {
-  await cancelManyNotifications(
-    {
-      type: NotificationType.NEW_SERIES_SESSION,
-      dedupeKey: seriesSessionKey(seriesId, eventId),
-    },
-    db
-  );
 }
 
 // Reminders follow one rule rather than a fix per transition: after any change
@@ -327,28 +295,19 @@ async function syncReminders(
 
 const cancelledKey = (eventId: string) => `cancelled:${eventId}`;
 
-async function notifyAudienceCancelled(db: Db, eventId: string, title: string) {
-  await queueNotificationForUsers(
-    await audienceIds(db, eventId),
-    {
-      type: NotificationType.EVENT_CANCELLED,
-      title: "Event Cancelled",
-      body: `${title} has been cancelled`,
-      data: { type: "event_cancelled", eventId },
-      dedupeKey: cancelledKey(eventId),
-    },
-    db
-  );
+async function recordCancellation(db: Db, eventId: string) {
+  await trigger(db, {
+    type: "EVENT_CANCELLED",
+    key: cancelledKey(eventId),
+    data: { eventId },
+  });
 }
 
 async function withdrawCancelledNotice(db: Db, eventId: string) {
-  await cancelManyNotifications(
-    {
-      type: NotificationType.EVENT_CANCELLED,
-      dedupeKey: cancelledKey(eventId),
-    },
-    db
-  );
+  await withdraw(db, {
+    type: "EVENT_CANCELLED",
+    key: cancelledKey(eventId),
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -429,7 +388,7 @@ export async function createEvent(
         { churchId, organiserId, seriesId }
       );
       if (!isDraft && seriesId) {
-        await notifySeriesFollowers(tx, seriesId, n.fields.title, id);
+        await recordNewSession(tx, seriesId, id);
         // Its Series' followers are its Audience from the start.
         await syncReminders(tx, id);
       }
@@ -588,8 +547,7 @@ export async function saveEvent(
       await syncReminders(tx, id);
 
       // A session that just became public is news to its Series' followers.
-      if (publishing && seriesId)
-        await notifySeriesFollowers(tx, seriesId, n.fields.title, id);
+      if (publishing && seriesId) await recordNewSession(tx, seriesId, id);
 
       return { id, churchId, seriesId, isDraft, listsChanged: publishing };
     },
@@ -613,7 +571,6 @@ export async function cancelEvent(
       await lockEvent(tx, id);
       const event = await findForAction(tx, ability, "cancel", id, {
         churchId: true,
-        title: true,
         seriesId: true,
         isDraft: true,
         datetime: true,
@@ -627,8 +584,12 @@ export async function cancelEvent(
       });
       await syncReminders(tx, id);
       // Uncancelling does not send it again: "new session" would be stale.
-      if (event.seriesId) await withdrawSeriesSession(tx, event.seriesId, id);
-      await notifyAudienceCancelled(tx, id, event.title);
+      if (event.seriesId)
+        await withdraw(tx, {
+          type: "NEW_SERIES_SESSION",
+          key: seriesSessionKey(event.seriesId, id),
+        });
+      await recordCancellation(tx, id);
 
       return { id, ...event };
     },
@@ -1029,14 +990,10 @@ export async function seriesDeleted(
     where: { seriesId },
     select: { id: true, churchId: true },
   });
-  if (events.length > 0)
-    await cancelManyNotifications(
-      {
-        type: NotificationType.NEW_SERIES_SESSION,
-        dedupeKey: events.map((e) => seriesSessionKey(seriesId, e.id)),
-      },
-      tx
-    );
+  await withdraw(tx, {
+    type: "NEW_SERIES_SESSION",
+    key: events.map((e) => seriesSessionKey(seriesId, e.id)),
+  });
   await tx.event.updateMany({ where: { seriesId }, data: { seriesId: null } });
   // Its followers leave the Audience of every session they had not saved or
   // registered for.

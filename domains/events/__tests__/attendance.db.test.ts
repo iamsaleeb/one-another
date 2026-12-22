@@ -652,27 +652,6 @@ describe("saving an Event", () => {
       expect.objectContaining({ userId: "u1" }),
     ]);
   });
-
-  it("cancelling tells everyone who saved it, once each", async () => {
-    await prisma.event.update({
-      where: { id: "e1" },
-      data: { requiresRegistration: true },
-    });
-    await saveEventForUser("e1", as("u1"));
-    await attend("e1", "u1");
-    await saveEventForUser("e1", as("u2"));
-
-    await cancelEvent(
-      "e1",
-      "Rain",
-      as("admin", { church: [{ churchId: "c1", role: "CHURCH_ADMIN" }] })
-    );
-
-    expect(await pending("EVENT_CANCELLED")).toEqual([
-      expect.objectContaining({ userId: "u1" }),
-      expect.objectContaining({ userId: "u2" }),
-    ]);
-  });
 });
 
 describe("following a Series", () => {

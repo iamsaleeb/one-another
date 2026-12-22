@@ -17,8 +17,9 @@ import {
   makeOrganiser,
   makeSeries,
   makeUser,
-  pending,
+  triggerOf,
 } from "@/test/db/factories";
+import { askingKey } from "@/domains/access-requests/lib/asking-key";
 import {
   cancelAccessRequest,
   grant,
@@ -156,7 +157,7 @@ describe("requestAccess", () => {
       await requestAccess({ type: "EVENT", id: "draft" }, undefined, as("u1"))
     ).toEqual({ error: "Resource not found." });
     expect(await prisma.accessRequest.count()).toBe(0);
-    expect(await prisma.legacyNotification.count()).toBe(0);
+    expect(await prisma.notificationTrigger.count()).toBe(0);
   });
 
   it("refuses asking anew while approved, keeping the role it gave", async () => {
@@ -634,81 +635,63 @@ describe("an Access request belongs to its resource", () => {
 });
 
 describe("Access request notifications", () => {
-  const received = () =>
-    pending("ROLE_REQUEST_RECEIVED").then((rows) =>
-      rows.map((n) => ({ userId: n.userId, body: n.body, data: n.data }))
-    );
+  // The current asking of u1's request.
+  const asking = async () => askingKey(await requestOf("u1"));
+  const received = (key: string) => triggerOf("ROLE_REQUEST_RECEIVED", key);
+  const outcome = (key: string) => triggerOf("ROLE_REQUEST_OUTCOME", key);
 
-  beforeEach(async () => {
-    await prisma.user.update({ where: { id: "u1" }, data: { name: "Ann" } });
-  });
-
-  it("tells whoever may review a request, and not the requester", async () => {
-    // u2 manages e1 itself; the Church admin manages every Event in c1.
-    await prisma.grant.create({
-      data: { userId: "u2", eventId: "e1", role: "EVENT_MANAGER" },
-    });
+  it("records that a request was made", async () => {
     const id = await pendingRequest();
 
-    expect(await received()).toEqual(
-      ["admin", "u2"].map((userId) => ({
-        userId,
-        body: "Ann asked to help with Event e1.",
-        data: { type: "access_request", url: `/events/e1/helpers/${id}` },
-      }))
-    );
-  });
-
-  it("does not tell Helpers who may not review", async () => {
-    await prisma.grant.create({
-      data: { userId: "u2", eventId: "e1", role: "EVENT_EDITOR" },
+    expect(await received(await asking())).toMatchObject({
+      data: { requestId: id, requesterId: "u1", resource: E1 },
+      firedAt: null,
+      withdrawnAt: null,
     });
-    await pendingRequest();
-
-    expect((await received()).map((n) => n.userId)).toEqual(["admin"]);
-  });
-
-  it("tells platform admins only when nobody else can review", async () => {
-    await prisma.platformRoleAssignment.create({
-      data: { userId: "u2", role: "PLATFORM_ADMIN" },
-    });
-    await pendingRequest({ type: "CHURCH", id: "c2" });
-
-    expect((await received()).map((n) => n.userId)).toEqual(["u2"]);
   });
 
   it("withdraws the news once the request is withdrawn", async () => {
     const id = await pendingRequest();
+    const key = await asking();
     await cancelAccessRequest(id, as("u1"));
 
-    expect(await received()).toEqual([]);
+    expect(await received(key)).toMatchObject({
+      withdrawnAt: expect.any(Date),
+    });
   });
 
-  it("tells the requester the decision, and reviewers stop hearing", async () => {
+  it("records the decision for the requester, and reviewers stop hearing", async () => {
     const id = await pendingRequest();
+    const key = await asking();
     await reviewAccessRequest(id, "APPROVED", admin());
 
-    expect(await received()).toEqual([]);
-    expect(await pending("ROLE_REQUEST_OUTCOME")).toMatchObject([
-      {
-        userId: "u1",
-        title: "Request approved",
-        body: "Approved as Event Helper for Event e1.",
-        data: { type: "access_request", url: "/events/e1" },
+    expect(await received(key)).toMatchObject({
+      withdrawnAt: expect.any(Date),
+    });
+    expect(await outcome(key)).toMatchObject({
+      data: {
+        requesterId: "u1",
+        resource: E1,
+        decision: "APPROVED",
+        role: "EVENT_HELPER",
       },
-    ]);
+      withdrawnAt: null,
+    });
   });
 
-  it("tells reviewers again when a declined request is asked anew", async () => {
+  it("makes a declined request asked anew a new occurrence", async () => {
     const id = await pendingRequest();
+    const first = await asking();
     await reviewAccessRequest(id, "DENIED", admin());
-    expect(await pending("ROLE_REQUEST_OUTCOME")).toMatchObject([
-      { userId: "u1", title: "Request declined" },
-    ]);
+    expect(await outcome(first)).toMatchObject({
+      data: { decision: "DENIED" },
+    });
 
     await requestAccess(E1, "Please", as("u1"));
 
-    expect((await received()).map((n) => n.userId)).toEqual(["admin"]);
+    const second = await asking();
+    expect(second).not.toBe(first);
+    expect(await received(second)).toMatchObject({ withdrawnAt: null });
   });
 });
 
@@ -738,19 +721,6 @@ describe("Helpers on an Organiser", () => {
         organiserId: "o1",
       })
     );
-  });
-
-  it("tells its managers and the Church's admins", async () => {
-    const id = await pendingRequest(O1);
-    expect(
-      (await pending("ROLE_REQUEST_RECEIVED")).map((n) => [n.userId, n.data])
-    ).toEqual([
-      [
-        "admin",
-        { type: "access_request", url: `/organisers/o1/helpers/${id}` },
-      ],
-      ["u2", { type: "access_request", url: `/organisers/o1/helpers/${id}` }],
-    ]);
   });
 
   it("is approved by its manager, and revoked again", async () => {

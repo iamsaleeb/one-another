@@ -5,6 +5,7 @@ import {
   follow,
   makeChurch,
   makeEvent,
+  makeOrganiser,
   makeSeries,
   makeUser,
 } from "@/test/db/factories";
@@ -108,9 +109,11 @@ describe("EVENT_CANCELLED", () => {
     await attend("e2", "u1");
     await prisma.savedEvent.create({ data: { userId: "u1", eventId: "e2" } });
     await follow("s1", "u1");
+    // u2 only saved it.
+    await prisma.savedEvent.create({ data: { userId: "u2", eventId: "e2" } });
     expect(
-      await cancelled.recipients(prisma, trigger({ eventId: "e2" }))
-    ).toEqual(["u1"]);
+      (await cancelled.recipients(prisma, trigger({ eventId: "e2" }))).sort()
+    ).toEqual(["u1", "u2"]);
   });
 
   it("snapshots the Event, or nothing once it is gone", async () => {
@@ -131,6 +134,49 @@ describe("ROLE_REQUEST_RECEIVED", () => {
     const ids = await received.recipients(prisma, trigger(data));
     expect(ids).toEqual(await reviewerIds(prisma, resource, "u1"));
     expect(ids).toEqual(["admin"]);
+  });
+
+  const onEvent = { ...data, resource: { type: "EVENT", id: "e1" } } as const;
+  const reached = async (over: object = onEvent) =>
+    (await received.recipients(prisma, trigger({ ...data, ...over }))).sort();
+
+  it("reaches managers from the resource and above, never the requester", async () => {
+    await prisma.grant.createMany({
+      data: [
+        { userId: "u2", eventId: "e1", role: "EVENT_MANAGER" },
+        { userId: "u1", eventId: "e1", role: "EVENT_MANAGER" },
+      ],
+    });
+    expect(await reached()).toEqual(["admin", "u2"]);
+  });
+
+  it("skips those who may help but not review", async () => {
+    await prisma.grant.create({
+      data: { userId: "u2", eventId: "e1", role: "EVENT_EDITOR" },
+    });
+    expect(await reached()).toEqual(["admin"]);
+  });
+
+  it("reaches an Organiser's managers and the Church's admins", async () => {
+    await makeOrganiser("o1", "c1");
+    await prisma.grant.create({
+      data: { userId: "u2", organiserId: "o1", role: "ORGANISER_ADMIN" },
+    });
+    expect(
+      await reached({ resource: { type: "ORGANISER", id: "o1" } })
+    ).toEqual(["admin", "u2"]);
+  });
+
+  it("reaches platform admins only when nobody else can review", async () => {
+    await prisma.platformRoleAssignment.create({
+      data: { userId: "u2", role: "PLATFORM_ADMIN" },
+    });
+    expect(await reached()).toEqual(["admin"]);
+
+    await makeChurch("c2");
+    expect(await reached({ resource: { type: "CHURCH", id: "c2" } })).toEqual([
+      "u2",
+    ]);
   });
 
   it("snapshots who asked, for what, and where to review it", async () => {

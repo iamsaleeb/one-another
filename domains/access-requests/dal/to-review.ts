@@ -1,11 +1,7 @@
 import "server-only";
 
 import { accessibleBy } from "@casl/prisma";
-import {
-  NotificationType,
-  type Prisma,
-  type ResourceType,
-} from "@prisma/client";
+import type { Prisma, ResourceType } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { isPlatformAdmin, type AppAbility } from "@/domains/roles/lib/ability";
 import { takesHelpersWhere } from "@/domains/events/lib/helpers-wanted";
@@ -96,17 +92,13 @@ async function toReviewWhere(
 ): Promise<Prisma.AccessRequestWhereInput | null> {
   let mine: Prisma.AccessRequestWhereInput[];
   if (isPlatformAdmin(ability)) {
-    const asked = await prisma.legacyNotification.findMany({
-      where: {
-        userId,
-        type: NotificationType.ROLE_REQUEST_RECEIVED,
-        cancelledAt: null,
-      },
-      select: { dedupeKey: true },
+    const asked = await prisma.notification.findMany({
+      where: { userId, type: "ROLE_REQUEST_RECEIVED" },
+      select: { trigger: { select: { key: true } } },
     });
     // The asking itself: a request asked again later is a new one.
-    mine = asked.flatMap(({ dedupeKey }) => {
-      const asking = dedupeKey && parseAskingKey(dedupeKey);
+    mine = asked.flatMap(({ trigger }) => {
+      const asking = parseAskingKey(trigger.key);
       return asking ? [asking] : [];
     });
   } else {

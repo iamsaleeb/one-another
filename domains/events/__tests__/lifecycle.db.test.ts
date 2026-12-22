@@ -3,19 +3,16 @@ jest.mock("@/domains/roles/lib/get-ability", () => ({
   getAbility: jest.fn(),
   getSessionUserId: jest.fn(),
 }));
-// Real queue, with one function we can make fail to prove rollback.
-jest.mock("@/domains/notifications/queue", () => {
-  const actual = jest.requireActual("@/domains/notifications/queue");
-  return {
-    ...actual,
-    queueNotificationForUsers: jest.fn(actual.queueNotificationForUsers),
-  };
+// Real triggers, with one function we can make fail to prove rollback.
+jest.mock("@/domains/notifications/triggers", () => {
+  const actual = jest.requireActual("@/domains/notifications/triggers");
+  return { ...actual, trigger: jest.fn(actual.trigger) };
 });
 
 import { createPrismaAbility } from "@casl/prisma";
 import { updateTag } from "next/cache";
 import { prisma, type Db } from "@/lib/db";
-import { queueNotificationForUsers } from "@/domains/notifications/queue";
+import { trigger } from "@/domains/notifications/triggers";
 import type { AppAbility } from "@/domains/roles/lib/ability";
 import {
   as,
@@ -27,6 +24,7 @@ import {
   makeSeries,
   makeUser,
   pending,
+  triggerOf,
 } from "@/test/db/factories";
 import {
   alterCategory,
@@ -45,6 +43,9 @@ import {
 import { MUST_BE_OPTIONAL, QUESTIONS_LOCKED } from "../questions/dal";
 
 const staleTags = () => (updateTag as jest.Mock).mock.calls.map((c) => c[0]);
+
+const sessionNotice = () => triggerOf("NEW_SERIES_SESSION", "s1:e1");
+const cancelledNotice = () => triggerOf("EVENT_CANCELLED", "cancelled:e1");
 
 // All a draft makes stale: its own pages.
 const draftTags = (id: string) => [`event-${id}`, `event-questions-${id}`];
@@ -582,7 +583,7 @@ describe("saveEvent", () => {
       await follow("s1", "u2");
     });
 
-    it("publishing schedules its Audience's reminders and tells Series followers", async () => {
+    it("publishing schedules its Audience's reminders and records the new session", async () => {
       expect(
         await saveEvent(
           "e1",
@@ -604,17 +605,19 @@ describe("saveEvent", () => {
           scheduledFor: REMINDER_AT,
         }),
       ]);
-      expect(await pending("NEW_SERIES_SESSION")).toEqual([
-        expect.objectContaining({ userId: "u2", dedupeKey: "s1:e1" }),
-      ]);
+      expect(await sessionNotice()).toMatchObject({
+        data: { seriesId: "s1", eventId: "e1" },
+        firedAt: null,
+        withdrawnAt: null,
+      });
       // It joined the public Church lists.
       expect(staleTags()).toContain("churches");
     });
 
     it("re-saving a published Event queues nothing new", async () => {
       await saveEvent("e1", input({ seriesId: "s1", isDraft: false }), admin());
-      await prisma.legacyNotification.updateMany({
-        data: { sentAt: new Date() },
+      await prisma.notificationTrigger.updateMany({
+        data: { firedAt: new Date() },
       });
 
       await saveEvent(
@@ -623,9 +626,12 @@ describe("saveEvent", () => {
         admin()
       );
 
-      expect(await pending("NEW_SERIES_SESSION")).toEqual([]);
-      // Two reminders and the new-session notice.
-      expect(await prisma.legacyNotification.count()).toBe(3);
+      // Not revived as a new generation.
+      expect(await sessionNotice()).toMatchObject({
+        generation: 0,
+        firedAt: expect.any(Date),
+      });
+      expect(trigger).toHaveBeenCalledTimes(1);
     });
 
     it("a published Event never goes back to draft", async () => {
@@ -638,7 +644,7 @@ describe("saveEvent", () => {
         await prisma.event.findUniqueOrThrow({ where: { id: "e1" } })
       ).toMatchObject({ isDraft: false });
       expect(await pending("EVENT_REMINDER")).toHaveLength(2);
-      expect(await pending("NEW_SERIES_SESSION")).toHaveLength(1);
+      expect(await sessionNotice()).toMatchObject({ withdrawnAt: null });
     });
 
     it("an omitted isDraft keeps the current state and queues nothing", async () => {
@@ -648,6 +654,7 @@ describe("saveEvent", () => {
         await prisma.event.findUniqueOrThrow({ where: { id: "e1" } })
       ).toMatchObject({ isDraft: true });
       expect(await prisma.legacyNotification.count()).toBe(0);
+      expect(await prisma.notificationTrigger.count()).toBe(0);
     });
 
     it("a draft may be saved incomplete", async () => {
@@ -723,18 +730,17 @@ describe("saveEvent", () => {
     });
 
     it("a failure part-way through rolls the whole change back", async () => {
-      (queueNotificationForUsers as jest.Mock).mockRejectedValueOnce(
-        new Error("queue down")
-      );
+      jest.mocked(trigger).mockRejectedValueOnce(new Error("triggers down"));
 
       await expect(
         saveEvent("e1", input({ seriesId: "s1", isDraft: false }), admin())
-      ).rejects.toThrow("queue down");
+      ).rejects.toThrow("triggers down");
 
       expect(
         await prisma.event.findUniqueOrThrow({ where: { id: "e1" } })
       ).toMatchObject({ isDraft: true });
       expect(await prisma.legacyNotification.count()).toBe(0);
+      expect(await prisma.notificationTrigger.count()).toBe(0);
       expect(updateTag).not.toHaveBeenCalled();
     });
   });
@@ -1286,20 +1292,19 @@ describe("cancelEvent and uncancelEvent", () => {
     jest.clearAllMocks();
   });
 
-  it("cancel withdraws reminders and tells attendees", async () => {
+  it("cancel withdraws reminders and records the cancellation", async () => {
     expect(await cancelEvent("e1", "Rain", admin())).toEqual({});
 
     expect(
       await prisma.event.findUniqueOrThrow({ where: { id: "e1" } })
     ).toMatchObject({ cancellationReason: "Rain" });
     expect(await pending("EVENT_REMINDER")).toEqual([]);
-    expect(await pending("EVENT_CANCELLED")).toEqual([
-      expect.objectContaining({
-        userId: "u1",
-        body: "Picnic has been cancelled",
-        dedupeKey: "cancelled:e1",
-      }),
-    ]);
+    expect(await cancelledNotice()).toMatchObject({
+      data: { eventId: "e1" },
+      generation: 0,
+      firedAt: null,
+      withdrawnAt: null,
+    });
     expect(staleTags()).toEqual(
       expect.arrayContaining(["event-e1", "church-c1"])
     );
@@ -1377,19 +1382,38 @@ describe("reminders follow the Event", () => {
     ]);
   });
 
-  it("uncancel withdraws the cancellation notice if it has not gone out", async () => {
+  it("uncancel withdraws the cancellation notice", async () => {
     await cancelEvent("e1", "Rain", admin());
     await uncancelEvent("e1", admin());
 
-    expect(await pending("EVENT_CANCELLED")).toEqual([]);
+    expect(await cancelledNotice()).toMatchObject({
+      withdrawnAt: expect.any(Date),
+    });
+  });
+
+  it("cancelling again after the notice fired is news again", async () => {
+    await cancelEvent("e1", "Rain", admin());
+    await prisma.notificationTrigger.updateMany({
+      where: { type: "EVENT_CANCELLED" },
+      data: { firedAt: new Date() },
+    });
+    await uncancelEvent("e1", admin());
+    await cancelEvent("e1", "Rain again", admin());
+
+    expect(await cancelledNotice()).toMatchObject({
+      generation: 1,
+      firedAt: null,
+      withdrawnAt: null,
+    });
   });
 
   it("cancel withdraws the new-session notice, and uncancel does not resend it", async () => {
     await cancelEvent("e1", "Rain", admin());
-    expect(await pending("NEW_SERIES_SESSION")).toEqual([]);
+    const withdrawn = await sessionNotice();
+    expect(withdrawn).toMatchObject({ withdrawnAt: expect.any(Date) });
 
     await uncancelEvent("e1", admin());
-    expect(await pending("NEW_SERIES_SESSION")).toEqual([]);
+    expect(await sessionNotice()).toEqual(withdrawn);
   });
 
   it("renaming rewrites the reminder's text", async () => {

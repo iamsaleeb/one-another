@@ -152,7 +152,13 @@ function resourceOf(
 // hears how it was decided. Each is recorded in the change's transaction,
 // keyed by the asking (see askingKey), so each asking is news once. Someone
 // given or losing a role any other way hears that, keyed by person and
-// resource, so the later of the two overtakes one not yet sent.
+// resource, so the later of the two overtakes one not yet sent. A request
+// still waiting two days on nudges its reviewers once.
+
+const WAITING_NUDGE_AFTER_MS = 48 * 3_600_000;
+
+// One per request: asking again moves it on.
+const waitingKey = (requestId: string) => `request-waiting:${requestId}`;
 
 async function recordAsking(
   db: Db,
@@ -170,6 +176,13 @@ async function recordAsking(
       resource: r,
     },
   });
+  await trigger(db, {
+    actorId,
+    type: "NUDGE_REQUESTS_WAITING",
+    key: waitingKey(request.id),
+    data: { requestId: request.id },
+    fireAt: new Date(request.updatedAt.getTime() + WAITING_NUDGE_AFTER_MS),
+  });
 }
 
 // The request is no longer waiting: reviewers who have not heard yet won't.
@@ -180,6 +193,10 @@ async function withdrawFromReviewers(
   await withdraw(db, {
     type: "ROLE_REQUEST_RECEIVED",
     key: askingKey(request),
+  });
+  await withdraw(db, {
+    type: "NUDGE_REQUESTS_WAITING",
+    key: waitingKey(request.id),
   });
 }
 

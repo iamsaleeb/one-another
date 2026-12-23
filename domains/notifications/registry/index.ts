@@ -13,6 +13,8 @@ import { eventRegistrations } from "./event-registrations";
 import { eventReminder } from "./event-reminder";
 import { newSeriesSession } from "./new-series-session";
 import { nudgeDraftUnpublished } from "./nudge-draft-unpublished";
+import { nudgeGetStarted } from "./nudge-get-started";
+import { nudgeRequestsWaiting } from "./nudge-requests-waiting";
 import { nudgeSavedNotJoined } from "./nudge-saved-not-joined";
 import { roleGranted } from "./role-granted";
 import { roleRemoved } from "./role-removed";
@@ -41,6 +43,8 @@ const definitions = {
   ROLE_REMOVED: roleRemoved,
   NUDGE_SAVED_NOT_JOINED: nudgeSavedNotJoined,
   NUDGE_DRAFT_UNPUBLISHED: nudgeDraftUnpublished,
+  NUDGE_REQUESTS_WAITING: nudgeRequestsWaiting,
+  NUDGE_GET_STARTED: nudgeGetStarted,
 } satisfies Record<NotificationType, unknown>;
 
 // What each type's trigger carries.

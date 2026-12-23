@@ -1,6 +1,7 @@
 jest.mock("next/cache", () => ({
   updateTag: jest.fn(),
   revalidatePath: jest.fn(),
+  revalidateTag: jest.fn(),
 }));
 jest.mock("@/domains/roles/lib/get-ability", () => ({
   getAbility: jest.fn(),
@@ -20,6 +21,8 @@ import {
   triggerOf,
 } from "@/test/db/factories";
 import { askingKey } from "@/domains/access-requests/lib/asking-key";
+import { fanOut } from "@/domains/notifications/fan-out";
+import type { Transport } from "@/domains/notifications/transport";
 import {
   cancelAccessRequest,
   grant,
@@ -694,6 +697,87 @@ describe("Access request notifications", () => {
     const second = await asking();
     expect(second).not.toBe(first);
     expect(await received(second)).toMatchObject({ withdrawnAt: null });
+  });
+});
+
+describe("the nudge for a request still waiting", () => {
+  const TWO_DAYS = 48 * 3_600_000;
+  const TYPE = "NUDGE_REQUESTS_WAITING";
+  const transport: Transport = {
+    sendTrigger: async () => {},
+    sendPush: async () => {},
+  };
+  const nudge = (id: string) => triggerOf(TYPE, `request-waiting:${id}`);
+
+  // Fans out the nudge as if its time had come, unless it was withdrawn.
+  async function fire(id: string) {
+    const t = await nudge(id);
+    if (!t || t.withdrawnAt) return;
+    await fanOut(
+      {
+        triggerId: t.id,
+        generation: t.generation,
+        fireAt: t.fireAt.toISOString(),
+      },
+      transport,
+      t.fireAt
+    );
+  }
+
+  const nudged = async () =>
+    (await prisma.notification.findMany({ where: { type: TYPE } })).map(
+      (n) => n.userId
+    );
+
+  it("a request still waiting after two days nudges its reviewers", async () => {
+    const id = await pendingRequest();
+    const { updatedAt } = await requestOf("u1");
+
+    const t = await nudge(id);
+    expect(t).toMatchObject({ data: { requestId: id }, actorId: "u1" });
+    expect(t?.fireAt.getTime()).toBe(updatedAt.getTime() + TWO_DAYS);
+
+    await fire(id);
+    expect(await nudged()).toEqual(["admin"]);
+  });
+
+  it("a reviewed or cancelled request doesn't", async () => {
+    const id = await pendingRequest();
+    await cancelAccessRequest(id, as("u1"));
+    expect(await nudge(id)).toMatchObject({ withdrawnAt: expect.any(Date) });
+
+    expect(await requestAccess(S1, undefined, as("u2"))).toEqual({});
+    const other = (await requestOf("u2")).id;
+    await reviewAccessRequest(other, "DENIED", admin());
+    expect(await nudge(other)).toMatchObject({
+      withdrawnAt: expect.any(Date),
+    });
+
+    await fire(id);
+    await fire(other);
+    expect(await nudged()).toEqual([]);
+  });
+
+  it("asking again starts another two days", async () => {
+    const id = await pendingRequest();
+    await reviewAccessRequest(id, "DENIED", admin());
+    await requestAccess(E1, "Please", as("u1"));
+    const { updatedAt } = await requestOf("u1");
+
+    const t = await nudge(id);
+    expect(t).toMatchObject({ withdrawnAt: null });
+    expect(t?.fireAt.getTime()).toBe(updatedAt.getTime() + TWO_DAYS);
+  });
+
+  it.each([
+    ["past", { datetime: new Date(Date.now() - 3_600_000) }],
+    ["cancelled", { cancelledAt: new Date() }],
+  ])("a request on a %s Event doesn't", async (_, change) => {
+    const id = await pendingRequest();
+    await prisma.event.update({ where: { id: "e1" }, data: change });
+
+    await fire(id);
+    expect(await nudged()).toEqual([]);
   });
 });
 

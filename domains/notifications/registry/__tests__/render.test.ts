@@ -288,6 +288,28 @@ describe("render", () => {
       url: "/events/e1/edit",
     });
   });
+
+  it("NUDGE_REQUESTS_WAITING", () => {
+    expect(
+      definitionOf("NUDGE_REQUESTS_WAITING").render({
+        requesterName: "Mark Girgis",
+        resourceName: "St. Mary Youth",
+        url: "/x",
+      })
+    ).toEqual({
+      title: "St. Mary Youth",
+      body: "Mark Girgis is still waiting for an answer",
+      url: "/x",
+    });
+  });
+
+  it("NUDGE_GET_STARTED", () => {
+    expect(definitionOf("NUDGE_GET_STARTED").render({})).toEqual({
+      title: "Find your church",
+      body: "Follow a church to see its events",
+      url: "/churches",
+    });
+  });
 });
 
 describe("REGISTRY", () => {

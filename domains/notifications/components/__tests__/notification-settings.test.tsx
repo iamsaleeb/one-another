@@ -27,6 +27,8 @@ const enabledPreferences: NotificationPreferenceMap = {
   ROLE_REMOVED: { enabled: true, config: undefined },
   NUDGE_SAVED_NOT_JOINED: { enabled: true, config: undefined },
   NUDGE_DRAFT_UNPUBLISHED: { enabled: true, config: undefined },
+  NUDGE_REQUESTS_WAITING: { enabled: true, config: undefined },
+  NUDGE_GET_STARTED: { enabled: true, config: undefined },
 };
 
 // What the page passes: the registry's list.
@@ -74,9 +76,16 @@ describe("NotificationSettings", () => {
       ],
       [
         "Churches & series you follow",
-        ["New Series Sessions", "New Church Events"],
+        ["New Series Sessions", "New Church Events", "Getting Started"],
       ],
-      ["Events you run", ["Role Requests Received", "Unpublished Drafts"]],
+      [
+        "Events you run",
+        [
+          "Role Requests Received",
+          "Unpublished Drafts",
+          "Requests Still Waiting",
+        ],
+      ],
       ["Your roles", ["Role Request Outcomes", "New Roles", "Removed Roles"]],
     ] as const;
     expect(groups).toHaveLength(expected.length);
@@ -101,7 +110,7 @@ describe("NotificationSettings", () => {
   it("renders a switch for each notification type", () => {
     render({ preferences: enabledPreferences });
 
-    expect(screen.getAllByRole("switch")).toHaveLength(13);
+    expect(screen.getAllByRole("switch")).toHaveLength(15);
   });
 
   it("renders the timing select when EVENT_REMINDER is enabled", () => {

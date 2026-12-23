@@ -14,11 +14,7 @@ import {
   scopedTo as scopedToType,
   type WriteOptions,
 } from "@/domains/roles/lib/scoped-writes";
-import {
-  seriesDeleted,
-  seriesFollowChanged,
-  type LifecycleError,
-} from "@/domains/events/lifecycle";
+import { seriesDeleted, type LifecycleError } from "@/domains/events/lifecycle";
 import { grantCreator } from "@/domains/roles/access";
 import { categoryChoiceError } from "@/domains/events/categories";
 import { monthDayIn } from "@/domains/events/categories/season";
@@ -39,9 +35,6 @@ import type {
 type Done = Record<string, never>;
 
 const SIGNED_OUT = "You must be signed in.";
-
-// A follow re-syncs a reminder for each session still to come.
-const TRANSACTION = { timeout: 15_000 };
 
 function failed<T extends object>(
   result: T | LifecycleError
@@ -236,13 +229,10 @@ export async function followSeries(
 
   try {
     // Following puts the user in the Audience of every session to come.
-    await prisma.$transaction(async (tx) => {
-      await tx.seriesFollower.createMany({
-        data: [{ seriesId, userId }],
-        skipDuplicates: true,
-      });
-      await seriesFollowChanged(tx, seriesId, userId);
-    }, TRANSACTION);
+    await prisma.seriesFollower.createMany({
+      data: [{ seriesId, userId }],
+      skipDuplicates: true,
+    });
   } catch (err) {
     if (
       err instanceof Prisma.PrismaClientKnownRequestError &&
@@ -264,10 +254,7 @@ export async function unfollowSeries(
   const { userId } = await resolveWrite(opts);
   if (!userId) return { error: SIGNED_OUT };
 
-  await prisma.$transaction(async (tx) => {
-    await tx.seriesFollower.deleteMany({ where: { seriesId, userId } });
-    await seriesFollowChanged(tx, seriesId, userId);
-  }, TRANSACTION);
+  await prisma.seriesFollower.deleteMany({ where: { seriesId, userId } });
 
   invalidateFollowing(seriesId, userId);
   return {};

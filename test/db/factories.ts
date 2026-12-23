@@ -71,13 +71,9 @@ export function as(userId: string | null, userGrants: GrantsFixture = {}) {
   };
 }
 
-// Notifications still waiting to go out.
-export function pending(
-  type: NotificationType,
-  where: Prisma.NotificationWhereInput = {}
-) {
-  return prisma.notification.findMany({
-    where: { type, sentAt: null, cancelledAt: null, ...where },
-    orderBy: { userId: "asc" },
+// The recorded occurrence, if any (see domains/notifications/triggers.ts).
+export function triggerOf(type: NotificationType, key: string) {
+  return prisma.notificationTrigger.findUnique({
+    where: { type_key: { type, key } },
   });
 }

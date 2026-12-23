@@ -1,8 +1,12 @@
 import { render, screen, act, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { Tabs } from "@/components/ui/tabs";
 import { NotificationList as TabPanels } from "../notification-list";
 import type { InboxFilter } from "../types";
-import { markReadAction } from "@/domains/notifications/actions/notifications";
+import {
+  loadMoreNotificationsAction,
+  markReadAction,
+} from "@/domains/notifications/actions/notifications";
 
 const mockRefresh = jest.fn();
 jest.mock("next/navigation", () => ({
@@ -15,6 +19,7 @@ jest.mock("@/domains/notifications/actions/notifications", () => ({
 }));
 
 const mockMarkReadAction = jest.mocked(markReadAction);
+const mockLoadMore = jest.mocked(loadMoreNotificationsAction);
 
 jest.mock("@/domains/notifications/components/notification-item", () => ({
   NotificationItem: ({ notification }: { notification: { id: string } }) => (
@@ -27,7 +32,7 @@ const unreadNotification = {
   type: "EVENT_REMINDER",
   title: "Test event",
   body: "Starting soon",
-  data: null,
+  data: { url: "/events/e1" },
   sentAt: new Date().toISOString(),
   readAt: null,
 };
@@ -37,7 +42,7 @@ const readNotification = {
   type: "EVENT_REMINDER",
   title: "Past event",
   body: "Already read",
-  data: null,
+  data: { url: "/events/e1" },
   sentAt: new Date().toISOString(),
   readAt: new Date().toISOString(),
 };
@@ -61,7 +66,7 @@ describe("NotificationList", () => {
       render(
         <NotificationList
           initialNotifications={[unreadNotification]}
-          hasMore={false}
+          nextCursor={null}
           filter="all"
         />
       );
@@ -74,7 +79,7 @@ describe("NotificationList", () => {
       render(
         <NotificationList
           initialNotifications={[readNotification]}
-          hasMore={false}
+          nextCursor={null}
           filter="all"
         />
       );
@@ -88,7 +93,7 @@ describe("NotificationList", () => {
       render(
         <NotificationList
           initialNotifications={[unreadNotification]}
-          hasMore={false}
+          nextCursor={null}
           filter="unread"
         />
       );
@@ -100,7 +105,7 @@ describe("NotificationList", () => {
       render(
         <NotificationList
           initialNotifications={[unreadNotification, readNotification]}
-          hasMore={false}
+          nextCursor={null}
           filter="unread"
         />
       );
@@ -121,7 +126,7 @@ describe("NotificationList — optimistic read", () => {
     render(
       <NotificationList
         initialNotifications={[unreadNotification]}
-        hasMore={false}
+        nextCursor={null}
         filter="unread"
       />
     );
@@ -140,7 +145,7 @@ describe("NotificationList — optimistic read", () => {
     const { rerender } = render(
       <NotificationList
         initialNotifications={[unreadNotification]}
-        hasMore={false}
+        nextCursor={null}
         filter="all"
       />
     );
@@ -148,7 +153,7 @@ describe("NotificationList — optimistic read", () => {
     rerender(
       <NotificationList
         initialNotifications={[unreadNotification]}
-        hasMore={false}
+        nextCursor={null}
         filter="unread"
       />
     );
@@ -158,5 +163,56 @@ describe("NotificationList — optimistic read", () => {
     // Marking failed and nothing refreshed: the notification is unread again.
     await act(async () => finish());
     expect(await screen.findByTestId("notification-1")).toBeInTheDocument();
+  });
+});
+
+describe("NotificationList — Load more", () => {
+  const cursor = (id: string) => ({ createdAt: readNotification.sentAt, id });
+  const item = (id: string) => ({ ...readNotification, id });
+
+  it("loads from each page's cursor and appends, until there is no more", async () => {
+    const user = userEvent.setup();
+    mockLoadMore
+      .mockResolvedValueOnce({
+        items: [item("b")],
+        hasMore: true,
+        nextCursor: cursor("b"),
+      })
+      .mockResolvedValueOnce({
+        items: [item("c")],
+        hasMore: false,
+        nextCursor: null,
+      });
+    render(
+      <NotificationList
+        initialNotifications={[item("a")]}
+        nextCursor={cursor("a")}
+        filter="all"
+      />
+    );
+
+    await user.click(screen.getByRole("button", { name: "Load more" }));
+    expect(await screen.findByTestId("notification-b")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Load more" }));
+    expect(await screen.findByTestId("notification-c")).toBeInTheDocument();
+
+    expect(mockLoadMore.mock.calls).toEqual([[cursor("a")], [cursor("b")]]);
+    expect(screen.getByTestId("notification-a")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Load more" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("offers no Load more without a cursor", () => {
+    render(
+      <NotificationList
+        initialNotifications={[item("a")]}
+        nextCursor={null}
+        filter="all"
+      />
+    );
+    expect(
+      screen.queryByRole("button", { name: "Load more" })
+    ).not.toBeInTheDocument();
   });
 });

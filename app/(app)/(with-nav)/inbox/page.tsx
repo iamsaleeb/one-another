@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { PageHeader } from "@/components/page-header";
-import { getInboxNotifications } from "@/domains/notifications/inbox";
+import {
+  getInboxNotifications,
+  INBOX_PAGE_SIZE,
+} from "@/domains/notifications/inbox";
 import { InboxTabs } from "./_components/inbox-tabs";
 
 export const metadata: Metadata = {
@@ -13,20 +16,15 @@ export default async function InboxPage() {
   const session = await auth();
   if (!session?.user?.id) redirect("/");
 
-  const PAGE_SIZE = 20;
-  const notifications = await getInboxNotifications({
+  const { items, nextCursor } = await getInboxNotifications({
     userId: session.user.id,
-    page: 1,
-    pageSize: PAGE_SIZE + 1,
+    limit: INBOX_PAGE_SIZE,
   });
 
   return (
     <div className="flex flex-col">
       <PageHeader title="Inbox" />
-      <InboxTabs
-        initialNotifications={notifications.slice(0, PAGE_SIZE)}
-        hasMore={notifications.length > PAGE_SIZE}
-      />
+      <InboxTabs initialNotifications={items} nextCursor={nextCursor} />
     </div>
   );
 }

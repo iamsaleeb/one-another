@@ -14,8 +14,8 @@ import {
   makeEvent,
   makeSeries,
   makeUser,
-  pending,
 } from "@/test/db/factories";
+import { audienceIds } from "../audience";
 import {
   deleteSeries,
   followSeries,
@@ -35,7 +35,12 @@ const staleTags = () => (updateTag as jest.Mock).mock.calls.map((c) => c[0]);
 const START = new Date("2030-06-01T10:00:00.000Z");
 // Ends two days later, so as a camp it runs 1 to 3 June.
 const CAMP_END = new Date("2030-06-03T15:00:00.000Z");
-const REMINDER_AT = new Date("2030-06-01T08:00:00.000Z"); // default 2h before
+
+// Reminders are the Event's own triggers, found their Audience as they fire:
+// no Audience change writes one.
+async function expectNoReminderWrites() {
+  expect(await prisma.notificationTrigger.count()).toBe(0);
+}
 
 const attendees = (eventId = "e1") =>
   prisma.eventAttendee.findMany({
@@ -124,7 +129,7 @@ describe("attendEvent", () => {
     expect(await attendees("draft")).toEqual([]);
   });
 
-  it("refuses a cancelled Event and queues no reminder", async () => {
+  it("refuses a cancelled Event", async () => {
     await prisma.event.update({
       where: { id: "e1" },
       data: { cancelledAt: new Date() },
@@ -134,7 +139,6 @@ describe("attendEvent", () => {
       error: "This event has been cancelled.",
     });
     expect(await attendees()).toEqual([]);
-    expect(await pending("EVENT_REMINDER")).toEqual([]);
   });
 
   it("refuses an Event that has ended but not one that is Live", async () => {
@@ -156,64 +160,20 @@ describe("attendEvent", () => {
     expect(await attendEvent("e1", {}, as("u1"))).toEqual({});
   });
 
-  it("adds the Attendee with a reminder at their preferred time", async () => {
-    await prisma.notificationPreference.create({
-      data: {
-        userId: "u2",
-        type: "EVENT_REMINDER",
-        config: { hoursBeforeEvent: 1 },
-      },
-    });
-
+  it("adds the Attendee and writes no reminder", async () => {
     expect(await attendEvent("e1", {}, as("u1"))).toEqual({});
-    expect(await attendEvent("e1", {}, as("u2"))).toEqual({});
 
-    expect(await pending("EVENT_REMINDER")).toEqual([
-      expect.objectContaining({
-        userId: "u1",
-        dedupeKey: "e1",
-        scheduledFor: REMINDER_AT,
-        body: "Event e1 starts in 2 hours",
-      }),
-      expect.objectContaining({
-        userId: "u2",
-        scheduledFor: new Date("2030-06-01T09:00:00.000Z"),
-        body: "Event e1 starts in 1 hour",
-      }),
+    expect(await attendees()).toEqual([
+      expect.objectContaining({ userId: "u1" }),
     ]);
+    await expectNoReminderWrites();
   });
 
-  it("is idempotent: attending twice keeps one Attendee and one reminder", async () => {
+  it("is idempotent: attending twice keeps one Attendee", async () => {
     await attendEvent("e1", {}, as("u1"));
     await attendEvent("e1", {}, as("u1"));
 
     expect(await attendees()).toHaveLength(1);
-    expect(await pending("EVENT_REMINDER")).toHaveLength(1);
-  });
-
-  it("leaves other Attendees' reminders as they were", async () => {
-    await attendEvent("e1", {}, as("u1"));
-    const [before] = await pending("EVENT_REMINDER");
-
-    await attendEvent("e1", {}, as("u2"));
-
-    const after = await prisma.notification.findUnique({
-      where: { id: before.id },
-    });
-    expect(after).toEqual(before);
-  });
-
-  it("queues no reminder once its time has passed", async () => {
-    await makeEvent({
-      id: "soon",
-      churchId: "c1",
-      datetime: new Date(Date.now() + 30 * 60_000),
-      requiresRegistration: true,
-    });
-
-    expect(await attendEvent("soon", {}, as("u1"))).toEqual({});
-    expect(await attendees("soon")).toHaveLength(1);
-    expect(await pending("EVENT_REMINDER")).toEqual([]);
   });
 
   it("invalidates only this Attendee's view of the Event", async () => {
@@ -229,17 +189,56 @@ describe("attendEvent", () => {
     expect(staleTags()).not.toContain("events-list");
   });
 
-  it("waits for a concurrent cancel: a cancelled Event keeps no reminder", async () => {
-    const admin = as("admin", {
-      church: [{ churchId: "c1", role: "CHURCH_ADMIN" }],
+  describe("racing a cancel", () => {
+    const admin = () =>
+      as("admin", { church: [{ churchId: "c1", role: "CHURCH_ADMIN" }] });
+
+    // Holds the Event row while both start, so they queue on lockEvent in
+    // this order, then lets them go.
+    async function queuedOnEvent(
+      first: () => Promise<unknown>,
+      second: () => Promise<unknown>
+    ): Promise<unknown[]> {
+      let started: Promise<unknown[]> = Promise.resolve([]);
+      await prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT 1 FROM events WHERE id = 'e1' FOR UPDATE`;
+        const a = first();
+        await new Promise((r) => setTimeout(r, 200));
+        const b = second();
+        await new Promise((r) => setTimeout(r, 200));
+        started = Promise.all([a, b]);
+      });
+      return started;
+    }
+
+    it("refuses a join that waited behind the cancel", async () => {
+      const [cancelled, joined] = await queuedOnEvent(
+        () => cancelEvent("e1", "Rain", admin()),
+        () => attendEvent("e1", {}, as("u1"))
+      );
+
+      expect(cancelled).toEqual({});
+      expect(joined).toEqual({ error: "This event has been cancelled." });
+      expect(await attendees()).toEqual([]);
     });
 
-    await Promise.all([
-      attendEvent("e1", {}, as("u1")),
-      cancelEvent("e1", "Rain", admin),
-    ]);
+    it("keeps a join that got in first in the cancelled Event's Audience", async () => {
+      const [joined, cancelled] = await queuedOnEvent(
+        () => attendEvent("e1", {}, as("u1")),
+        () => cancelEvent("e1", "Rain", admin())
+      );
 
-    expect(await pending("EVENT_REMINDER")).toEqual([]);
+      expect(joined).toEqual({});
+      expect(cancelled).toEqual({});
+      // Still registered, so the cancellation notice reaches them.
+      expect(await audienceIds(prisma, "e1")).toEqual(["u1"]);
+      expect(
+        await prisma.event.findUniqueOrThrow({
+          where: { id: "e1" },
+          select: { cancelledAt: true },
+        })
+      ).toEqual({ cancelledAt: expect.any(Date) });
+    });
   });
 });
 
@@ -266,7 +265,6 @@ describe("attendEvent on an Event that requires registration", () => {
         ],
       }),
     ]);
-    expect(await pending("EVENT_REMINDER")).toHaveLength(1);
   });
 
   it("refuses a bare attend that skips a required question, writing nothing", async () => {
@@ -286,7 +284,6 @@ describe("attendEvent on an Event that requires registration", () => {
       error: "All required questions must be answered before registering.",
     });
     expect(await attendees()).toEqual([]);
-    expect(await pending("EVENT_REMINDER")).toEqual([]);
   });
 
   it("accepts the user's own uploaded file, and drops foreign questions", async () => {
@@ -531,16 +528,14 @@ describe("unattendEvent", () => {
     jest.clearAllMocks();
   });
 
-  it("removes the Attendee, their answers and their reminder only", async () => {
+  it("removes the Attendee and their answers only", async () => {
     expect(await unattendEvent("e1", as("u1"))).toEqual({});
 
     expect(await attendees()).toEqual([
       expect.objectContaining({ userId: "u2" }),
     ]);
     expect(await prisma.eventAttendeeResponse.count()).toBe(1);
-    expect(await pending("EVENT_REMINDER")).toEqual([
-      expect.objectContaining({ userId: "u2" }),
-    ]);
+    await expectNoReminderWrites();
     expect(staleTags()).toEqual(
       expect.arrayContaining(["event-e1", "user-events-u1"])
     );
@@ -549,7 +544,6 @@ describe("unattendEvent", () => {
   it("changes nothing for someone not attending", async () => {
     expect(await unattendEvent("e1", as("u3"))).toEqual({});
     expect(await attendees()).toHaveLength(2);
-    expect(await pending("EVENT_REMINDER")).toHaveLength(2);
   });
 
   it("lets an Attendee leave a cancelled Event", async () => {
@@ -602,14 +596,13 @@ describe("saving an Event", () => {
     await makeEvent({ id: "e1", churchId: "c1", datetime: START });
   });
 
-  it("saves it with a reminder, and saving twice changes nothing", async () => {
+  it("saves it, and saving twice changes nothing", async () => {
     expect(await saveEventForUser("e1", as("u1"))).toEqual({});
     expect(await saveEventForUser("e1", as("u1"))).toEqual({});
 
     expect(await saved()).toHaveLength(1);
-    expect(await pending("EVENT_REMINDER")).toEqual([
-      expect.objectContaining({ userId: "u1", scheduledFor: REMINDER_AT }),
-    ]);
+    expect(await audienceIds(prisma, "e1")).toEqual(["u1"]);
+    await expectNoReminderWrites();
     expect(staleTags()).toEqual(
       expect.arrayContaining(["user-saved-u1-e1", "user-events-u1"])
     );
@@ -630,15 +623,16 @@ describe("saving an Event", () => {
     expect(await prisma.savedEvent.count()).toBe(0);
   });
 
-  it("unsaving withdraws the reminder", async () => {
+  it("unsaving takes the user out of the Audience", async () => {
     await saveEventForUser("e1", as("u1"));
 
     expect(await unsaveEventForUser("e1", as("u1"))).toEqual({});
     expect(await saved()).toEqual([]);
-    expect(await pending("EVENT_REMINDER")).toEqual([]);
+    expect(await audienceIds(prisma, "e1")).toEqual([]);
+    await expectNoReminderWrites();
   });
 
-  it("unsaving keeps the reminder of an Attendee", async () => {
+  it("unsaving keeps an Attendee in the Audience", async () => {
     await prisma.event.update({
       where: { id: "e1" },
       data: { requiresRegistration: true },
@@ -648,30 +642,7 @@ describe("saving an Event", () => {
 
     await unsaveEventForUser("e1", as("u1"));
 
-    expect(await pending("EVENT_REMINDER")).toEqual([
-      expect.objectContaining({ userId: "u1" }),
-    ]);
-  });
-
-  it("cancelling tells everyone who saved it, once each", async () => {
-    await prisma.event.update({
-      where: { id: "e1" },
-      data: { requiresRegistration: true },
-    });
-    await saveEventForUser("e1", as("u1"));
-    await attend("e1", "u1");
-    await saveEventForUser("e1", as("u2"));
-
-    await cancelEvent(
-      "e1",
-      "Rain",
-      as("admin", { church: [{ churchId: "c1", role: "CHURCH_ADMIN" }] })
-    );
-
-    expect(await pending("EVENT_CANCELLED")).toEqual([
-      expect.objectContaining({ userId: "u1" }),
-      expect.objectContaining({ userId: "u2" }),
-    ]);
+    expect(await audienceIds(prisma, "e1")).toEqual(["u1"]);
   });
 });
 
@@ -695,13 +666,12 @@ describe("following a Series", () => {
   it("puts the follower in the Audience of each session to come", async () => {
     expect(await followSeries("s1", as("u1"))).toEqual({});
 
-    expect(await pending("EVENT_REMINDER")).toEqual([
-      expect.objectContaining({ userId: "u1", dedupeKey: "e1" }),
-    ]);
+    expect(await audienceIds(prisma, "e1")).toEqual(["u1"]);
     expect(staleTags()).toContain("user-events-u1");
+    await expectNoReminderWrites();
   });
 
-  it("unfollowing withdraws the reminders, except for sessions saved too", async () => {
+  it("unfollowing leaves the Audience, except of sessions saved too", async () => {
     await makeEvent({
       id: "e2",
       churchId: "c1",
@@ -713,9 +683,8 @@ describe("following a Series", () => {
 
     expect(await unfollowSeries("s1", as("u1"))).toEqual({});
 
-    expect(await pending("EVENT_REMINDER")).toEqual([
-      expect.objectContaining({ userId: "u1", dedupeKey: "e2" }),
-    ]);
+    expect(await audienceIds(prisma, "e1")).toEqual([]);
+    expect(await audienceIds(prisma, "e2")).toEqual(["u1"]);
   });
 
   it("deleting the Series takes its followers out of the Audience", async () => {
@@ -726,6 +695,6 @@ describe("following a Series", () => {
       as("admin", { church: [{ churchId: "c1", role: "CHURCH_ADMIN" }] })
     );
 
-    expect(await pending("EVENT_REMINDER")).toEqual([]);
+    expect(await audienceIds(prisma, "e1")).toEqual([]);
   });
 });

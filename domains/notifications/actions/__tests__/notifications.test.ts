@@ -16,32 +16,28 @@ jest.mock("@/lib/db", () => {
       upsert: jest.fn(),
       deleteMany: jest.fn(),
     },
-    $transaction: jest.fn(),
   };
-  prisma.$transaction.mockImplementation(
-    async (fn: (tx: typeof prisma) => unknown) => fn(prisma)
-  );
   return { prisma };
 });
 
-// The re-sync itself is covered against Postgres in reminder-preference.db.test.ts.
-jest.mock("@/domains/events/lifecycle", () => ({
-  reminderPreferenceChanged: jest.fn(),
-}));
-
 jest.mock("@/domains/notifications/inbox", () => ({
+  INBOX_PAGE_SIZE: 20,
+  getInboxNotifications: jest.fn(),
   markNotificationsRead: jest.fn(),
 }));
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { updateTag, revalidatePath } from "next/cache";
-import { reminderPreferenceChanged } from "@/domains/events/lifecycle";
-import { markNotificationsRead } from "@/domains/notifications/inbox";
+import {
+  getInboxNotifications,
+  markNotificationsRead,
+} from "@/domains/notifications/inbox";
 import {
   getNotificationPreferencesAction,
   updateNotificationPreferenceAction,
   markReadAction,
+  loadMoreNotificationsAction,
 } from "@/domains/notifications/actions/notifications";
 
 const mockAuth = auth as jest.Mock;
@@ -49,7 +45,6 @@ const mockPrefFindMany = prisma.notificationPreference.findMany as jest.Mock;
 const mockPrefUpsert = prisma.notificationPreference.upsert as jest.Mock;
 const mockPrefDeleteMany = prisma.notificationPreference
   .deleteMany as jest.Mock;
-const mockReminderPreferenceChanged = reminderPreferenceChanged as jest.Mock;
 const mockUpdateTag = updateTag as jest.Mock;
 const mockRevalidatePath = revalidatePath as jest.Mock;
 const mockMarkNotificationsRead = markNotificationsRead as jest.Mock;
@@ -127,15 +122,6 @@ describe("updateNotificationPreferenceAction", () => {
       expect(mockPrefUpsert).not.toHaveBeenCalled();
       expect(mockUpdateTag).toHaveBeenCalledWith("user-notifications-user-1");
     });
-
-    it("re-syncs reminders when EVENT_REMINDER returns to the default", async () => {
-      await updateNotificationPreferenceAction("EVENT_REMINDER", true);
-
-      expect(mockReminderPreferenceChanged).toHaveBeenCalledWith(
-        prisma,
-        "user-1"
-      );
-    });
   });
 
   describe("persisted row: disabled or enabled with custom config", () => {
@@ -171,23 +157,6 @@ describe("updateNotificationPreferenceAction", () => {
         })
       );
       expect(mockPrefDeleteMany).not.toHaveBeenCalled();
-    });
-
-    it("re-syncs reminders in the transaction when EVENT_REMINDER changes", async () => {
-      await updateNotificationPreferenceAction("EVENT_REMINDER", true, {
-        hoursBeforeEvent: 4,
-      });
-
-      expect(mockReminderPreferenceChanged).toHaveBeenCalledWith(
-        prisma,
-        "user-1"
-      );
-    });
-
-    it("does not re-sync reminders for other types", async () => {
-      await updateNotificationPreferenceAction("EVENT_CANCELLED", false);
-
-      expect(mockReminderPreferenceChanged).not.toHaveBeenCalled();
     });
   });
 
@@ -243,7 +212,6 @@ describe("updateNotificationPreferenceAction", () => {
     expect(result.error).toBe("Invalid notification preference");
     expect(mockPrefUpsert).not.toHaveBeenCalled();
     expect(mockPrefDeleteMany).not.toHaveBeenCalled();
-    expect(mockReminderPreferenceChanged).not.toHaveBeenCalled();
   });
 
   it("accepts every lead time the settings page offers", async () => {
@@ -275,5 +243,35 @@ describe("markReadAction", () => {
 
     await expect(markReadAction()).rejects.toThrow("Unauthorized");
     expect(mockMarkNotificationsRead).not.toHaveBeenCalled();
+  });
+});
+
+describe("loadMoreNotificationsAction", () => {
+  const cursor = { createdAt: "2026-01-15T10:00:00.000Z", id: "n-20" };
+  const page = { items: [], hasMore: false, nextCursor: null };
+
+  it("loads the page after the cursor for the signed-in user", async () => {
+    jest.mocked(getInboxNotifications).mockResolvedValue(page);
+
+    expect(await loadMoreNotificationsAction(cursor)).toBe(page);
+    expect(getInboxNotifications).toHaveBeenCalledWith({
+      userId: "user-1",
+      cursor,
+      limit: 20,
+    });
+  });
+
+  it("refuses a malformed cursor", async () => {
+    await expect(
+      loadMoreNotificationsAction({ createdAt: "yesterday", id: "n-20" })
+    ).rejects.toThrow();
+    expect(getInboxNotifications).not.toHaveBeenCalled();
+  });
+
+  it("refuses a guest", async () => {
+    mockAuth.mockResolvedValue(null);
+    await expect(loadMoreNotificationsAction(cursor)).rejects.toThrow(
+      "Unauthorized"
+    );
   });
 });

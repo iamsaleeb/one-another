@@ -71,14 +71,13 @@ describe("Access requests to review", () => {
   it("shows a platform admin just the askings they were notified of", async () => {
     const at = new Date("2026-12-01T10:00:00Z");
     asked.mockResolvedValue([
-      { dedupeKey: askingKey({ id: "r1", updatedAt: at }) },
-      { dedupeKey: null },
+      { trigger: { key: askingKey({ id: "r1", updatedAt: at }) } },
+      { trigger: { key: "not-an-asking" } },
     ]);
     await countRequestsToReview("me", buildAbility(platformAdmin()));
     expect(asked.mock.lastCall[0].where).toMatchObject({
       userId: "me",
       type: "ROLE_REQUEST_RECEIVED",
-      cancelledAt: null,
     });
     expect(count.mock.lastCall[0].where.AND[1]).toEqual({
       OR: [{ id: "r1", updatedAt: at }],

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getNotificationPreferencesAction } from "@/domains/notifications/actions/notifications";
 import { NotificationSettings } from "@/domains/notifications/components/notification-settings";
+import { notificationTypes } from "@/domains/notifications/registry";
 import { PageHeader } from "@/components/page-header";
 
 export const metadata: Metadata = {
@@ -17,7 +18,10 @@ export default async function NotificationsPage() {
         <p className="text-muted-foreground mb-4 text-sm">
           Choose which notifications you receive.
         </p>
-        <NotificationSettings preferences={preferences} />
+        <NotificationSettings
+          types={notificationTypes()}
+          preferences={preferences}
+        />
       </div>
     </div>
   );

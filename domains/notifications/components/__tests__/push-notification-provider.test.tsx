@@ -245,4 +245,23 @@ describe("PushNotificationProvider", () => {
       description: "Starts in 2 hours",
     });
   });
+
+  it.each([
+    ["its url", { url: "/events/e1" }, ["/events/e1"]],
+    ["nothing without a url", { eventId: "e1", seriesId: "s1" }, null],
+  ])("opens %s when a push is tapped", async (_, data, pushed) => {
+    Capacitor.isNativePlatform.mockReturnValue(true);
+    mockCheckPermissions.mockResolvedValue({ receive: "granted" });
+    mockRegister.mockResolvedValue(undefined);
+
+    render(<PushNotificationProvider />);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const tapped = mockAddListener.mock.calls.find(
+      ([event]) => event === "pushNotificationActionPerformed"
+    )?.[1] as (n: { notification: { data: object } }) => void;
+    tapped({ notification: { data } });
+
+    expect(mockRouterPush.mock.calls).toEqual(pushed ? [pushed] : []);
+  });
 });

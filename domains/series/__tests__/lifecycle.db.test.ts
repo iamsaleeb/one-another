@@ -24,7 +24,7 @@ import {
   makeOrganiser,
   makeSeries,
   makeUser,
-  pending,
+  triggerOf,
 } from "@/test/db/factories";
 
 const staleTags = () => (updateTag as jest.Mock).mock.calls.map((c) => c[0]);
@@ -56,14 +56,12 @@ beforeEach(async () => {
   await makeEvent({ id: "e1", churchId: "c1", seriesId: "s1" });
   await makeEvent({ id: "e2", churchId: "c1", seriesId: "s1" });
   await follow("s1", "u1");
-  await prisma.notification.create({
+  await prisma.notificationTrigger.create({
     data: {
-      userId: "u1",
       type: "NEW_SERIES_SESSION",
-      title: "New Session Added",
-      body: "",
-      scheduledFor: new Date(),
-      dedupeKey: "s1:e1",
+      key: "s1:e1",
+      data: { seriesId: "s1", eventId: "e1" },
+      fireAt: new Date(),
     },
   });
 });
@@ -231,7 +229,9 @@ describe("deleting a Series", () => {
   it("withdraws its sessions' pending new-session notices", async () => {
     await deleteSeries("s1", admin());
 
-    expect(await pending("NEW_SERIES_SESSION")).toEqual([]);
+    expect(await triggerOf("NEW_SERIES_SESSION", "s1:e1")).toMatchObject({
+      withdrawnAt: expect.any(Date),
+    });
   });
 
   it("makes the lists and its Events' pages stale", async () => {
@@ -260,7 +260,9 @@ describe("deleting a Series", () => {
       error: "Unauthorised.",
     });
     expect(await prisma.series.count()).toBe(1);
-    expect(await pending("NEW_SERIES_SESSION")).toHaveLength(1);
+    expect(await triggerOf("NEW_SERIES_SESSION", "s1:e1")).toMatchObject({
+      withdrawnAt: null,
+    });
   });
 });
 

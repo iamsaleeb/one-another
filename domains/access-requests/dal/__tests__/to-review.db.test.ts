@@ -1,4 +1,5 @@
 jest.mock("server-only", () => ({}));
+jest.mock("next/cache", () => ({ revalidateTag: jest.fn() }));
 jest.mock("@/domains/roles/lib/get-ability", () => ({
   getAbility: jest.fn(),
   getSessionUserId: jest.fn(),
@@ -6,6 +7,8 @@ jest.mock("@/domains/roles/lib/get-ability", () => ({
 
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { fanOut } from "@/domains/notifications/fan-out";
+import { trigger } from "@/domains/notifications/triggers";
 import {
   as,
   makeChurch,
@@ -99,6 +102,42 @@ beforeEach(async () => {
   });
 });
 
+// Tells whoever may review the request, as its asking does in the app. With no
+// Grant rows here, that is the platform admins of the moment.
+async function notifyReviewers(requestId: string) {
+  const request = await prisma.accessRequest.findUniqueOrThrow({
+    where: { id: requestId },
+  });
+  const key = askingKey(request);
+  await trigger(prisma, {
+    type: "ROLE_REQUEST_RECEIVED",
+    key,
+    data: {
+      requestId,
+      requesterId: request.requesterId,
+      resource: { type: "EVENT", id: String(request.eventId) },
+    },
+  });
+  const t = await prisma.notificationTrigger.findUniqueOrThrow({
+    where: { type_key: { type: "ROLE_REQUEST_RECEIVED", key } },
+  });
+  await fanOut(
+    {
+      triggerId: t.id,
+      generation: t.generation,
+      fireAt: t.fireAt.toISOString(),
+    },
+    { sendTrigger: async () => {}, sendPush: async () => {} }
+  );
+}
+
+async function makePlatformAdmin(userId: string) {
+  await makeUser(userId);
+  await prisma.platformRoleAssignment.create({
+    data: { userId, role: "PLATFORM_ADMIN" },
+  });
+}
+
 const ids = (rows: Array<{ id: string }>) => rows.map((r) => r.id);
 
 describe("Access requests to review", () => {
@@ -137,20 +176,13 @@ describe("Access requests to review", () => {
   });
 
   it("a platform admin sees just the askings they were notified of", async () => {
-    await makeUser("platform");
-    const onEvent = await prisma.accessRequest.findUniqueOrThrow({
-      where: { id: "on-event" },
-    });
-    await prisma.notification.create({
-      data: {
-        userId: "platform",
-        type: "ROLE_REQUEST_RECEIVED",
-        title: "New helper request",
-        body: "",
-        scheduledFor: new Date(),
-        dedupeKey: askingKey(onEvent),
-      },
-    });
+    await makePlatformAdmin("platform");
+    await notifyReviewers("on-event");
+    // An admin since, so never told of it.
+    await makePlatformAdmin("latecomer");
+    const late = as("latecomer", { isPlatformAdmin: true }).ability;
+    expect(await getRequestsToReview("latecomer", late)).toEqual([]);
+
     const { ability } = as("platform", { isPlatformAdmin: true });
     expect(ids(await getRequestsToReview("platform", ability))).toEqual([
       "on-event",

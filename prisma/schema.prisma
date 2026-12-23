@@ -356,30 +356,76 @@ model NotificationPreference {
   @@map("notification_preferences")
 }
 
-model Notification {
-  id           String           @id @default(cuid())
-  userId       String           @map("user_id")
-  type         NotificationType
-  title        String
-  body         String
-  data         Json?
-  scheduledFor DateTime         @map("scheduled_for")
-  sentAt       DateTime?        @map("sent_at")
-  readAt       DateTime?        @map("read_at")
-  cancelledAt  DateTime?        @map("cancelled_at")
-  dedupeKey    String?          @map("dedupe_key")
-  // Worker lease: a run owns the row until then. Expired leases are reclaimed.
-  claimedUntil DateTime?        @map("claimed_until")
-  attempts     Int              @default(0)
-  // Push gave up after the last attempt; the row still reaches the inbox.
-  failedAt     DateTime?        @map("failed_at")
-  createdAt    DateTime         @default(now()) @map("created_at")
-  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+model NotificationTrigger {
+  id            String           @id @default(cuid())
+  type          NotificationType
+  key           String
+  data          Json             @db.JsonB
+  fireAt        DateTime         @map("fire_at")
+  firedAt       DateTime?        @map("fired_at")
+  withdrawnAt   DateTime?        @map("withdrawn_at")
+  // When a queue message was last sent for the current fireAt/generation.
+  enqueuedAt    DateTime?        @map("enqueued_at")
+  generation    Int              @default(0)
+  createdAt     DateTime         @default(now()) @map("created_at")
+  updatedAt     DateTime         @updatedAt @map("updated_at")
+  notifications Notification[]
 
-  @@unique([userId, type, dedupeKey])
-  @@index([scheduledFor, sentAt, cancelledAt])
-  @@index([userId, sentAt, readAt])
+  @@unique([type, key])
+  @@index([enqueuedAt, firedAt, withdrawnAt, fireAt])
+  @@map("notification_triggers")
+}
+
+model Notification {
+  id         String              @id @default(cuid())
+  userId     String              @map("user_id")
+  triggerId  String              @map("trigger_id")
+  generation Int
+  type       NotificationType
+  data       Json                @db.JsonB
+  createdAt  DateTime            @default(now()) @map("created_at")
+  readAt     DateTime?           @map("read_at")
+  user       User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trigger    NotificationTrigger @relation(fields: [triggerId], references: [id], onDelete: Cascade)
+  deliveries Delivery[]
+
+  @@unique([triggerId, generation, userId])
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
   @@map("notifications")
+}
+
+enum DeliveryChannel {
+  PUSH
+
+  @@map("delivery_channel")
+}
+
+enum DeliveryStatus {
+  PENDING
+  SENT
+  SKIPPED
+  FAILED
+  WITHDRAWN
+
+  @@map("delivery_status")
+}
+
+model Delivery {
+  id             String          @id @default(cuid())
+  notificationId String          @map("notification_id")
+  channel        DeliveryChannel
+  status         DeliveryStatus  @default(PENDING)
+  attempts       Int             @default(0)
+  claimedUntil   DateTime?       @map("claimed_until")
+  sentAt         DateTime?       @map("sent_at")
+  lastError      String?         @map("last_error")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  notification   Notification    @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+
+  @@unique([notificationId, channel])
+  @@index([status, createdAt])
+  @@map("notification_deliveries")
 }
 
 model SavedEvent {

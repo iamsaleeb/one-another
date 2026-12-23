@@ -1,7 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { render as baseRender, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NotificationSettings } from "@/domains/notifications/components/notification-settings";
 import type { NotificationPreferenceMap } from "@/domains/notifications/actions/notifications";
+import { notificationTypes, REGISTRY } from "@/domains/notifications/registry";
+
+jest.mock("@/lib/db", () => ({ prisma: {} }));
 
 const mockUpdatePreference = jest.fn().mockResolvedValue({});
 
@@ -18,6 +21,10 @@ const enabledPreferences: NotificationPreferenceMap = {
   ROLE_REQUEST_OUTCOME: { enabled: true, config: undefined },
 };
 
+// What the page passes: the registry's list.
+const render = (ui: { preferences: NotificationPreferenceMap }) =>
+  baseRender(<NotificationSettings types={notificationTypes()} {...ui} />);
+
 // Opening a card scrolls the page back while Motion measures it; jsdom cannot.
 beforeAll(() => {
   window.scrollTo = jest.fn();
@@ -26,21 +33,28 @@ beforeEach(() => jest.clearAllMocks());
 
 describe("NotificationSettings", () => {
   it("renders a row for each notification type", () => {
-    render(<NotificationSettings preferences={enabledPreferences} />);
+    render({ preferences: enabledPreferences });
 
     expect(screen.getByText("Event Reminders")).toBeInTheDocument();
     expect(screen.getByText("New Series Sessions")).toBeInTheDocument();
     expect(screen.getByText("Event Cancellations")).toBeInTheDocument();
   });
 
+  it("labels each row from the registry", () => {
+    render({ preferences: enabledPreferences });
+
+    for (const { label } of Object.values(REGISTRY))
+      expect(screen.getByText(label)).toBeInTheDocument();
+  });
+
   it("renders a switch for each notification type", () => {
-    render(<NotificationSettings preferences={enabledPreferences} />);
+    render({ preferences: enabledPreferences });
 
     expect(screen.getAllByRole("switch")).toHaveLength(5);
   });
 
   it("renders the timing select when EVENT_REMINDER is enabled", () => {
-    render(<NotificationSettings preferences={enabledPreferences} />);
+    render({ preferences: enabledPreferences });
 
     expect(screen.getByText("How far in advance")).toBeInTheDocument();
   });
@@ -50,14 +64,14 @@ describe("NotificationSettings", () => {
       ...enabledPreferences,
       EVENT_REMINDER: { enabled: false, config: { hoursBeforeEvent: 2 } },
     };
-    render(<NotificationSettings preferences={disabledReminder} />);
+    render({ preferences: disabledReminder });
 
     expect(screen.queryByText("How far in advance")).not.toBeInTheDocument();
   });
 
   it("calls updateNotificationPreferenceAction when a switch is toggled", async () => {
     const user = userEvent.setup();
-    render(<NotificationSettings preferences={enabledPreferences} />);
+    render({ preferences: enabledPreferences });
 
     const switches = screen.getAllByRole("switch");
     await user.click(switches[1]); // NEW_SERIES_SESSION switch
@@ -67,7 +81,7 @@ describe("NotificationSettings", () => {
 
   it("calls updateNotificationPreferenceAction with the new hoursBeforeEvent when timing select changes", async () => {
     const user = userEvent.setup();
-    render(<NotificationSettings preferences={enabledPreferences} />);
+    render({ preferences: enabledPreferences });
 
     const select = screen.getByRole("combobox");
     await user.selectOptions(select, "4");
@@ -80,7 +94,7 @@ describe("NotificationSettings", () => {
   });
 
   it("renders descriptions for each notification type", () => {
-    render(<NotificationSettings preferences={enabledPreferences} />);
+    render({ preferences: enabledPreferences });
 
     expect(
       screen.getByText("Get notified before events you're attending start")

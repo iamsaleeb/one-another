@@ -105,8 +105,17 @@ export async function fanOut(
         fireAt: t.fireAt,
       });
       // Whoever caused it doesn't hear about it.
-      const userIds = [...new Set(recipients)].filter((id) => id !== t.actorId);
-      if (snapshot === null || userIds.length === 0) return fire();
+      const named = [...new Set(recipients)].filter((id) => id !== t.actorId);
+      if (snapshot === null || named.length === 0) return fire();
+
+      // A trigger can name someone who has since deleted their account, and
+      // writing to them would fail every retry.
+      const existing = await tx.user.findMany({
+        where: { id: { in: named } },
+        select: { id: true },
+      });
+      const userIds = existing.map((u) => u.id);
+      if (userIds.length === 0) return fire();
 
       const notifications = await tx.notification.createManyAndReturn({
         data: userIds.map((userId) => ({

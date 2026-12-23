@@ -31,6 +31,10 @@ export async function completeOnboardingAction(
 
   const userId = session.user.id;
   await prisma.$transaction(async (tx) => {
+    const before = await tx.user.findUnique({
+      where: { id: userId },
+      select: { onboardingCompleted: true },
+    });
     await tx.user.update({
       where: { id: userId },
       data: {
@@ -41,6 +45,8 @@ export async function completeOnboardingAction(
         onboardingCompleted: true,
       },
     });
+    // Only the first completion: saving again must not nudge again.
+    if (before?.onboardingCompleted) return;
     await trigger(tx, {
       type: "NUDGE_GET_STARTED",
       key: `get-started:${userId}`,

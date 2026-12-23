@@ -24,7 +24,9 @@ beforeEach(async () => {
 });
 
 // Onboards u1, then fans out the nudge as if its time had come.
-async function onboardAndWait() {
+async function onboardAndWait(
+  meanwhile: () => Promise<unknown> = async () => {}
+) {
   const before = Date.now();
   expect(await completeOnboardingAction({ name: "Jane" })).toEqual({});
 
@@ -34,6 +36,7 @@ async function onboardAndWait() {
   expect(t.fireAt.getTime()).toBeGreaterThanOrEqual(before + THREE_DAYS);
   expect(t.fireAt.getTime()).toBeLessThanOrEqual(Date.now() + THREE_DAYS);
 
+  await meanwhile();
   await fanOut(
     {
       triggerId: t.id,
@@ -59,4 +62,21 @@ it("one who followed a Church doesn't", async () => {
   });
 
   expect(await onboardAndWait()).toEqual([]);
+});
+
+it("one who deleted their account first is told nothing", async () => {
+  expect(
+    await onboardAndWait(() => prisma.user.delete({ where: { id: "u1" } }))
+  ).toEqual([]);
+  const t = await triggerOf(TYPE, "get-started:u1");
+  expect(t?.firedAt).not.toBeNull();
+});
+
+it("saving onboarding again doesn't nudge a second time", async () => {
+  expect(await onboardAndWait()).toEqual(["u1"]);
+  const fired = await triggerOf(TYPE, "get-started:u1");
+
+  expect(await completeOnboardingAction({ name: "Jane" })).toEqual({});
+
+  expect(await triggerOf(TYPE, "get-started:u1")).toEqual(fired);
 });

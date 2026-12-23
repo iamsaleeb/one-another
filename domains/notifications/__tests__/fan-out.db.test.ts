@@ -8,6 +8,7 @@ import { attend, makeChurch, makeEvent, makeUser } from "@/test/db/factories";
 import { fanOut } from "../fan-out";
 import { deliverPush } from "../push-delivery";
 import type { PushSender } from "../push";
+import { REGISTRY } from "../registry";
 import type { PushMessageBatch, Transport, TriggerMessage } from "../transport";
 import { withdraw } from "../triggers";
 
@@ -82,6 +83,8 @@ async function expectNothingWritten(id: string) {
   expect((await triggerRow(id)).firedAt).toBeNull();
 }
 
+afterEach(() => jest.restoreAllMocks());
+
 beforeEach(() => {
   jest.mocked(revalidateTag).mockClear();
   jest.mocked(metric).mockClear();
@@ -135,6 +138,43 @@ describe("fanOut", () => {
     });
     expect(notifications.map((n) => n.userId)).toEqual(["u1", "u3"]);
     expect(await prisma.delivery.count()).toBe(2);
+  });
+
+  it("fires with nobody told when its only recipient is gone", async () => {
+    // A role trigger names its person directly, so deleting them doesn't
+    // take them out of its data.
+    await makeUser("u1");
+    await makeChurch("c1");
+    const t = await prisma.notificationTrigger.create({
+      data: {
+        type: "ROLE_GRANTED",
+        key: "grant:u1:CHURCH:c1",
+        data: {
+          userId: "u1",
+          resource: { type: "CHURCH", id: "c1" },
+          role: "CHURCH_TEAM",
+        },
+        fireAt: NOW,
+      },
+    });
+    await prisma.user.delete({ where: { id: "u1" } });
+    const { transport } = fakeTransport();
+
+    expect(await fanOut(message(t), transport, NOW)).toEqual({ notified: 0 });
+    expect((await triggerRow(t.id)).firedAt).toEqual(NOW);
+    expect(await prisma.notification.count()).toBe(0);
+  });
+
+  it("tells the other recipients when one of them is gone", async () => {
+    const t = await cancelled(["u1", "u2"]);
+    const definition = REGISTRY.EVENT_CANCELLED;
+    jest
+      .spyOn(definition, "recipients")
+      .mockResolvedValue(["u1", "deleted", "u2"]);
+    const { transport } = fakeTransport();
+
+    expect(await fanOut(message(t), transport, NOW)).toEqual({ notified: 2 });
+    expect((await triggerRow(t.id)).firedAt).toEqual(NOW);
   });
 
   it("reports how many it notified and how late it fired", async () => {

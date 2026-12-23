@@ -23,6 +23,7 @@ import {
 import { askingKey } from "@/domains/access-requests/lib/asking-key";
 import { fanOut } from "@/domains/notifications/fan-out";
 import type { Transport } from "@/domains/notifications/transport";
+import { definitionOf } from "@/domains/notifications/registry";
 import {
   cancelAccessRequest,
   grant,
@@ -769,6 +770,24 @@ describe("the nudge for a request still waiting", () => {
     expect(t?.fireAt.getTime()).toBe(updatedAt.getTime() + TWO_DAYS);
   });
 
+  // Withdrawal is what usually stops it; this is the guard behind that.
+  it("a request no longer pending has no recipients", async () => {
+    const id = await pendingRequest();
+    const recipients = () =>
+      definitionOf(TYPE).recipients(prisma, {
+        key: `request-waiting:${id}`,
+        data: { requestId: id },
+        fireAt: new Date(),
+      });
+    expect(await recipients()).toEqual(["admin"]);
+
+    await prisma.accessRequest.update({
+      where: { id },
+      data: { status: "DENIED" },
+    });
+    expect(await recipients()).toEqual([]);
+  });
+
   it.each([
     ["past", { datetime: new Date(Date.now() - 3_600_000) }],
     ["cancelled", { cancelledAt: new Date() }],
@@ -776,6 +795,7 @@ describe("the nudge for a request still waiting", () => {
     const id = await pendingRequest();
     await prisma.event.update({ where: { id: "e1" }, data: change });
 
+    expect(await nudge(id)).toMatchObject({ withdrawnAt: null });
     await fire(id);
     expect(await nudged()).toEqual([]);
   });

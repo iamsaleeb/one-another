@@ -8,7 +8,7 @@ jest.mock("@/auth", () => ({
 
 jest.mock("@/lib/db", () => {
   const prisma: Record<string, unknown> = {
-    user: { update: jest.fn() },
+    user: { findUnique: jest.fn(), update: jest.fn() },
     $transaction: jest.fn(async (run: (tx: unknown) => unknown) => run(prisma)),
   };
   return { prisma };

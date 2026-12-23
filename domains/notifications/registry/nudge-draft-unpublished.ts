@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { buildAbility, eventSubject } from "@/domains/roles/lib/ability";
+import { loadGrants } from "@/domains/roles/lib/grants";
 import { defineNotification } from "./define";
 
 const data = z.object({ eventId: z.string() });
@@ -13,9 +15,22 @@ export const nudgeDraftUnpublished = defineNotification({
   async recipients(db, { data: { eventId } }) {
     const event = await db.event.findUnique({
       where: { id: eventId },
-      select: { isDraft: true, createdById: true },
+      select: {
+        id: true,
+        churchId: true,
+        organiserId: true,
+        seriesId: true,
+        isDraft: true,
+        cancelledAt: true,
+        createdById: true,
+      },
     });
-    return event?.isDraft && event.createdById ? [event.createdById] : [];
+    if (!event?.isDraft || event.cancelledAt || !event.createdById) return [];
+    // A creator who has since lost access would get a link they can't open.
+    const ability = buildAbility(await loadGrants(event.createdById));
+    return ability.can("update", eventSubject(event))
+      ? [event.createdById]
+      : [];
   },
   async snapshotFor(db, { eventId }) {
     const event = await db.event.findUnique({

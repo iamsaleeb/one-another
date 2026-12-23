@@ -596,6 +596,19 @@ describe("NUDGE_SAVED_NOT_JOINED", () => {
     expect(await told("NUDGE_SAVED_NOT_JOINED")).toEqual(["u1", "u2"]);
   });
 
+  it("a trigger for a start the Event no longer has reaches nobody", async () => {
+    const id = await savers(await publish(registering));
+    const recipients = (eventDatetime: string) =>
+      definitionOf("NUDGE_SAVED_NOT_JOINED").recipients(prisma, {
+        key: `saved-nudge:${id}`,
+        data: { eventId: id, eventDatetime },
+        fireAt: new Date(),
+      });
+
+    expect((await recipients(START)).sort()).toEqual(["u1", "u2"]);
+    expect(await recipients(LATER)).toEqual([]);
+  });
+
   it("is withdrawn when the start moves within a day", async () => {
     const id = await savers(await publish(registering));
     const soon = new Date(Date.now() + DAY / 2).toISOString();
@@ -649,6 +662,13 @@ describe("NUDGE_DRAFT_UNPUBLISHED", () => {
   const draft = (over: Partial<CreateEventInput> = {}) =>
     publish({ ...over, isDraft: true });
 
+  // Who may still edit is read from the Grants held when the nudge fires.
+  beforeEach(async () => {
+    await prisma.grant.create({
+      data: { userId: "admin", churchId: "c1", role: "CHURCH_ADMIN" },
+    });
+  });
+
   it("a draft untouched for three days nudges its creator", async () => {
     const before = Date.now();
     const id = await draft();
@@ -695,6 +715,24 @@ describe("NUDGE_DRAFT_UNPUBLISHED", () => {
 
     expect((await pending(published))?.withdrawnAt).toBeInstanceOf(Date);
     expect((await pending(deleted))?.withdrawnAt).toBeInstanceOf(Date);
+    expect(await told("NUDGE_DRAFT_UNPUBLISHED")).toEqual([]);
+  });
+
+  it("a cancelled draft says nothing", async () => {
+    const id = await draft();
+
+    await cancelEvent(id, "Rain", admin());
+    await fire("NUDGE_DRAFT_UNPUBLISHED");
+
+    expect(await told("NUDGE_DRAFT_UNPUBLISHED")).toEqual([]);
+  });
+
+  it("a creator who can no longer edit it hears nothing", async () => {
+    await draft();
+
+    await prisma.grant.deleteMany({ where: { userId: "admin" } });
+    await fire("NUDGE_DRAFT_UNPUBLISHED");
+
     expect(await told("NUDGE_DRAFT_UNPUBLISHED")).toEqual([]);
   });
 

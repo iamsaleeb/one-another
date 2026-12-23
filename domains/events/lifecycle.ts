@@ -54,6 +54,8 @@ function failed<T extends object>(
 
 // Fan-out to every follower of a large Series stays inside one transaction.
 const TRANSACTION = { timeout: 15_000 };
+// How long a published Event must stay as edited before its Audience is told.
+const CHANGE_WINDOW_MS = 10 * 60_000;
 
 const IN_THE_PAST = "Date must be in the future";
 const END_BEFORE_START = "End must be after the start";
@@ -293,6 +295,56 @@ async function withdrawCancelledNotice(db: Db, eventId: string) {
   });
 }
 
+const backOnKey = (eventId: string) => `back-on:${eventId}`;
+
+// Whether the Audience has been told of the cancellation that still stands.
+// Locked, so a fan-out under way is waited for.
+async function cancellationSent(db: Db, eventId: string): Promise<boolean> {
+  const sent = await db.$queryRaw<unknown[]>`
+    SELECT 1 FROM notification_triggers
+    WHERE type = 'EVENT_CANCELLED' AND key = ${cancelledKey(eventId)}
+      AND withdrawn_at IS NULL AND fired_at IS NOT NULL
+    FOR UPDATE`;
+  return sent.length > 0;
+}
+
+// The fields a published Event's Audience hears about when they change.
+const WHEN_AND_WHERE = {
+  datetime: true,
+  endDatetime: true,
+  timezone: true,
+  location: true,
+} satisfies Prisma.EventSelect;
+
+type WhenAndWhere = Prisma.EventGetPayload<{ select: typeof WHEN_AND_WHERE }>;
+
+const asTold = (e: WhenAndWhere) => ({
+  datetime: e.datetime?.toISOString() ?? null,
+  endDatetime: e.endDatetime?.toISOString() ?? null,
+  timezone: e.timezone,
+  location: e.location,
+});
+
+// Batched: saves close together become one notice, which compares what the
+// Event says by then with how it stood before the first of them.
+async function recordChange(
+  db: Db,
+  eventId: string,
+  before: WhenAndWhere,
+  after: WhenAndWhere,
+  actorId: string | null
+) {
+  const was = asTold(before);
+  if (JSON.stringify(was) === JSON.stringify(asTold(after))) return;
+  await trigger(db, {
+    actorId,
+    type: "EVENT_CHANGED",
+    key: `changed:${eventId}`,
+    data: { eventId, before: was },
+    fireAt: new Date(Date.now() + CHANGE_WINDOW_MS),
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Stale pages
 
@@ -406,8 +458,9 @@ export async function saveEvent(
         seriesId: true,
         category: true,
         categoryDetails: true,
-        datetime: true,
         requiresRegistration: true,
+        cancelledAt: true,
+        ...WHEN_AND_WHERE,
       });
       if ("error" in existing) return existing;
 
@@ -497,7 +550,7 @@ export async function saveEvent(
         !readDetails({ ...existing, id, isDraft: false })
       )
         return { fieldErrors: { details: [UNREADABLE_DETAILS] } };
-      await tx.event.update({
+      const saved = await tx.event.update({
         where: scopedTo(ability, "update", id),
         data: {
           ...fields,
@@ -507,6 +560,7 @@ export async function saveEvent(
           organiserId,
           seriesId,
         },
+        select: WHEN_AND_WHERE,
       });
       // As if created there: the mover keeps editing it.
       if (moved)
@@ -527,6 +581,10 @@ export async function saveEvent(
         await syncEventQuestions(id, questions, userId, tx);
 
       await syncReminderTriggers(tx, id);
+
+      // A draft has nobody to tell, and a cancelled Event isn't happening.
+      if (!existing.isDraft && !existing.cancelledAt)
+        await recordChange(tx, id, existing, saved, userId);
 
       // A session that just became public is news to its Series' followers.
       if (publishing && seriesId)
@@ -583,6 +641,8 @@ export async function cancelEvent(
           type: "NEW_SERIES_SESSION",
           key: seriesSessionKey(event.seriesId, id),
         });
+      // Cancelled again before "back on" went out: only the cancellation is said.
+      await withdraw(tx, { type: "EVENT_BACK_ON", key: backOnKey(id) });
       await recordCancellation(tx, id, userId);
 
       return { id, ...home };
@@ -599,7 +659,7 @@ export async function uncancelEvent(
   id: string,
   opts?: WriteOptions
 ): Promise<{ error: string } | Done> {
-  const { ability } = await resolveWrite(opts);
+  const { ability, userId } = await resolveWrite(opts);
 
   const result = await prisma.$transaction(
     async (tx): Promise<{ error: string } | Stale> => {
@@ -618,7 +678,17 @@ export async function uncancelEvent(
         data: { cancelledAt: null, cancellationReason: null },
       });
       await syncReminderTriggers(tx, id);
+      // Withdrawing an unsent cancellation says enough; one already sent needs
+      // taking back.
+      const sent = await cancellationSent(tx, id);
       await withdrawCancelledNotice(tx, id);
+      if (sent)
+        await trigger(tx, {
+          actorId: userId,
+          type: "EVENT_BACK_ON",
+          key: backOnKey(id),
+          data: { eventId: id },
+        });
 
       return { id, ...event };
     },

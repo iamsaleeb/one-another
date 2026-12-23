@@ -540,6 +540,8 @@ enum NotificationType {
   EVENT_CANCELLED
   ROLE_REQUEST_RECEIVED
   ROLE_REQUEST_OUTCOME
+  EVENT_CHANGED
+  EVENT_BACK_ON
 
   @@map("notification_type")
 }

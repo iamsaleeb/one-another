@@ -5,7 +5,9 @@ import {
   type NotificationDefinition,
   type NotificationTypeInfo,
 } from "./define";
+import { eventBackOn } from "./event-back-on";
 import { eventCancelled } from "./event-cancelled";
+import { eventChanged } from "./event-changed";
 import { eventReminder } from "./event-reminder";
 import { newSeriesSession } from "./new-series-session";
 import { roleRequestOutcome } from "./role-request-outcome";
@@ -23,6 +25,8 @@ const definitions = {
   EVENT_REMINDER: eventReminder,
   NEW_SERIES_SESSION: newSeriesSession,
   EVENT_CANCELLED: eventCancelled,
+  EVENT_CHANGED: eventChanged,
+  EVENT_BACK_ON: eventBackOn,
   ROLE_REQUEST_RECEIVED: roleRequestReceived,
   ROLE_REQUEST_OUTCOME: roleRequestOutcome,
 } satisfies Record<NotificationType, unknown>;

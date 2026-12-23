@@ -81,6 +81,52 @@ describe("render", () => {
     ).toMatchObject({ body: "Cancelled" });
   });
 
+  const changed = {
+    ...event,
+    time: { datetime: when.eventDatetime, timezone: when.timezone },
+    location: null,
+  };
+
+  it.each([
+    ["time", changed, "Now Sat 14 Mar, 7:00 pm"],
+    [
+      "location",
+      { ...changed, time: null, location: "St. Mark Hall" },
+      "Now at St. Mark Hall",
+    ],
+    [
+      "time and location",
+      { ...changed, location: "St. Mark Hall" },
+      "Now Sat 14 Mar, 7:00 pm at St. Mark Hall",
+    ],
+  ])("EVENT_CHANGED: %s", (_, snapshot, body) => {
+    expect(definitionOf("EVENT_CHANGED").render(snapshot)).toEqual({
+      title: "Youth Night",
+      body,
+      url: "/events/e1",
+    });
+  });
+
+  const backOn = {
+    ...event,
+    datetime: when.eventDatetime,
+    timezone: when.timezone,
+  };
+
+  it("EVENT_BACK_ON", () => {
+    expect(definitionOf("EVENT_BACK_ON").render(backOn)).toEqual({
+      title: "Youth Night",
+      body: "Back on · Sat 14 Mar, 7:00 pm",
+      url: "/events/e1",
+    });
+  });
+
+  it("EVENT_BACK_ON with no start", () => {
+    expect(
+      definitionOf("EVENT_BACK_ON").render({ ...backOn, datetime: null })
+    ).toMatchObject({ body: "Back on" });
+  });
+
   it("ROLE_REQUEST_RECEIVED", () => {
     expect(
       definitionOf("ROLE_REQUEST_RECEIVED").render({

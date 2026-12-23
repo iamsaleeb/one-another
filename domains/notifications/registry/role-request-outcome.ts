@@ -5,15 +5,9 @@ import { resourceName } from "@/domains/roles/reviewers";
 import { ROLE_LABELS } from "@/domains/roles/lib/roles";
 import { defineNotification } from "./define";
 import { resource } from "./resource";
+import { aRole } from "./role";
 
 const decision = z.enum(["APPROVED", "DENIED"]);
-
-// "a Series Helper", "an Organiser Team member".
-function aRole(label: string): string {
-  const article = /^[AEIOU]/.test(label) ? "an" : "a";
-  const noun = label.endsWith(" Team") ? `${label} member` : label;
-  return `${article} ${noun}`;
-}
 
 export const roleRequestOutcome = defineNotification({
   type: "ROLE_REQUEST_OUTCOME",

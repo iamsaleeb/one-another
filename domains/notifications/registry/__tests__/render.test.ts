@@ -242,6 +242,22 @@ describe("render", () => {
     ).toEqual({ title: "St. Mary Youth", body, url: "/organisers/o1" });
   });
 
+  it("ROLE_GRANTED", () => {
+    expect(definitionOf("ROLE_GRANTED").render(outcome)).toEqual({
+      title: "St. Mary Youth",
+      body: "You're now an Organiser Team member",
+      url: "/organisers/o1",
+    });
+  });
+
+  it("ROLE_REMOVED", () => {
+    expect(definitionOf("ROLE_REMOVED").render(outcome)).toEqual({
+      title: "St. Mary Youth",
+      body: "You're no longer an Organiser Team member",
+      url: "/organisers/o1",
+    });
+  });
+
   it("ROLE_REQUEST_OUTCOME denied", () => {
     expect(
       definitionOf("ROLE_REQUEST_OUTCOME").render({

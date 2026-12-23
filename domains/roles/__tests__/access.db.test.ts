@@ -697,6 +697,127 @@ describe("Access request notifications", () => {
   });
 });
 
+describe("role notifications", () => {
+  const KEY = "grant:u1:CHURCH:c1";
+  const granted = (key = KEY) => triggerOf("ROLE_GRANTED", key);
+  const removed = (key = KEY) => triggerOf("ROLE_REMOVED", key);
+  const pending = { firedAt: null, withdrawnAt: null };
+
+  it("a direct grant tells the person", async () => {
+    await grant(C1, "u1", "CHURCH_TEAM", admin());
+
+    expect(await granted()).toMatchObject({
+      data: { userId: "u1", resource: C1, role: "CHURCH_TEAM" },
+      actorId: "admin",
+      ...pending,
+    });
+  });
+
+  it("says nothing when a grant changes nothing", async () => {
+    await grant(C1, "admin", "CHURCH_TEAM", admin());
+    expect(await prisma.notificationTrigger.count()).toBe(0);
+  });
+
+  it("approving a request sends only the outcome", async () => {
+    const id = await pendingRequest();
+    await reviewAccessRequest(id, "APPROVED", admin());
+
+    const triggers = await prisma.notificationTrigger.findMany({
+      where: { withdrawnAt: null },
+      select: { type: true },
+    });
+    expect(triggers).toEqual([{ type: "ROLE_REQUEST_OUTCOME" }]);
+  });
+
+  it("creating an Event doesn't announce its Creator Grant", async () => {
+    const { ability } = as("u1", {
+      church: [{ churchId: "c1", role: "CHURCH_TEAM" }],
+    });
+    await grantCreator(prisma, ability, "u1", E1, {
+      churchId: "c1",
+      organiserId: null,
+    });
+
+    expect(await eventRole("u1")).toBe("EVENT_MANAGER");
+    expect(await prisma.notificationTrigger.count()).toBe(0);
+  });
+
+  it("removing a role tells the person", async () => {
+    await prisma.grant.create({
+      data: { userId: "u1", churchId: "c1", role: "CHURCH_TEAM" },
+    });
+    await removeGrant(C1, "u1", admin());
+
+    expect(await removed()).toMatchObject({
+      data: { userId: "u1", resource: C1, role: "CHURCH_TEAM" },
+      actorId: "admin",
+      ...pending,
+    });
+  });
+
+  it("says nothing when there was no role to remove", async () => {
+    await removeGrant(C1, "u1", admin());
+    expect(await prisma.notificationTrigger.count()).toBe(0);
+  });
+
+  it("grant then remove before it sends: only removed", async () => {
+    await grant(C1, "u1", "CHURCH_TEAM", admin());
+    await removeGrant(C1, "u1", admin());
+
+    expect(await granted()).toMatchObject({ withdrawnAt: expect.any(Date) });
+    expect(await removed()).toMatchObject(pending);
+  });
+
+  it("remove then grant before it sends: only granted", async () => {
+    await grant(C1, "u1", "CHURCH_TEAM", admin());
+    await removeGrant(C1, "u1", admin());
+    await grant(C1, "u1", "CHURCH_TEAM", admin());
+
+    expect(await removed()).toMatchObject({ withdrawnAt: expect.any(Date) });
+    expect(await granted()).toMatchObject(pending);
+  });
+
+  it("revoking access tells the person, once", async () => {
+    const key = "grant:u1:EVENT:e1";
+    const id = await pendingRequest();
+    await reviewAccessRequest(id, "APPROVED", admin());
+    await revokeAccess(id, admin());
+
+    expect(await removed(key)).toMatchObject({
+      data: { userId: "u1", resource: E1, role: "EVENT_HELPER" },
+      actorId: "admin",
+      generation: 0,
+      ...pending,
+    });
+    expect(
+      await prisma.notificationTrigger.count({
+        where: { type: "ROLE_REMOVED" },
+      })
+    ).toBe(1);
+  });
+
+  it("revoking a request whose role was since raised says nothing", async () => {
+    const id = await pendingRequest();
+    await reviewAccessRequest(id, "APPROVED", admin());
+    await grant(E1, "u1", "EVENT_MANAGER", admin());
+    await revokeAccess(id, admin());
+
+    expect(await removed("grant:u1:EVENT:e1")).toBeNull();
+  });
+
+  it("an approval overtakes a removal not yet sent", async () => {
+    const key = "grant:u1:EVENT:e1";
+    await grant(E1, "u1", "EVENT_HELPER", admin());
+    await removeGrant(E1, "u1", admin());
+    const id = await pendingRequest();
+    await reviewAccessRequest(id, "APPROVED", admin());
+
+    expect(await removed(key)).toMatchObject({
+      withdrawnAt: expect.any(Date),
+    });
+  });
+});
+
 describe("Helpers on an Organiser", () => {
   const O1: AccessResource = { type: "ORGANISER", id: "o1" };
   const organiserRole = (userId: string) =>

@@ -338,3 +338,24 @@ describe("pushDisabled", () => {
     ).toEqual(new Set(["u1:EVENT_CANCELLED", "u2:EVENT_CANCELLED"]));
   });
 });
+
+describe.each(["ROLE_GRANTED", "ROLE_REMOVED"] as const)("%s", (type) => {
+  const definition = definitionOf(type);
+  const data = {
+    userId: "u1",
+    resource: { type: "CHURCH", id: "c1" },
+    role: "CHURCH_TEAM",
+  } as const;
+
+  it("is for the person, naming the resource and the role", async () => {
+    expect(await definition.recipients(prisma, trigger(data))).toEqual(["u1"]);
+    const { name } = await prisma.church.findUniqueOrThrow({
+      where: { id: "c1" },
+    });
+    expect(await definition.snapshotFor(prisma, data)).toEqual({
+      resourceName: name,
+      roleLabel: "Church Team",
+      url: "/churches/c1",
+    });
+  });
+});

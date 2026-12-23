@@ -12,6 +12,8 @@ import { eventChanged } from "./event-changed";
 import { eventRegistrations } from "./event-registrations";
 import { eventReminder } from "./event-reminder";
 import { newSeriesSession } from "./new-series-session";
+import { roleGranted } from "./role-granted";
+import { roleRemoved } from "./role-removed";
 import { roleRequestOutcome } from "./role-request-outcome";
 import { roleRequestReceived } from "./role-request-received";
 
@@ -33,6 +35,8 @@ const definitions = {
   EVENT_REGISTRATIONS: eventRegistrations,
   ROLE_REQUEST_RECEIVED: roleRequestReceived,
   ROLE_REQUEST_OUTCOME: roleRequestOutcome,
+  ROLE_GRANTED: roleGranted,
+  ROLE_REMOVED: roleRemoved,
 } satisfies Record<NotificationType, unknown>;
 
 // What each type's trigger carries.

@@ -23,6 +23,8 @@ const enabledPreferences: NotificationPreferenceMap = {
   EVENT_REGISTRATIONS: { enabled: false, config: undefined },
   ROLE_REQUEST_RECEIVED: { enabled: true, config: undefined },
   ROLE_REQUEST_OUTCOME: { enabled: true, config: undefined },
+  ROLE_GRANTED: { enabled: true, config: undefined },
+  ROLE_REMOVED: { enabled: true, config: undefined },
 };
 
 // What the page passes: the registry's list.
@@ -72,7 +74,7 @@ describe("NotificationSettings", () => {
         ["New Series Sessions", "New Church Events"],
       ],
       ["Events you run", ["Role Requests Received"]],
-      ["Your roles", ["Role Request Outcomes"]],
+      ["Your roles", ["Role Request Outcomes", "New Roles", "Removed Roles"]],
     ] as const;
     expect(groups).toHaveLength(expected.length);
     expected.forEach(([heading, labels], i) => {
@@ -96,7 +98,7 @@ describe("NotificationSettings", () => {
   it("renders a switch for each notification type", () => {
     render({ preferences: enabledPreferences });
 
-    expect(screen.getAllByRole("switch")).toHaveLength(9);
+    expect(screen.getAllByRole("switch")).toHaveLength(11);
   });
 
   it("renders the timing select when EVENT_REMINDER is enabled", () => {

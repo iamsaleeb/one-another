@@ -274,6 +274,7 @@ async function recordNewSession(
 }
 
 const CHURCH_WINDOW_MS = 2 * 60 * 60_000;
+const REGISTRATIONS_WINDOW_MS = 60 * 60_000;
 
 // A newly published Event is news to its Church's followers. Events published
 // while the notice is pending join it, so `since` is the first one's time.
@@ -293,6 +294,26 @@ async function recordChurchEvent(
 }
 
 const cancelledKey = (eventId: string) => `cancelled:${eventId}`;
+
+// Tells those who run the Event who has registered, an hour after the first of
+// them. Returns when this one joined, taken after trigger() and not left to the
+// column's default (the transaction's start): the trigger's row lock orders
+// concurrent joins, so everyone in a window joined at or after its `since`.
+async function recordRegistration(
+  db: Db,
+  eventId: string,
+  userId: string
+): Promise<Date> {
+  const since = new Date();
+  await trigger(db, {
+    type: "EVENT_REGISTRATIONS",
+    key: `registrations:${eventId}`,
+    data: { eventId, since: since.toISOString() },
+    fireAt: new Date(since.getTime() + REGISTRATIONS_WINDOW_MS),
+    actorId: userId,
+  });
+  return new Date();
+}
 
 async function recordCancellation(
   db: Db,
@@ -893,7 +914,12 @@ export async function attendEvent(
             select: { id: true },
           })
         : await tx.eventAttendee.create({
-            data: { eventId: id, userId, ...details },
+            data: {
+              eventId: id,
+              userId,
+              ...details,
+              createdAt: await recordRegistration(tx, id, userId),
+            },
             select: { id: true },
           });
       await saveAnswers(tx, attendee.id, answers);

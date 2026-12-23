@@ -20,6 +20,7 @@ const enabledPreferences: NotificationPreferenceMap = {
   EVENT_CHANGED: { enabled: true, config: undefined },
   EVENT_BACK_ON: { enabled: true, config: undefined },
   CHURCH_NEW_EVENTS: { enabled: true, config: undefined },
+  EVENT_REGISTRATIONS: { enabled: false, config: undefined },
   ROLE_REQUEST_RECEIVED: { enabled: true, config: undefined },
   ROLE_REQUEST_OUTCOME: { enabled: true, config: undefined },
 };
@@ -95,7 +96,7 @@ describe("NotificationSettings", () => {
   it("renders a switch for each notification type", () => {
     render({ preferences: enabledPreferences });
 
-    expect(screen.getAllByRole("switch")).toHaveLength(8);
+    expect(screen.getAllByRole("switch")).toHaveLength(9);
   });
 
   it("renders the timing select when EVENT_REMINDER is enabled", () => {

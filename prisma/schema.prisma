@@ -545,6 +545,7 @@ enum NotificationType {
   EVENT_CHANGED
   EVENT_BACK_ON
   CHURCH_NEW_EVENTS
+  EVENT_REGISTRATIONS
 
   @@map("notification_type")
 }

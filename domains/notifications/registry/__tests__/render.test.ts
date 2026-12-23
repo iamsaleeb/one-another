@@ -184,6 +184,29 @@ describe("render", () => {
     ).toEqual({ title: "St. Mary", body, url });
   });
 
+  it.each([
+    [["Mark Girgis"], 1, "Mark Girgis registered · 14 going"],
+    [
+      ["Mark Girgis", "Sara Hanna"],
+      2,
+      "Mark Girgis and Sara Hanna registered · 14 going",
+    ],
+    [
+      ["Mark Girgis", "Sara Hanna"],
+      3,
+      "Mark Girgis and 2 others registered · 14 going",
+    ],
+  ])("EVENT_REGISTRATIONS: %s of %s", (joined, joinedCount, body) => {
+    expect(
+      definitionOf("EVENT_REGISTRATIONS").render({
+        ...event,
+        joined,
+        joinedCount,
+        goingCount: 14,
+      })
+    ).toEqual({ title: "Youth Night", body, url: "/events/e1" });
+  });
+
   it("ROLE_REQUEST_RECEIVED", () => {
     expect(
       definitionOf("ROLE_REQUEST_RECEIVED").render({
@@ -235,6 +258,8 @@ describe("render", () => {
 
 describe("REGISTRY", () => {
   it("has a definition under each type's own key, pushing by default", () => {
+    // Registrations are inbox only until someone asks for the push.
+    const inboxOnly: NotificationType[] = ["EVENT_REGISTRATIONS"];
     expect(Object.keys(REGISTRY).sort()).toEqual(
       Object.values(NotificationType).sort()
     );
@@ -242,7 +267,7 @@ describe("REGISTRY", () => {
       expect(REGISTRY[type]).toMatchObject({
         type,
         channels: ["PUSH"],
-        pushDefault: true,
+        pushDefault: !inboxOnly.includes(type),
       });
   });
 

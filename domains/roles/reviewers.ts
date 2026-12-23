@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { Prisma } from "@prisma/client";
 import type { Db } from "@/lib/db";
 import { buildAbility } from "./lib/ability";
 import { loadGrants } from "./lib/grants";
@@ -91,4 +92,30 @@ export async function reviewerIds(
     select: { userId: true },
   });
   return admins.map((a) => a.userId);
+}
+
+// Who hears how an Event is going: everyone with a Grant on it or its Series.
+// An Event with no such team falls to its Organiser's admins, then to its
+// Church's.
+export async function runnerIds(db: Db, eventId: string): Promise<string[]> {
+  const event = await db.event.findUnique({
+    where: { id: eventId },
+    select: { seriesId: true, organiserId: true, churchId: true },
+  });
+  if (!event) return [];
+  const { seriesId, organiserId, churchId } = event;
+  const tiers: Prisma.GrantWhereInput[] = [
+    { OR: onAnyOf({ eventId, seriesId }) },
+    ...(organiserId ? [{ organiserId, role: "ORGANISER_ADMIN" as const }] : []),
+    { churchId, role: "CHURCH_ADMIN" },
+  ];
+  for (const where of tiers) {
+    const grants = await db.grant.findMany({
+      where,
+      select: { userId: true },
+      distinct: ["userId"],
+    });
+    if (grants.length > 0) return grants.map((g) => g.userId);
+  }
+  return [];
 }

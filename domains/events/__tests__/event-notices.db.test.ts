@@ -15,15 +15,18 @@ import {
   as,
   attend,
   makeChurch,
+  makeEvent,
   makeSeries,
   makeUser,
   triggerOf,
 } from "@/test/db/factories";
 import type { CreateEventInput } from "../validations/event";
 import {
+  attendEvent,
   cancelEvent,
   createEvent,
   saveEvent,
+  unattendEvent,
   uncancelEvent,
 } from "../lifecycle";
 
@@ -379,5 +382,93 @@ describe("CHURCH_NEW_EVENTS", () => {
     await fire("CHURCH_NEW_EVENTS");
 
     expect(await told("CHURCH_NEW_EVENTS")).toEqual(["u1", "u2"]);
+  });
+});
+
+describe("EVENT_REGISTRATIONS", () => {
+  const NAMES = {
+    u1: "Mark Girgis",
+    u2: "Sara Hanna",
+    u3: "Peter Saad",
+  };
+
+  const pending = () => triggerOf("EVENT_REGISTRATIONS", "registrations:r1");
+  const notes = () =>
+    prisma.notification.findMany({
+      where: { type: "EVENT_REGISTRATIONS" },
+      orderBy: { createdAt: "asc" },
+    });
+  const join = async (userId: string) =>
+    expect(await attendEvent("r1", {}, as(userId))).toEqual({});
+
+  beforeEach(async () => {
+    await makeUser("u3");
+    await makeUser("lead");
+    for (const [id, name] of Object.entries(NAMES))
+      await prisma.user.update({ where: { id }, data: { name } });
+    await makeEvent({
+      id: "r1",
+      churchId: "c1",
+      title: "Youth Night",
+      datetime: new Date(START),
+      requiresRegistration: true,
+    });
+    await prisma.grant.create({
+      data: { userId: "lead", eventId: "r1", role: "EVENT_HELPER" },
+    });
+  });
+
+  it("three joins in an hour make one notice to the Event's team", async () => {
+    const before = Date.now();
+    await join("u1");
+    const window = await pending();
+    expect(window?.fireAt.getTime()).toBeGreaterThanOrEqual(before + 3_600_000);
+    await join("u2");
+    await join("u3");
+    expect((await pending())?.fireAt).toEqual(window?.fireAt);
+    await fire("EVENT_REGISTRATIONS");
+
+    expect(await told("EVENT_REGISTRATIONS")).toEqual(["lead"]);
+    const [note] = await notes();
+    expect(note.data).toEqual({
+      eventId: "r1",
+      eventTitle: "Youth Night",
+      joined: ["Mark Girgis", "Sara Hanna"],
+      joinedCount: 3,
+      goingCount: 3,
+    });
+  });
+
+  it("the next window counts only those who joined since the last", async () => {
+    await join("u1");
+    await fire("EVENT_REGISTRATIONS");
+    await prisma.user.update({ where: { id: "u2" }, data: { name: null } });
+    await join("u2");
+    // Changing a registration is not joining again.
+    await join("u1");
+    await fire("EVENT_REGISTRATIONS");
+
+    const [, second] = await notes();
+    expect(second.data).toMatchObject({
+      joined: ["Someone"],
+      joinedCount: 1,
+      goingCount: 2,
+    });
+  });
+
+  it("changing a registration says nothing", async () => {
+    await attend("r1", "u1");
+
+    await join("u1");
+
+    expect(await pending()).toBeNull();
+  });
+
+  it("join then leave inside the window says nothing", async () => {
+    await join("u1");
+    expect(await unattendEvent("r1", as("u1"))).toEqual({});
+    await fire("EVENT_REGISTRATIONS");
+
+    expect(await told("EVENT_REGISTRATIONS")).toEqual([]);
   });
 });

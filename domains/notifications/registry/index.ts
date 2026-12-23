@@ -9,6 +9,7 @@ import { churchNewEvents } from "./church-new-events";
 import { eventBackOn } from "./event-back-on";
 import { eventCancelled } from "./event-cancelled";
 import { eventChanged } from "./event-changed";
+import { eventRegistrations } from "./event-registrations";
 import { eventReminder } from "./event-reminder";
 import { newSeriesSession } from "./new-series-session";
 import { roleRequestOutcome } from "./role-request-outcome";
@@ -29,6 +30,7 @@ const definitions = {
   EVENT_CHANGED: eventChanged,
   EVENT_BACK_ON: eventBackOn,
   CHURCH_NEW_EVENTS: churchNewEvents,
+  EVENT_REGISTRATIONS: eventRegistrations,
   ROLE_REQUEST_RECEIVED: roleRequestReceived,
   ROLE_REQUEST_OUTCOME: roleRequestOutcome,
 } satisfies Record<NotificationType, unknown>;

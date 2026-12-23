@@ -548,6 +548,8 @@ enum NotificationType {
   EVENT_BACK_ON
   CHURCH_NEW_EVENTS
   EVENT_REGISTRATIONS
+  NUDGE_SAVED_NOT_JOINED
+  NUDGE_DRAFT_UNPUBLISHED
 
   @@map("notification_type")
 }

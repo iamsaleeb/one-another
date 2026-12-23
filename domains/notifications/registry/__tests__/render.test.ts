@@ -270,6 +270,24 @@ describe("render", () => {
       url: "/organisers/o1",
     });
   });
+
+  it("NUDGE_SAVED_NOT_JOINED", () => {
+    expect(
+      definitionOf("NUDGE_SAVED_NOT_JOINED").render({ ...event, ...when })
+    ).toEqual({
+      title: "Youth Night",
+      body: "Tomorrow, 7:00 pm · are you going?",
+      url: "/events/e1",
+    });
+  });
+
+  it("NUDGE_DRAFT_UNPUBLISHED", () => {
+    expect(definitionOf("NUDGE_DRAFT_UNPUBLISHED").render(event)).toEqual({
+      title: "Youth Night",
+      body: "Still a draft · publish it when you're ready",
+      url: "/events/e1/edit",
+    });
+  });
 });
 
 describe("REGISTRY", () => {
@@ -293,6 +311,14 @@ describe("REGISTRY", () => {
     expect(definitionOf("EVENT_CANCELLED").data.safeParse(wrong).success).toBe(
       false
     );
+  });
+
+  it("nudges a saver only while the Event has not started", () => {
+    const { stillRelevant } = definitionOf("NUDGE_SAVED_NOT_JOINED");
+    const start = new Date(when.eventDatetime);
+    const nudge = { ...event, ...when };
+    expect(stillRelevant?.(nudge, start)).toBe(false);
+    expect(stillRelevant?.(nudge, new Date(start.getTime() - 1000))).toBe(true);
   });
 
   it("reminds only while the Event has not started", () => {

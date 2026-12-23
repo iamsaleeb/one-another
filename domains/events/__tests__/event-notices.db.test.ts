@@ -26,7 +26,9 @@ import {
   attendEvent,
   cancelEvent,
   createEvent,
+  deleteEvent,
   saveEvent,
+  saveEventForUser,
   unattendEvent,
   uncancelEvent,
 } from "../lifecycle";
@@ -500,5 +502,207 @@ describe("EVENT_REGISTRATIONS", () => {
     await fire("EVENT_REGISTRATIONS");
 
     expect(await told("EVENT_REGISTRATIONS")).toEqual([]);
+  });
+});
+describe("NUDGE_SAVED_NOT_JOINED", () => {
+  const DAY = 24 * 3_600_000;
+  const registering = { requiresRegistration: true };
+  const pending = (id: string) =>
+    triggerOf("NUDGE_SAVED_NOT_JOINED", `saved-nudge:${id}`);
+  const recorded = async (id: string) => {
+    const row = await pending(id);
+    if (!row) throw new Error("No nudge recorded");
+    return row;
+  };
+  const savers = async (id: string) => {
+    for (const userId of ["u1", "u2"])
+      expect(await saveEventForUser(id, as(userId))).toEqual({});
+    return id;
+  };
+
+  it("savers who haven't registered hear the day before", async () => {
+    const id = await savers(await publish(registering));
+
+    expect((await pending(id))?.fireAt).toEqual(
+      new Date(Date.parse(START) - DAY)
+    );
+    await fire("NUDGE_SAVED_NOT_JOINED");
+
+    expect(await told("NUDGE_SAVED_NOT_JOINED")).toEqual(["u1", "u2"]);
+    const note = await prisma.notification.findFirstOrThrow({
+      where: { type: "NUDGE_SAVED_NOT_JOINED" },
+    });
+    expect(note.data).toEqual({
+      eventId: id,
+      eventTitle: "Youth Night",
+      eventDatetime: START,
+      timezone: "Australia/Sydney",
+    });
+  });
+
+  it("those who registered don't", async () => {
+    const id = await savers(await publish(registering));
+    await attend(id, "u1");
+    await fire("NUDGE_SAVED_NOT_JOINED");
+
+    expect(await told("NUDGE_SAVED_NOT_JOINED")).toEqual(["u2"]);
+  });
+
+  it("Events without registration never nudge", async () => {
+    const id = await savers(await publish());
+
+    await save(id, { location: "St. Mark Hall" });
+
+    expect(await pending(id)).toBeNull();
+  });
+
+  it("nor does a draft, until it is published", async () => {
+    const id = await publish({ ...registering, isDraft: true });
+    expect(await pending(id)).toBeNull();
+
+    await save(id, { ...registering, isDraft: false });
+
+    expect((await pending(id))?.withdrawnAt).toBeNull();
+  });
+
+  it("an Event starting within a day never nudges", async () => {
+    const soon = new Date(Date.now() + DAY / 2).toISOString();
+    const id = await publish({ ...registering, datetimeISO: soon });
+
+    expect(await pending(id)).toBeNull();
+  });
+
+  it("a rescheduled Event's nudge moves with it", async () => {
+    const id = await savers(await publish(registering));
+    const old = await recorded(id);
+    const moved = "2030-06-03T10:00:00.000Z";
+
+    await save(id, { ...registering, datetimeISO: moved });
+    const stale = await fanOut(
+      {
+        triggerId: old.id,
+        generation: old.generation,
+        fireAt: old.fireAt.toISOString(),
+      },
+      transport,
+      old.fireAt
+    );
+
+    expect(stale).toEqual({ notified: 0 });
+    expect((await pending(id))?.fireAt).toEqual(
+      new Date(Date.parse(moved) - DAY)
+    );
+    await fire("NUDGE_SAVED_NOT_JOINED");
+    expect(await told("NUDGE_SAVED_NOT_JOINED")).toEqual(["u1", "u2"]);
+  });
+
+  it("is withdrawn when the start moves within a day", async () => {
+    const id = await savers(await publish(registering));
+    const soon = new Date(Date.now() + DAY / 2).toISOString();
+
+    await save(id, { ...registering, datetimeISO: soon });
+    await fire("NUDGE_SAVED_NOT_JOINED");
+
+    expect(await told("NUDGE_SAVED_NOT_JOINED")).toEqual([]);
+  });
+
+  it("is withdrawn when registration is turned off", async () => {
+    const id = await savers(await publish(registering));
+
+    await save(id, { requiresRegistration: false });
+
+    expect((await pending(id))?.withdrawnAt).toBeInstanceOf(Date);
+  });
+
+  it("is withdrawn on cancel and recorded again on uncancel", async () => {
+    const id = await savers(await publish(registering));
+
+    await cancelEvent(id, "Rain", admin());
+    expect((await pending(id))?.withdrawnAt).toBeInstanceOf(Date);
+    await uncancelEvent(id, admin());
+
+    expect((await pending(id))?.withdrawnAt).toBeNull();
+  });
+
+  it("is sent once for a start, however often the Event is saved", async () => {
+    const id = await savers(await publish(registering));
+    await fire("NUDGE_SAVED_NOT_JOINED");
+
+    await save(id, { ...registering, location: "St. Mark Hall" });
+    await cancelEvent(id, "Rain", admin());
+    await uncancelEvent(id, admin());
+    await fire("NUDGE_SAVED_NOT_JOINED");
+
+    expect(await told("NUDGE_SAVED_NOT_JOINED")).toEqual(["u1", "u2"]);
+  });
+});
+
+describe("NUDGE_DRAFT_UNPUBLISHED", () => {
+  const THREE_DAYS = 3 * 24 * 3_600_000;
+  const pending = (id: string) =>
+    triggerOf("NUDGE_DRAFT_UNPUBLISHED", `draft-nudge:${id}`);
+  const dueAt = async (id: string) => {
+    const row = await pending(id);
+    if (!row) throw new Error("No nudge recorded");
+    return row.fireAt.getTime();
+  };
+  const draft = (over: Partial<CreateEventInput> = {}) =>
+    publish({ ...over, isDraft: true });
+
+  it("a draft untouched for three days nudges its creator", async () => {
+    const before = Date.now();
+    const id = await draft();
+
+    const fireAt = await dueAt(id);
+    expect(fireAt).toBeGreaterThanOrEqual(before + THREE_DAYS);
+    expect(fireAt).toBeLessThanOrEqual(Date.now() + THREE_DAYS);
+    await fire("NUDGE_DRAFT_UNPUBLISHED");
+
+    expect(await told("NUDGE_DRAFT_UNPUBLISHED")).toEqual(["admin"]);
+    const note = await prisma.notification.findFirstOrThrow({
+      where: { type: "NUDGE_DRAFT_UNPUBLISHED" },
+    });
+    expect(note.data).toEqual({ eventId: id, eventTitle: "Youth Night" });
+  });
+
+  it("names a draft that has no title yet", async () => {
+    await draft({ title: "" });
+    await fire("NUDGE_DRAFT_UNPUBLISHED");
+
+    const note = await prisma.notification.findFirstOrThrow({
+      where: { type: "NUDGE_DRAFT_UNPUBLISHED" },
+    });
+    expect(note.data).toMatchObject({ eventTitle: "Untitled event" });
+  });
+
+  it("saving again pushes the nudge back", async () => {
+    const id = await draft();
+    const first = await dueAt(id);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    await save(id, { isDraft: true });
+
+    expect(await dueAt(id)).toBeGreaterThan(first);
+  });
+
+  it("publishing or deleting the draft cancels the nudge", async () => {
+    const published = await draft();
+    const deleted = await draft();
+
+    await save(published, { isDraft: false });
+    expect(await deleteEvent(deleted, admin())).toEqual({});
+    await fire("NUDGE_DRAFT_UNPUBLISHED");
+
+    expect((await pending(published))?.withdrawnAt).toBeInstanceOf(Date);
+    expect((await pending(deleted))?.withdrawnAt).toBeInstanceOf(Date);
+    expect(await told("NUDGE_DRAFT_UNPUBLISHED")).toEqual([]);
+  });
+
+  it("a published Event never has one", async () => {
+    const id = await publish();
+
+    await save(id, { location: "St. Mark Hall" });
+
+    expect(await pending(id)).toBeNull();
   });
 });

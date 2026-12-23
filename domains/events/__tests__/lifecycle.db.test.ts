@@ -670,13 +670,15 @@ describe("saveEvent", () => {
       expect(await sessionNotice()).toMatchObject({ withdrawnAt: null });
     });
 
-    it("an omitted isDraft keeps the current state and queues nothing", async () => {
+    it("an omitted isDraft keeps the current state and queues only its nudge", async () => {
       await saveEvent("e1", input({ seriesId: "s1" }), admin());
 
       expect(
         await prisma.event.findUniqueOrThrow({ where: { id: "e1" } })
       ).toMatchObject({ isDraft: true });
-      expect(await prisma.notificationTrigger.count()).toBe(0);
+      expect(
+        await prisma.notificationTrigger.findMany({ select: { type: true } })
+      ).toEqual([{ type: "NUDGE_DRAFT_UNPUBLISHED" }]);
     });
 
     it("a draft may be saved incomplete", async () => {

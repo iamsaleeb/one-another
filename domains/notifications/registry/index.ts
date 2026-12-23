@@ -12,6 +12,8 @@ import { eventChanged } from "./event-changed";
 import { eventRegistrations } from "./event-registrations";
 import { eventReminder } from "./event-reminder";
 import { newSeriesSession } from "./new-series-session";
+import { nudgeDraftUnpublished } from "./nudge-draft-unpublished";
+import { nudgeSavedNotJoined } from "./nudge-saved-not-joined";
 import { roleGranted } from "./role-granted";
 import { roleRemoved } from "./role-removed";
 import { roleRequestOutcome } from "./role-request-outcome";
@@ -37,6 +39,8 @@ const definitions = {
   ROLE_REQUEST_OUTCOME: roleRequestOutcome,
   ROLE_GRANTED: roleGranted,
   ROLE_REMOVED: roleRemoved,
+  NUDGE_SAVED_NOT_JOINED: nudgeSavedNotJoined,
+  NUDGE_DRAFT_UNPUBLISHED: nudgeDraftUnpublished,
 } satisfies Record<NotificationType, unknown>;
 
 // What each type's trigger carries.

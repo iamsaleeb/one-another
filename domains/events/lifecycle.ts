@@ -386,6 +386,68 @@ async function recordChange(
   });
 }
 
+const SAVED_NUDGE_LEAD_MS = 24 * 60 * 60_000;
+const savedNudgeKey = (eventId: string) => `saved-nudge:${eventId}`;
+
+// Keeps the day-before nudge to savers who haven't registered matching a
+// published Event after any change to it. As with reminders, one sent for this
+// start is never repeated, and one due for it is left to go out.
+async function syncSavedNudge(db: Db, eventId: string) {
+  const type = "NUDGE_SAVED_NOT_JOINED";
+  const key = savedNudgeKey(eventId);
+  const event = await db.event.findUniqueOrThrow({
+    where: { id: eventId },
+    select: {
+      datetime: true,
+      cancelledAt: true,
+      requiresRegistration: true,
+    },
+  });
+  if (!event.datetime || event.cancelledAt || !event.requiresRegistration)
+    return withdraw(db, { type, key });
+
+  const eventDatetime = event.datetime.toISOString();
+  const fireAt = new Date(event.datetime.getTime() - SAVED_NUDGE_LEAD_MS);
+  const ahead = fireAt > new Date();
+  const row = await db.notificationTrigger.findUnique({
+    where: { type_key: { type, key } },
+    select: { data: true, firedAt: true, withdrawnAt: true },
+  });
+  const sameStart =
+    (row?.data as { eventDatetime?: string } | undefined)?.eventDatetime ===
+    eventDatetime;
+  if (sameStart && (row?.firedAt || (!ahead && !row?.withdrawnAt))) return;
+
+  if (!ahead) return withdraw(db, { type, key });
+  await trigger(db, {
+    type,
+    key,
+    data: { eventId, eventDatetime },
+    fireAt,
+  });
+}
+
+const DRAFT_NUDGE_QUIET_MS = 3 * 24 * 60 * 60_000;
+const draftNudgeKey = (eventId: string) => `draft-nudge:${eventId}`;
+
+// Every save of a draft pushes its nudge back, so it fires once the draft has
+// been left alone. No actorId: the nudge is for the one who saves.
+async function recordDraftSave(db: Db, eventId: string) {
+  await trigger(db, {
+    type: "NUDGE_DRAFT_UNPUBLISHED",
+    key: draftNudgeKey(eventId),
+    data: { eventId },
+    fireAt: new Date(Date.now() + DRAFT_NUDGE_QUIET_MS),
+  });
+}
+
+async function withdrawDraftNudge(db: Db, eventId: string) {
+  await withdraw(db, {
+    type: "NUDGE_DRAFT_UNPUBLISHED",
+    key: draftNudgeKey(eventId),
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Stale pages
 
@@ -467,8 +529,11 @@ export async function createEvent(
       );
       if (publishedAt) {
         await syncReminderTriggers(tx, id);
+        await syncSavedNudge(tx, id);
         if (seriesId) await recordNewSession(tx, seriesId, id, userId);
         await recordChurchEvent(tx, churchId, publishedAt, userId);
+      } else {
+        await recordDraftSave(tx, id);
       }
       return { id, churchId, organiserId, seriesId };
     },
@@ -627,6 +692,9 @@ export async function saveEvent(
         await syncEventQuestions(id, questions, userId, tx);
 
       await syncReminderTriggers(tx, id);
+      if (isDraft) await recordDraftSave(tx, id);
+      else await syncSavedNudge(tx, id);
+      if (publishing) await withdrawDraftNudge(tx, id);
 
       // A draft has nobody to tell, and a cancelled Event isn't happening.
       if (!existing.isDraft && !existing.cancelledAt)
@@ -683,6 +751,7 @@ export async function cancelEvent(
         data: { cancelledAt: new Date(), cancellationReason: reason },
       });
       await syncReminderTriggers(tx, id);
+      if (!event.isDraft) await syncSavedNudge(tx, id);
       // Uncancelling does not send it again: "new session" would be stale.
       if (event.seriesId)
         await withdraw(tx, {
@@ -726,6 +795,7 @@ export async function uncancelEvent(
         data: { cancelledAt: null, cancellationReason: null },
       });
       await syncReminderTriggers(tx, id);
+      if (!event.isDraft) await syncSavedNudge(tx, id);
       // Withdrawing an unsent cancellation says enough; one already sent needs
       // taking back.
       const sent = await cancellationSent(tx, id);
@@ -764,10 +834,11 @@ export async function deleteEvent(
       });
       if ("error" in event) return event;
       // Only a draft is deleted (see Published in GLOSSARY.md). No one can
-      // have attended it or heard about it, so nothing follows.
+      // have attended it or heard about it, so only its nudge goes.
       if (!event.isDraft) return { error: PUBLISHED_DELETE };
 
       await tx.event.delete({ where: scopedTo(ability, "delete", id) });
+      await withdrawDraftNudge(tx, id);
 
       return { id, ...event };
     },

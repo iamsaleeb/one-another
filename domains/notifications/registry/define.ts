@@ -8,11 +8,22 @@ export interface Rendered {
   url: string;
 }
 
+// The settings screen's sections, in the order it lists them.
+export const NOTIFICATION_GROUPS = [
+  { key: "your-events", label: "Your events" },
+  { key: "following", label: "Churches & series you follow" },
+  { key: "running", label: "Events you run" },
+  { key: "roles", label: "Your roles" },
+] as const;
+
+export type NotificationGroup = (typeof NOTIFICATION_GROUPS)[number]["key"];
+
 // Everything about one notification type: who hears, what an inbox row keeps,
 // and how that reads. Methods, not function properties, so that definitions
 // with different snapshots fit one registry.
 export interface NotificationDefinition<D, S> {
   type: NotificationType;
+  group: NotificationGroup;
   label: string;
   description: string;
   // The trigger's data.
@@ -47,7 +58,12 @@ export interface NotificationDefinition<D, S> {
 // What the settings screen shows of a type, plain enough to pass to the client.
 export type NotificationTypeInfo = Pick<
   NotificationDefinition<unknown, unknown>,
-  "type" | "label" | "description" | "preferenceConfig"
+  | "type"
+  | "group"
+  | "label"
+  | "description"
+  | "pushDefault"
+  | "preferenceConfig"
 >;
 
 export function defineNotification<D, S>(

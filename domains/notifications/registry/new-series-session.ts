@@ -5,6 +5,7 @@ const data = z.object({ seriesId: z.string(), eventId: z.string() });
 
 export const newSeriesSession = defineNotification({
   type: "NEW_SERIES_SESSION",
+  group: "following",
   label: "New Series Sessions",
   description:
     "Get notified when a new session is added to a series you've saved",

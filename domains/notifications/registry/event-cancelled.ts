@@ -6,6 +6,7 @@ const data = z.object({ eventId: z.string() });
 
 export const eventCancelled = defineNotification({
   type: "EVENT_CANCELLED",
+  group: "your-events",
   label: "Event Cancellations",
   description: "Get notified when an event you're attending is cancelled",
   data,

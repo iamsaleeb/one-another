@@ -27,7 +27,7 @@ export type NotificationPreferenceMap = {
 
 /**
  * Get the current user's notification preferences, merged with registry defaults.
- * Absent record = enabled (opt-out model).
+ * Absent record = the type's pushDefault.
  */
 export async function getNotificationPreferencesAction(): Promise<NotificationPreferenceMap> {
   const session = await auth();
@@ -61,7 +61,7 @@ export async function getNotificationPreferencesAction(): Promise<NotificationPr
       return [
         key,
         {
-          enabled: stored ? stored.enabled : true,
+          enabled: stored ? stored.enabled : REGISTRY[key].pushDefault,
           config: resolvedConfig,
         },
       ];
@@ -94,15 +94,20 @@ export async function updateNotificationPreferenceAction(
   const pref = parsed.data;
 
   const userId = session.user.id;
-  if (pref.enabled && !pref.config) {
-    // Nothing non-default to persist — delete the row so absence correctly
-    // signals "enabled" (true opt-out model). deleteMany is a no-op when absent.
+  const { pushDefault, preferenceConfig } = REGISTRY[pref.type];
+  const isDefault =
+    pref.enabled === pushDefault &&
+    (!pref.config ||
+      pref.config.hoursBeforeEvent ===
+        preferenceConfig?.hoursBeforeEvent.default);
+  if (isDefault) {
+    // A missing row already means this. deleteMany is a no-op when absent.
     await prisma.notificationPreference.deleteMany({
       where: { userId, type: pref.type },
     });
   } else {
-    // Disabled, or re-enabled with a custom config (e.g. hoursBeforeEvent) that
-    // needs to be remembered — persist the row.
+    // A choice or a config (e.g. hoursBeforeEvent) that differs from the
+    // default needs to be remembered.
     const { type, enabled, config } = pref;
     await prisma.notificationPreference.upsert({
       where: { userId_type: { userId, type } },

@@ -1,4 +1,4 @@
-import { render as baseRender, screen } from "@testing-library/react";
+import { render as baseRender, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NotificationSettings } from "@/domains/notifications/components/notification-settings";
 import type { NotificationPreferenceMap } from "@/domains/notifications/actions/notifications";
@@ -47,6 +47,37 @@ describe("NotificationSettings", () => {
       expect(screen.getByText(label)).toBeInTheDocument();
   });
 
+  it("lists types under their group headings in order", () => {
+    render({ preferences: enabledPreferences });
+
+    const groups = screen.getAllByRole("group", {
+      name: /^(Your|Churches|Events)/,
+    });
+    const expected = [
+      ["Your events", ["Event Reminders", "Event Cancellations"]],
+      ["Churches & series you follow", ["New Series Sessions"]],
+      ["Events you run", ["Role Requests Received"]],
+      ["Your roles", ["Role Request Outcomes"]],
+    ] as const;
+    expect(groups).toHaveLength(expected.length);
+    expected.forEach(([heading, labels], i) => {
+      expect(groups[i]).toHaveAccessibleName(heading);
+      for (const label of labels)
+        expect(within(groups[i]).getByText(label)).toBeInTheDocument();
+    });
+  });
+
+  it("renders no heading for a group with no types", () => {
+    baseRender(
+      <NotificationSettings
+        types={notificationTypes().filter((t) => t.group !== "roles")}
+        preferences={enabledPreferences}
+      />
+    );
+
+    expect(screen.queryByText("Your roles")).not.toBeInTheDocument();
+  });
+
   it("renders a switch for each notification type", () => {
     render({ preferences: enabledPreferences });
 
@@ -74,7 +105,7 @@ describe("NotificationSettings", () => {
     render({ preferences: enabledPreferences });
 
     const switches = screen.getAllByRole("switch");
-    await user.click(switches[1]); // NEW_SERIES_SESSION switch
+    await user.click(switches[1]);
 
     expect(mockUpdatePreference).toHaveBeenCalled();
   });

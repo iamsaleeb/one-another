@@ -1,14 +1,20 @@
 import type { NotificationType } from "@prisma/client";
 import type { z } from "zod";
-import type { NotificationDefinition, NotificationTypeInfo } from "./define";
+import {
+  NOTIFICATION_GROUPS,
+  type NotificationDefinition,
+  type NotificationTypeInfo,
+} from "./define";
 import { eventCancelled } from "./event-cancelled";
 import { eventReminder } from "./event-reminder";
 import { newSeriesSession } from "./new-series-session";
 import { roleRequestOutcome } from "./role-request-outcome";
 import { roleRequestReceived } from "./role-request-received";
 
+export { NOTIFICATION_GROUPS } from "./define";
 export type {
   NotificationDefinition,
+  NotificationGroup,
   NotificationTypeInfo,
   Rendered,
 } from "./define";
@@ -38,11 +44,15 @@ export function definitionOf<T extends NotificationType>(
 
 // In the order the settings screen lists them.
 export function notificationTypes(): NotificationTypeInfo[] {
-  return Object.values(REGISTRY).map(
-    ({ type, label, description, preferenceConfig }) => ({
+  return NOTIFICATION_GROUPS.flatMap(({ key }) =>
+    Object.values(REGISTRY).filter((d) => d.group === key)
+  ).map(
+    ({ type, group, label, description, pushDefault, preferenceConfig }) => ({
       type,
+      group,
       label,
       description,
+      pushDefault,
       preferenceConfig,
     })
   );

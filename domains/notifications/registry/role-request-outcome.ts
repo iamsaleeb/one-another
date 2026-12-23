@@ -10,6 +10,7 @@ const decision = z.enum(["APPROVED", "DENIED"]);
 
 export const roleRequestOutcome = defineNotification({
   type: "ROLE_REQUEST_OUTCOME",
+  group: "roles",
   label: "Role Request Outcomes",
   description: "Get notified when your role request is approved or denied",
   data: z.object({

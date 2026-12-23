@@ -11,6 +11,7 @@ const data = z.object({
 
 export const eventReminder = defineNotification({
   type: "EVENT_REMINDER",
+  group: "your-events",
   label: "Event Reminders",
   description: "Get notified before events you're attending start",
   data,

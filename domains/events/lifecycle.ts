@@ -765,7 +765,8 @@ export async function cancelEvent(
         });
       // Cancelled again before "back on" went out: only the cancellation is said.
       await withdraw(tx, { type: "EVENT_BACK_ON", key: backOnKey(id) });
-      await recordCancellation(tx, id, userId);
+      // A draft is private: nobody outside its team may hear it was called off.
+      if (!event.isDraft) await recordCancellation(tx, id, userId);
 
       return { id, ...home };
     },

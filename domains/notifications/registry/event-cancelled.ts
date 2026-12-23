@@ -19,9 +19,10 @@ export const eventCancelled = defineNotification({
   async snapshotFor(db, { eventId }) {
     const event = await db.event.findUnique({
       where: { id: eventId },
-      select: { title: true, cancellationReason: true },
+      select: { title: true, cancellationReason: true, isDraft: true },
     });
-    return event
+    // A draft's title and reason are private to its team.
+    return event && !event.isDraft
       ? {
           eventId,
           eventTitle: event.title,

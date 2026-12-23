@@ -16,6 +16,7 @@ import type { Transport } from "@/domains/notifications/transport";
 import {
   as,
   attend,
+  follow,
   makeChurch,
   makeEvent,
   makeSeries,
@@ -224,6 +225,38 @@ describe("EVENT_CHANGED", () => {
     await fire("EVENT_CHANGED");
 
     expect(await told("EVENT_CHANGED")).toEqual(["u1", "u2"]);
+  });
+});
+
+describe("EVENT_CANCELLED", () => {
+  // A draft is private: its Series' followers can't see it, so they mustn't
+  // hear its title or why it was called off.
+  it("cancelling a draft session tells nobody", async () => {
+    await makeSeries("s1", "c1");
+    await follow("s1", "u1");
+    await makeEvent({
+      id: "draft",
+      churchId: "c1",
+      seriesId: "s1",
+      isDraft: true,
+      datetime: new Date(START),
+    });
+
+    expect(await cancelEvent("draft", "Private reason", admin())).toEqual({});
+    await fire("EVENT_CANCELLED");
+
+    expect(await triggerOf("EVENT_CANCELLED", "cancelled:draft")).toBeNull();
+    expect(await told("EVENT_CANCELLED")).toEqual([]);
+  });
+
+  it("a cancellation recorded for a draft says nothing", async () => {
+    await makeEvent({ id: "draft", churchId: "c1", isDraft: true });
+
+    expect(
+      await definitionOf("EVENT_CANCELLED").snapshotFor(prisma, {
+        eventId: "draft",
+      })
+    ).toBeNull();
   });
 });
 

@@ -46,8 +46,8 @@ describe("Inbox", () => {
   it("lists a notification as soon as it is fanned out, before any push", async () => {
     expect(await list()).toEqual([
       expect.objectContaining({
-        title: "Event Cancelled",
-        body: "Sunday Worship has been cancelled",
+        title: "Sunday Worship",
+        body: "Cancelled",
         data: { url: "/events/e1" },
         readAt: null,
       }),
@@ -97,7 +97,11 @@ describe("Inbox pages", () => {
     }
     return ids;
   }
-  const SNAPSHOT = { eventId: "e1", eventTitle: "Sunday Worship" };
+  const SNAPSHOT = {
+    eventId: "e1",
+    eventTitle: "Sunday Worship",
+    reason: null,
+  };
 
   const newestFirst = () =>
     prisma.notification

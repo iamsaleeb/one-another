@@ -1,6 +1,16 @@
+jest.mock("@/domains/roles/lib/get-ability", () => ({
+  getAbility: jest.fn(),
+  getSessionUserId: jest.fn(),
+}));
+jest.mock("next/cache", () => ({
+  updateTag: jest.fn(),
+  revalidateTag: jest.fn(),
+}));
+
 import { NotificationType, type Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import {
+  as,
   attend,
   follow,
   makeChurch,
@@ -9,7 +19,9 @@ import {
   makeSeries,
   makeUser,
 } from "@/test/db/factories";
+import { cancelEvent } from "@/domains/events/lifecycle";
 import { reviewerIds } from "@/domains/roles/reviewers";
+import { fanOut } from "../../fan-out";
 import { pushDisabled } from "../../preferences";
 import { REGISTRY, definitionOf } from "..";
 
@@ -89,6 +101,16 @@ describe("EVENT_REMINDER", () => {
     expect(await reminder.snapshotFor(prisma, data)).toEqual({
       ...data,
       eventTitle: "Event e1",
+      timezone: null,
+      location: null,
+    });
+    await prisma.event.update({
+      where: { id: "e1" },
+      data: { timezone: "Australia/Perth", location: "Hall" },
+    });
+    expect(await reminder.snapshotFor(prisma, data)).toMatchObject({
+      timezone: "Australia/Perth",
+      location: "Hall",
     });
     expect(
       await reminder.snapshotFor(prisma, { ...data, eventId: "gone" })
@@ -109,7 +131,17 @@ describe("NEW_SERIES_SESSION", () => {
   it("snapshots the session, or nothing once it is gone", async () => {
     expect(await session.snapshotFor(prisma, data)).toEqual({
       ...data,
+      seriesTitle: "Series s1",
       eventTitle: "Event e2",
+      eventDatetime: START.toISOString(),
+      timezone: null,
+    });
+    await prisma.event.update({
+      where: { id: "e2" },
+      data: { datetime: null },
+    });
+    expect(await session.snapshotFor(prisma, data)).toMatchObject({
+      eventDatetime: null,
     });
     expect(
       await session.snapshotFor(prisma, { ...data, eventId: "gone" })
@@ -135,8 +167,45 @@ describe("EVENT_CANCELLED", () => {
     expect(await cancelled.snapshotFor(prisma, { eventId: "e1" })).toEqual({
       eventId: "e1",
       eventTitle: "Event e1",
+      reason: null,
     });
+    await prisma.event.update({
+      where: { id: "e1" },
+      data: { cancellationReason: "Rain" },
+    });
+    expect(
+      await cancelled.snapshotFor(prisma, { eventId: "e1" })
+    ).toMatchObject({ reason: "Rain" });
     expect(await cancelled.snapshotFor(prisma, { eventId: "gone" })).toBeNull();
+  });
+});
+
+describe("actors", () => {
+  it("the admin who cancels doesn't hear about it", async () => {
+    await attend("e1", "admin");
+    await attend("e1", "u1");
+    const admin = as("admin", {
+      church: [{ churchId: "c1", role: "CHURCH_ADMIN" }],
+    });
+    expect(await cancelEvent("e1", "Rain", admin)).toEqual({});
+
+    const t = await prisma.notificationTrigger.findUniqueOrThrow({
+      where: {
+        type_key: { type: "EVENT_CANCELLED", key: "cancelled:e1" },
+      },
+    });
+    await fanOut(
+      {
+        triggerId: t.id,
+        generation: t.generation,
+        fireAt: t.fireAt.toISOString(),
+      },
+      { sendTrigger: async () => {}, sendPush: async () => {} }
+    );
+
+    expect(
+      await prisma.notification.findMany({ select: { userId: true } })
+    ).toEqual([{ userId: "u1" }]);
   });
 });
 

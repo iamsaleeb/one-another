@@ -8,6 +8,13 @@ import { resource } from "./resource";
 
 const decision = z.enum(["APPROVED", "DENIED"]);
 
+// "a Series Helper", "an Organiser Team member".
+function aRole(label: string): string {
+  const article = /^[AEIOU]/.test(label) ? "an" : "a";
+  const noun = label.endsWith(" Team") ? `${label} member` : label;
+  return `${article} ${noun}`;
+}
+
 export const roleRequestOutcome = defineNotification({
   type: "ROLE_REQUEST_OUTCOME",
   group: "roles",
@@ -35,15 +42,11 @@ export const roleRequestOutcome = defineNotification({
     };
   },
   render: ({ resourceName, decision, roleLabel, url }) => ({
-    ...(decision === "APPROVED"
-      ? {
-          title: "Request approved",
-          body: `Approved as ${roleLabel} for ${resourceName}.`,
-        }
-      : {
-          title: "Request declined",
-          body: `Your request to help with ${resourceName} was declined.`,
-        }),
+    title: resourceName,
+    body:
+      decision === "APPROVED"
+        ? `You're now ${aRole(roleLabel)}`
+        : "Your request wasn't approved",
     url,
   }),
   channels: ["PUSH"],

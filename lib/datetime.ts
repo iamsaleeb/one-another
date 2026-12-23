@@ -23,6 +23,30 @@ export function formatEventDatetime(date: Date): string {
   return `${get("weekday")}, ${get("day")} ${get("month")} | ${get("hour")}:${get("minute")} ${get("dayPeriod")}`.toUpperCase();
 }
 
+// Where an Event with no timezone of its own is taken to be.
+const DEFAULT_TIME_ZONE = "Australia/Sydney";
+
+/**
+ * Format a UTC Date in the given zone (Sydney when it has none, or an unknown
+ * one). The zone is explicit, so it is safe on the server.
+ *
+ * Output: "Sat 14 Mar, 7:00 pm"
+ */
+export function formatInZone(date: Date, timeZone: string | null): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone:
+      timeZone && isValidTimeZone(timeZone) ? timeZone : DEFAULT_TIME_ZONE,
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  }).formatToParts(date);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${get("weekday")} ${get("day")} ${get("month")}, ${get("hour")}:${get("minute")} ${get("dayPeriod").toLowerCase()}`;
+}
+
 /**
  * Format a date-only value (e.g. date of birth) for display.
  * Safe in server components because date-of-birth is stored at noon UTC,

@@ -645,6 +645,7 @@ describe("Access request notifications", () => {
 
     expect(await received(await asking())).toMatchObject({
       data: { requestId: id, requesterId: "u1", resource: E1 },
+      actorId: "u1",
       firedAt: null,
       withdrawnAt: null,
     });
@@ -675,6 +676,7 @@ describe("Access request notifications", () => {
         decision: "APPROVED",
         role: "EVENT_HELPER",
       },
+      actorId: "admin",
       withdrawnAt: null,
     });
   });

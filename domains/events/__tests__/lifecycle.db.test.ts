@@ -627,6 +627,7 @@ describe("saveEvent", () => {
       expect(await reminder()).toMatchObject({ fireAt: REMINDER_AT });
       expect(await sessionNotice()).toMatchObject({
         data: { seriesId: "s1", eventId: "e1" },
+        actorId: "admin",
         firedAt: null,
         withdrawnAt: null,
       });
@@ -1314,6 +1315,7 @@ describe("cancelEvent and uncancelEvent", () => {
     expect(await liveReminders()).toBe(0);
     expect(await cancelledNotice()).toMatchObject({
       data: { eventId: "e1" },
+      actorId: "admin",
       generation: 0,
       firedAt: null,
       withdrawnAt: null,

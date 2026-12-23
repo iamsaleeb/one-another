@@ -257,8 +257,14 @@ async function registrationsBecomeSaves(db: Db, eventId: string) {
   await db.eventAttendee.deleteMany({ where: { eventId } });
 }
 
-async function recordNewSession(db: Db, seriesId: string, eventId: string) {
+async function recordNewSession(
+  db: Db,
+  seriesId: string,
+  eventId: string,
+  actorId: string | null
+) {
   await trigger(db, {
+    actorId,
     type: "NEW_SERIES_SESSION",
     key: seriesSessionKey(seriesId, eventId),
     data: { seriesId, eventId },
@@ -267,8 +273,13 @@ async function recordNewSession(db: Db, seriesId: string, eventId: string) {
 
 const cancelledKey = (eventId: string) => `cancelled:${eventId}`;
 
-async function recordCancellation(db: Db, eventId: string) {
+async function recordCancellation(
+  db: Db,
+  eventId: string,
+  actorId: string | null
+) {
   await trigger(db, {
+    actorId,
     type: "EVENT_CANCELLED",
     key: cancelledKey(eventId),
     data: { eventId },
@@ -361,7 +372,7 @@ export async function createEvent(
       );
       if (!isDraft) {
         await syncReminderTriggers(tx, id);
-        if (seriesId) await recordNewSession(tx, seriesId, id);
+        if (seriesId) await recordNewSession(tx, seriesId, id, userId);
       }
       return { id, churchId, organiserId, seriesId };
     },
@@ -518,7 +529,8 @@ export async function saveEvent(
       await syncReminderTriggers(tx, id);
 
       // A session that just became public is news to its Series' followers.
-      if (publishing && seriesId) await recordNewSession(tx, seriesId, id);
+      if (publishing && seriesId)
+        await recordNewSession(tx, seriesId, id, userId);
 
       return { id, churchId, seriesId, isDraft, listsChanged: publishing };
     },
@@ -535,7 +547,7 @@ export async function cancelEvent(
   reason: string,
   opts?: WriteOptions
 ): Promise<{ error: string } | Done> {
-  const { ability } = await resolveWrite(opts);
+  const { ability, userId } = await resolveWrite(opts);
 
   const result = await prisma.$transaction(
     async (tx): Promise<{ error: string } | Stale> => {
@@ -571,7 +583,7 @@ export async function cancelEvent(
           type: "NEW_SERIES_SESSION",
           key: seriesSessionKey(event.seriesId, id),
         });
-      await recordCancellation(tx, id);
+      await recordCancellation(tx, id, userId);
 
       return { id, ...home };
     },

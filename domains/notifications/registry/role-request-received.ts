@@ -37,8 +37,8 @@ export const roleRequestReceived = defineNotification({
     };
   },
   render: ({ requesterName, resourceName, url }) => ({
-    title: "New helper request",
-    body: `${requesterName} asked to help with ${resourceName}.`,
+    title: resourceName,
+    body: `${requesterName} asked to help`,
     url,
   }),
   channels: ["PUSH"],

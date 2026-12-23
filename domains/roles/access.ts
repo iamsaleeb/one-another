@@ -154,9 +154,11 @@ function resourceOf(
 async function recordAsking(
   db: Db,
   r: AccessResource,
-  request: { id: string; updatedAt: Date; requesterId: string }
+  request: { id: string; updatedAt: Date; requesterId: string },
+  actorId: string
 ) {
   await trigger(db, {
+    actorId,
     type: "ROLE_REQUEST_RECEIVED",
     key: askingKey(request),
     data: {
@@ -183,9 +185,11 @@ async function recordOutcome(
   r: AccessResource,
   request: { id: string; updatedAt: Date; requesterId: string },
   decision: "APPROVED" | "DENIED",
-  role: GrantRole
+  role: GrantRole,
+  actorId: string
 ) {
   await trigger(db, {
+    actorId,
     type: "ROLE_REQUEST_OUTCOME",
     key: askingKey(request),
     data: { requesterId: request.requesterId, resource: r, decision, role },
@@ -280,7 +284,7 @@ export async function requestAccess(
       },
       select: { id: true, updatedAt: true, requesterId: true },
     });
-    await recordAsking(tx, resource, request);
+    await recordAsking(tx, resource, request, userId);
     return { resource, userId };
   });
 }
@@ -345,7 +349,7 @@ export async function reviewAccessRequest(
     });
     if (count === 0) return { error: "Request was already processed." };
     await withdrawFromReviewers(tx, request);
-    await recordOutcome(tx, resource, request, decision, role);
+    await recordOutcome(tx, resource, request, decision, role, userId);
 
     // The request remembers the role it gave, so revoking it never takes a
     // role it did not give. It gives none to someone already holding that

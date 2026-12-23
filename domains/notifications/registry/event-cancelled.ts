@@ -10,18 +10,27 @@ export const eventCancelled = defineNotification({
   label: "Event Cancellations",
   description: "Get notified when an event you're attending is cancelled",
   data,
-  snapshot: data.extend({ eventTitle: z.string() }),
+  snapshot: data.extend({
+    eventTitle: z.string(),
+    reason: z.string().nullable(),
+  }),
   recipients: (db, { data: { eventId } }) => audienceIds(db, eventId),
   async snapshotFor(db, { eventId }) {
     const event = await db.event.findUnique({
       where: { id: eventId },
-      select: { title: true },
+      select: { title: true, cancellationReason: true },
     });
-    return event ? { eventId, eventTitle: event.title } : null;
+    return event
+      ? {
+          eventId,
+          eventTitle: event.title,
+          reason: event.cancellationReason || null,
+        }
+      : null;
   },
-  render: ({ eventId, eventTitle }) => ({
-    title: "Event Cancelled",
-    body: `${eventTitle} has been cancelled`,
+  render: ({ eventId, eventTitle, reason }) => ({
+    title: eventTitle,
+    body: reason ? `Cancelled: ${reason}` : "Cancelled",
     url: `/events/${eventId}`,
   }),
   channels: ["PUSH"],

@@ -1,5 +1,6 @@
 import {
   formatEventDatetime,
+  formatInZone,
   formatDateOnly,
   localInputsToUtcDate,
   parseDateOfBirth,
@@ -155,5 +156,19 @@ describe("formatDayShort", () => {
   it("returns a short-form weekday and date string", () => {
     const result = formatDayShort("2026-08-07");
     expect(result).toMatch(/\w+, \w+ \d{1,2}/);
+  });
+});
+
+describe("formatInZone", () => {
+  const date = new Date("2026-03-14T08:00:00Z");
+
+  it("formats in the zone given", () => {
+    expect(formatInZone(date, "Australia/Sydney")).toBe("Sat 14 Mar, 7:00 pm");
+    expect(formatInZone(date, "UTC")).toBe("Sat 14 Mar, 8:00 am");
+  });
+
+  it("falls back to Sydney without a zone it knows", () => {
+    expect(formatInZone(date, null)).toBe("Sat 14 Mar, 7:00 pm");
+    expect(formatInZone(date, "Not/AZone")).toBe("Sat 14 Mar, 7:00 pm");
   });
 });

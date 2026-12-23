@@ -1,5 +1,6 @@
 jest.mock("@vercel/functions", () => ({ metric: jest.fn() }));
 
+import { formatInZone } from "@/lib/datetime";
 import type { NotificationType, Prisma } from "@prisma/client";
 import { metric } from "@vercel/functions";
 import { prisma } from "@/lib/db";
@@ -58,7 +59,11 @@ async function pending(
       triggerId: t.id,
       generation: 0,
       type,
-      data: over.data ?? { eventId: "e1", eventTitle: "Sunday Worship" },
+      data: over.data ?? {
+        eventId: "e1",
+        eventTitle: "Sunday Worship",
+        reason: null,
+      },
       deliveries: {
         create: {
           id: `d${n}`,
@@ -105,8 +110,8 @@ describe("deliverPush", () => {
     expect(pushes).toHaveLength(1);
     expect([...pushes[0].tokens].sort()).toEqual(["u1-phone", "u1-tablet"]);
     expect(pushes[0].message).toEqual({
-      title: "Event Cancelled",
-      body: "Sunday Worship has been cancelled",
+      title: "Sunday Worship",
+      body: "Cancelled",
       data: {
         url: "/events/e1",
         type: "EVENT_CANCELLED",
@@ -160,6 +165,8 @@ describe("deliverPush", () => {
           eventTitle: "Sunday Worship",
           hours: 2,
           eventDatetime: later(minutes).toISOString(),
+          timezone: null,
+          location: null,
         },
       });
     const late = await reminder(-5);
@@ -172,7 +179,7 @@ describe("deliverPush", () => {
       skipped: 1,
     });
     expect(pushes.map((p) => p.message.body)).toEqual([
-      "Sunday Worship starts in 2 hours",
+      `Starts in 2 hours · ${formatInZone(later(120), null)}`,
     ]);
     expect((await row(late.id)).status).toBe("SKIPPED");
     expect((await row(onTime.id)).status).toBe("SENT");

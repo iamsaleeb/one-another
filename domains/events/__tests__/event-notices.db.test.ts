@@ -11,7 +11,14 @@ import type { NotificationType } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { fanOut } from "@/domains/notifications/fan-out";
 import type { Transport } from "@/domains/notifications/transport";
-import { as, attend, makeChurch, makeUser } from "@/test/db/factories";
+import {
+  as,
+  attend,
+  makeChurch,
+  makeSeries,
+  makeUser,
+  triggerOf,
+} from "@/test/db/factories";
 import type { CreateEventInput } from "../validations/event";
 import {
   cancelEvent,
@@ -271,5 +278,106 @@ describe("EVENT_BACK_ON", () => {
     expect(await told("EVENT_BACK_ON")).toEqual([]);
     // The first cancellation, and the second.
     expect(await told("EVENT_CANCELLED")).toEqual(["u1", "u1", "u2", "u2"]);
+  });
+});
+
+describe("CHURCH_NEW_EVENTS", () => {
+  const followers = () =>
+    prisma.churchFollower.createMany({
+      data: ["u1", "u2", "admin"].map((userId) => ({
+        churchId: "c1",
+        userId,
+      })),
+    });
+  const pending = () => triggerOf("CHURCH_NEW_EVENTS", "church-new:c1");
+  const notes = () =>
+    prisma.notification.findMany({
+      where: { type: "CHURCH_NEW_EVENTS", userId: "u1" },
+    });
+  const publishedAt = async (id: string) =>
+    (await prisma.event.findUniqueOrThrow({ where: { id } })).publishedAt;
+
+  beforeEach(followers);
+
+  it("two Events published at a Church inside two hours make one notice", async () => {
+    const before = Date.now();
+    const first = await publish();
+    const window = await pending();
+    expect(window?.fireAt.getTime()).toBeGreaterThanOrEqual(before + 7_200_000);
+    const second = await publish({ title: "Bible Night", isDraft: true });
+    expect(await publishedAt(second)).toBeNull();
+    await save(second, { title: "Bible Night", isDraft: false });
+    expect((await pending())?.fireAt).toEqual(window?.fireAt);
+    await fire("CHURCH_NEW_EVENTS");
+
+    expect(await told("CHURCH_NEW_EVENTS")).toEqual(["u1", "u2"]);
+    const [note] = await notes();
+    const event = {
+      datetime: START,
+      timezone: "Australia/Sydney",
+      newSeries: null,
+    };
+    expect(note.data).toEqual({
+      churchId: "c1",
+      churchName: "Church c1",
+      events: [
+        { id: first, title: "Youth Night", ...event },
+        { id: second, title: "Bible Night", ...event },
+      ],
+    });
+  });
+
+  it("a later save leaves publishedAt alone", async () => {
+    const id = await publish();
+    const first = await publishedAt(id);
+    expect(first).toBeInstanceOf(Date);
+
+    await save(id, { location: "St. Mark Hall" });
+
+    expect(await publishedAt(id)).toEqual(first);
+  });
+
+  it("a Series' second session is left out; its first reads as a new series", async () => {
+    await makeSeries("s1", "c1");
+    const first = await publish({ seriesId: "s1" });
+    await publish({ seriesId: "s1" });
+    await fire("CHURCH_NEW_EVENTS");
+
+    const [note] = await notes();
+    expect(note.data).toMatchObject({
+      events: [{ id: first, newSeries: { id: "s1", title: "Series s1" } }],
+    });
+    expect((note.data as { events: unknown[] }).events).toHaveLength(1);
+
+    // A session published after the notice went out is no news to the Church.
+    await publish({ seriesId: "s1" });
+    await fire("CHURCH_NEW_EVENTS");
+
+    expect(await notes()).toHaveLength(1);
+  });
+
+  it("an Event cancelled before the window closes is left out", async () => {
+    const cancelled = await publish();
+    const kept = await publish({ title: "Bible Night" });
+    await cancelEvent(cancelled, "Rain", admin());
+    await fire("CHURCH_NEW_EVENTS");
+
+    const [note] = await notes();
+    expect(note.data).toMatchObject({ events: [{ id: kept }] });
+    expect((note.data as { events: unknown[] }).events).toHaveLength(1);
+  });
+
+  it("says nothing when every new Event is cancelled", async () => {
+    await cancelEvent(await publish(), "Rain", admin());
+    await fire("CHURCH_NEW_EVENTS");
+
+    expect(await told("CHURCH_NEW_EVENTS")).toEqual([]);
+  });
+
+  it("the publisher is not told", async () => {
+    await publish();
+    await fire("CHURCH_NEW_EVENTS");
+
+    expect(await told("CHURCH_NEW_EVENTS")).toEqual(["u1", "u2"]);
   });
 });

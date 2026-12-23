@@ -156,6 +156,34 @@ describe("render", () => {
     ).toMatchObject({ body: "Back on" });
   });
 
+  const added = {
+    id: "e1",
+    title: "Youth Night",
+    datetime: when.eventDatetime,
+    timezone: when.timezone,
+    newSeries: null,
+  };
+  const series = { ...added, newSeries: { id: "s1", title: "Book of Acts" } };
+
+  it.each([
+    [
+      "one Event",
+      [added],
+      "New event: Youth Night, Sat 14 Mar, 7:00 pm",
+      "/events/e1",
+    ],
+    ["a new series", [series], "New series: Book of Acts", "/series/s1"],
+    ["several", [added, series, added], "3 new events", "/churches/c1"],
+  ])("CHURCH_NEW_EVENTS: %s", (_, events, body, url) => {
+    expect(
+      definitionOf("CHURCH_NEW_EVENTS").render({
+        churchId: "c1",
+        churchName: "St. Mary",
+        events,
+      })
+    ).toEqual({ title: "St. Mary", body, url });
+  });
+
   it("ROLE_REQUEST_RECEIVED", () => {
     expect(
       definitionOf("ROLE_REQUEST_RECEIVED").render({

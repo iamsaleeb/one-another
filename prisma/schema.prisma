@@ -210,6 +210,8 @@ model Event {
   price                String?
   cancelledAt          DateTime?       @map("cancelled_at")
   cancellationReason   String?         @map("cancellation_reason")
+  // When it stopped being a draft; null while it is one. Never changed after.
+  publishedAt          DateTime?       @map("published_at")
   churchId             String          @map("church_id")
   // Null means the Church hosts it. A session has its Series' Organiser.
   organiserId          String?         @map("organiser_id")
@@ -542,6 +544,7 @@ enum NotificationType {
   ROLE_REQUEST_OUTCOME
   EVENT_CHANGED
   EVENT_BACK_ON
+  CHURCH_NEW_EVENTS
 
   @@map("notification_type")
 }

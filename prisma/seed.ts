@@ -2666,6 +2666,11 @@ async function main() {
 
   await seedAccess(prisma);
 
+  await prisma.event.updateMany({
+    where: { isDraft: false },
+    data: { publishedAt: new Date() },
+  });
+
   console.warn("Seed completed successfully.");
 }
 

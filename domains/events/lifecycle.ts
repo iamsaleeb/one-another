@@ -273,6 +273,25 @@ async function recordNewSession(
   });
 }
 
+const CHURCH_WINDOW_MS = 2 * 60 * 60_000;
+
+// A newly published Event is news to its Church's followers. Events published
+// while the notice is pending join it, so `since` is the first one's time.
+async function recordChurchEvent(
+  db: Db,
+  churchId: string,
+  publishedAt: Date,
+  actorId: string | null
+) {
+  await trigger(db, {
+    actorId,
+    type: "CHURCH_NEW_EVENTS",
+    key: `church-new:${churchId}`,
+    data: { churchId, since: publishedAt.toISOString() },
+    fireAt: new Date(publishedAt.getTime() + CHURCH_WINDOW_MS),
+  });
+}
+
 const cancelledKey = (eventId: string) => `cancelled:${eventId}`;
 
 async function recordCancellation(
@@ -406,10 +425,12 @@ export async function createEvent(
       )
         return { error: "Unauthorised." };
 
+      const publishedAt = isDraft ? null : new Date();
       const { id } = await tx.event.create({
         data: {
           ...n.fields,
           isDraft,
+          publishedAt,
           churchId,
           organiserId,
           seriesId,
@@ -426,9 +447,10 @@ export async function createEvent(
         { type: "EVENT", id },
         { churchId, organiserId, seriesId }
       );
-      if (!isDraft) {
+      if (publishedAt) {
         await syncReminderTriggers(tx, id);
         if (seriesId) await recordNewSession(tx, seriesId, id, userId);
+        await recordChurchEvent(tx, churchId, publishedAt, userId);
       }
       return { id, churchId, organiserId, seriesId };
     },
@@ -554,12 +576,14 @@ export async function saveEvent(
         !readDetails({ ...existing, id, isDraft: false })
       )
         return { fieldErrors: { details: [UNREADABLE_DETAILS] } };
+      const publishedAt = publishing ? new Date() : undefined;
       const saved = await tx.event.update({
         where: scopedTo(ability, "update", id),
         data: {
           ...fields,
           ...(keepDetails ? {} : { categoryDetails }),
           isDraft,
+          publishedAt,
           churchId,
           organiserId,
           seriesId,
@@ -593,6 +617,8 @@ export async function saveEvent(
       // A session that just became public is news to its Series' followers.
       if (publishing && seriesId)
         await recordNewSession(tx, seriesId, id, userId);
+      if (publishedAt)
+        await recordChurchEvent(tx, churchId, publishedAt, userId);
 
       return { id, churchId, seriesId, isDraft, listsChanged: publishing };
     },

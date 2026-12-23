@@ -5,6 +5,7 @@ import {
   type NotificationDefinition,
   type NotificationTypeInfo,
 } from "./define";
+import { churchNewEvents } from "./church-new-events";
 import { eventBackOn } from "./event-back-on";
 import { eventCancelled } from "./event-cancelled";
 import { eventChanged } from "./event-changed";
@@ -27,6 +28,7 @@ const definitions = {
   EVENT_CANCELLED: eventCancelled,
   EVENT_CHANGED: eventChanged,
   EVENT_BACK_ON: eventBackOn,
+  CHURCH_NEW_EVENTS: churchNewEvents,
   ROLE_REQUEST_RECEIVED: roleRequestReceived,
   ROLE_REQUEST_OUTCOME: roleRequestOutcome,
 } satisfies Record<NotificationType, unknown>;

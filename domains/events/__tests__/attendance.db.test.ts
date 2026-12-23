@@ -41,7 +41,7 @@ const CAMP_END = new Date("2030-06-03T15:00:00.000Z");
 async function expectNoReminderWrites() {
   expect(
     await prisma.notificationTrigger.count({
-      where: { type: "EVENT_REMINDER" },
+      where: { type: { not: "EVENT_REGISTRATIONS" } },
     })
   ).toBe(0);
 }

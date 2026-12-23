@@ -297,20 +297,17 @@ const cancelledKey = (eventId: string) => `cancelled:${eventId}`;
 
 // Tells those who run the Event who has registered, an hour after the first of
 // them. Returns when this one joined, taken after trigger() and not left to the
-// column's default (the transaction's start): the trigger's row lock orders
-// concurrent joins, so everyone in a window joined at or after its `since`.
-async function recordRegistration(
-  db: Db,
-  eventId: string,
-  userId: string
-): Promise<Date> {
+// column's default (the transaction's start), so it is never before the
+// window's `since`. lockEvent serialises concurrent joins; the trigger's row
+// lock orders a join against a fan-out. No actorId: a runner who joins is
+// still told of the others (see the type's recipients).
+async function recordRegistration(db: Db, eventId: string): Promise<Date> {
   const since = new Date();
   await trigger(db, {
     type: "EVENT_REGISTRATIONS",
     key: `registrations:${eventId}`,
     data: { eventId, since: since.toISOString() },
     fireAt: new Date(since.getTime() + REGISTRATIONS_WINDOW_MS),
-    actorId: userId,
   });
   return new Date();
 }
@@ -918,7 +915,7 @@ export async function attendEvent(
               eventId: id,
               userId,
               ...details,
-              createdAt: await recordRegistration(tx, id, userId),
+              createdAt: await recordRegistration(tx, id),
             },
             select: { id: true },
           });

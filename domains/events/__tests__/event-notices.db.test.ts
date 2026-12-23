@@ -10,6 +10,7 @@ jest.mock("@/domains/roles/lib/get-ability", () => ({
 import type { NotificationType } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { fanOut } from "@/domains/notifications/fan-out";
+import { definitionOf } from "@/domains/notifications/registry";
 import type { Transport } from "@/domains/notifications/transport";
 import {
   as,
@@ -462,6 +463,35 @@ describe("EVENT_REGISTRATIONS", () => {
     await join("u1");
 
     expect(await pending()).toBeNull();
+  });
+
+  it("a runner who joins last still hears about the others", async () => {
+    await join("u1");
+    await join("u2");
+    await join("lead");
+    await fire("EVENT_REGISTRATIONS");
+
+    expect(await told("EVENT_REGISTRATIONS")).toEqual(["lead"]);
+    const [note] = await notes();
+    const { render, snapshot } = definitionOf("EVENT_REGISTRATIONS");
+    expect(render(snapshot.parse(note.data)).body).toBe(
+      "Mark Girgis and 2 others registered · 3 going"
+    );
+  });
+
+  it("a runner who is the only one to join hears nothing", async () => {
+    await join("lead");
+    await fire("EVENT_REGISTRATIONS");
+
+    expect(await told("EVENT_REGISTRATIONS")).toEqual([]);
+  });
+
+  it("says nothing once the Event is cancelled inside the window", async () => {
+    await join("u1");
+    expect(await cancelEvent("r1", "Rain", admin())).toEqual({});
+    await fire("EVENT_REGISTRATIONS");
+
+    expect(await told("EVENT_REGISTRATIONS")).toEqual([]);
   });
 
   it("join then leave inside the window says nothing", async () => {

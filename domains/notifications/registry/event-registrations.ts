@@ -1,10 +1,21 @@
 import { z } from "zod";
+import type { Db } from "@/lib/db";
 import { runnerIds } from "@/domains/roles/reviewers";
 import { defineNotification } from "./define";
 
 const data = z.object({ eventId: z.string(), since: z.iso.datetime() });
 
 const NAMED = 2;
+
+// Who joined since `since` and is still going, first first. Leaving deletes the
+// Attendee, so whoever left again isn't among them.
+function joinedSince(db: Db, eventId: string, since: string) {
+  return db.eventAttendee.findMany({
+    where: { eventId, createdAt: { gte: new Date(since) } },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: { userId: true, user: { select: { name: true } } },
+  });
+}
 
 export const eventRegistrations = defineNotification({
   type: "EVENT_REGISTRATIONS",
@@ -20,30 +31,30 @@ export const eventRegistrations = defineNotification({
     joinedCount: z.number().int().positive(),
     goingCount: z.number().int().positive(),
   }),
-  recipients: (db, { data: { eventId } }) => runnerIds(db, eventId),
+  // A runner who joined is still told of the others, so only one whose own
+  // joining is all there is to say is left out. The trigger names no actor.
+  async recipients(db, { data: { eventId, since } }) {
+    const runners = await runnerIds(db, eventId);
+    const joined = await joinedSince(db, eventId, since);
+    return joined.length === 1
+      ? runners.filter((id) => id !== joined[0].userId)
+      : runners;
+  },
   async snapshotFor(db, { eventId, since }) {
     const event = await db.event.findUnique({
       where: { id: eventId },
-      select: { title: true },
+      select: { title: true, isDraft: true, cancelledAt: true },
     });
-    if (!event) return null;
+    if (!event || event.isDraft || event.cancelledAt) return null;
 
-    // Leaving deletes the Attendee, so whoever left again isn't counted.
-    const joinedSince = { eventId, createdAt: { gte: new Date(since) } };
-    const joinedCount = await db.eventAttendee.count({ where: joinedSince });
-    if (joinedCount === 0) return null;
-    const first = await db.eventAttendee.findMany({
-      where: joinedSince,
-      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-      take: NAMED,
-      select: { user: { select: { name: true } } },
-    });
+    const joined = await joinedSince(db, eventId, since);
+    if (joined.length === 0) return null;
 
     return {
       eventId,
       eventTitle: event.title,
-      joined: first.map(({ user }) => user.name ?? "Someone"),
-      joinedCount,
+      joined: joined.slice(0, NAMED).map(({ user }) => user.name ?? "Someone"),
+      joinedCount: joined.length,
       goingCount: await db.eventAttendee.count({ where: { eventId } }),
     };
   },

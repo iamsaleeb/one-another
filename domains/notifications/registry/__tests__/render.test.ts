@@ -83,7 +83,11 @@ describe("render", () => {
 
   const changed = {
     ...event,
-    time: { datetime: when.eventDatetime, timezone: when.timezone },
+    time: {
+      datetime: when.eventDatetime,
+      timezone: when.timezone,
+      ends: false,
+    },
     location: null,
   };
 
@@ -98,6 +102,31 @@ describe("render", () => {
       "time and location",
       { ...changed, location: "St. Mark Hall" },
       "Now Sat 14 Mar, 7:00 pm at St. Mark Hall",
+    ],
+    [
+      "end time only",
+      {
+        ...changed,
+        time: {
+          ...changed.time,
+          datetime: "2026-03-14T10:00:00.000Z",
+          ends: true,
+        },
+      },
+      "Now ends Sat 14 Mar, 9:00 pm",
+    ],
+    [
+      "end time and location",
+      {
+        ...changed,
+        time: {
+          ...changed.time,
+          datetime: "2026-03-14T10:00:00.000Z",
+          ends: true,
+        },
+        location: "St. Mark Hall",
+      },
+      "Now ends Sat 14 Mar, 9:00 pm at St. Mark Hall",
     ],
   ])("EVENT_CHANGED: %s", (_, snapshot, body) => {
     expect(definitionOf("EVENT_CHANGED").render(snapshot)).toEqual({

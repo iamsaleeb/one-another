@@ -127,6 +127,7 @@ describe("EVENT_CHANGED", () => {
       time: {
         datetime: "2030-06-01T12:00:00.000Z",
         timezone: "Australia/Sydney",
+        ends: false,
       },
       location: "St. Mark Hall",
     });
@@ -138,6 +139,21 @@ describe("EVENT_CHANGED", () => {
         timezone: "Australia/Sydney",
         location: "Main Hall",
       },
+    });
+  });
+
+  it("moving only the end says when it now ends", async () => {
+    const id = await withAudience(await publish());
+
+    await save(id, { endDatetimeISO: "2030-06-01T13:00:00.000Z" });
+    await fire("EVENT_CHANGED");
+
+    const note = await prisma.notification.findFirstOrThrow({
+      where: { type: "EVENT_CHANGED" },
+    });
+    expect(note.data).toMatchObject({
+      time: { datetime: "2030-06-01T13:00:00.000Z", ends: true },
+      location: null,
     });
   });
 
@@ -204,6 +220,29 @@ describe("EVENT_BACK_ON", () => {
     await fire("EVENT_CANCELLED");
 
     await uncancelEvent(id, admin());
+    await fire("EVENT_BACK_ON");
+
+    expect(await told("EVENT_BACK_ON")).toEqual(["u1", "u2"]);
+  });
+
+  it("back on while the cancellation is still being sent", async () => {
+    const id = await withAudience(await publish());
+    await cancelEvent(id, "Rain", admin());
+
+    // Holds the cancel notice as a fan-out does: locked, fired, uncommitted.
+    let uncancelling!: ReturnType<typeof uncancelEvent>;
+    await prisma.$transaction(async (tx) => {
+      await tx.notificationTrigger.update({
+        where: {
+          type_key: { type: "EVENT_CANCELLED", key: `cancelled:${id}` },
+        },
+        data: { firedAt: new Date() },
+      });
+      uncancelling = uncancelEvent(id, admin());
+      // Long enough for the uncancel to reach the row and wait for it.
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    });
+    expect(await uncancelling).toEqual({});
     await fire("EVENT_BACK_ON");
 
     expect(await told("EVENT_BACK_ON")).toEqual(["u1", "u2"]);

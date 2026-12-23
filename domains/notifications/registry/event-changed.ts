@@ -21,12 +21,17 @@ export const eventChanged = defineNotification({
   description:
     "Get notified when an event you're attending changes time or place",
   data,
-  // The new values of what changed; null for what didn't.
+  // The new values of what changed; null for what didn't. `time` is the start,
+  // or the end when `ends` says only that moved.
   snapshot: z.object({
     eventId: z.string(),
     eventTitle: z.string(),
     time: z
-      .object({ datetime: z.iso.datetime(), timezone: z.string().nullable() })
+      .object({
+        datetime: z.iso.datetime(),
+        timezone: z.string().nullable(),
+        ends: z.boolean(),
+      })
       .nullable(),
     location: z.string().nullable(),
   }),
@@ -47,12 +52,19 @@ export const eventChanged = defineNotification({
     if (!event || event.isDraft || event.cancelledAt) return null;
 
     const datetime = event.datetime?.toISOString() ?? null;
-    const timeChanged =
-      datetime !== before.datetime ||
-      (event.endDatetime?.toISOString() ?? null) !== before.endDatetime ||
-      event.timezone !== before.timezone;
-    const time =
-      timeChanged && datetime ? { datetime, timezone: event.timezone } : null;
+    const end = event.endDatetime?.toISOString() ?? null;
+    const startChanged =
+      datetime !== before.datetime || event.timezone !== before.timezone;
+    // A removed end has no new value to give, so it says nothing.
+    const moved = startChanged
+      ? datetime
+      : end !== before.endDatetime
+        ? end
+        : null;
+    const time = moved
+      ? { datetime: moved, timezone: event.timezone, ends: !startChanged }
+      : null;
+    // A location cleared to nothing is left unsaid on purpose.
     const location =
       event.location !== before.location ? event.location || null : null;
     return time || location
@@ -60,12 +72,12 @@ export const eventChanged = defineNotification({
       : null;
   },
   render: ({ eventId, eventTitle, time, location }) => {
-    const start = time
-      ? ` ${formatInZone(new Date(time.datetime), time.timezone)}`
+    const when = time
+      ? `${time.ends ? " ends" : ""} ${formatInZone(new Date(time.datetime), time.timezone)}`
       : "";
     return {
       title: eventTitle,
-      body: `Now${start}${location ? ` at ${location}` : ""}`,
+      body: `Now${when}${location ? ` at ${location}` : ""}`,
       url: `/events/${eventId}`,
     };
   },

@@ -298,14 +298,18 @@ async function withdrawCancelledNotice(db: Db, eventId: string) {
 const backOnKey = (eventId: string) => `back-on:${eventId}`;
 
 // Whether the Audience has been told of the cancellation that still stands.
-// Locked, so a fan-out under way is waited for.
+// Locked, so a fan-out under way is waited for. The lock must not filter on
+// fired_at: until that fan-out commits, the row still reads as unfired, so it
+// would be skipped without waiting.
 async function cancellationSent(db: Db, eventId: string): Promise<boolean> {
-  const sent = await db.$queryRaw<unknown[]>`
-    SELECT 1 FROM notification_triggers
+  const [notice] = await db.$queryRaw<
+    Array<{ firedAt: Date | null; withdrawnAt: Date | null }>
+  >`
+    SELECT fired_at AS "firedAt", withdrawn_at AS "withdrawnAt"
+    FROM notification_triggers
     WHERE type = 'EVENT_CANCELLED' AND key = ${cancelledKey(eventId)}
-      AND withdrawn_at IS NULL AND fired_at IS NOT NULL
     FOR UPDATE`;
-  return sent.length > 0;
+  return !!notice?.firedAt && !notice.withdrawnAt;
 }
 
 // The fields a published Event's Audience hears about when they change.

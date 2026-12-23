@@ -65,7 +65,7 @@ A user's "keep me posted" on one published Event, registration or not. It takes 
 _Avoid_: bookmark, interested, going
 
 **Audience**:
-Everyone who hears about an Event: its Attendees, those who saved it, and the followers of its Series. They get its reminder and its cancellation notice. Each user is in it once, however many ways they joined.
+Everyone who hears about an Event: its Attendees, those who saved it, and the followers of its Series. They get its reminder, and hear when it is changed, cancelled or back on. Each user is in it once, however many ways they joined.
 _Avoid_: attendees (when meaning everyone notified), subscribers
 
 ## Access

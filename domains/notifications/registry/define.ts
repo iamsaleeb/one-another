@@ -28,6 +28,10 @@ export interface NotificationDefinition<D, S> {
   render(s: S): Rendered;
   channels: readonly DeliveryChannel[];
   pushDefault: boolean;
+  // How a repeat trigger() for a still pending key combines: "replace" (when
+  // omitted) takes the new data and fireAt, "debounce" keeps the data and takes
+  // the new fireAt, "window" keeps both.
+  batch?: "replace" | "debounce" | "window";
   // Whether it is still worth sending; always, when omitted.
   stillRelevant?(s: S, now: Date): boolean;
   preferenceConfig?: {

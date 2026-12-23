@@ -367,6 +367,8 @@ model NotificationTrigger {
   // When a queue message was last sent for the current fireAt/generation.
   enqueuedAt    DateTime?        @map("enqueued_at")
   generation    Int              @default(0)
+  // Who caused the latest trigger() call; left out of its recipients.
+  actorId       String?          @map("actor_id")
   createdAt     DateTime         @default(now()) @map("created_at")
   updatedAt     DateTime         @updatedAt @map("updated_at")
   notifications Notification[]

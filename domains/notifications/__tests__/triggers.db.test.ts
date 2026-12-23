@@ -1,5 +1,12 @@
+// Wrapped so a test can give a type a batch mode.
+jest.mock("../registry", () => {
+  const actual = jest.requireActual("../registry");
+  return { ...actual, definitionOf: jest.fn(actual.definitionOf) };
+});
+
 import { prisma } from "@/lib/db";
 import { makeUser } from "@/test/db/factories";
+import { definitionOf, REGISTRY } from "../registry";
 import { trigger, withdraw } from "../triggers";
 
 const HOUR = 60 * 60_000;
@@ -196,6 +203,129 @@ describe("trigger", () => {
     ).rejects.toThrow("rolled back");
 
     expect(await prisma.notificationTrigger.count()).toBe(0);
+  });
+});
+
+describe("trigger batching", () => {
+  const T1 = new Date("2030-01-01T01:00:00.000Z");
+  const T2 = new Date("2030-01-01T02:00:00.000Z");
+  const T3 = new Date("2030-01-01T03:00:00.000Z");
+
+  afterEach(() => {
+    jest.mocked(definitionOf).mockImplementation((type) => REGISTRY[type]);
+  });
+
+  // No type batches yet, so one is given a mode here.
+  function batching(batch: "debounce" | "window") {
+    const definition = { ...REGISTRY.EVENT_CANCELLED, batch };
+    jest.mocked(definitionOf).mockReturnValue(definition);
+  }
+
+  const call = (eventId: string, fireAt: Date, actorId?: string) =>
+    trigger(prisma, {
+      type: "EVENT_CANCELLED",
+      key: "e1",
+      data: { eventId },
+      fireAt,
+      actorId,
+    });
+
+  const enqueue = () =>
+    prisma.notificationTrigger.updateMany({ data: { enqueuedAt: ENQUEUED } });
+
+  it("replace is today's behaviour", async () => {
+    await call("a", T1);
+    await call("b", T2);
+
+    expect(await row("e1")).toMatchObject({
+      data: { eventId: "b" },
+      fireAt: T2,
+      generation: 0,
+    });
+  });
+
+  it("debounce keeps the first data and moves fireAt while pending", async () => {
+    batching("debounce");
+    await call("a", T1);
+    await enqueue();
+
+    await call("b", T2);
+
+    expect(await row("e1")).toMatchObject({
+      data: { eventId: "a" },
+      fireAt: T2,
+      enqueuedAt: null,
+      generation: 0,
+    });
+  });
+
+  it("window keeps the first data and fireAt while pending", async () => {
+    batching("window");
+    await call("a", T1);
+    await enqueue();
+
+    await call("b", T2);
+
+    expect(await row("e1")).toMatchObject({
+      data: { eventId: "a" },
+      fireAt: T1,
+      enqueuedAt: ENQUEUED,
+      generation: 0,
+    });
+  });
+
+  it.each(["debounce", "window"] as const)(
+    "a batched trigger that has fired starts a new %s",
+    async (mode) => {
+      batching(mode);
+      await call("a", T1);
+      await prisma.notificationTrigger.updateMany({
+        data: { firedAt: new Date(), enqueuedAt: ENQUEUED },
+      });
+
+      await call("b", T3);
+
+      expect(await row("e1")).toMatchObject({
+        data: { eventId: "b" },
+        fireAt: T3,
+        firedAt: null,
+        enqueuedAt: null,
+        generation: 1,
+      });
+    }
+  );
+
+  it.each(["debounce", "window"] as const)(
+    "a withdrawn %s trigger is revived with the new data and fireAt",
+    async (mode) => {
+      batching(mode);
+      await call("a", T1);
+      await prisma.notificationTrigger.updateMany({
+        data: { withdrawnAt: new Date(), enqueuedAt: ENQUEUED },
+      });
+
+      await call("b", T2);
+
+      expect(await row("e1")).toMatchObject({
+        data: { eventId: "b" },
+        fireAt: T2,
+        withdrawnAt: null,
+        enqueuedAt: null,
+        generation: 0,
+      });
+    }
+  );
+
+  it("actor_id is overwritten on every call", async () => {
+    batching("window");
+    const actor = async () => (await row("e1")).actorId;
+
+    await call("a", T1, "u1");
+    expect(await actor()).toBe("u1");
+    await call("b", T2, "u2");
+    expect(await actor()).toBe("u2");
+    await call("c", T3);
+    expect(await actor()).toBeNull();
   });
 });
 

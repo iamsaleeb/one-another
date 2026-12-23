@@ -120,6 +120,23 @@ describe("fanOut", () => {
       });
   });
 
+  it("the actor does not hear about their own action", async () => {
+    const t = await cancelled(["u1", "u2", "u3"]);
+    await prisma.notificationTrigger.update({
+      where: { id: t.id },
+      data: { actorId: "u2" },
+    });
+    const { transport } = fakeTransport();
+
+    expect(await fanOut(message(t), transport, NOW)).toEqual({ notified: 2 });
+
+    const notifications = await prisma.notification.findMany({
+      orderBy: { userId: "asc" },
+    });
+    expect(notifications.map((n) => n.userId)).toEqual(["u1", "u3"]);
+    expect(await prisma.delivery.count()).toBe(2);
+  });
+
   it("reports how many it notified and how late it fired", async () => {
     const t = await cancelled(["u1", "u2", "u3"], { fireAt: at(-5000) });
 

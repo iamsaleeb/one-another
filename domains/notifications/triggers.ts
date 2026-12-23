@@ -12,14 +12,24 @@ import { type DataOf, definitionOf } from "./registry";
 // calls for the same occurrence settle on one row. Every SET reads the row as
 // it was:
 // - fired: revived as the next generation, so it fans out again;
+// - pending (neither fired nor withdrawn): the type's batch mode says whether
+//   its data and fireAt are kept;
 // - withdrawn or moved: queued again for its new fireAt;
 // - otherwise its queue message still stands, so enqueued_at is kept (autosave
 //   calls this constantly with an unchanged fireAt).
+// actorId is whoever's action this is, so that they don't hear about it.
 export async function trigger<T extends NotificationType>(
   tx: Db,
-  input: { type: T; key: string; data: DataOf<T>; fireAt?: Date }
+  input: {
+    type: T;
+    key: string;
+    data: DataOf<T>;
+    fireAt?: Date;
+    actorId?: string | null;
+  }
 ): Promise<void> {
-  const parsed = definitionOf(input.type).data.safeParse(input.data);
+  const definition = definitionOf(input.type);
+  const parsed = definition.data.safeParse(input.data);
   if (!parsed.success)
     throw new Error(
       `Invalid ${input.type} trigger data: ${parsed.error.message}`
@@ -28,20 +38,29 @@ export async function trigger<T extends NotificationType>(
   // in the session's, where Prisma writes UTC.
   const now = new Date();
   const fireAt = input.fireAt ?? now;
+  const batch = definition.batch ?? "replace";
+  const actorId = input.actorId ?? null;
 
   await tx.$executeRaw`
     INSERT INTO notification_triggers AS t
-      (id, type, key, data, fire_at, updated_at)
+      (id, type, key, data, fire_at, actor_id, updated_at)
     VALUES (${randomUUID()}, ${input.type}::notification_type, ${input.key},
-      ${JSON.stringify(parsed.data)}::jsonb, ${fireAt}, ${now})
+      ${JSON.stringify(parsed.data)}::jsonb, ${fireAt}, ${actorId}, ${now})
     ON CONFLICT (type, key) DO UPDATE SET
-      data = EXCLUDED.data,
-      fire_at = EXCLUDED.fire_at,
+      data = CASE
+        WHEN t.fired_at IS NULL AND t.withdrawn_at IS NULL
+          AND ${batch}::text IN ('debounce', 'window')
+        THEN t.data ELSE EXCLUDED.data END,
+      fire_at = CASE
+        WHEN t.fired_at IS NULL AND t.withdrawn_at IS NULL
+          AND ${batch}::text = 'window'
+        THEN t.fire_at ELSE EXCLUDED.fire_at END,
+      actor_id = EXCLUDED.actor_id,
       generation = CASE WHEN t.fired_at IS NULL
         THEN t.generation ELSE t.generation + 1 END,
       enqueued_at = CASE
         WHEN t.fired_at IS NULL AND t.withdrawn_at IS NULL
-          AND t.fire_at = EXCLUDED.fire_at
+          AND (t.fire_at = EXCLUDED.fire_at OR ${batch}::text = 'window')
         THEN t.enqueued_at END,
       fired_at = NULL,
       withdrawn_at = NULL,

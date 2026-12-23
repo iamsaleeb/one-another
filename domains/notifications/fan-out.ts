@@ -26,6 +26,7 @@ interface Locked {
   firedAt: Date | null;
   withdrawnAt: Date | null;
   generation: number;
+  actorId: string | null;
 }
 
 // A trigger this run fired, and what it wrote (nothing, if nobody hears).
@@ -51,7 +52,8 @@ export async function fanOut(
       // then withdraws the deliveries written here).
       const [t] = await tx.$queryRaw<Locked[]>`
         SELECT id, type::text AS type, key, data, fire_at AS "fireAt",
-          fired_at AS "firedAt", withdrawn_at AS "withdrawnAt", generation
+          fired_at AS "firedAt", withdrawn_at AS "withdrawnAt", generation,
+          actor_id AS "actorId"
         FROM notification_triggers
         WHERE id = ${m.triggerId}
         FOR UPDATE`;
@@ -102,7 +104,8 @@ export async function fanOut(
         data: data.data,
         fireAt: t.fireAt,
       });
-      const userIds = [...new Set(recipients)];
+      // Whoever caused it doesn't hear about it.
+      const userIds = [...new Set(recipients)].filter((id) => id !== t.actorId);
       if (snapshot === null || userIds.length === 0) return fire();
 
       const notifications = await tx.notification.createManyAndReturn({

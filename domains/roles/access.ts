@@ -32,6 +32,7 @@ import {
   type AccessResource,
 } from "./lib/roles";
 import { subjectOf, type Subject } from "./lib/subject";
+import { roleOn } from "./reviewers";
 import { resolveWrite, type WriteOptions } from "./lib/scoped-writes";
 
 // Grants and Access requests (see GLOSSARY.md). Every Grant the app gives or
@@ -68,18 +69,6 @@ async function managed(
   if (!subject) return { error: "Resource not found." };
   if (!ability.can("manage_people", subject)) return { error: "Unauthorised." };
   return { subject };
-}
-
-async function roleOn(
-  db: Db,
-  r: AccessResource,
-  userId: string
-): Promise<GrantRole | null> {
-  const held = await db.grant.findUnique({
-    where: grantKey(r, userId),
-    select: { role: true },
-  });
-  return held?.role ?? null;
 }
 
 async function setRole(

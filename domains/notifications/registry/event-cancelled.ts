@@ -8,7 +8,8 @@ export const eventCancelled = defineNotification({
   type: "EVENT_CANCELLED",
   group: "your-events",
   label: "Event Cancellations",
-  description: "Get notified when an event you're attending is cancelled",
+  description:
+    "Get notified when an event you're going to or saved is cancelled",
   data,
   snapshot: data.extend({
     eventTitle: z.string(),

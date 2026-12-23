@@ -429,15 +429,20 @@ async function syncSavedNudge(db: Db, eventId: string) {
 
 const DRAFT_NUDGE_QUIET_MS = 3 * 24 * 60 * 60_000;
 const draftNudgeKey = (eventId: string) => `draft-nudge:${eventId}`;
+const HOUR_MS = 60 * 60_000;
 
 // Every save of a draft pushes its nudge back, so it fires once the draft has
-// been left alone. No actorId: the nudge is for the one who saves.
+// been left alone. Rounded up to the hour: auto-save calls this at every pause
+// in typing, and an unmoved fireAt keeps the queue message already standing.
+// No actorId: the nudge is for the one who saves.
 async function recordDraftSave(db: Db, eventId: string) {
   await trigger(db, {
     type: "NUDGE_DRAFT_UNPUBLISHED",
     key: draftNudgeKey(eventId),
     data: { eventId },
-    fireAt: new Date(Date.now() + DRAFT_NUDGE_QUIET_MS),
+    fireAt: new Date(
+      Math.ceil((Date.now() + DRAFT_NUDGE_QUIET_MS) / HOUR_MS) * HOUR_MS
+    ),
   });
 }
 

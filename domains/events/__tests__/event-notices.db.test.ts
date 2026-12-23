@@ -9,6 +9,7 @@ jest.mock("@/domains/roles/lib/get-ability", () => ({
 
 import type { NotificationType } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { dispatchPending } from "@/domains/notifications/dispatch";
 import { fanOut } from "@/domains/notifications/fan-out";
 import { definitionOf } from "@/domains/notifications/registry";
 import type { Transport } from "@/domains/notifications/transport";
@@ -362,6 +363,30 @@ describe("CHURCH_NEW_EVENTS", () => {
     expect(await notes()).toHaveLength(1);
   });
 
+  it("a new Series whose first session is cancelled is announced by the next", async () => {
+    await makeSeries("s1", "c1");
+    const first = await publish({ seriesId: "s1" });
+    const second = await publish({ seriesId: "s1" });
+    await cancelEvent(first, "Rain", admin());
+    await fire("CHURCH_NEW_EVENTS");
+
+    const [note] = await notes();
+    expect(note.data).toMatchObject({
+      events: [{ id: second, newSeries: { id: "s1", title: "Series s1" } }],
+    });
+  });
+
+  it("an announced Series isn't announced again when its first session is cancelled", async () => {
+    await makeSeries("s1", "c1");
+    const first = await publish({ seriesId: "s1" });
+    await fire("CHURCH_NEW_EVENTS");
+    await publish({ seriesId: "s1" });
+    await cancelEvent(first, "Rain", admin());
+    await fire("CHURCH_NEW_EVENTS");
+
+    expect(await notes()).toHaveLength(1);
+  });
+
   it("an Event cancelled before the window closes is left out", async () => {
     const cancelled = await publish();
     const kept = await publish({ title: "Bible Night" });
@@ -548,6 +573,14 @@ describe("NUDGE_SAVED_NOT_JOINED", () => {
     expect(await told("NUDGE_SAVED_NOT_JOINED")).toEqual(["u2"]);
   });
 
+  it("a full Event nudges nobody", async () => {
+    const id = await savers(await publish({ ...registering, capacity: 1 }));
+    await attend(id, "admin");
+    await fire("NUDGE_SAVED_NOT_JOINED");
+
+    expect(await told("NUDGE_SAVED_NOT_JOINED")).toEqual([]);
+  });
+
   it("Events without registration never nudge", async () => {
     const id = await savers(await publish());
 
@@ -662,6 +695,14 @@ describe("NUDGE_DRAFT_UNPUBLISHED", () => {
   const draft = (over: Partial<CreateEventInput> = {}) =>
     publish({ ...over, isDraft: true });
 
+  // Twenty past an hour, so saves a minute apart stay inside it.
+  const HOUR = 3_600_000;
+  const NOW = Math.floor(Date.now() / HOUR) * HOUR + HOUR / 3;
+  const clockAt = (time: number) =>
+    jest.spyOn(Date, "now").mockReturnValue(time);
+
+  afterEach(() => jest.restoreAllMocks());
+
   // Who may still edit is read from the Grants held when the nudge fires.
   beforeEach(async () => {
     await prisma.grant.create({
@@ -670,12 +711,11 @@ describe("NUDGE_DRAFT_UNPUBLISHED", () => {
   });
 
   it("a draft untouched for three days nudges its creator", async () => {
-    const before = Date.now();
+    clockAt(NOW);
     const id = await draft();
 
-    const fireAt = await dueAt(id);
-    expect(fireAt).toBeGreaterThanOrEqual(before + THREE_DAYS);
-    expect(fireAt).toBeLessThanOrEqual(Date.now() + THREE_DAYS);
+    // Rounded up to the hour.
+    expect(await dueAt(id)).toBe(NOW + THREE_DAYS + (HOUR * 2) / 3);
     await fire("NUDGE_DRAFT_UNPUBLISHED");
 
     expect(await told("NUDGE_DRAFT_UNPUBLISHED")).toEqual(["admin"]);
@@ -695,14 +735,32 @@ describe("NUDGE_DRAFT_UNPUBLISHED", () => {
     expect(note.data).toMatchObject({ eventTitle: "Untitled event" });
   });
 
-  it("saving again pushes the nudge back", async () => {
+  it("saving again later pushes the nudge back", async () => {
+    clockAt(NOW);
     const id = await draft();
     const first = await dueAt(id);
-    await new Promise((resolve) => setTimeout(resolve, 10));
 
+    clockAt(NOW + HOUR);
     await save(id, { isDraft: true });
 
-    expect(await dueAt(id)).toBeGreaterThan(first);
+    expect(await dueAt(id)).toBe(first + HOUR);
+  });
+
+  // Auto-save saves every pause in typing, and must not queue a message each.
+  it("saves close together keep the queue message already standing", async () => {
+    clockAt(NOW);
+    const id = await draft();
+    await dispatchPending(transport, new Date(NOW));
+    const queued = await pending(id);
+    expect(queued?.enqueuedAt).not.toBeNull();
+
+    clockAt(NOW + 60_000);
+    await save(id, { isDraft: true });
+
+    expect(await pending(id)).toMatchObject({
+      enqueuedAt: queued?.enqueuedAt,
+      fireAt: queued?.fireAt,
+    });
   });
 
   it("publishing or deleting the draft cancels the nudge", async () => {

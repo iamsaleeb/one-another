@@ -770,6 +770,17 @@ describe("the nudge for a request still waiting", () => {
     expect(t?.fireAt.getTime()).toBe(updatedAt.getTime() + TWO_DAYS);
   });
 
+  it.each(ROLES.EVENT)(
+    "a request answered by granting %s directly nudges nobody",
+    async (role) => {
+      const id = await pendingRequest();
+      expect(await grant(E1, "u1", role, admin())).toEqual({ granted: true });
+
+      await fire(id);
+      expect(await nudged()).toEqual([]);
+    }
+  );
+
   // Withdrawal is what usually stops it; this is the guard behind that.
   it("a request no longer pending has no recipients", async () => {
     const id = await pendingRequest();

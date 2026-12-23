@@ -1,10 +1,11 @@
 import "server-only";
 
-import type { Prisma } from "@prisma/client";
+import type { GrantRole, Prisma } from "@prisma/client";
 import type { Db } from "@/lib/db";
 import { buildAbility } from "./lib/ability";
 import { loadGrants } from "./lib/grants";
 import {
+  grantKey,
   onAnyOf,
   resourceColumn,
   type AccessResource,
@@ -14,6 +15,19 @@ import { subjectOf } from "./lib/subject";
 
 // Who may review a resource's Access requests, and what the resource is called
 // when telling them.
+
+// The role the user's own Grant gives on the resource, if they hold one.
+export async function roleOn(
+  db: Db,
+  r: AccessResource,
+  userId: string
+): Promise<GrantRole | null> {
+  const held = await db.grant.findUnique({
+    where: grantKey(r, userId),
+    select: { role: true },
+  });
+  return held?.role ?? null;
+}
 
 export async function resourceName(db: Db, r: AccessResource): Promise<string> {
   switch (r.type) {

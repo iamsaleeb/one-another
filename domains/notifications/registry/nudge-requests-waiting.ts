@@ -2,8 +2,12 @@ import { z } from "zod";
 import { reviewHref } from "@/domains/access-requests/lib/constants";
 import { requesterName } from "@/domains/access-requests/lib/labels";
 import { takesHelpers } from "@/domains/events/lib/helpers-wanted";
-import { RESOURCE_IDS_SELECT, resourceIdOf } from "@/domains/roles/lib/roles";
-import { resourceName, reviewerIds } from "@/domains/roles/reviewers";
+import {
+  RESOURCE_IDS_SELECT,
+  resourceIdOf,
+  type AccessResource,
+} from "@/domains/roles/lib/roles";
+import { resourceName, reviewerIds, roleOn } from "@/domains/roles/reviewers";
 import { defineNotification } from "./define";
 
 export const nudgeRequestsWaiting = defineNotification({
@@ -36,11 +40,14 @@ export const nudgeRequestsWaiting = defineNotification({
       (request.event && !takesHelpers(request.event))
     )
       return [];
-    return reviewerIds(
-      db,
-      { type: request.resourceType, id: resourceIdOf(request) },
-      request.requesterId
-    );
+    const resource: AccessResource = {
+      type: request.resourceType,
+      id: resourceIdOf(request),
+    };
+    // A request asks for the lowest role, so any Grant given there since
+    // answers it.
+    if (await roleOn(db, resource, request.requesterId)) return [];
+    return reviewerIds(db, resource, request.requesterId);
   },
   async snapshotFor(db, { requestId }) {
     const request = await db.accessRequest.findUnique({

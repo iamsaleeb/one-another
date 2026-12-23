@@ -11,7 +11,7 @@ export interface Rendered {
 // The settings screen's sections, in the order it lists them.
 export const NOTIFICATION_GROUPS = [
   { key: "your-events", label: "Your events" },
-  { key: "following", label: "Churches & series you follow" },
+  { key: "following", label: "Churches you follow & series you save" },
   { key: "running", label: "Events you run" },
   { key: "roles", label: "Your roles" },
 ] as const;

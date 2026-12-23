@@ -19,7 +19,7 @@ export const eventChanged = defineNotification({
   group: "your-events",
   label: "Event Changes",
   description:
-    "Get notified when an event you're attending changes time or place",
+    "Get notified when an event you're going to or saved changes time or place",
   data,
   // The new values of what changed; null for what didn't. `time` is the start,
   // or the end when `ends` says only that moved.

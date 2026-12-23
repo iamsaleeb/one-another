@@ -75,7 +75,7 @@ describe("NotificationSettings", () => {
         ],
       ],
       [
-        "Churches & series you follow",
+        "Churches you follow & series you save",
         ["New Series Sessions", "New Church Events", "Getting Started"],
       ],
       [
@@ -84,6 +84,7 @@ describe("NotificationSettings", () => {
           "Role Requests Received",
           "Unpublished Drafts",
           "Requests Still Waiting",
+          "New Registrations",
         ],
       ],
       ["Your roles", ["Role Request Outcomes", "New Roles", "Removed Roles"]],
@@ -157,7 +158,20 @@ describe("NotificationSettings", () => {
     render({ preferences: enabledPreferences });
 
     expect(
-      screen.getByText("Get notified before events you're attending start")
+      screen.getByText(
+        "Get notified before an event you're going to or saved starts"
+      )
+    ).toBeInTheDocument();
+    for (const change of ["changes time or place", "is cancelled"])
+      expect(
+        screen.getByText(
+          `Get notified when an event you're going to or saved ${change}`
+        )
+      ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Get notified when a cancelled event you're going to or saved is back on"
+      )
     ).toBeInTheDocument();
     expect(
       screen.getByText(

@@ -14,7 +14,7 @@ export const eventReminder = defineNotification({
   type: "EVENT_REMINDER",
   group: "your-events",
   label: "Event Reminders",
-  description: "Get notified before events you're attending start",
+  description: "Get notified before an event you're going to or saved starts",
   data,
   snapshot: data.extend({
     eventTitle: z.string(),

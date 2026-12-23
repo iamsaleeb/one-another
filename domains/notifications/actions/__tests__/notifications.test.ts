@@ -109,8 +109,8 @@ describe("getNotificationPreferencesAction", () => {
 });
 
 describe("updateNotificationPreferenceAction", () => {
-  describe("opt-out model: enabled=true with no config", () => {
-    it("deletes the row (absence means enabled) and revalidates", async () => {
+  describe("back to the type's default with no config", () => {
+    it("deletes the row (absence means pushDefault) and revalidates", async () => {
       const result = await updateNotificationPreferenceAction(
         "EVENT_CANCELLED",
         true

@@ -58,9 +58,17 @@ export const churchNewEvents = defineNotification({
           select: {
             id: true,
             name: true,
-            // Its first published session.
+            // Its first published session. One cancelled before it could be
+            // announced doesn't count.
             events: {
-              where: { publishedAt: { not: null } },
+              where: {
+                publishedAt: { not: null },
+                OR: [
+                  { publishedAt: { lt: new Date(since) } },
+                  { cancelledAt: null },
+                  { cancelledAt: { lt: new Date(since) } },
+                ],
+              },
               orderBy: [{ publishedAt: "asc" }, { id: "asc" }],
               take: 1,
               select: { id: true },

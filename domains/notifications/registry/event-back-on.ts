@@ -9,7 +9,8 @@ export const eventBackOn = defineNotification({
   type: "EVENT_BACK_ON",
   group: "your-events",
   label: "Events Back On",
-  description: "Get notified when a cancelled event is back on",
+  description:
+    "Get notified when a cancelled event you're going to or saved is back on",
   data,
   snapshot: data.extend({
     eventTitle: z.string(),

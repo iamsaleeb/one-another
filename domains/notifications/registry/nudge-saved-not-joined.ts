@@ -26,6 +26,8 @@ export const nudgeSavedNotJoined = defineNotification({
         cancelledAt: true,
         datetime: true,
         requiresRegistration: true,
+        capacity: true,
+        _count: { select: { attendees: true } },
       },
     });
     // A trigger for a start the Event no longer has says nothing.
@@ -34,7 +36,9 @@ export const nudgeSavedNotJoined = defineNotification({
       event.isDraft ||
       event.cancelledAt ||
       !event.requiresRegistration ||
-      event.datetime?.getTime() !== Date.parse(eventDatetime)
+      event.datetime?.getTime() !== Date.parse(eventDatetime) ||
+      // A full Event has no place to offer.
+      (event.capacity !== null && event._count.attendees >= event.capacity)
     )
       return [];
 

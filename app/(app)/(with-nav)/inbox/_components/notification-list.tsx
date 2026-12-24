@@ -95,7 +95,7 @@ export function NotificationList({
     }
 
     return (
-      <div className="flex flex-col gap-4 px-4 pb-6">
+      <div className="flex flex-col gap-4 pb-6">
         <ListCard>
           {displayed.map((n) => (
             <div key={n.id} role="listitem">

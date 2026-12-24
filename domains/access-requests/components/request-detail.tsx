@@ -2,6 +2,7 @@ import { formatDistanceToNow } from "date-fns";
 import type { getAccessRequestById } from "@/domains/access-requests/dal/requests";
 import { ROLE_LABELS } from "@/domains/roles/lib/roles";
 import { PageHeader } from "@/components/page-header";
+import { TextLink } from "@/components/text-link";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -29,7 +30,10 @@ export function RequestDetail({
 
   return (
     <div className="pb-8">
-      <PageHeader title="Request detail" />
+      <PageHeader
+        title="Request detail"
+        description={<TextLink href={backHref}>All helpers</TextLink>}
+      />
 
       <div className="flex flex-col gap-4 px-4">
         <Card size="padded">

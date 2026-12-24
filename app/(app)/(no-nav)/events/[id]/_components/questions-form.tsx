@@ -179,6 +179,7 @@ export function QuestionsForm({
                             ? "No"
                             : "—"
                       }
+                      invalid={fieldState.invalid}
                       disabled={disabled}
                     >
                       {(control) => (

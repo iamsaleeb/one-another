@@ -12,9 +12,15 @@ interface EventsTabProps {
   events: ChurchWithDetails["events"];
   churchName: string;
   canCreate: boolean;
+  isFollowing: boolean;
 }
 
-export function EventsTab({ events, churchName, canCreate }: EventsTabProps) {
+export function EventsTab({
+  events,
+  churchName,
+  canCreate,
+  isFollowing,
+}: EventsTabProps) {
   return (
     <div className="flex flex-col gap-3">
       <SectionHeading>Upcoming Events</SectionHeading>
@@ -23,7 +29,11 @@ export function EventsTab({ events, churchName, canCreate }: EventsTabProps) {
         <EmptyState
           icon={<CalendarDays />}
           title="No upcoming events"
-          description="Follow the church to hear about new ones."
+          description={
+            isFollowing || canCreate
+              ? "New ones show here."
+              : "Follow the church to hear about new ones."
+          }
           action={
             canCreate && (
               <Button asChild>

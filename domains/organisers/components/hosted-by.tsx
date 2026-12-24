@@ -10,14 +10,11 @@ export interface HostedByProps {
 
 export function HostedBy({ church, organiser }: HostedByProps) {
   return (
-    <span>
+    <span className="flex flex-col items-start gap-6">
       {organiser && (
-        <>
-          <TextLink href={`/organisers/${organiser.id}`}>
-            {organiser.name}
-          </TextLink>
-          {" · "}
-        </>
+        <TextLink href={`/organisers/${organiser.id}`}>
+          {organiser.name}
+        </TextLink>
       )}
       <TextLink href={`/churches/${church.id}`}>{church.name}</TextLink>
     </span>

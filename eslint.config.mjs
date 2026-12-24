@@ -158,10 +158,19 @@ const eslintConfig = defineConfig([
           )
         ),
         ...classRule(
-          "(^|\\s)(h|size|min-h|max-h)-([0-9]|\\[|touch)",
+          "(^|\\s)(h|size|min-h|max-h)-([0-9]|\\[|\\(|touch|auto|fit|min|max|px)",
           "A control's height comes from its size prop, so it stays 44px to tap (ADR 0006).",
           `JSXOpeningElement[name.name=/^(${TOUCH_CONTROLS})$/] > JSXAttribute[name.name='className'] `
         ),
+        ...[
+          // Inside an element without asChild, or not inside one at all.
+          "JSXElement:not(:has(> JSXOpeningElement:has(> JSXAttribute[name.name='asChild'])))",
+          ":not(JSXElement)",
+        ].map((parent) => ({
+          selector: `${parent} > JSXElement > JSXOpeningElement[name.name='button']`,
+          message:
+            "Use Button, or a component with asChild around the button, so it is 44px to tap (ADR 0006).",
+        })),
         {
           selector: `JSXElement[openingElement.name.name=/^(Badge|Avatar)$/] JSXOpeningElement[name.name=/^(${TOUCH_CONTROLS})$/]`,
           message:

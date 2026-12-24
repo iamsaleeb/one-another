@@ -34,6 +34,8 @@ const buttonVariants = cva(
         sm: "h-9 gap-1.5 rounded-md px-3 has-[>svg]:px-2.5",
         // Beside a large Input, on a screen with one thing to do.
         lg: "h-12 rounded-lg px-6 text-base has-[>svg]:px-5",
+        // A link-like Button in a line of text.
+        inline: "p-0 has-[>svg]:p-0",
         icon: "size-touch",
         "icon-sm": "size-9",
       },

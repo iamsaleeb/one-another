@@ -42,7 +42,11 @@ export function RoleBadge({ role }: { role: RoleBadgeRole }) {
           {label}
         </Badge>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-auto max-w-64 text-sm">
+      <PopoverContent
+        align="start"
+        aria-label={label}
+        className="w-auto max-w-64 text-sm"
+      >
         {description}
       </PopoverContent>
     </Popover>

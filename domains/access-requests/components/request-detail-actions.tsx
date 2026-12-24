@@ -42,7 +42,8 @@ export function RequestDetailActions({
   const [error, setError] = useState<string | null>(null);
 
   function goBack() {
-    router.push(backHref, { transitionTypes: ["nav-back"] });
+    // Replaces the request, so going back doesn't reopen it.
+    router.replace(backHref, { transitionTypes: ["nav-back"] });
   }
 
   function handleDeny() {

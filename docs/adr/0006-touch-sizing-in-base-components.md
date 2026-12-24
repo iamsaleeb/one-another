@@ -28,7 +28,9 @@ screens don't size them.
   `switch` variants, as tall as the real thing.
 
 Lint rejects a height or size class on a control outside `components/ui`, and a
-control inside a Badge or Avatar.
+control inside a Badge or Avatar. It also rejects a plain `<button>`, unless a
+component with `asChild` sizes it. It can't tell a plain link in a sentence from
+one on its own, so using `TextLink` for the latter is up to the author.
 
 ## Consequences
 

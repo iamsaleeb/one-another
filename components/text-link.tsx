@@ -4,8 +4,8 @@ import { cn } from "@/lib/utils";
 
 // A link on a line of its own, such as an info row: a line tall to look at,
 // 44px to tap. A link in the middle of a sentence stays a plain one, or its
-// tap area would cover the lines around it.
-const textLinkVariants = cva("touch-hitbox", {
+// tap area would cover the lines around it. Stacked ones are gap-6 apart.
+const textLinkVariants = cva("touch-hitbox inline-block", {
   variants: {
     variant: {
       default: "text-primary hover:underline",

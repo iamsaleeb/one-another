@@ -21,6 +21,7 @@ interface ChurchTabsProps {
   canCreateOrganiser: boolean;
   canCreateEvent: boolean;
   canCreateSeries: boolean;
+  isFollowing: boolean;
 }
 
 export function ChurchTabs({
@@ -28,6 +29,7 @@ export function ChurchTabs({
   canCreateOrganiser,
   canCreateEvent,
   canCreateSeries,
+  isFollowing,
 }: ChurchTabsProps) {
   // A small Church with no Organisers never sees them, unless it may add one.
   const showOrganisers = church.organisers.length > 0 || canCreateOrganiser;
@@ -59,11 +61,16 @@ export function ChurchTabs({
             events={church.events}
             churchName={church.name}
             canCreate={canCreateEvent}
+            isFollowing={isFollowing}
           />
         </TabsContent>
 
         <TabsContent value="series">
-          <SeriesTab series={church.series} canCreate={canCreateSeries} />
+          <SeriesTab
+            series={church.series}
+            canCreate={canCreateSeries}
+            isFollowing={isFollowing}
+          />
         </TabsContent>
 
         {showOrganisers && (

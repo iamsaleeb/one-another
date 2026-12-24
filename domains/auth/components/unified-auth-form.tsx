@@ -274,9 +274,10 @@ export function UnifiedAuthForm({
                     <Button
                       type="button"
                       variant="link"
+                      size="inline"
                       onClick={handleResend}
                       disabled={cooldown > 0}
-                      className="text-muted-foreground hover:text-primary h-auto p-0 underline"
+                      className="text-muted-foreground hover:text-primary underline"
                     >
                       {cooldown > 0 ? `Resend in ${cooldown}s` : "Resend code"}
                     </Button>
@@ -284,8 +285,9 @@ export function UnifiedAuthForm({
                   <Button
                     type="button"
                     variant="link"
+                    size="inline"
                     onClick={handleBack}
-                    className="text-muted-foreground hover:text-primary h-auto p-0 underline"
+                    className="text-muted-foreground hover:text-primary underline"
                   >
                     Use a different email
                   </Button>

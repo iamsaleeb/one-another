@@ -139,6 +139,7 @@ export default async function ChurchDetailPage({ params }: Props) {
         church={church}
         canCreateOrganiser={canCreateOrganiser}
         canCreateEvent={canCreateEvent}
+        isFollowing={isFollowing}
         canCreateSeries={ability.can("create_series", churchSubject({ id }))}
       />
     </>

@@ -1,5 +1,6 @@
 import type { ResourceType } from "@prisma/client";
 import { PageHeader } from "@/components/page-header";
+import { TextLink } from "@/components/text-link";
 import {
   getPendingRequestsForResource,
   getResolvedRequestsForResource,
@@ -25,13 +26,18 @@ export async function HelpersScreen({
     getResolvedRequestsForResource(resourceType, resourceId),
   ]);
 
+  const resourceHref = `/${RESOURCE_PATHS[resourceType]}/${resourceId}`;
+
   return (
     <div className="pb-8">
-      <PageHeader title="Helpers" description={resourceName} />
+      <PageHeader
+        title="Helpers"
+        description={<TextLink href={resourceHref}>{resourceName}</TextLink>}
+      />
       <HelpersTabs
         pendingRequests={pendingRequests}
         resolvedRequests={resolvedRequests}
-        basePath={`/${RESOURCE_PATHS[resourceType]}/${resourceId}/helpers`}
+        basePath={`${resourceHref}/helpers`}
       />
     </div>
   );

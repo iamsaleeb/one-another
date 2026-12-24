@@ -11,9 +11,10 @@ type ChurchWithDetails = NonNullable<Awaited<ReturnType<typeof getChurchById>>>;
 interface SeriesTabProps {
   series: ChurchWithDetails["series"];
   canCreate: boolean;
+  isFollowing: boolean;
 }
 
-export function SeriesTab({ series, canCreate }: SeriesTabProps) {
+export function SeriesTab({ series, canCreate, isFollowing }: SeriesTabProps) {
   return (
     <div className="flex flex-col gap-3">
       <SectionHeading>Series</SectionHeading>
@@ -21,7 +22,11 @@ export function SeriesTab({ series, canCreate }: SeriesTabProps) {
         <EmptyState
           icon={<Repeat />}
           title="No series yet"
-          description="Follow the church to hear about new ones."
+          description={
+            isFollowing || canCreate
+              ? "New ones show here."
+              : "Follow the church to hear about new ones."
+          }
           action={
             canCreate && (
               <Button asChild>

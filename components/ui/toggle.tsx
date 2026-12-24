@@ -16,7 +16,7 @@ const toggleVariants = cva(
           "border border-input bg-transparent shadow-xs hover:bg-accent hover:text-accent-foreground",
         // A filter in a row of them. Selected, it takes the accent of its
         // `tone-*` class, or the brand's.
-        chip: "rounded-full border bg-transparent data-[state=on]:border-transparent data-[state=on]:bg-tone-soft data-[state=on]:text-tone",
+        chip: "rounded-full border bg-transparent data-[state=on]:border-transparent data-[state=on]:bg-tone data-[state=on]:text-tone-foreground",
       },
       size: {
         default: "h-9 min-w-9 px-2",

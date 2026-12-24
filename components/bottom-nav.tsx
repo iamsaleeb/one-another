@@ -95,7 +95,7 @@ export function BottomNav({
         // Placed within the bar. The default mode works from the position on
         // the page, so going back to a scrolled screen sends it flying.
         mode="parent"
-        className="bg-tone-soft rounded-2xl"
+        className="bg-tone rounded-2xl"
       >
         <ul className="flex items-stretch p-1.5">
           {tabs.map(({ label, href, icon: Icon }) => {

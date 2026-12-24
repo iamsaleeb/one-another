@@ -48,7 +48,7 @@ export default async function ProfilePage() {
       <Card size="padded" className="flex-row items-center">
         <Avatar className="size-16 shrink-0 text-xl">
           <AvatarImage src={user?.image ?? ""} className="object-cover" />
-          <AvatarFallback className="bg-tone-soft text-tone font-semibold">
+          <AvatarFallback className="bg-tone text-tone-foreground font-semibold">
             {getInitials(user?.name, user?.email)}
           </AvatarFallback>
         </Avatar>
@@ -64,18 +64,22 @@ export default async function ProfilePage() {
       {(dbUser?.phone || dbUser?.dateOfBirth) && (
         <ListCard>
           {dbUser.phone && (
-            <InfoField className="px-4 py-3" icon={Phone} label="Phone">
-              {dbUser.phone}
-            </InfoField>
+            <div role="listitem">
+              <InfoField className="px-4 py-3" icon={Phone} label="Phone">
+                {dbUser.phone}
+              </InfoField>
+            </div>
           )}
           {dbUser.dateOfBirth && (
-            <InfoField
-              className="px-4 py-3"
-              icon={CalendarDays}
-              label="Date of birth"
-            >
-              {formatDateOnly(dbUser.dateOfBirth)}
-            </InfoField>
+            <div role="listitem">
+              <InfoField
+                className="px-4 py-3"
+                icon={CalendarDays}
+                label="Date of birth"
+              >
+                {formatDateOnly(dbUser.dateOfBirth)}
+              </InfoField>
+            </div>
           )}
         </ListCard>
       )}
@@ -95,7 +99,9 @@ export default async function ProfilePage() {
       </ListCard>
 
       <ListCard title="Account" note={`Version ${version}`}>
-        <SignOutButton />
+        <div role="listitem">
+          <SignOutButton />
+        </div>
         <LinkRow
           href="/profile/account"
           icon={<UserX />}

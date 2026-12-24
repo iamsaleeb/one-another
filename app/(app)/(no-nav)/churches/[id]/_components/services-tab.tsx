@@ -61,7 +61,7 @@ export function ServicesTab({ church }: ServicesTabProps) {
             <ServiceRow key={service.id} service={service} />
           ))}
           {services.length > SHOW_PER_DAY && (
-            <CollapsibleContent>
+            <CollapsibleContent role="listitem">
               <ItemGroup spacing="divided">
                 {services.slice(SHOW_PER_DAY).map((service) => (
                   <ServiceRow key={service.id} service={service} />

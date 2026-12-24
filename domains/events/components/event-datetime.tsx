@@ -56,7 +56,7 @@ export function DateTile({
     <div
       data-slot="date-tile"
       className={cn(
-        "bg-tone-soft text-tone flex w-13 shrink-0 flex-col items-center justify-center self-start rounded-xl py-2 text-xs leading-none font-medium",
+        "bg-tone text-tone-foreground flex w-13 shrink-0 flex-col items-center justify-center self-start rounded-xl py-2 text-xs leading-none font-medium",
         className
       )}
     >

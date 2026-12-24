@@ -6,7 +6,8 @@ interface ListCardProps {
   title?: React.ReactNode;
   // A line under the rows, such as how many more there are.
   note?: React.ReactNode;
-  // Items, split by lines: LinkRow, or an Item with role="listitem".
+  // Rows, split by lines: LinkRow, or anything with role="listitem", which the
+  // list needs of each child.
   children: React.ReactNode;
 }
 

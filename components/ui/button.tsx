@@ -33,15 +33,10 @@ const buttonVariants = cva(
         "icon-sm": "size-8",
         "icon-lg": "size-10",
       },
-      shape: {
-        default: "",
-        round: "rounded-full",
-      },
     },
     defaultVariants: {
       variant: "default",
       size: "default",
-      shape: "default",
     },
   }
 );
@@ -57,7 +52,6 @@ function Button({
   className,
   variant = "default",
   size = "default",
-  shape = "default",
   asChild = false,
   ...props
 }: Omit<React.ComponentProps<"button">, MotionHandlers> &
@@ -69,7 +63,7 @@ function Button({
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      className={cn(buttonVariants({ variant, size, shape, className }))}
+      className={cn(buttonVariants({ variant, size, className }))}
       {...({ asChild, ...props } as ButtonPrimitiveProps)}
     />
   );

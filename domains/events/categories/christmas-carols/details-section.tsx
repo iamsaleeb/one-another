@@ -19,10 +19,10 @@ export function CarolsDetailsSection({ details }: { details: CarolsDetails }) {
       {route.length > 0 && (
         <div className="flex flex-col gap-3">
           <SectionHeading>Route</SectionHeading>
-          <ol className="border-tone-soft flex flex-col gap-2 border-l-2 pl-1">
+          <ol className="border-tone flex flex-col gap-2 border-l-2 pl-1">
             {route.map((stop, index) => (
               <li key={stop.id} className="flex items-baseline gap-2 pl-3">
-                <span className="text-tone shrink-0 text-xs font-semibold">
+                <span className="text-tone-foreground shrink-0 text-xs font-semibold">
                   {index + 1}
                 </span>
                 <span className="text-sm font-medium">{stop.place}</span>

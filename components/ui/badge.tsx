@@ -19,7 +19,7 @@ const badgeVariants = cva(
         ghost: "[a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         link: "text-primary underline-offset-4 [a&]:hover:underline",
         // In the accent of the nearest `tone-*` class, or the brand's.
-        soft: "bg-tone-soft text-tone",
+        soft: "bg-tone text-tone-foreground",
         "destructive-soft": "bg-destructive/10 text-destructive",
         success: "bg-success/10 text-success [a&]:hover:bg-success/15",
         warning: "bg-warning/10 text-warning [a&]:hover:bg-warning/15",

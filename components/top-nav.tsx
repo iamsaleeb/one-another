@@ -89,14 +89,19 @@ export function TopNav({ user, actions }: TopNavProps) {
         <div className="flex items-center gap-2">
           {!backTarget && actions}
           {user ? (
-            <Button variant="ghost" size="icon" shape="round" asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="rounded-full"
+              asChild
+            >
               <Link href="/profile" aria-label="Profile">
                 <Avatar className="size-8">
                   <AvatarImage
                     src={user.image ?? ""}
                     alt={user.name ?? "Profile"}
                   />
-                  <AvatarFallback className="bg-tone-soft text-tone text-xs font-semibold">
+                  <AvatarFallback className="bg-tone text-tone-foreground text-xs font-semibold">
                     {getInitials(user.name, user.email)}
                   </AvatarFallback>
                 </Avatar>

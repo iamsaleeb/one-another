@@ -28,7 +28,7 @@ export function CoverImage({
     <div
       data-slot="cover-image"
       className={cn(
-        "bg-tone-soft relative flex shrink-0 items-center justify-center overflow-hidden",
+        "bg-tone relative flex shrink-0 items-center justify-center overflow-hidden",
         className
       )}
       {...props}
@@ -45,7 +45,10 @@ export function CoverImage({
           blurDataURL={PLACEHOLDER}
         />
       ) : (
-        <Icon className="text-tone size-8 opacity-60" aria-hidden="true" />
+        <Icon
+          className="text-tone-foreground size-8 opacity-60"
+          aria-hidden="true"
+        />
       )}
     </div>
   );

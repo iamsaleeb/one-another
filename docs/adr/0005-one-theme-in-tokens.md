@@ -16,10 +16,11 @@ Screens pick from those by name and don't set their own.
 - **Colours** are semantic: `bg-card`, `text-primary`, `text-destructive`.
 - **Tones** (`lib/tones.ts`) are accents a thing can take on, such as an
   Event's Category. A `tone-*` class on a card or page sets the accent;
-  `text-tone` and `bg-tone-soft` inside it read it, falling back to the
+  `bg-tone` and `text-tone-foreground` inside it read it, falling back to the
   brand's. A new Category names a tone and needs no other styling. Red is not a
   tone: it means cancelled, deleted or unread.
-- **Cards** take their spacing from `size`: `default`, `padded` or `flush`.
+- **Cards** take their spacing from `size`: `default`, `padded` or `flush`. Each
+  sets shadcn's `--card-spacing`, which the Card's parts read.
 - **Lists of rows** are a `ListCard` of `LinkRow`s or `Item`s. **Detail pages**
   are built from `components/detail-page.tsx`, and their main action sits in a
   `FloatingBar`. **Empty lists** use `EmptyState`.

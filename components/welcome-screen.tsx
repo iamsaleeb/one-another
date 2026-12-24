@@ -10,7 +10,7 @@ export function WelcomeScreen({
     <main
       data-slot="welcome-screen"
       className={cn(
-        "from-tone-soft to-background pt-safe pb-safe flex min-h-svh flex-col bg-linear-to-b to-50%",
+        "from-tone to-background pt-safe pb-safe flex min-h-svh flex-col bg-linear-to-b to-50%",
         className
       )}
       {...props}

@@ -30,7 +30,7 @@ export function CreateMenu({
       <DropdownMenuTrigger asChild>
         <Button
           size="icon"
-          shape="round"
+          className="rounded-full"
           aria-label={open ? "Close menu" : "Create new"}
         >
           {open ? (

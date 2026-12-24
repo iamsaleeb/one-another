@@ -449,7 +449,7 @@ export function EventWizard({
       </div>
 
       <Card size="flush">
-        <AutoHeight>
+        <AutoHeight deps={[currentStep]}>
           <FormProvider {...form}>
             <form className="flex flex-col gap-5 p-5">
               {renderStep()}

@@ -19,6 +19,7 @@ describe("ListCard and LinkRow", () => {
     );
     expect(screen.getByText("Settings")).toBeInTheDocument();
     expect(screen.getByText("Version 1")).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
     const [first, second] = screen.getAllByRole("link");
     expect(first).toHaveAttribute("href", "/a");
     expect(first).toHaveTextContent("AlertsWhat to send3");

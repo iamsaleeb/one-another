@@ -31,8 +31,8 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-tone-foreground: var(--tone-foreground);
   --color-tone: var(--tone);
-  --color-tone-soft: var(--tone-soft);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -80,33 +80,33 @@
     0 2px 6px oklch(0.205 0.008 75 / 6%), 0 8px 28px oklch(0.205 0.008 75 / 14%);
 
   /* The accent of whatever is being shown: the brand's, unless a `tone-*`
-     class on it or around it says otherwise. Read with `text-tone` and
-     `bg-tone-soft`. */
-  --tone: var(--primary);
-  --tone-soft: color-mix(in oklab, var(--primary) 10%, var(--card));
+     class on it or around it says otherwise. Read with `text-tone-foreground` and
+     `bg-tone`. */
+  --tone-foreground: var(--primary);
+  --tone: color-mix(in oklab, var(--primary) 10%, var(--card));
 }
 
 /* Tones, chosen by name through lib/tones.ts. Red is left out: it means
    cancelled, deleted or unread. */
 @utility tone-violet {
-  --tone: var(--color-violet-700);
-  --tone-soft: var(--color-violet-100);
+  --tone-foreground: var(--color-violet-700);
+  --tone: var(--color-violet-100);
 }
 @utility tone-blue {
-  --tone: var(--color-blue-700);
-  --tone-soft: var(--color-blue-100);
+  --tone-foreground: var(--color-blue-700);
+  --tone: var(--color-blue-100);
 }
 @utility tone-pink {
-  --tone: var(--color-pink-700);
-  --tone-soft: var(--color-pink-100);
+  --tone-foreground: var(--color-pink-700);
+  --tone: var(--color-pink-100);
 }
 @utility tone-orange {
-  --tone: var(--color-orange-700);
-  --tone-soft: var(--color-orange-100);
+  --tone-foreground: var(--color-orange-700);
+  --tone: var(--color-orange-100);
 }
 @utility tone-gold {
-  --tone: var(--color-yellow-800);
-  --tone-soft: var(--color-yellow-100);
+  --tone-foreground: var(--color-yellow-800);
+  --tone: var(--color-yellow-100);
 }
 
 @utility pt-safe {

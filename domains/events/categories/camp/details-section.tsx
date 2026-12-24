@@ -41,10 +41,10 @@ export function CampDetailsSection({ details }: { details: CampDetails }) {
       <div className="flex flex-col gap-5">
         {Array.from(grouped.entries()).map(([date, items]) => (
           <div key={date} className="flex flex-col gap-2">
-            <p className="text-tone text-xs font-semibold tracking-wide uppercase">
+            <p className="text-tone-foreground text-xs font-semibold tracking-wide uppercase">
               {formatCampDate(date)}
             </p>
-            <div className="border-tone-soft flex flex-col gap-2 border-l-2 pl-1">
+            <div className="border-tone flex flex-col gap-2 border-l-2 pl-1">
               {items.map((item) => (
                 <div key={item.id} className="flex flex-col gap-0.5 pl-3">
                   <div className="flex items-baseline gap-2">

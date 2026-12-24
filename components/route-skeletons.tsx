@@ -167,7 +167,7 @@ export function ItemListSkeleton({
   return (
     <ListCard title={title}>
       {Array.from({ length: rows }, (_, i) => (
-        <Item key={i} size="sm">
+        <Item key={i} size="sm" role="listitem">
           {media === "icon" && (
             <ItemMedia variant="tone">
               <Skeleton className="size-full" />

@@ -198,8 +198,19 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /* In a desktop browser, keeps the scrollbar's space on a short screen, so
+     switching tabs doesn't shift the page and the bottom nav. Phones draw
+     theirs over the page. */
+  html {
+    scrollbar-gutter: stable;
+  }
   body {
     @apply bg-background text-foreground;
+  }
+  /* An open dialog or menu makes up for the scrollbar it hides with a margin,
+     which the space kept above already covers. */
+  html body[data-scroll-locked] {
+    margin-right: 0 !important;
   }
   /* Controls answer a touch like native ones: no grey flash, no wait for a
      double tap, and no text selection or link preview on a long press. */

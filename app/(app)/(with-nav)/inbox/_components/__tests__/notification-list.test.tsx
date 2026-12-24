@@ -136,10 +136,11 @@ describe("NotificationList — optimistic read", () => {
   });
 
   it("empties the Unread view at once when marking from All", async () => {
-    let finish: () => void = () => {};
+    jest.spyOn(console, "error").mockImplementationOnce(() => {});
+    let fail: () => void = () => {};
     mockMarkReadAction.mockReturnValue(
-      new Promise<void>((r) => {
-        finish = r;
+      new Promise<void>((_, reject) => {
+        fail = () => reject(new Error("offline"));
       })
     );
     const { rerender } = render(
@@ -160,9 +161,31 @@ describe("NotificationList — optimistic read", () => {
     expect(screen.queryByTestId("notification-1")).not.toBeInTheDocument();
     expect(screen.getByText("No unread notifications")).toBeInTheDocument();
 
-    // Marking failed and nothing refreshed: the notification is unread again.
-    await act(async () => finish());
+    // Marking failed: the notification is unread again.
+    await act(async () => fail());
     expect(await screen.findByTestId("notification-1")).toBeInTheDocument();
+  });
+
+  it("marks read once, not on every return to All", async () => {
+    mockMarkReadAction.mockResolvedValue(undefined);
+    // The newest is read already, so refreshed data looks the same on top.
+    const list = (filter: InboxFilter) => (
+      <NotificationList
+        initialNotifications={[readNotification, unreadNotification]}
+        nextCursor={null}
+        filter={filter}
+      />
+    );
+    const { rerender } = render(list("all"));
+    await waitFor(() => expect(mockRefresh).toHaveBeenCalledTimes(1));
+
+    rerender(list("unread"));
+    expect(screen.queryByTestId("notification-1")).not.toBeInTheDocument();
+    rerender(list("all"));
+    await act(async () => {});
+
+    expect(mockMarkReadAction).toHaveBeenCalledTimes(1);
+    expect(mockRefresh).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -26,6 +26,9 @@ import type {
 } from "@/domains/notifications/inbox";
 import type { InboxFilter } from "./types";
 
+const allRead = (list: InboxNotification[], readAt: string) =>
+  list.map((n) => (n.readAt === null ? { ...n, readAt } : n));
+
 // The Inbox's two tab panels. One component, so both share the notifications
 // loaded so far and what has been marked read.
 export function NotificationList({
@@ -45,8 +48,7 @@ export function NotificationList({
   // back to unread if marking fails.
   const [shownNotifications, showListRead] = useOptimistic(
     notifications,
-    (list: InboxNotification[], readAt: string) =>
-      list.map((n) => (n.readAt === null ? { ...n, readAt } : n))
+    allRead
   );
   const { showAllRead: clearInboxDot } = useInboxRead();
   const router = useRouter();
@@ -59,14 +61,24 @@ export function NotificationList({
   // reason for the effect to run again.
   const markAllRead = useEffectEvent(() => {
     startMarkRead(async () => {
-      showListRead(new Date().toISOString());
+      const readAt = new Date().toISOString();
+      showListRead(readAt);
       clearInboxDot();
-      await markReadAction().catch((err) =>
-        console.error("[NotificationList] markReadAction failed:", err)
+      const marked = await markReadAction().then(
+        () => true,
+        (err) => {
+          console.error("[NotificationList] markReadAction failed:", err);
+          return false;
+        }
       );
       // Within the transition, so the optimistic read holds until the
       // refreshed page (and its unread count) arrives.
-      startMarkRead(() => router.refresh());
+      startMarkRead(() => {
+        // Kept here too: the refreshed page doesn't replace this list, so
+        // the next visit to All would mark, and refresh, again.
+        if (marked) setNotifications((list) => allRead(list, readAt));
+        router.refresh();
+      });
     });
   });
 

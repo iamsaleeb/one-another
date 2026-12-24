@@ -1,13 +1,33 @@
+import Link from "next/link";
 import { Repeat } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
 import { LinkRow } from "@/components/link-row";
 import { ListCard } from "@/components/list-card";
 import type { ManageableSeries } from "@/domains/series/dal/manageable";
 import { CADENCE_LABELS } from "@/lib/types/search";
 
-export function SeriesList({ series }: { series: ManageableSeries }) {
+export function SeriesList({
+  series,
+  canCreate,
+}: {
+  series: ManageableSeries;
+  canCreate: boolean;
+}) {
   if (series.length === 0) {
-    return <EmptyState icon={<Repeat />} title="No series yet" />;
+    return (
+      <EmptyState
+        icon={<Repeat />}
+        title="No series yet"
+        action={
+          canCreate && (
+            <Button asChild>
+              <Link href="/series/create">Create series</Link>
+            </Button>
+          )
+        }
+      />
+    );
   }
 
   return (

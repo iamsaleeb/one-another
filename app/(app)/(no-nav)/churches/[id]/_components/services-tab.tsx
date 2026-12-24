@@ -1,5 +1,6 @@
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/empty-state";
 import { ListCard } from "@/components/list-card";
 import { SectionHeading } from "@/components/section-heading";
 import {
@@ -14,6 +15,10 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import {
+  groupByDay,
+  SERVICE_TYPE_LABELS,
+} from "@/domains/churches/lib/service-times";
 import type { getChurchById } from "@/domains/churches/actions/data";
 
 type ChurchWithDetails = NonNullable<Awaited<ReturnType<typeof getChurchById>>>;
@@ -29,7 +34,7 @@ function ServiceRow({ service }: { service: ServiceTime }) {
   return (
     <Item size="sm" role="listitem">
       <ItemContent>
-        <ItemTitle>{service.type}</ItemTitle>
+        <ItemTitle>{SERVICE_TYPE_LABELS[service.type]}</ItemTitle>
       </ItemContent>
       <ItemActions className="text-primary font-semibold">
         {service.time}
@@ -39,24 +44,23 @@ function ServiceRow({ service }: { service: ServiceTime }) {
 }
 
 export function ServicesTab({ church }: ServicesTabProps) {
-  const servicesByDay = church.serviceTimes.reduce<
-    Record<string, typeof church.serviceTimes>
-  >((acc, service) => {
-    if (!acc[service.day]) acc[service.day] = [];
-    acc[service.day].push(service);
-    return acc;
-  }, {});
-
-  const hasMore = Object.values(servicesByDay).some(
-    (services) => services.length > SHOW_PER_DAY
-  );
+  const days = groupByDay(church.serviceTimes);
+  const hasMore = days.some(({ services }) => services.length > SHOW_PER_DAY);
 
   return (
     <Collapsible className="flex flex-col gap-5">
       <SectionHeading>Service Schedule</SectionHeading>
 
-      {Object.entries(servicesByDay).map(([day, services]) => (
-        <ListCard key={day} title={day}>
+      {days.length === 0 && (
+        <EmptyState
+          icon={<Clock />}
+          title="No service times yet"
+          description="Contact the church to find out when it meets."
+        />
+      )}
+
+      {days.map(({ day, label, services }) => (
+        <ListCard key={day} title={label}>
           {services.slice(0, SHOW_PER_DAY).map((service) => (
             <ServiceRow key={service.id} service={service} />
           ))}

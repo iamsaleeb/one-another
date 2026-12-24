@@ -4,9 +4,14 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const cardVariants = cva(
-  "group/card flex flex-col rounded-2xl bg-card text-card-foreground shadow-card",
+  "group/card flex flex-col bg-card text-card-foreground",
   {
     variants: {
+      variant: {
+        default: "rounded-2xl shadow-card",
+        // A box inside a card, form or drawer.
+        outline: "rounded-xl border",
+      },
       // Each size sets --card-spacing, as shadcn's Card does; the parts below
       // read it.
       size: {
@@ -15,11 +20,14 @@ const cardVariants = cva(
           "gap-(--card-spacing) py-(--card-spacing) [--card-spacing:--spacing(6)]",
         // For content put straight in the card.
         padded: "gap-4 p-(--card-spacing) [--card-spacing:--spacing(5)]",
+        // The same with less room, usually for an outline card.
+        compact: "gap-3 p-(--card-spacing) [--card-spacing:--spacing(4)]",
         // For rows and media that run to the card's edges.
         flush: "gap-0 overflow-hidden [--card-spacing:--spacing(4)]",
       },
     },
     defaultVariants: {
+      variant: "default",
       size: "default",
     },
   }
@@ -27,14 +35,16 @@ const cardVariants = cva(
 
 function Card({
   className,
+  variant = "default",
   size = "default",
   ...props
 }: React.ComponentProps<"div"> & VariantProps<typeof cardVariants>) {
   return (
     <div
       data-slot="card"
+      data-variant={variant}
       data-size={size}
-      className={cn(cardVariants({ size }), className)}
+      className={cn(cardVariants({ variant, size }), className)}
       {...props}
     />
   );

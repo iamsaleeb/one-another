@@ -107,14 +107,13 @@ export function ChurchTeamCard({ church }: ChurchTeamCardProps) {
                 <ItemActions>
                   <Button
                     type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="text-destructive hover:text-destructive size-8 shrink-0"
+                    variant="destructive-ghost"
+                    size="icon-sm"
                     disabled={removePending}
                     onClick={() => handleRemove(member.id)}
                     aria-label={`Remove ${member.name ?? member.email}`}
                   >
-                    <Trash2 className="size-4" />
+                    <Trash2 />
                   </Button>
                 </ItemActions>
               </Item>

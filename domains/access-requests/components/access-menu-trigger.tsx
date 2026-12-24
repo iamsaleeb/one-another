@@ -109,7 +109,7 @@ export function AccessMenuTrigger({
             </DropdownMenuItem>
           )}
           <DropdownMenuItem disabled>
-            <Share2 className="mr-2 size-4" />
+            <Share2 />
             Share
           </DropdownMenuItem>
         </DropdownMenuContent>

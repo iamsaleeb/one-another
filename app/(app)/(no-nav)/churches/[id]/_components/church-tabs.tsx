@@ -19,9 +19,16 @@ type ChurchWithDetails = NonNullable<Awaited<ReturnType<typeof getChurchById>>>;
 interface ChurchTabsProps {
   church: ChurchWithDetails;
   canCreateOrganiser: boolean;
+  canCreateEvent: boolean;
+  canCreateSeries: boolean;
 }
 
-export function ChurchTabs({ church, canCreateOrganiser }: ChurchTabsProps) {
+export function ChurchTabs({
+  church,
+  canCreateOrganiser,
+  canCreateEvent,
+  canCreateSeries,
+}: ChurchTabsProps) {
   // A small Church with no Organisers never sees them, unless it may add one.
   const showOrganisers = church.organisers.length > 0 || canCreateOrganiser;
   return (
@@ -48,11 +55,15 @@ export function ChurchTabs({ church, canCreateOrganiser }: ChurchTabsProps) {
         </TabsContent>
 
         <TabsContent value="events">
-          <EventsTab events={church.events} churchName={church.name} />
+          <EventsTab
+            events={church.events}
+            churchName={church.name}
+            canCreate={canCreateEvent}
+          />
         </TabsContent>
 
         <TabsContent value="series">
-          <SeriesTab series={church.series} />
+          <SeriesTab series={church.series} canCreate={canCreateSeries} />
         </TabsContent>
 
         {showOrganisers && (

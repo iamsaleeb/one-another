@@ -1,6 +1,7 @@
 import { Calendar, Globe, MapPin, Phone, Users } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { SectionHeading } from "@/components/section-heading";
+import { TextLink } from "@/components/text-link";
 import { InfoField } from "@/components/info-field";
 import type { getChurchById } from "@/domains/churches/actions/data";
 import { formatFullAddress } from "@/lib/address";
@@ -46,14 +47,13 @@ export function AboutTab({ church }: AboutTabProps) {
           )}
           {church.website && (
             <InfoField icon={Globe} label="Website">
-              <a
+              <TextLink
                 href={`https://${church.website}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-primary hover:underline"
               >
                 {church.website}
-              </a>
+              </TextLink>
             </InfoField>
           )}
         </Card>

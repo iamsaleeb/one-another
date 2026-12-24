@@ -1,20 +1,20 @@
 import { Card } from "@/components/ui/card";
+import { PageHeader } from "@/components/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function DeleteAccountLoading() {
   return (
-    <div className="bg-background">
-      <div className="flex flex-col gap-4 px-4 pt-6 pb-8">
-        <div className="flex flex-col items-center gap-3 py-4">
-          <Skeleton className="size-12 rounded-full" />
-          <Skeleton className="h-6 w-40" />
-          <Skeleton className="h-4 w-56" />
-        </div>
+    <div className="mx-auto max-w-lg">
+      <PageHeader
+        title="Delete Account"
+        description="This is permanent and can't be undone."
+      />
+      <div className="flex flex-col gap-4 px-4 pb-8">
         <Skeleton className="h-36 w-full rounded-2xl" />
         <Card size="padded">
           <Skeleton className="h-4 w-3/4" />
-          <Skeleton className="h-10 w-full rounded-lg" />
-          <Skeleton className="h-10 w-full rounded-lg" />
+          <Skeleton variant="control" />
+          <Skeleton variant="control" />
         </Card>
       </div>
     </div>

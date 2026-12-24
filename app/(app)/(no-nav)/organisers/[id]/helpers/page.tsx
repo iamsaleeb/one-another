@@ -1,13 +1,7 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
 import { getOrganiserById } from "@/domains/organisers/actions/data";
 import { getAbility, organiserSubject } from "@/domains/roles";
-import {
-  getPendingRequestsForResource,
-  getResolvedRequestsForResource,
-} from "@/domains/access-requests";
-import { HelpersTabs } from "@/domains/access-requests/components/helpers-tabs";
+import { HelpersScreen } from "@/domains/access-requests/components/helpers-screen";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -26,29 +20,11 @@ export default async function OrganiserHelpersPage({ params }: Props) {
 
   if (!ability.can("manage_people", organiserSubject(organiser))) notFound();
 
-  const [pendingRequests, resolvedRequests] = await Promise.all([
-    getPendingRequestsForResource("ORGANISER", id),
-    getResolvedRequestsForResource("ORGANISER", id),
-  ]);
-
   return (
-    <div className="bg-background min-h-dvh">
-      <div className="flex items-center gap-1 px-4 pt-4 pb-2">
-        <Link
-          href={`/organisers/${id}`}
-          className="text-muted-foreground hover:text-foreground"
-          aria-label="Back to organiser"
-          transitionTypes={["nav-back"]}
-        >
-          <ChevronLeft className="size-5" />
-        </Link>
-        <h1 className="text-lg font-semibold">{organiser.name}</h1>
-      </div>
-      <HelpersTabs
-        pendingRequests={pendingRequests}
-        resolvedRequests={resolvedRequests}
-        basePath={`/organisers/${id}/helpers`}
-      />
-    </div>
+    <HelpersScreen
+      resourceType="ORGANISER"
+      resourceId={id}
+      resourceName={organiser.name}
+    />
   );
 }

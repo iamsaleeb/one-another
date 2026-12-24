@@ -7,7 +7,7 @@ export default function InboxLoading() {
     <div className="flex flex-col">
       <PageHeader title="Inbox" />
       <div className="flex flex-col gap-3 px-4">
-        <Skeleton className="h-9 w-full rounded-lg" />
+        <Skeleton variant="tabs" />
         <ItemListSkeleton rows={5} media="icon" />
       </div>
     </div>

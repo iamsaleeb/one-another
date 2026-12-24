@@ -193,7 +193,8 @@ describe("NotificationList — Load more", () => {
 
     await user.click(screen.getByRole("button", { name: "Load more" }));
     expect(await screen.findByTestId("notification-b")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Load more" }));
+    // The button says "Loading..." for a moment after the items show.
+    await user.click(await screen.findByRole("button", { name: "Load more" }));
     expect(await screen.findByTestId("notification-c")).toBeInTheDocument();
 
     expect(mockLoadMore.mock.calls).toEqual([[cursor("a")], [cursor("b")]]);

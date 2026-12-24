@@ -5,14 +5,15 @@ import { useForm, useWatch, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Check } from "@/components/animate-ui/icons/check";
+import { ChoiceCard } from "@/components/choice-card";
+import { SectionLabel } from "@/components/section-label";
+import { Card } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
-  Field,
   FieldError,
   FieldGroup,
-  FieldLabel,
   FieldLegend,
   FieldSet,
 } from "@/components/ui/field";
@@ -240,16 +241,16 @@ export function RegistrationDrawer({
               </div>
 
               {summary.length > 0 && (
-                <div className="flex flex-col gap-3 rounded-xl border px-4 py-3">
+                <Card variant="outline" size="compact">
                   {summary.map(({ key, label, value }) => (
                     <div key={key} className="flex flex-col gap-0.5">
-                      <p className="text-muted-foreground text-xs">{label}</p>
+                      <SectionLabel>{label}</SectionLabel>
                       <p className="text-sm break-words whitespace-pre-line">
                         {value}
                       </p>
                     </div>
                   ))}
-                </div>
+                </Card>
               )}
             </DrawerBody>
 
@@ -266,13 +267,12 @@ export function RegistrationDrawer({
               )}
               <Button
                 type="button"
-                variant="ghost"
-                size="sm"
+                variant="destructive-outline"
                 onClick={handleUnregister}
                 disabled={unattendPending}
-                className="text-destructive hover:text-destructive hover:bg-destructive/10 w-full text-xs"
+                className="w-full"
               >
-                {unattendPending && <Spinner className="size-3.5" />}
+                {unattendPending && <Spinner />}
                 {unattendPending ? "Cancelling..." : "Cancel registration"}
               </Button>
             </DrawerFooter>
@@ -296,32 +296,30 @@ export function RegistrationDrawer({
                         <FieldLegend variant="label">
                           Which days will you attend?
                         </FieldLegend>
-                        <FieldGroup
-                          data-slot="checkbox-group"
-                          className="rounded-xl border px-3 py-3"
-                        >
+                        <FieldGroup data-slot="checkbox-group">
                           {days.map((day) => (
-                            <Field key={day} orientation="horizontal">
-                              <Checkbox
-                                id={`day-${day}`}
-                                checked={(field.value ?? []).includes(day)}
-                                onCheckedChange={(checked) => {
-                                  const current = field.value ?? [];
-                                  field.onChange(
-                                    checked
-                                      ? [...current, day]
-                                      : current.filter((d) => d !== day)
-                                  );
-                                }}
-                                disabled={isPending}
-                              />
-                              <FieldLabel
-                                htmlFor={`day-${day}`}
-                                className="font-normal"
-                              >
-                                {formatDayLabel(day)}
-                              </FieldLabel>
-                            </Field>
+                            <ChoiceCard
+                              key={day}
+                              id={`day-${day}`}
+                              title={formatDayLabel(day)}
+                              disabled={isPending}
+                            >
+                              {(control) => (
+                                <Checkbox
+                                  {...control}
+                                  checked={(field.value ?? []).includes(day)}
+                                  onCheckedChange={(checked) => {
+                                    const current = field.value ?? [];
+                                    field.onChange(
+                                      checked
+                                        ? [...current, day]
+                                        : current.filter((d) => d !== day)
+                                    );
+                                  }}
+                                  disabled={isPending}
+                                />
+                              )}
+                            </ChoiceCard>
                           ))}
                         </FieldGroup>
                         <FieldError errors={[fieldState.error]} />

@@ -7,7 +7,7 @@ export default function MyEventsLoading() {
     <div className="flex flex-col">
       <PageHeader title="My Events" />
       <div className="flex flex-col gap-3 px-4">
-        <Skeleton className="h-9 w-full rounded-lg" />
+        <Skeleton variant="tabs" />
         <EventListSkeleton cards={3} />
       </div>
     </div>

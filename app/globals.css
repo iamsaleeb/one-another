@@ -45,8 +45,31 @@
   --shadow-floating: var(--elevation-floating);
 }
 
+/* Touch sizing (ADR 0006). The app runs on phones, so everything tappable is at
+   least 44px, Apple's minimum. Gives h-touch, size-touch, min-h-touch… */
+@theme {
+  --spacing-touch: 2.75rem;
+}
+
+/* Grows what can be tapped to at least 44px and leaves the look alone. Does
+   nothing on an element that is big enough. Needs ::after to be free, and
+   nothing around it that clips (overflow-hidden). */
+@utility touch-hitbox {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--spacing-touch));
+    height: max(100%, var(--spacing-touch));
+    translate: -50% -50%;
+  }
+}
+
 /* The app's look. Change a value here, not on a screen. The brand colour is
-   also in public/offline.html, which can't read this file. */
+   also in public/offline.html and emails/sign-in-email.tsx, which can't read
+   this file. */
 :root {
   color-scheme: light;
 

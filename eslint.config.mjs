@@ -5,6 +5,34 @@ import nextTs from "eslint-config-next/typescript";
 const TAILWIND_COLOURS =
   "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
 
+// Controls in components/ui that own their touch size (ADR 0006).
+const TOUCH_CONTROLS = [
+  "AlertDialogAction",
+  "AlertDialogCancel",
+  "Button",
+  "Checkbox",
+  "DropdownMenuCheckboxItem",
+  "DropdownMenuItem",
+  "DropdownMenuRadioItem",
+  "DropdownMenuSubTrigger",
+  "Input",
+  "InputGroup",
+  "InputGroupButton",
+  "InputGroupInput",
+  "InputOTPSlot",
+  "Item",
+  "NativeSelect",
+  "RadioGroupItem",
+  "SelectItem",
+  "SelectTrigger",
+  "Switch",
+  "TabsList",
+  "TabsTrigger",
+  "TextLink",
+  "Toggle",
+  "ToggleGroupItem",
+].join("|");
+
 // Bans the strings that match a pattern, wherever `within` selects.
 function classRule(pattern, message, within = "") {
   return [
@@ -129,6 +157,16 @@ const eslintConfig = defineConfig([
             `JSXOpeningElement[name.name=/^(${components})$/] > JSXAttribute[name.name='className'] `
           )
         ),
+        ...classRule(
+          "(^|\\s)(h|size|min-h|max-h)-([0-9]|\\[|touch)",
+          "A control's height comes from its size prop, so it stays 44px to tap (ADR 0006).",
+          `JSXOpeningElement[name.name=/^(${TOUCH_CONTROLS})$/] > JSXAttribute[name.name='className'] `
+        ),
+        {
+          selector: `JSXElement[openingElement.name.name=/^(Badge|Avatar)$/] JSXOpeningElement[name.name=/^(${TOUCH_CONTROLS})$/]`,
+          message:
+            "A Badge or Avatar clips the tap area of a control inside it: put the control outside (ADR 0006).",
+        },
       ],
     },
   },

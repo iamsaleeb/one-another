@@ -135,7 +135,12 @@ export default async function ChurchDetailPage({ params }: Props) {
         </DetailCard>
       </DetailPage>
 
-      <ChurchTabs church={church} canCreateOrganiser={canCreateOrganiser} />
+      <ChurchTabs
+        church={church}
+        canCreateOrganiser={canCreateOrganiser}
+        canCreateEvent={canCreateEvent}
+        canCreateSeries={ability.can("create_series", churchSubject({ id }))}
+      />
     </>
   );
 }

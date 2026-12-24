@@ -34,6 +34,7 @@ import { EventDatetime } from "@/domains/events/components/event-datetime";
 import { hasEnded, hasHappened } from "@/domains/events/lib/timing";
 import { takesHelpers } from "@/domains/events/lib/helpers-wanted";
 import { LiveBadge } from "@/domains/events/components/live-badge";
+import { TextLink } from "@/components/text-link";
 import { InfoField } from "@/components/info-field";
 import { DetailCard, DetailCover, DetailPage } from "@/components/detail-page";
 import { DeleteEventButton } from "./_components/delete-event-button";
@@ -212,12 +213,9 @@ export default async function EventDetailPage({ params }: Props) {
           </InfoField>
           {event.series && (
             <InfoField icon={Repeat} label="Part of Series">
-              <Link
-                href={`/series/${event.series.id}`}
-                className="text-primary hover:underline"
-              >
+              <TextLink href={`/series/${event.series.id}`}>
                 {event.series.name}
-              </Link>
+              </TextLink>
             </InfoField>
           )}
           {canViewAttendees &&

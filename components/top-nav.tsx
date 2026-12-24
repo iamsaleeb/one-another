@@ -82,7 +82,7 @@ export function TopNav({ user, actions }: TopNavProps) {
         {backTarget ? (
           <BackButton target={backTarget} />
         ) : (
-          <Link href="/" transitionTypes={["fade"]}>
+          <Link href="/" className="touch-hitbox" transitionTypes={["fade"]}>
             <Brand />
           </Link>
         )}
@@ -116,7 +116,7 @@ export function TopNav({ user, actions }: TopNavProps) {
       </div>
 
       {SEARCH_SCREENS.includes(pathname) && (
-        <div data-slot="top-nav-search" className="px-4 pt-1 pb-3">
+        <div data-slot="top-nav-search" className="px-4 pb-3">
           <Suspense fallback={<SearchBar />}>
             <SearchBarWithParams />
           </Suspense>

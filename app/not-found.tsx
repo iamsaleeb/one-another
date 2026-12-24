@@ -13,7 +13,7 @@ export default function NotFound() {
         title="Page not found"
         description="This page doesn't exist, or it has been removed."
         action={
-          <Button asChild variant="outline" size="sm">
+          <Button asChild variant="outline">
             <Link href="/">Go home</Link>
           </Button>
         }

@@ -6,7 +6,6 @@ import { Search, X } from "lucide-react";
 import { ScrollFade } from "@animate-ui/react/primitives/effects/scroll-fade";
 import { cn } from "@/lib/utils";
 import { toneClass } from "@/lib/tones";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FieldLegend, FieldSet } from "@/components/ui/field";
 import {
@@ -58,18 +57,16 @@ function ActivePill({
   className?: string;
 }) {
   return (
-    <Badge variant="soft" className={cn("gap-0.5 pr-0.5", className)}>
+    <Button
+      variant="soft"
+      size="sm"
+      onClick={onRemove}
+      aria-label={`Remove ${label} filter`}
+      className={cn("rounded-full", className)}
+    >
       {label}
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        onClick={onRemove}
-        aria-label={`Remove ${label} filter`}
-        className="size-4 rounded-full opacity-70 hover:bg-transparent hover:opacity-100"
-      >
-        <X />
-      </Button>
-    </Badge>
+      <X />
+    </Button>
   );
 }
 
@@ -176,7 +173,7 @@ export function SearchBar({
       <PopoverAnchor asChild>
         <div ref={anchorRef} className="w-full">
           <form onSubmit={handleSubmit}>
-            <InputGroup className="bg-card h-10 rounded-full shadow-none">
+            <InputGroup className="bg-card rounded-full shadow-none">
               <InputGroupAddon>
                 <Search />
               </InputGroupAddon>
@@ -186,10 +183,10 @@ export function SearchBar({
                 onFocus={() => setOpen(true)}
                 placeholder="Search events & churches…"
               />
-              <InputGroupAddon align="inline-end" className="pr-1">
+              <InputGroupAddon align="inline-end">
                 {(query || hasActiveFilters) && (
                   <InputGroupButton
-                    size="icon-xs"
+                    size="icon-sm"
                     onClick={handleClear}
                     className="rounded-full"
                     aria-label="Clear search"
@@ -212,7 +209,7 @@ export function SearchBar({
 
           {/* Active filter pills */}
           {hasActiveFilters && (
-            <div className="mt-2 flex flex-wrap gap-1.5 px-1">
+            <div className="mt-2 flex flex-wrap gap-2 px-1">
               {when && (
                 <ActivePill
                   label={WHEN_LABELS[when]}
@@ -261,7 +258,8 @@ export function SearchBar({
           <FieldLegend variant="overline">When</FieldLegend>
           <ScrollFade
             orientation="horizontal"
-            className="no-scrollbar overflow-x-auto"
+            // The padding leaves room for the chips' tap areas, which it would clip.
+            className="no-scrollbar -my-1 overflow-x-auto py-1"
           >
             <ToggleGroup
               type="single"
@@ -319,7 +317,7 @@ export function SearchBar({
               <ToggleGroupItem
                 key={opt.value}
                 value={opt.value}
-                className="flex-1 text-xs"
+                className="flex-1"
               >
                 {opt.label}
               </ToggleGroupItem>

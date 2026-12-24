@@ -19,6 +19,7 @@ export default async function ManageOrganisersPage() {
           <EmptyState
             icon={<UsersRound />}
             title="You don't belong to any Organiser"
+            description="Church admins can add you to one."
           />
         ) : (
           <ListCard>

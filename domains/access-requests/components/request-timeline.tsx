@@ -94,7 +94,11 @@ export function RequestTimeline({ status, createdAt, reviewedAt }: Props) {
         const dot = DOT_STYLES[step.state];
         const isLast = i === steps.length - 1;
         return (
-          <Item key={step.title} className="items-stretch gap-3 p-0">
+          <Item
+            key={step.title}
+            role="listitem"
+            className="items-stretch gap-3 p-0"
+          >
             <ItemMedia className="flex-col justify-start gap-0 self-stretch group-has-[[data-slot=item-description]]/item:translate-y-0 group-has-[[data-slot=item-description]]/item:self-stretch">
               <div
                 className={cn(

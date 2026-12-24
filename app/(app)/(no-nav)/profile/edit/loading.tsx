@@ -14,7 +14,7 @@ export default function EditProfileLoading() {
             <FieldSkeleton key={i} />
           ))}
         </Card>
-        <Skeleton className="h-10 w-full rounded-lg" />
+        <Skeleton variant="control" />
       </div>
     </div>
   );

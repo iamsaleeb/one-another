@@ -6,7 +6,7 @@ export default function ChurchesLoading() {
     <div className="flex flex-col">
       <PageHeader title="Churches" />
       <div className="flex flex-col gap-3 px-4">
-        <Skeleton className="h-9 w-full rounded-lg" />
+        <Skeleton variant="tabs" />
         {Array.from({ length: 4 }, (_, i) => (
           <Skeleton key={i} className="h-28 w-full rounded-2xl" />
         ))}

@@ -8,6 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { cn } from "@/lib/utils";
 import { safeRedirectPath } from "@/lib/app-path";
+import { TextLink } from "@/components/text-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
@@ -183,7 +184,7 @@ export function UnifiedAuthForm({
                   />
                   <Button
                     type="submit"
-                    size="xl"
+                    size="lg"
                     className="w-full"
                     disabled={emailForm.formState.isSubmitting}
                   >
@@ -261,7 +262,7 @@ export function UnifiedAuthForm({
                   )}
                   <Button
                     type="submit"
-                    size="xl"
+                    size="lg"
                     className="w-full"
                     disabled={otpForm.formState.isSubmitting}
                   >
@@ -299,24 +300,17 @@ export function UnifiedAuthForm({
           <Link href={safeCallback}>Continue browsing as guest</Link>
         </Button>
       </div>
-      <div className="text-muted-foreground text-center text-xs text-balance">
-        By continuing, you agree to our{" "}
-        <Link
-          href="/terms"
-          target="_blank"
-          className="hover:text-primary underline underline-offset-4"
-        >
-          Terms of Service
-        </Link>{" "}
-        and{" "}
-        <Link
-          href="/privacy"
-          target="_blank"
-          className="hover:text-primary underline underline-offset-4"
-        >
-          Privacy Policy
-        </Link>
-        .
+      <div className="text-muted-foreground flex flex-col items-center gap-2 text-xs">
+        <p>By continuing, you agree to our</p>
+        {/* Apart, so each has a tap area of its own. */}
+        <div className="flex gap-6">
+          <TextLink variant="subtle" href="/terms" target="_blank">
+            Terms of Service
+          </TextLink>
+          <TextLink variant="subtle" href="/privacy" target="_blank">
+            Privacy Policy
+          </TextLink>
+        </div>
       </div>
     </div>
   );

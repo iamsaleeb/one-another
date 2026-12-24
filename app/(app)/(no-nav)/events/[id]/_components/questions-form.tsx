@@ -5,6 +5,7 @@ import { type Control, Controller } from "react-hook-form";
 import { upload } from "@vercel/blob/client";
 import { useSession } from "next-auth/react";
 import { uploadPathname } from "@/domains/upload/lib/paths";
+import { ChoiceCard } from "@/components/choice-card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { LIMITS } from "@/lib/validations/limits";
@@ -169,27 +170,31 @@ export function QuestionsForm({
                 name={`responses.${q.id}.answer`}
                 render={({ field, fieldState }) => (
                   <>
-                    <Field
-                      orientation="horizontal"
-                      className="bg-background min-h-[56px] justify-between rounded-xl border px-4 py-3"
-                    >
-                      <span className="text-muted-foreground text-sm">
-                        {field.value === "true"
+                    <ChoiceCard
+                      id={`q-${q.id}`}
+                      title={
+                        field.value === "true"
                           ? "Yes"
                           : field.value === "false"
                             ? "No"
-                            : "—"}
-                      </span>
-                      <Switch
-                        id={`q-${q.id}`}
-                        aria-invalid={fieldState.invalid}
-                        checked={field.value === "true"}
-                        disabled={disabled}
-                        onCheckedChange={(checked) =>
-                          field.onChange(checked ? "true" : "false")
-                        }
-                      />
-                    </Field>
+                            : "—"
+                      }
+                      disabled={disabled}
+                    >
+                      {(control) => (
+                        <Switch
+                          {...control}
+                          // The question names it; the title is its answer.
+                          aria-labelledby={`q-${q.id}-label`}
+                          aria-invalid={fieldState.invalid}
+                          checked={field.value === "true"}
+                          disabled={disabled}
+                          onCheckedChange={(checked) =>
+                            field.onChange(checked ? "true" : "false")
+                          }
+                        />
+                      )}
+                    </ChoiceCard>
                     <FieldError errors={[fieldState.error]} />
                   </>
                 )}
@@ -210,16 +215,17 @@ export function QuestionsForm({
                       aria-invalid={fieldState.invalid}
                       className="flex flex-col gap-2"
                     >
-                      {q.options.map((opt) => (
-                        <Field key={opt} orientation="horizontal">
-                          <RadioGroupItem value={opt} id={`${q.id}-${opt}`} />
-                          <FieldLabel
-                            htmlFor={`${q.id}-${opt}`}
-                            className="font-normal"
-                          >
-                            {opt}
-                          </FieldLabel>
-                        </Field>
+                      {q.options.map((opt, i) => (
+                        <ChoiceCard
+                          key={opt}
+                          id={`q-${q.id}-option-${i}`}
+                          title={opt}
+                          disabled={disabled}
+                        >
+                          {(control) => (
+                            <RadioGroupItem value={opt} {...control} />
+                          )}
+                        </ChoiceCard>
                       ))}
                     </RadioGroup>
                     <FieldError errors={[fieldState.error]} />

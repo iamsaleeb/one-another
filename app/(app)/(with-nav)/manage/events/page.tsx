@@ -1,4 +1,4 @@
-import { requireSignedIn } from "@/domains/roles";
+import { canCreateSomewhere, requireSignedIn } from "@/domains/roles";
 import { PageHeader } from "@/components/page-header";
 import { getManageableEventsPaged } from "@/domains/events/dal/manageable";
 import { getManageableSeries } from "@/domains/series/dal/manageable";
@@ -19,6 +19,8 @@ export default async function ManageEventsPage() {
         events={eventsPage.items}
         cursor={eventsPage.nextCursor}
         series={series}
+        canCreateEvent={canCreateSomewhere(ability, "create_event")}
+        canCreateSeries={canCreateSomewhere(ability, "create_series")}
       />
     </div>
   );

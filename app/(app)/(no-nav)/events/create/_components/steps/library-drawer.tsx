@@ -13,11 +13,13 @@ import {
 } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/empty-state";
 import { Badge } from "@/components/ui/badge";
 import {
   Item,
   ItemActions,
   ItemContent,
+  ItemGroup,
   ItemTitle,
 } from "@/components/ui/item";
 import {
@@ -59,38 +61,50 @@ export function LibraryDrawer({
           />
         </div>
 
-        <DrawerBody className="gap-2">
+        <DrawerBody>
           {filtered.length === 0 ? (
-            <p className="text-muted-foreground py-6 text-center text-sm">
-              {items.length === 0
-                ? "No saved questions yet."
-                : "No matches found."}
-            </p>
+            <EmptyState
+              title={
+                items.length === 0 ? "No saved questions yet" : "No matches"
+              }
+              description={
+                items.length === 0
+                  ? "Questions you add to an event are saved here."
+                  : "Try another word."
+              }
+            />
           ) : (
-            filtered.map((item) => (
-              <Item
-                key={item.id}
-                variant="outline"
-                size="sm"
-                className="bg-background hover:bg-accent/50 active:bg-muted min-h-[56px] flex-nowrap rounded-xl text-left"
-                asChild
-              >
-                <button
-                  type="button"
-                  onClick={() => {
-                    onSelect(item);
-                    onOpenChange(false);
-                  }}
-                >
-                  <ItemContent>
-                    <ItemTitle className="line-clamp-2">{item.label}</ItemTitle>
-                  </ItemContent>
-                  <ItemActions>
-                    <Badge variant="secondary">{TYPE_LABELS[item.type]}</Badge>
-                  </ItemActions>
-                </button>
-              </Item>
-            ))
+            <ItemGroup spacing="sm">
+              {filtered.map((item) => (
+                <div key={item.id} role="listitem">
+                  <Item
+                    variant="outline"
+                    size="sm"
+                    className="w-full flex-nowrap text-left"
+                    asChild
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSelect(item);
+                        onOpenChange(false);
+                      }}
+                    >
+                      <ItemContent>
+                        <ItemTitle className="line-clamp-2">
+                          {item.label}
+                        </ItemTitle>
+                      </ItemContent>
+                      <ItemActions>
+                        <Badge variant="secondary">
+                          {TYPE_LABELS[item.type]}
+                        </Badge>
+                      </ItemActions>
+                    </button>
+                  </Item>
+                </div>
+              ))}
+            </ItemGroup>
           )}
         </DrawerBody>
 

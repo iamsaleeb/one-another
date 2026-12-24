@@ -131,7 +131,6 @@ export function NotificationSettings({ types, preferences }: Props) {
                 </FieldLabel>
                 <NativeSelect
                   id={`notify-${key}-hours`}
-                  size="sm"
                   value={
                     (pref.config as { hoursBeforeEvent: number } | undefined)
                       ?.hoursBeforeEvent ?? typeConfig.hoursBeforeEvent.default

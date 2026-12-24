@@ -31,7 +31,7 @@ export function ErrorState({
         </EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <Button onClick={() => retry()} variant="outline" size="sm">
+        <Button onClick={() => retry()} variant="outline">
           Try again
         </Button>
       </EmptyContent>

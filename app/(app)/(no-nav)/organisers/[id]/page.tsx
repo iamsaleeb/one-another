@@ -9,6 +9,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { TextLink } from "@/components/text-link";
 import { InfoField } from "@/components/info-field";
 import { DetailCard, DetailCover, DetailPage } from "@/components/detail-page";
 import { EmptyState } from "@/components/empty-state";
@@ -104,12 +105,9 @@ export default async function OrganiserPage({ params }: Props) {
         }
       >
         <InfoField icon={Church} label="Part of">
-          <Link
-            href={`/churches/${organiser.church.id}`}
-            className="text-primary hover:underline"
-          >
+          <TextLink href={`/churches/${organiser.church.id}`}>
             {organiser.church.name}
-          </Link>
+          </TextLink>
         </InfoField>
         <p className="text-sm leading-relaxed whitespace-pre-line">
           {organiser.description}

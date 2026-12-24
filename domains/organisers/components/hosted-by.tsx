@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { TextLink } from "@/components/text-link";
 import type { OrganiserRef } from "@/domains/roles/lib/host-target";
 
 // Who an Event or Series is shown as coming from (see Hosted by in
@@ -13,21 +13,13 @@ export function HostedBy({ church, organiser }: HostedByProps) {
     <span>
       {organiser && (
         <>
-          <Link
-            href={`/organisers/${organiser.id}`}
-            className="text-primary hover:underline"
-          >
+          <TextLink href={`/organisers/${organiser.id}`}>
             {organiser.name}
-          </Link>
+          </TextLink>
           {" · "}
         </>
       )}
-      <Link
-        href={`/churches/${church.id}`}
-        className="text-primary hover:underline"
-      >
-        {church.name}
-      </Link>
+      <TextLink href={`/churches/${church.id}`}>{church.name}</TextLink>
     </span>
   );
 }

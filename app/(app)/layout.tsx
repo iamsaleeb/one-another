@@ -31,8 +31,8 @@ function TopNavFallback() {
       <div className="flex h-14 items-center px-4">
         <Brand />
       </div>
-      <div data-slot="top-nav-search" className="px-4 pt-1 pb-3">
-        <div className="bg-card h-10 w-full rounded-full border" />
+      <div data-slot="top-nav-search" className="px-4 pb-3">
+        <div className="bg-card h-touch w-full rounded-full border" />
       </div>
     </header>
   );

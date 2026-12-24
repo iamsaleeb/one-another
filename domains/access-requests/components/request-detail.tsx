@@ -1,11 +1,12 @@
-import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import type { getAccessRequestById } from "@/domains/access-requests/dal/requests";
 import { ROLE_LABELS } from "@/domains/roles/lib/roles";
+import { PageHeader } from "@/components/page-header";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
+import { Card } from "@/components/ui/card";
+import { getInitials } from "@/lib/utils";
+import { RequestMessage } from "./request-message";
 import { RequestTimeline } from "./request-timeline";
 import { RequestDetailActions } from "./request-detail-actions";
 
@@ -20,69 +21,47 @@ export function RequestDetail({
   backHref,
 }: {
   request: AccessRequestDetail;
+  // The Helpers screen, returned to once the request is dealt with.
   backHref: string;
 }) {
-  const initials = request.requester.name?.slice(0, 2).toUpperCase() ?? "??";
+  const { requester } = request;
   const roleLabel = request.grantedRole && ROLE_LABELS[request.grantedRole];
 
   return (
-    <div className="bg-background min-h-dvh">
-      <div className="flex items-center gap-1 px-4 pt-4 pb-2">
-        <Link
-          href={backHref}
-          className="text-muted-foreground hover:text-foreground"
-          aria-label="Back to helpers"
-          transitionTypes={["nav-back"]}
-        >
-          <ChevronLeft className="size-5" />
-        </Link>
-        <h1 className="text-lg font-semibold">Request detail</h1>
-      </div>
+    <div className="pb-8">
+      <PageHeader title="Request detail" />
 
-      <div className="flex flex-col gap-5 px-4 pt-4">
-        <div className="flex items-center gap-4">
-          <Avatar className="size-16 shrink-0">
-            {request.requester.image && (
-              <AvatarImage
-                src={request.requester.image}
-                alt={request.requester.name ?? ""}
-              />
-            )}
-            <AvatarFallback className="text-lg">{initials}</AvatarFallback>
-          </Avatar>
-          <div className="flex flex-col gap-1">
-            <p className="text-base font-semibold">
-              {request.requester.name ?? "Unknown"}
-            </p>
-            {roleLabel && (
-              <Badge variant="secondary" className="w-fit text-xs">
-                {roleLabel}
-              </Badge>
-            )}
-            <span
-              className="text-muted-foreground text-xs"
-              suppressHydrationWarning
-            >
-              {formatDistanceToNow(request.createdAt, { addSuffix: true })}
-            </span>
-          </div>
-        </div>
-
-        <RequestTimeline
-          status={request.status}
-          createdAt={request.createdAt}
-          reviewedAt={request.reviewedAt}
-        />
-
-        {request.message && (
-          <>
-            <Separator />
-            <div className="bg-muted/50 rounded-lg p-3">
-              <p className="text-muted-foreground mb-1 text-xs">Message</p>
-              <p className="text-sm italic">{request.message}</p>
+      <div className="flex flex-col gap-4 px-4">
+        <Card size="padded">
+          <div className="flex items-center gap-4">
+            <Avatar className="size-16 shrink-0">
+              <AvatarImage src={requester.image ?? ""} alt="" />
+              <AvatarFallback className="text-lg">
+                {getInitials(requester.name)}
+              </AvatarFallback>
+            </Avatar>
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className="font-semibold">{requester.name ?? "Unknown"}</p>
+              {roleLabel && <Badge variant="soft">{roleLabel}</Badge>}
+              <span
+                className="text-muted-foreground text-xs"
+                suppressHydrationWarning
+              >
+                {formatDistanceToNow(request.createdAt, { addSuffix: true })}
+              </span>
             </div>
-          </>
-        )}
+          </div>
+
+          {request.message && <RequestMessage message={request.message} />}
+        </Card>
+
+        <Card size="padded">
+          <RequestTimeline
+            status={request.status}
+            createdAt={request.createdAt}
+            reviewedAt={request.reviewedAt}
+          />
+        </Card>
 
         <RequestDetailActions
           requestId={request.id}

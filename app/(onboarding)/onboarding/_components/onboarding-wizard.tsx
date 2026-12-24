@@ -11,10 +11,8 @@ import {
   useFormContext,
 } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { format, parse } from "date-fns";
-import { CalendarIcon, CircleAlert } from "lucide-react";
+import { CircleAlert } from "lucide-react";
 
-import { cn } from "@/lib/utils";
 import { safeRedirectPath } from "@/lib/app-path";
 import {
   onboardingSchema,
@@ -25,14 +23,14 @@ import { completeOnboardingAction } from "@/domains/profile/actions/onboarding";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
-import { Calendar } from "@/components/ui/calendar";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { DateOfBirthField } from "@/domains/profile/components/date-of-birth-field";
 import { PhotoUploadField } from "@/components/photo-upload-field";
 import { WizardProgress } from "@/app/(app)/(no-nav)/events/create/_components/wizard-progress";
 
@@ -56,6 +54,7 @@ function StepName() {
           <Field data-invalid={fieldState.invalid}>
             <FieldLabel htmlFor={field.name}>Full name</FieldLabel>
             <Input
+              inputSize="lg"
               id={field.name}
               aria-invalid={fieldState.invalid}
               placeholder="Jane Doe"
@@ -106,7 +105,6 @@ function StepPhoto() {
 
 function StepDetails() {
   const form = useFormContext<OnboardingInput>();
-  const [calendarOpen, setCalendarOpen] = useState(false);
 
   return (
     <div className="flex flex-col gap-5">
@@ -122,85 +120,26 @@ function StepDetails() {
               </span>
             </FieldLabel>
             <Input
+              inputSize="lg"
               id={field.name}
               aria-invalid={fieldState.invalid}
               type="tel"
               placeholder="+61 491 570 006"
               {...field}
             />
-            <p className="text-muted-foreground text-xs">
+            <FieldDescription className="text-xs">
               Only shared with those running an event when you register for it.
-            </p>
+            </FieldDescription>
             <FieldError errors={[fieldState.error]} />
           </Field>
         )}
       />
 
-      <Controller
-        control={form.control}
-        name="dateOfBirth"
-        render={({ field, fieldState }) => (
-          <Field data-invalid={fieldState.invalid}>
-            <FieldLabel htmlFor={field.name}>
-              Date of birth{" "}
-              <span className="text-muted-foreground font-normal">
-                (optional)
-              </span>
-            </FieldLabel>
-            <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  id={field.name}
-                  aria-invalid={fieldState.invalid}
-                  type="button"
-                  variant="outline"
-                  className={cn(
-                    "w-full justify-start text-left font-normal",
-                    !field.value && "text-muted-foreground"
-                  )}
-                >
-                  <CalendarIcon className="mr-2 size-4 opacity-70" />
-                  {field.value
-                    ? format(
-                        parse(field.value, "yyyy-MM-dd", new Date()),
-                        "d MMMM yyyy"
-                      )
-                    : "Select date"}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
-                <Calendar
-                  mode="single"
-                  captionLayout="dropdown-years"
-                  selected={
-                    field.value
-                      ? parse(field.value, "yyyy-MM-dd", new Date())
-                      : undefined
-                  }
-                  onSelect={(date) => {
-                    field.onChange(
-                      date ? format(date, "yyyy-MM-dd") : undefined
-                    );
-                    setCalendarOpen(false);
-                  }}
-                  disabled={(date) => date > new Date()}
-                  startMonth={new Date(1920, 0)}
-                  endMonth={new Date()}
-                  defaultMonth={
-                    field.value
-                      ? parse(field.value, "yyyy-MM-dd", new Date())
-                      : new Date(new Date().getFullYear() - 25, 0)
-                  }
-                />
-              </PopoverContent>
-            </Popover>
-            <p className="text-muted-foreground text-xs">
-              Helps us show you age-appropriate events.
-            </p>
-            <FieldError errors={[fieldState.error]} />
-          </Field>
-        )}
-      />
+      <DateOfBirthField size="lg">
+        <FieldDescription className="text-xs">
+          Helps us show you age-appropriate events.
+        </FieldDescription>
+      </DateOfBirthField>
     </div>
   );
 }
@@ -317,6 +256,7 @@ export function OnboardingWizard({ callbackUrl }: { callbackUrl?: string }) {
                 type="button"
                 variant="outline"
                 onClick={handleBack}
+                size="lg"
                 className="flex-1"
               >
                 Back
@@ -327,6 +267,7 @@ export function OnboardingWizard({ callbackUrl }: { callbackUrl?: string }) {
                 type="button"
                 onClick={handleNext}
                 disabled={isAdvancing}
+                size="lg"
                 className="flex-1"
               >
                 {isAdvancing && <Spinner />}
@@ -337,6 +278,7 @@ export function OnboardingWizard({ callbackUrl }: { callbackUrl?: string }) {
                 type="button"
                 onClick={handleSubmit}
                 disabled={isSubmitting}
+                size="lg"
                 className="flex-1"
               >
                 {isSubmitting && <Spinner />}

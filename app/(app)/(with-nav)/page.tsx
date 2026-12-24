@@ -1,4 +1,6 @@
 import { Church, SearchX } from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
 import { LinkRow } from "@/components/link-row";
 import { ListCard } from "@/components/list-card";
@@ -94,7 +96,12 @@ export default async function Home({
             <EmptyState
               icon={<SearchX />}
               title="No results found"
-              description="Try adjusting your filters"
+              description="Try other words or fewer filters."
+              action={
+                <Button asChild variant="outline">
+                  <Link href="/">Clear search</Link>
+                </Button>
+              }
             />
           ) : (
             <>

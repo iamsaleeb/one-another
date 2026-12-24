@@ -17,7 +17,11 @@ export default async function ManageChurchesPage() {
       <PageHeader title="My Churches" />
       <div className="flex flex-col gap-4 px-4 pb-6">
         {churches.length === 0 ? (
-          <EmptyState icon={<Church />} title="You don't run any Church" />
+          <EmptyState
+            icon={<Church />}
+            title="You don't run any Church"
+            description="Church admins can add you to their team."
+          />
         ) : (
           churches.map((church) => (
             <ChurchTeamCard key={church.id} church={church} />

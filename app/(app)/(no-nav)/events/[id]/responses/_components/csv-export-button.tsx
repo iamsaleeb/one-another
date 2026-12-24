@@ -60,7 +60,7 @@ export function CsvExportButton({
 
   return (
     <Button variant="outline" size="sm" onClick={handleExport}>
-      <Download className="mr-1.5 size-4" />
+      <Download />
       Export CSV
     </Button>
   );

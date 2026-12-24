@@ -175,3 +175,25 @@ describe("TopNav — screens under the Manage hub", () => {
     expect(screen.queryByText("1Another")).not.toBeInTheDocument();
   });
 });
+
+describe("TopNav — what each screen gets", () => {
+  it.each([
+    ["/", true],
+    ["/churches", true],
+    ["/my-events", false],
+    ["/inbox", false],
+    ["/manage", false],
+  ])("on %s, search shown is %s", (pathname, shown) => {
+    setupNavMocks({ pathname });
+    render(<TopNav />);
+    expect(!!screen.queryByPlaceholderText(/search events/i)).toBe(shown);
+  });
+
+  it("shows its actions beside the profile, but not beside a back arrow", () => {
+    const { rerender } = render(<TopNav actions={<button>Create</button>} />);
+    expect(screen.getByText("Create")).toBeInTheDocument();
+    setupNavMocks({ pathname: "/events/evt-1", params: { id: "evt-1" } });
+    rerender(<TopNav actions={<button>Create</button>} />);
+    expect(screen.queryByText("Create")).not.toBeInTheDocument();
+  });
+});

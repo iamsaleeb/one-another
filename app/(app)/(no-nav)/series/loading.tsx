@@ -1,13 +1,9 @@
-import { Skeleton } from "@/components/ui/skeleton";
+import { EventListSkeleton } from "@/domains/events/components/event-card";
 
-export default function SeriesLoading() {
+export default function SeriesListLoading() {
   return (
-    <div className="flex flex-col">
-      <div className="flex flex-col gap-3 px-4 py-2">
-        <Skeleton className="h-24 w-full rounded-2xl" />
-        <Skeleton className="h-24 w-full rounded-2xl" />
-        <Skeleton className="h-24 w-full rounded-2xl" />
-      </div>
+    <div className="px-4 py-2">
+      <EventListSkeleton cards={3} />
     </div>
   );
 }

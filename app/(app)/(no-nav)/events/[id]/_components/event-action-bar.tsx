@@ -6,6 +6,7 @@ import { ChevronDown, Users } from "lucide-react";
 import { SlidingNumber } from "@animate-ui/react/primitives/texts/sliding-number";
 import { Check } from "@/components/animate-ui/icons/check";
 import { toast } from "sonner";
+import { FloatingBar, FloatingBarInfo } from "@/components/floating-bar";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
@@ -172,8 +173,6 @@ export function EventActionBar({
       <SlidingNumber number={spotsLeft} initiallyStable /> / {capacity} spots
     </>
   );
-  const infoValueColor =
-    showCapacity && isFull ? "text-destructive" : "text-foreground";
 
   const canAct = !isCancelled && !isDraft && !isEnded;
   // A cancelled Event can still be left, but not joined or changed.
@@ -300,42 +299,40 @@ export function EventActionBar({
 
   return (
     <>
-      <div className="pb-safe bg-card fixed right-0 bottom-0 left-0 z-10 shadow-[0px_-2px_31px_0px_#0000001A]">
-        <div className="flex items-center justify-between gap-4 px-4 py-4">
-          <div className="flex flex-col gap-0.5">
-            <p className="text-muted-foreground text-xs">{infoLabel}</p>
-            <p className={`text-base font-bold ${infoValueColor}`}>
-              {infoValue}
-            </p>
-            {showCapacity && price && (
-              <p className="text-muted-foreground text-xs">{formattedPrice}</p>
-            )}
-          </div>
+      <FloatingBar>
+        <FloatingBarInfo
+          label={infoLabel}
+          note={showCapacity && price && formattedPrice}
+        >
+          <span
+            className={showCapacity && isFull ? "text-destructive" : undefined}
+          >
+            {infoValue}
+          </span>
+        </FloatingBarInfo>
 
-          <div className="flex items-center gap-2">
-            {attendees !== undefined && requiresRegistration && (
-              <Button
-                variant="outline"
-                size="icon"
-                aria-label="View attendees"
-                className="size-9 shrink-0"
-                onClick={() => setAttendeesDrawerOpen(true)}
-              >
-                <Users className="size-4" />
-              </Button>
-            )}
+        <div className="flex items-center gap-2">
+          {attendees !== undefined && requiresRegistration && (
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="View attendees"
+              onClick={() => setAttendeesDrawerOpen(true)}
+            >
+              <Users />
+            </Button>
+          )}
 
-            {!isCancelled && !isDraft && isEnded && (
-              <Button variant="outline" disabled>
-                Event ended
-              </Button>
-            )}
+          {!isCancelled && !isDraft && isEnded && (
+            <Button variant="outline" disabled>
+              Event ended
+            </Button>
+          )}
 
-            {canAct && action}
-            {canOnlyLeave && registerButton}
-          </div>
+          {canAct && action}
+          {canOnlyLeave && registerButton}
         </div>
-      </div>
+      </FloatingBar>
 
       {requiresRegistration && (
         <RegistrationDrawer

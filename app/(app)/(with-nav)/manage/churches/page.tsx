@@ -1,11 +1,6 @@
 import { Church } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
-import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { EmptyState } from "@/components/empty-state";
 import { getChurchesWithTeams } from "@/domains/churches/actions/data";
 import { getChurchTargets, requireSignedIn } from "@/domains/roles";
 import { ChurchTeamCard } from "./_components/church-team-card";
@@ -22,14 +17,7 @@ export default async function ManageChurchesPage() {
       <PageHeader title="My Churches" />
       <div className="flex flex-col gap-4 px-4 pb-6">
         {churches.length === 0 ? (
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <Church />
-              </EmptyMedia>
-              <EmptyTitle>You don&apos;t run any Church</EmptyTitle>
-            </EmptyHeader>
-          </Empty>
+          <EmptyState icon={<Church />} title="You don't run any Church" />
         ) : (
           churches.map((church) => (
             <ChurchTeamCard key={church.id} church={church} />

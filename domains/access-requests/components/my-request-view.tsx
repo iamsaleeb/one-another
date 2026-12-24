@@ -126,8 +126,7 @@ export function MyRequestView({
 
       {status === "PENDING" && (
         <Button
-          variant="outline"
-          className="border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive"
+          variant="destructive-outline"
           onClick={handleCancel}
           disabled={isPending}
         >

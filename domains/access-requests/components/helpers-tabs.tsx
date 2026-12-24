@@ -2,7 +2,7 @@
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { EmptyState } from "@/components/empty-state";
 import { HelperSummaryRow } from "./helper-summary-row";
 import type { AccessRequestStatus, GrantRole } from "@prisma/client";
 
@@ -54,11 +54,7 @@ export function HelpersTabs({
       <TabsContent value="requests">
         <div className="py-2">
           {pendingRequests.length === 0 ? (
-            <Empty>
-              <EmptyHeader>
-                <EmptyTitle>No pending requests</EmptyTitle>
-              </EmptyHeader>
-            </Empty>
+            <EmptyState title="No pending requests" />
           ) : (
             pendingRequests.map((req) => (
               <HelperSummaryRow
@@ -78,11 +74,7 @@ export function HelpersTabs({
       <TabsContent value="members">
         <div className="py-2">
           {members.length === 0 ? (
-            <Empty>
-              <EmptyHeader>
-                <EmptyTitle>No one approved yet</EmptyTitle>
-              </EmptyHeader>
-            </Empty>
+            <EmptyState title="No one approved yet" />
           ) : (
             members.map((req) => (
               <HelperSummaryRow
@@ -102,11 +94,7 @@ export function HelpersTabs({
       <TabsContent value="history">
         <div className="py-2">
           {history.length === 0 ? (
-            <Empty>
-              <EmptyHeader>
-                <EmptyTitle>No history yet</EmptyTitle>
-              </EmptyHeader>
-            </Empty>
+            <EmptyState title="No history yet" />
           ) : (
             history.map((req) => (
               <HelperSummaryRow

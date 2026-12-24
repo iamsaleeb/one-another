@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
+import { Brand } from "@/components/brand";
 
 export default function LegalLayout({
   children,
@@ -17,7 +18,7 @@ export default function LegalLayout({
             <ChevronLeft className="h-4 w-4" />
             Back
           </Link>
-          <span className="text-primary ml-4 font-semibold">1Another</span>
+          <Brand size="sm" className="ml-4" />
         </div>
       </header>
       <main className="pb-safe mx-auto max-w-2xl px-4 py-8">{children}</main>

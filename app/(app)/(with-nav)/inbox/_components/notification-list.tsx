@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Fragment,
   useEffect,
   useEffectEvent,
   useOptimistic,
@@ -17,15 +16,8 @@ import {
   loadMoreNotificationsAction,
 } from "@/domains/notifications/actions/notifications";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
-import { ItemGroup, ItemSeparator } from "@/components/ui/item";
+import { EmptyState } from "@/components/empty-state";
+import { ListCard } from "@/components/list-card";
 import { Spinner } from "@/components/ui/spinner";
 import { TabsContent } from "@/components/ui/tabs";
 import type {
@@ -94,30 +86,21 @@ export function NotificationList({
   function renderPanel(displayed: InboxNotification[], emptyTitle: string) {
     if (displayed.length === 0) {
       return (
-        <Empty>
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <Bell animateOnView />
-            </EmptyMedia>
-            <EmptyTitle>{emptyTitle}</EmptyTitle>
-            <EmptyDescription>You&apos;re all caught up</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+        <EmptyState
+          icon={<Bell animateOnView />}
+          title={emptyTitle}
+          description="You're all caught up"
+        />
       );
     }
 
     return (
       <div className="flex flex-col gap-4 px-4 pb-6">
-        <Card className="gap-0 overflow-hidden py-0">
-          <ItemGroup>
-            {displayed.map((n, i) => (
-              <Fragment key={n.id}>
-                {i > 0 && <ItemSeparator />}
-                <NotificationItem notification={n} />
-              </Fragment>
-            ))}
-          </ItemGroup>
-        </Card>
+        <ListCard>
+          {displayed.map((n) => (
+            <NotificationItem key={n.id} notification={n} />
+          ))}
+        </ListCard>
         {nextCursor && (
           <Button
             variant="outline"

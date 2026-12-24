@@ -2,6 +2,7 @@
 
 import { Card } from "@/components/ui/card";
 import { useState, useEffect, useRef } from "react";
+import { AutoHeight } from "@animate-ui/react/primitives/effects/auto-height";
 import {
   FormProvider,
   useForm,
@@ -447,30 +448,32 @@ export function EventWizard({
         )}
       </div>
 
-      <Card className="gap-0 p-5">
-        <FormProvider {...form}>
-          <form className="flex flex-col gap-5">
-            {renderStep()}
+      <Card size="flush">
+        <AutoHeight>
+          <FormProvider {...form}>
+            <form className="flex flex-col gap-5 p-5">
+              {renderStep()}
 
-            {!isReviewStep && (
-              <div className="flex gap-2 pt-2">
-                {currentStep > 0 && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={handleBack}
-                    className="flex-1"
-                  >
-                    Back
+              {!isReviewStep && (
+                <div className="flex gap-2 pt-2">
+                  {currentStep > 0 && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleBack}
+                      className="flex-1"
+                    >
+                      Back
+                    </Button>
+                  )}
+                  <Button type="button" onClick={handleNext} className="flex-1">
+                    Next
                   </Button>
-                )}
-                <Button type="button" onClick={handleNext} className="flex-1">
-                  Next
-                </Button>
-              </div>
-            )}
-          </form>
-        </FormProvider>
+                </div>
+              )}
+            </form>
+          </FormProvider>
+        </AutoHeight>
       </Card>
     </div>
   );

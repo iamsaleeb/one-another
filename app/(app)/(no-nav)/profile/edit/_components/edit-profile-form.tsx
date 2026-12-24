@@ -71,7 +71,7 @@ export function EditProfileForm({ defaultValues }: EditProfileFormProps) {
         onSubmit={form.handleSubmit(onSubmit)}
         className="flex flex-col gap-4"
       >
-        <Card className="gap-5 p-5">
+        <Card size="padded">
           {/* Photo */}
           <Controller
             control={form.control}

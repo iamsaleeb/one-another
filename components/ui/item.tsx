@@ -12,6 +12,9 @@ const itemGroupVariants = cva("group/item-group flex flex-col", {
       none: "",
       // Separate rows, such as outlined Items in a list.
       sm: "gap-2",
+      // Rows split by a line, for a flush Card (see ListCard).
+      divided:
+        "*:not-last:border-b *:not-last:border-b-border **:data-[slot=item]:rounded-none",
     },
   },
   defaultVariants: {
@@ -97,6 +100,10 @@ const itemMediaVariants = cva(
       variant: {
         default: "bg-transparent",
         icon: "size-8 rounded-sm border bg-muted [&_svg:not([class*='size-'])]:size-4",
+        // An icon in the nearest `tone-*` accent, or the brand's.
+        tone: "size-8 rounded-full bg-tone-soft text-tone [&_svg:not([class*='size-'])]:size-4",
+        destructive:
+          "size-8 rounded-full bg-destructive/10 text-destructive [&_svg:not([class*='size-'])]:size-4",
         image:
           "size-10 overflow-hidden rounded-sm [&_img]:size-full [&_img]:object-cover",
       },

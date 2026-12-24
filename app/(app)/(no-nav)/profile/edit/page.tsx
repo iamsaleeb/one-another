@@ -30,7 +30,7 @@ export default async function EditProfilePage() {
   return (
     <div className="bg-background">
       <PageHeader title="Edit Profile" />
-      <div className="flex flex-col gap-4 px-4 pt-2 pb-28">
+      <div className="flex flex-col gap-4 px-4 pt-2 pb-8">
         <EditProfileForm defaultValues={defaultValues} />
       </div>
     </div>

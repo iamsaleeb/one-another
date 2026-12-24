@@ -2,125 +2,111 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/* One theme, light (ADR 0005). shadcn components arrive with `dark:` classes;
+   theme.test.ts fails until they are removed. Without this line, any that slip
+   through would follow the phone's dark mode. */
+@custom-variant dark (&:is([data-theme="none"] *));
 
 @theme inline {
-  --shadow-card: 4px 4px 10px 0px #e8e8e866;
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-success: var(--success);
   --color-warning: var(--warning);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-tone: var(--tone);
+  --color-tone-soft: var(--tone-soft);
+
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   --radius-2xl: calc(var(--radius) + 8px);
   --radius-3xl: calc(var(--radius) + 12px);
-  --radius-4xl: calc(var(--radius) + 16px);
+
+  --shadow-card: var(--elevation-card);
+  --shadow-floating: var(--elevation-floating);
 }
 
+/* The app's look. Change a value here, not on a screen. The brand colour is
+   also in public/offline.html, which can't read this file. */
 :root {
-  --radius: 0.65rem;
-  --background: #fafafa;
-  --foreground: oklch(0.141 0.005 285.823);
+  color-scheme: light;
+
+  --radius: 0.75rem;
+
+  /* Neutrals lean warm, so the teal doesn't feel clinical. */
+  --background: oklch(0.985 0.004 85);
+  --foreground: oklch(0.205 0.008 75);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.141 0.005 285.823);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.141 0.005 285.823);
-  --primary: oklch(0.52 0.218 41.116);
-  --primary-foreground: oklch(0.98 0.016 73.684);
-  --secondary: oklch(0.967 0.001 286.375);
-  --secondary-foreground: oklch(0.21 0.006 285.885);
-  --muted: oklch(0.967 0.001 286.375);
-  --muted-foreground: oklch(0.48 0.016 285.938);
-  --accent: oklch(0.967 0.001 286.375);
-  --accent-foreground: oklch(0.21 0.006 285.885);
-  --destructive: oklch(0.5 0.245 27.325);
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.511 0.086 186.4); /* #0f766e */
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.958 0.006 85);
+  --secondary-foreground: oklch(0.27 0.01 75);
+  --muted: var(--secondary);
+  --muted-foreground: oklch(0.48 0.012 75);
+  --accent: var(--secondary);
+  --accent-foreground: var(--secondary-foreground);
+  --destructive: oklch(0.5 0.2 27.325);
   --success: oklch(0.527 0.154 150.069);
   --warning: oklch(0.555 0.163 48.998);
-  --border: oklch(0.92 0.004 286.32);
-  --input: oklch(0.92 0.004 286.32);
-  --ring: oklch(0.75 0.183 55.934);
-  --chart-1: oklch(0.837 0.128 66.29);
-  --chart-2: oklch(0.705 0.213 47.604);
-  --chart-3: oklch(0.646 0.222 41.116);
-  --chart-4: oklch(0.553 0.195 38.402);
-  --chart-5: oklch(0.47 0.157 37.304);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.141 0.005 285.823);
-  --sidebar-primary: oklch(0.52 0.218 41.116);
-  --sidebar-primary-foreground: oklch(0.98 0.016 73.684);
-  --sidebar-accent: oklch(0.967 0.001 286.375);
-  --sidebar-accent-foreground: oklch(0.21 0.006 285.885);
-  --sidebar-border: oklch(0.92 0.004 286.32);
-  --sidebar-ring: oklch(0.75 0.183 55.934);
+  --border: oklch(0.915 0.007 85);
+  --input: var(--border);
+  --ring: oklch(0.7 0.1 186.4);
+
+  --elevation-card:
+    0 1px 2px oklch(0.205 0.008 75 / 4%), 0 4px 16px oklch(0.205 0.008 75 / 5%);
+  --elevation-floating:
+    0 2px 6px oklch(0.205 0.008 75 / 6%), 0 8px 28px oklch(0.205 0.008 75 / 14%);
+
+  /* The accent of whatever is being shown: the brand's, unless a `tone-*`
+     class on it or around it says otherwise. Read with `text-tone` and
+     `bg-tone-soft`. */
+  --tone: var(--primary);
+  --tone-soft: color-mix(in oklab, var(--primary) 10%, var(--card));
 }
 
-.dark {
-  --background: oklch(0.141 0.005 285.823);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.21 0.006 285.885);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.21 0.006 285.885);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.705 0.213 47.604);
-  --primary-foreground: oklch(0.98 0.016 73.684);
-  --secondary: oklch(0.274 0.006 286.033);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.274 0.006 286.033);
-  --muted-foreground: oklch(0.705 0.015 286.067);
-  --accent: oklch(0.274 0.006 286.033);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --success: oklch(0.792 0.209 151.711);
-  --warning: oklch(0.828 0.189 84.429);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.408 0.123 38.172);
-  --chart-1: oklch(0.837 0.128 66.29);
-  --chart-2: oklch(0.705 0.213 47.604);
-  --chart-3: oklch(0.646 0.222 41.116);
-  --chart-4: oklch(0.553 0.195 38.402);
-  --chart-5: oklch(0.47 0.157 37.304);
-  --sidebar: oklch(0.21 0.006 285.885);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.705 0.213 47.604);
-  --sidebar-primary-foreground: oklch(0.98 0.016 73.684);
-  --sidebar-accent: oklch(0.274 0.006 286.033);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.408 0.123 38.172);
+/* Tones, chosen by name through lib/tones.ts. Red is left out: it means
+   cancelled, deleted or unread. */
+@utility tone-violet {
+  --tone: var(--color-violet-700);
+  --tone-soft: var(--color-violet-100);
+}
+@utility tone-blue {
+  --tone: var(--color-blue-700);
+  --tone-soft: var(--color-blue-100);
+}
+@utility tone-pink {
+  --tone: var(--color-pink-700);
+  --tone-soft: var(--color-pink-100);
+}
+@utility tone-orange {
+  --tone: var(--color-orange-700);
+  --tone-soft: var(--color-orange-100);
+}
+@utility tone-gold {
+  --tone: var(--color-yellow-800);
+  --tone-soft: var(--color-yellow-100);
 }
 
 @utility pt-safe {
@@ -139,9 +125,31 @@
   padding-right: env(safe-area-inset-right, 0px);
 }
 
-/* Main content padding when a fixed bottom nav (h-16 = 4rem) is present */
-@utility pb-nav {
-  padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+/* The bars that float over the bottom of a screen: the tab bar, and the action
+   bar of an Event or Series. */
+:root {
+  --floating-bar-height: 4rem;
+  --floating-bar-gap: max(0.75rem, env(safe-area-inset-bottom, 0px));
+}
+@utility floating-bar {
+  position: fixed;
+  right: max(0.75rem, env(safe-area-inset-right, 0px));
+  bottom: var(--floating-bar-gap);
+  left: max(0.75rem, env(safe-area-inset-left, 0px));
+  margin-inline: auto;
+  max-width: 32rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-3xl);
+  background-color: color-mix(in oklab, var(--card) 88%, transparent);
+  box-shadow: var(--elevation-floating);
+  backdrop-filter: blur(16px) saturate(1.6);
+}
+
+/* Room under a screen's content for the bar floating over it */
+@utility pb-floating-bar {
+  padding-bottom: calc(
+    var(--floating-bar-height) + var(--floating-bar-gap) + 1.5rem
+  );
 }
 
 /* Padding-bottom that combines a 1rem base with safe area (for drawer footers etc.) */
@@ -155,17 +163,12 @@
   --top-nav-height: calc(3.5rem + env(safe-area-inset-top, 0px));
 }
 :root:has([data-slot="top-nav-search"]) {
-  --top-nav-height: calc(7.3125rem + env(safe-area-inset-top, 0px));
+  --top-nav-height: calc(7rem + env(safe-area-inset-top, 0px));
 }
 
 /* Sticks right under the top bar */
 @utility top-nav-offset {
   top: var(--top-nav-height);
-}
-
-/* Bottom position above the bottom nav (4rem) + 1rem gap + safe area */
-@utility bottom-nav-fab {
-  bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
 }
 
 @layer base {
@@ -203,10 +206,6 @@
   view-transition-name: bottom-nav;
 }
 
-@utility vt-fab {
-  view-transition-name: fab;
-}
-
 [data-sonner-toaster] {
   view-transition-name: toaster;
 }
@@ -217,8 +216,7 @@
 }
 
 ::view-transition-group(top-nav),
-::view-transition-group(bottom-nav),
-::view-transition-group(fab) {
+::view-transition-group(bottom-nav) {
   z-index: 10;
   animation: none;
 }
@@ -229,13 +227,11 @@
 
 /* The new bar shows at once, instead of both during a crossfade. */
 ::view-transition-old(top-nav),
-::view-transition-old(bottom-nav),
-::view-transition-old(fab) {
+::view-transition-old(bottom-nav) {
   display: none;
 }
 
 ::view-transition-new(top-nav),
-::view-transition-new(bottom-nav),
-::view-transition-new(fab) {
+::view-transition-new(bottom-nav) {
   animation: none;
 }

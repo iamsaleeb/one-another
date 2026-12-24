@@ -12,32 +12,43 @@ import {
 } from "@/components/ui/item";
 import { getInitials } from "@/lib/utils";
 
-interface ManageLinkProps {
+interface LinkRowProps {
   href: string;
   title: string;
-  description: string;
-  /** An `ItemMedia`, such as an icon. */
-  media?: React.ReactNode;
+  description?: string;
+  /** An icon element, shown before the title. */
+  icon?: React.ReactNode;
   /** A person or group's photo, or their initials without one. */
   avatar?: { src: string | null; name: string };
   /** A count or short status, shown as a badge. */
   badge?: React.ReactNode;
+  /** Red, for a row that leads to deleting something. */
+  destructive?: boolean;
 }
 
-// One tappable row of the Manage hub and the lists under it.
-export function ManageLink({
+// One tappable row that opens a screen. Goes in a ListCard.
+export function LinkRow({
   href,
   title,
   description,
-  media,
+  icon,
   avatar,
   badge,
-}: ManageLinkProps) {
+  destructive = false,
+}: LinkRowProps) {
   return (
     <div role="listitem">
-      <Item asChild variant="outline">
+      <Item
+        asChild
+        size="sm"
+        className={destructive ? "text-destructive" : undefined}
+      >
         <Link href={href}>
-          {media}
+          {icon && (
+            <ItemMedia variant={destructive ? "destructive" : "tone"}>
+              {icon}
+            </ItemMedia>
+          )}
           {avatar && (
             <ItemMedia>
               <Avatar size="lg">
@@ -48,7 +59,7 @@ export function ManageLink({
           )}
           <ItemContent>
             <ItemTitle variant="truncate">{title}</ItemTitle>
-            <ItemDescription>{description}</ItemDescription>
+            {description && <ItemDescription>{description}</ItemDescription>}
           </ItemContent>
           <ItemActions>
             {badge !== undefined && <Badge variant="soft">{badge}</Badge>}

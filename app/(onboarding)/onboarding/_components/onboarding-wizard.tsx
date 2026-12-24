@@ -1,6 +1,6 @@
 "use client";
 
-import { Card } from "@/components/ui/card";
+import { Brand } from "@/components/brand";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -283,8 +283,10 @@ export function OnboardingWizard({ callbackUrl }: { callbackUrl?: string }) {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6 px-4 pt-10 pb-10">
       <div className="flex flex-col gap-1 text-center">
-        <span className="text-primary text-2xl font-bold">1Another</span>
-        <h1 className="mt-2 text-xl font-bold">Complete your profile</h1>
+        <Brand />
+        <h1 className="text-2xl font-bold tracking-tight">
+          Complete your profile
+        </h1>
       </div>
 
       <WizardProgress
@@ -298,7 +300,7 @@ export function OnboardingWizard({ callbackUrl }: { callbackUrl?: string }) {
           className="flex flex-col gap-5"
           onSubmit={(e) => e.preventDefault()}
         >
-          <Card className="gap-0 p-5">{renderStep()}</Card>
+          {renderStep()}
 
           {form.formState.errors.root && (
             <Alert variant="destructive">

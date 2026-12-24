@@ -35,9 +35,14 @@ const config: CapacitorConfig = {
       }
     : undefined,
   plugins: {
-    // app/layout.tsx sets `viewport-fit=cover`; saying so up front saves
-    // Android a layout jump on launch, before it has read the page.
-    SystemBars: { initialViewportFitValueHint: "cover" },
+    SystemBars: {
+      // app/layout.tsx sets `viewport-fit=cover`; saying so up front saves
+      // Android a layout jump on launch, before it has read the page.
+      initialViewportFitValueHint: "cover",
+      // Dark text and icons for the app's light bars, whatever the phone's
+      // own theme.
+      style: "LIGHT",
+    },
   },
 };
 

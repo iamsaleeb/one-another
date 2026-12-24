@@ -29,7 +29,7 @@ export function InboxTabs({
       onValueChange={(value) => {
         if (isInboxFilter(value)) setActive(value);
       }}
-      className="gap-5 pt-2"
+      className="gap-3"
     >
       <TabsBar>
         <TabsList>

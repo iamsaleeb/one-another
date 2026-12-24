@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function DeleteAccountPage() {
   return (
     <div className="bg-background">
-      <div className="flex flex-col gap-4 px-4 pt-6 pb-28">
+      <div className="flex flex-col gap-4 px-4 pt-6 pb-8">
         {/* Header */}
         <div className="flex flex-col items-center gap-3 py-4">
           <div className="bg-destructive/10 flex h-12 w-12 items-center justify-center rounded-full">

@@ -100,7 +100,7 @@ export function NotificationSettings({ types, preferences }: Props) {
 
     return (
       <Collapsible key={key} open={pref.enabled} asChild>
-        <Card className="gap-0 overflow-hidden py-0">
+        <div>
           <Field orientation="horizontal" className="items-start px-4 py-3">
             <FieldContent className="gap-0.5">
               <FieldLabel htmlFor={`notify-${key}`}>{typeDef.label}</FieldLabel>
@@ -153,7 +153,7 @@ export function NotificationSettings({ types, preferences }: Props) {
               </Field>
             </CollapsibleContent>
           )}
-        </Card>
+        </div>
       </Collapsible>
     );
   }
@@ -165,9 +165,13 @@ export function NotificationSettings({ types, preferences }: Props) {
         if (inGroup.length === 0) return null;
 
         return (
-          <FieldSet key={group.key} className="gap-3">
-            <FieldLegend>{group.label}</FieldLegend>
-            {inGroup.map(renderType)}
+          <FieldSet key={group.key} className="gap-0">
+            <FieldLegend variant="overline" className="px-1">
+              {group.label}
+            </FieldLegend>
+            <Card size="flush" className="divide-y">
+              {inGroup.map(renderType)}
+            </Card>
           </FieldSet>
         );
       })}

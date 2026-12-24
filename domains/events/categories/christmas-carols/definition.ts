@@ -33,11 +33,7 @@ const draftDetails = z.object({
 export const christmasCarols = defineCategory({
   id: "CHRISTMAS_CAROLS",
   label: "Christmas Carols",
-  colors: {
-    bg: "bg-red-100",
-    text: "text-red-700",
-    on: "data-[state=on]:bg-red-100 data-[state=on]:text-red-700",
-  },
+  tone: "gold",
   season: { from: "12-01", to: "12-26" },
   // Registration is left to whoever creates each Event.
   details: {

@@ -8,6 +8,7 @@ import {
   BottomNavigationHighlight,
   BottomNavigationHighlightItem,
   BottomNavigationItem,
+  BottomNavigationLabel,
 } from "@animate-ui/react/primitives/bottom-navigation";
 import { Bell } from "@/components/animate-ui/icons/bell";
 import { CalendarDays } from "@/components/animate-ui/icons/calendar-days";
@@ -85,23 +86,23 @@ export function BottomNav({
     <BottomNavigation
       value={active ?? ""}
       aria-label="Main"
-      className="pb-safe bg-card vt-bottom-nav fixed right-0 bottom-0 left-0 z-50 shadow-[0px_-2px_31px_0px_#0000001A]"
+      // Shrinks to its icons on the way down a list; scrolling up, a tap or
+      // the keyboard brings the names back.
+      scrollBehavior="minimize"
+      className="floating-bar vt-bottom-nav z-50"
     >
       <BottomNavigationHighlight
         // Placed within the bar. The default mode works from the position on
         // the page, so going back to a scrolled screen sends it flying.
         mode="parent"
-        className="bg-primary/10 rounded-xl"
+        className="bg-tone-soft rounded-2xl"
       >
-        <ul className="flex h-16 items-stretch px-2">
+        <ul className="flex items-stretch p-1.5">
           {tabs.map(({ label, href, icon: Icon }) => {
             const dot = dots[href];
             return (
               <li key={href} className="flex flex-1">
-                <BottomNavigationHighlightItem
-                  value={href}
-                  className="mx-1 my-1.5 flex-1"
-                >
+                <BottomNavigationHighlightItem value={href} className="flex-1">
                   <BottomNavigationItem asChild value={href}>
                     <Link
                       href={href}
@@ -111,8 +112,8 @@ export function BottomNav({
                       onNavigate={() => setTapped(href)}
                       aria-label={dot ? `${label}, ${dot}` : undefined}
                       className={cn(
-                        // The highlight is inset; `after` keeps the whole tab tappable.
-                        "flex h-full w-full flex-col items-center justify-center gap-1 text-xs font-medium transition-colors after:absolute after:-inset-x-1 after:-inset-y-1.5",
+                        // `after` reaches the bar's edges, so all of it is tappable.
+                        "flex w-full flex-col items-center justify-center py-2 text-xs font-medium transition-colors after:absolute after:inset-x-0 after:-inset-y-1.5",
                         active === href
                           ? "text-primary"
                           : "text-muted-foreground"
@@ -124,7 +125,9 @@ export function BottomNav({
                           <span className="bg-destructive absolute -top-0.5 -right-0.5 size-2 rounded-full" />
                         )}
                       </div>
-                      <span>{label}</span>
+                      <BottomNavigationLabel className="pt-1 leading-none">
+                        {label}
+                      </BottomNavigationLabel>
                     </Link>
                   </BottomNavigationItem>
                 </BottomNavigationHighlightItem>

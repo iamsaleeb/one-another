@@ -3,12 +3,8 @@
 import { useState, useEffect, useRef, useTransition } from "react";
 import { CalendarDays } from "lucide-react";
 import { EventCard, EventCardSkeleton } from "./event-card";
-import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { SectionHeading } from "@/components/section-heading";
+import { EmptyState } from "@/components/empty-state";
 import type { EventCardItem, LoadMoreFn } from "@/lib/types/pagination";
 
 interface InfiniteEventListProps {
@@ -17,6 +13,8 @@ interface InfiniteEventListProps {
   loadMore: LoadMoreFn;
   title?: string;
   emptyMessage?: string;
+  // What to do about it, such as a Button.
+  emptyAction?: React.ReactNode;
 }
 
 export function InfiniteEventList({
@@ -25,6 +23,7 @@ export function InfiniteEventList({
   loadMore,
   title,
   emptyMessage = "No events",
+  emptyAction,
 }: InfiniteEventListProps) {
   const [extraItems, setExtraItems] = useState<EventCardItem[]>([]);
   const [cursor, setCursor] = useState(initialCursor);
@@ -76,20 +75,17 @@ export function InfiniteEventList({
 
   if (items.length === 0 && !cursor) {
     return (
-      <Empty>
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <CalendarDays />
-          </EmptyMedia>
-          <EmptyTitle>{emptyMessage}</EmptyTitle>
-        </EmptyHeader>
-      </Empty>
+      <EmptyState
+        icon={<CalendarDays />}
+        title={emptyMessage}
+        action={emptyAction}
+      />
     );
   }
 
   return (
     <section className="flex flex-col gap-3">
-      {title && <h2 className="text-base font-semibold">{title}</h2>}
+      {title && <SectionHeading>{title}</SectionHeading>}
       {items.map((item, index) => (
         <EventCard
           key={item.id}

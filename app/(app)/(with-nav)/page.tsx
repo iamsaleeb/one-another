@@ -1,13 +1,8 @@
-import Link from "next/link";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
-import { MapPin, SearchX } from "lucide-react";
+import { Church, SearchX } from "lucide-react";
+import { EmptyState } from "@/components/empty-state";
+import { LinkRow } from "@/components/link-row";
+import { ListCard } from "@/components/list-card";
+import { SectionHeading } from "@/components/section-heading";
 import { EventCard } from "@/domains/events/components/event-card";
 import { searchEventsAndChurches } from "@/domains/profile/actions/data";
 import {
@@ -87,33 +82,27 @@ export default async function Home({
     <div className="flex flex-col">
       <PageHeader
         title={hasFilters ? "Results" : "Home"}
+        hideTitle={!hasFilters}
         description={
           filterParts.length ? `Showing: ${filterParts.join(" · ")}` : undefined
         }
       />
 
-      <div className="flex flex-col gap-6 px-4 py-2">
+      <div className="flex flex-col gap-6 px-4">
         {hasFilters ? (
           !hasResults ? (
-            <Empty>
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <SearchX />
-                </EmptyMedia>
-                <EmptyTitle>No results found</EmptyTitle>
-                <EmptyDescription>Try adjusting your filters</EmptyDescription>
-              </EmptyHeader>
-            </Empty>
+            <EmptyState
+              icon={<SearchX />}
+              title="No results found"
+              description="Try adjusting your filters"
+            />
           ) : (
             <>
               {filteredEvents && filteredEvents.length > 0 && (
                 <section className="flex flex-col gap-3">
-                  <h2 className="text-base font-semibold">
-                    Events{" "}
-                    <span className="text-muted-foreground text-sm font-normal">
-                      ({filteredEvents.length})
-                    </span>
-                  </h2>
+                  <SectionHeading>
+                    Events ({filteredEvents.length})
+                  </SectionHeading>
                   {filteredEvents.map((event, index) => (
                     <EventCard
                       key={event.id}
@@ -129,29 +118,24 @@ export default async function Home({
 
               {filteredChurches && filteredChurches.length > 0 && (
                 <section className="flex flex-col gap-3">
-                  <h2 className="text-base font-semibold">
-                    Churches{" "}
-                    <span className="text-muted-foreground text-sm font-normal">
-                      ({filteredChurches.length})
-                    </span>
-                  </h2>
-                  {filteredChurches.map((church) => (
-                    <Link key={church.id} href={`/churches/${church.id}`}>
-                      <Card className="py-0">
-                        <CardContent className="flex items-center justify-between p-4">
-                          <div className="flex flex-col gap-1">
-                            <p className="text-sm font-bold">{church.name}</p>
-                            {church.address && (
-                              <p className="text-muted-foreground flex items-center gap-1 text-xs">
-                                <MapPin className="size-3" />
-                                {formatLocality(church.address)}
-                              </p>
-                            )}
-                          </div>
-                        </CardContent>
-                      </Card>
-                    </Link>
-                  ))}
+                  <SectionHeading>
+                    Churches ({filteredChurches.length})
+                  </SectionHeading>
+                  <ListCard>
+                    {filteredChurches.map((church) => (
+                      <LinkRow
+                        key={church.id}
+                        href={`/churches/${church.id}`}
+                        icon={<Church />}
+                        title={church.name}
+                        description={
+                          church.address
+                            ? formatLocality(church.address)
+                            : undefined
+                        }
+                      />
+                    ))}
+                  </ListCard>
                 </section>
               )}
             </>

@@ -38,7 +38,7 @@ export function ChurchTabs({ church, canCreateOrganiser }: ChurchTabsProps) {
         </TabsList>
       </TabsBar>
 
-      <div className="px-4 pt-5">
+      <div className="px-4 pt-3 pb-8">
         <TabsContent value="about">
           <AboutTab church={church} />
         </TabsContent>

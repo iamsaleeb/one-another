@@ -1,15 +1,10 @@
 import { UsersRound } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
-import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
-import { ItemGroup } from "@/components/ui/item";
+import { EmptyState } from "@/components/empty-state";
+import { LinkRow } from "@/components/link-row";
+import { ListCard } from "@/components/list-card";
 import { requireSignedIn } from "@/domains/roles";
 import { getMyOrganisers } from "@/domains/organisers/dal/mine";
-import { ManageLink } from "../_components/manage-link";
 
 export default async function ManageOrganisersPage() {
   const { userId, ability } = await requireSignedIn();
@@ -21,18 +16,14 @@ export default async function ManageOrganisersPage() {
       <PageHeader title="My Organisers" />
       <div className="px-4 pb-6">
         {organisers.length === 0 ? (
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <UsersRound />
-              </EmptyMedia>
-              <EmptyTitle>You don&apos;t belong to any Organiser</EmptyTitle>
-            </EmptyHeader>
-          </Empty>
+          <EmptyState
+            icon={<UsersRound />}
+            title="You don't belong to any Organiser"
+          />
         ) : (
-          <ItemGroup spacing="sm">
+          <ListCard>
             {organisers.map((o) => (
-              <ManageLink
+              <LinkRow
                 key={o.id}
                 href={`/organisers/${o.id}`}
                 avatar={{ src: o.photoUrl, name: o.name }}
@@ -40,7 +31,7 @@ export default async function ManageOrganisersPage() {
                 description={o.church.name}
               />
             ))}
-          </ItemGroup>
+          </ListCard>
         )}
       </div>
     </div>

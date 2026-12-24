@@ -4,6 +4,8 @@ interface PageHeaderProps {
   title: string;
   description?: string;
   actions?: React.ReactNode;
+  // Read out but not drawn, on a screen whose tab already names it.
+  hideTitle?: boolean;
   className?: string;
 }
 
@@ -11,8 +13,11 @@ export function PageHeader({
   title,
   description,
   actions,
+  hideTitle = false,
   className,
 }: PageHeaderProps) {
+  if (hideTitle) return <h1 className="sr-only">{title}</h1>;
+
   return (
     <header
       className={cn(

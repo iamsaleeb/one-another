@@ -1,12 +1,6 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { EmptyState } from "@/components/empty-state";
 
 export const metadata = { title: "Page not found" };
 
@@ -15,19 +9,15 @@ export const metadata = { title: "Page not found" };
 export default function NotFound() {
   return (
     <main className="flex min-h-dvh items-center justify-center">
-      <Empty>
-        <EmptyHeader>
-          <EmptyTitle>Page not found</EmptyTitle>
-          <EmptyDescription>
-            This page doesn&apos;t exist, or it has been removed.
-          </EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
+      <EmptyState
+        title="Page not found"
+        description="This page doesn't exist, or it has been removed."
+        action={
           <Button asChild variant="outline" size="sm">
             <Link href="/">Go home</Link>
           </Button>
-        </EmptyContent>
-      </Empty>
+        }
+      />
     </main>
   );
 }

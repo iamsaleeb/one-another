@@ -25,7 +25,9 @@ function FieldLegend({
   className,
   variant = "legend",
   ...props
-}: React.ComponentProps<"legend"> & { variant?: "legend" | "label" }) {
+}: React.ComponentProps<"legend"> & {
+  variant?: "legend" | "label" | "overline";
+}) {
   return (
     <legend
       data-slot="field-legend"
@@ -34,6 +36,8 @@ function FieldLegend({
         "mb-3 font-medium",
         "data-[variant=legend]:text-base",
         "data-[variant=label]:text-sm",
+        // Reads like a SectionLabel.
+        "data-[variant=overline]:text-muted-foreground data-[variant=overline]:mb-2 data-[variant=overline]:text-xs data-[variant=overline]:font-semibold data-[variant=overline]:tracking-wide data-[variant=overline]:uppercase",
         className
       )}
       {...props}
@@ -118,7 +122,7 @@ function FieldLabel({
       className={cn(
         "group/field-label peer/field-label flex w-fit gap-2 leading-snug group-data-[disabled=true]/field:opacity-50",
         "has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col has-[>[data-slot=field]]:rounded-md has-[>[data-slot=field]]:border [&>*]:data-[slot=field]:p-4",
-        "has-data-[state=checked]:border-primary has-data-[state=checked]:bg-primary/5 dark:has-data-[state=checked]:bg-primary/10",
+        "has-data-[state=checked]:border-primary has-data-[state=checked]:bg-primary/5",
         className
       )}
       {...props}

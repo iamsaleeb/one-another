@@ -3,7 +3,14 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { Church, MapPin, Pencil, Plus, Tag } from "lucide-react";
+import {
+  CalendarDays,
+  Church,
+  MapPin,
+  Pencil,
+  Plus,
+  Repeat,
+} from "lucide-react";
 import {
   getSeriesById,
   getMySeriesFollow,
@@ -15,13 +22,15 @@ import {
   seriesSubject,
 } from "@/domains/roles";
 import { InfoField } from "@/components/info-field";
-import { HeroBanner } from "@/components/hero-banner";
+import { DetailCard, DetailCover, DetailPage } from "@/components/detail-page";
+import { EmptyState } from "@/components/empty-state";
+import { SectionHeading } from "@/components/section-heading";
 import { EventCard } from "@/domains/events/components/event-card";
 import { Button } from "@/components/ui/button";
 import { DeleteSeriesButton } from "./_components/delete-series-button";
 import { FollowSeriesButton } from "./_components/follow-series-button";
 import { CADENCE_LABELS } from "@/lib/types/search";
-import { categoryLabel } from "@/domains/events/categories";
+import { categoryLabel, categoryTone } from "@/domains/events/categories";
 import {
   getMyRequestForResource,
   getPendingRequestsForResource,
@@ -80,84 +89,79 @@ export default async function SeriesDetailPage({ params }: Props) {
   ]);
 
   return (
-    <div className="bg-background">
-      <HeroBanner size="sm" photoUrl={series.photoUrl ?? undefined} />
+    <div className={categoryTone(series.category)}>
+      <DetailPage floatingBar>
+        <DetailCover photoUrl={series.photoUrl} icon={Repeat} />
 
-      <div className="flex justify-end gap-2 px-4 pt-4">
-        <AccessMenuTrigger
-          resourceType="SERIES"
-          resourceId={series.id}
-          resourceName={series.name}
-          isAuthenticated={!!userId}
-          hasContributorAccess={hasRole}
-          myRequest={myAccessRequest ?? null}
-          pendingCount={pendingAccessRequests.length}
-          isApprover={canManagePeople}
-        />
-      </div>
-
-      <div className="flex flex-col gap-4 px-4 pt-5 pb-28">
-        {/* Info card */}
-        <Card className="gap-4 p-5">
-          <div className="flex items-start justify-between gap-2">
-            <h1 className="text-xl leading-snug font-bold">{series.name}</h1>
-            <div className="flex shrink-0 items-center gap-2">
-              <Badge variant="soft">
+        <DetailCard
+          title={series.name}
+          badges={
+            <>
+              <Badge variant="soft">{categoryLabel(series.category)}</Badge>
+              <Badge variant="outline">
                 {CADENCE_LABELS[series.cadence] ?? series.cadence}
               </Badge>
+            </>
+          }
+          actions={
+            <>
               {canEdit && (
-                <Button
-                  asChild
-                  variant="outline"
-                  size="icon"
-                  className="size-9"
-                >
-                  <Link href={`/series/${series.id}/edit`}>
-                    <Pencil className="size-4" />
+                <Button asChild variant="outline" size="icon">
+                  <Link
+                    href={`/series/${series.id}/edit`}
+                    aria-label="Edit series"
+                  >
+                    <Pencil />
                   </Link>
                 </Button>
               )}
               {canDelete && <DeleteSeriesButton seriesId={series.id} />}
-            </div>
-          </div>
+              <AccessMenuTrigger
+                resourceType="SERIES"
+                resourceId={series.id}
+                resourceName={series.name}
+                isAuthenticated={!!userId}
+                hasContributorAccess={hasRole}
+                myRequest={myAccessRequest ?? null}
+                pendingCount={pendingAccessRequests.length}
+                isApprover={canManagePeople}
+              />
+            </>
+          }
+        >
+          <InfoField icon={MapPin} label="Location">
+            {series.location}
+          </InfoField>
+          <InfoField icon={Church} label="Hosted by">
+            <HostedBy church={series.church} organiser={series.organiser} />
+          </InfoField>
+        </DetailCard>
 
-          <div className="flex flex-col gap-4">
-            <InfoField icon={Church} label="Hosted by">
-              <HostedBy church={series.church} organiser={series.organiser} />
-            </InfoField>
-            <InfoField icon={MapPin} label="Location">
-              {series.location}
-            </InfoField>
-            <InfoField icon={Tag} label="Category">
-              {categoryLabel(series.category)}
-            </InfoField>
-          </div>
-        </Card>
-
-        {/* Description card */}
-        <Card className="gap-0 p-5">
-          <p className="text-foreground text-sm leading-relaxed whitespace-pre-line">
+        <Card size="padded">
+          <SectionHeading>About</SectionHeading>
+          <p className="text-sm leading-relaxed whitespace-pre-line">
             {series.description}
           </p>
         </Card>
 
         {/* Upcoming sessions */}
         <section className="flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold">Upcoming Sessions</h2>
-            {canAddSession && (
-              <Button asChild size="sm" variant="outline" className="gap-1.5">
-                <Link href={`/events/create?seriesId=${series.id}`}>
-                  <Plus className="size-3.5" />
-                  Add Session
-                </Link>
-              </Button>
-            )}
-          </div>
+          <SectionHeading
+            action={
+              canAddSession && (
+                <Button asChild size="sm" variant="outline">
+                  <Link href={`/events/create?seriesId=${series.id}`}>
+                    <Plus />
+                    Add Session
+                  </Link>
+                </Button>
+              )
+            }
+          >
+            Upcoming Sessions
+          </SectionHeading>
           {series.events.length === 0 ? (
-            <p className="text-muted-foreground py-4 text-center text-sm">
-              No upcoming sessions
-            </p>
+            <EmptyState icon={<CalendarDays />} title="No upcoming sessions" />
           ) : (
             series.events.map((event) => (
               <EventCard
@@ -170,7 +174,7 @@ export default async function SeriesDetailPage({ params }: Props) {
             ))
           )}
         </section>
-      </div>
+      </DetailPage>
 
       <FollowSeriesButton
         seriesId={series.id}

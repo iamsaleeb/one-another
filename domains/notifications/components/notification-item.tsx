@@ -66,8 +66,8 @@ export function NotificationItem({
 
   const content = (
     <>
-      <ItemMedia className="bg-primary/10 size-7 rounded-full">
-        <Icon className="text-primary size-3.5" />
+      <ItemMedia variant="tone">
+        <Icon />
       </ItemMedia>
       <ItemContent>
         <ItemTitle className={isUnread ? "font-semibold" : "font-medium"}>
@@ -90,18 +90,14 @@ export function NotificationItem({
 
   if (href) {
     return (
-      <Item
-        size="sm"
-        className="active:bg-muted/50 items-start gap-3 rounded-none"
-        asChild
-      >
+      <Item size="sm" className="active:bg-muted/50 items-start" asChild>
         <Link href={href}>{content}</Link>
       </Item>
     );
   }
 
   return (
-    <Item size="sm" className="items-start gap-3">
+    <Item size="sm" className="items-start">
       {content}
     </Item>
   );

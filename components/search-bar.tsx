@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
+import { ScrollFade } from "@animate-ui/react/primitives/effects/scroll-fade";
 import { cn } from "@/lib/utils";
+import { toneClass } from "@/lib/tones";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FieldLegend, FieldSet } from "@/components/ui/field";
@@ -28,7 +30,7 @@ import {
   type TypeFilter,
 } from "@/lib/types/search";
 import { TIME_ZONE_COOKIE } from "@/lib/search-range";
-import { categoryLabel, getCategory } from "@/domains/events/categories";
+import { categoryLabel, categoryTone } from "@/domains/events/categories";
 import { useOpenCategories } from "@/hooks/use-open-categories";
 import { browserTimeZone } from "@/lib/datetime";
 
@@ -45,10 +47,6 @@ interface SearchOverrides {
   category?: string;
   type?: TypeFilter;
 }
-
-// Filter chips: a selected chip is filled; selecting it again clears it.
-const chipClassName =
-  "h-auto min-w-0 shrink-0 rounded-full border px-3 py-1.5 text-xs data-[state=on]:border-transparent";
 
 function ActivePill({
   label,
@@ -178,7 +176,7 @@ export function SearchBar({
       <PopoverAnchor asChild>
         <div ref={anchorRef} className="w-full">
           <form onSubmit={handleSubmit}>
-            <InputGroup className="bg-muted/60 h-10 rounded-full border-0 shadow-none has-[[data-slot=input-group-control]:focus-visible]:ring-0">
+            <InputGroup className="bg-card h-10 rounded-full shadow-none">
               <InputGroupAddon>
                 <Search />
               </InputGroupAddon>
@@ -224,20 +222,16 @@ export function SearchBar({
                   }}
                 />
               )}
-              {category &&
-                (() => {
-                  const colors = getCategory(category)?.colors;
-                  return (
-                    <ActivePill
-                      label={categoryLabel(category)}
-                      onRemove={() => {
-                        setCategory("");
-                        handleNavigate({ category: "" });
-                      }}
-                      className={colors && `${colors.bg} ${colors.text}`}
-                    />
-                  );
-                })()}
+              {category && (
+                <ActivePill
+                  label={categoryLabel(category)}
+                  onRemove={() => {
+                    setCategory("");
+                    handleNavigate({ category: "" });
+                  }}
+                  className={categoryTone(category)}
+                />
+              )}
               {type && type !== "all" && (
                 <ActivePill
                   label={TYPE_LABELS[type]}
@@ -264,46 +258,37 @@ export function SearchBar({
       >
         {/* When */}
         <FieldSet className="gap-0">
-          <FieldLegend
-            variant="label"
-            className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase"
+          <FieldLegend variant="overline">When</FieldLegend>
+          <ScrollFade
+            orientation="horizontal"
+            className="no-scrollbar overflow-x-auto"
           >
-            When
-          </FieldLegend>
-          <ToggleGroup
-            type="single"
-            value={when ?? ""}
-            onValueChange={handleWhenChange}
-            spacing={2}
-            className="w-full overflow-x-auto pb-0.5"
-          >
-            {WHEN_OPTIONS.map((opt) => (
-              <ToggleGroupItem
-                key={opt.value}
-                value={opt.value}
-                className={cn(
-                  chipClassName,
-                  "data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-                )}
-              >
-                {opt.label}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
+            <ToggleGroup
+              type="single"
+              value={when ?? ""}
+              onValueChange={handleWhenChange}
+              variant="chip"
+              size="chip"
+              spacing={2}
+            >
+              {WHEN_OPTIONS.map((opt) => (
+                <ToggleGroupItem key={opt.value} value={opt.value}>
+                  {opt.label}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </ScrollFade>
         </FieldSet>
 
         {/* Category */}
         <FieldSet className="gap-0">
-          <FieldLegend
-            variant="label"
-            className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase"
-          >
-            Category
-          </FieldLegend>
+          <FieldLegend variant="overline">Category</FieldLegend>
           <ToggleGroup
             type="single"
             value={category}
             onValueChange={handleCategoryChange}
+            variant="chip"
+            size="chip"
             spacing={2}
             className="flex-wrap"
           >
@@ -311,7 +296,7 @@ export function SearchBar({
               <ToggleGroupItem
                 key={cat.id}
                 value={cat.id}
-                className={cn(chipClassName, cat.colors.on)}
+                className={toneClass(cat.tone)}
               >
                 {cat.label}
               </ToggleGroupItem>
@@ -321,12 +306,7 @@ export function SearchBar({
 
         {/* Type */}
         <FieldSet className="gap-0">
-          <FieldLegend
-            variant="label"
-            className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase"
-          >
-            Type
-          </FieldLegend>
+          <FieldLegend variant="overline">Type</FieldLegend>
           <ToggleGroup
             type="single"
             value={type}

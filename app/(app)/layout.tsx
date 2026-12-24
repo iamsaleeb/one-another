@@ -1,5 +1,8 @@
 import { Suspense } from "react";
 import { auth } from "@/auth";
+import { canCreateSomewhere, getAbility } from "@/domains/roles";
+import { CreateMenu } from "@/domains/events/components/create-menu";
+import { Brand } from "@/components/brand";
 import { TopNav } from "@/components/top-nav";
 import { PushNotificationProvider } from "@/domains/notifications/components/push-notification-provider";
 import { BackButtonProvider } from "@/components/back-button-provider";
@@ -24,19 +27,28 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
 function TopNavFallback() {
   return (
-    <header className="bg-primary pt-safe vt-top-nav sticky top-0 z-50">
-      <div className="h-14" />
-      <div
-        data-slot="top-nav-search"
-        className="border-border bg-card border-b px-4 py-2.5"
-      >
-        <div className="bg-muted/60 h-10 w-full rounded-full" />
+    <header className="bg-background pt-safe vt-top-nav sticky top-0 z-50">
+      <div className="flex h-14 items-center px-4">
+        <Brand />
+      </div>
+      <div data-slot="top-nav-search" className="px-4 pt-1 pb-3">
+        <div className="bg-card h-10 w-full rounded-full border" />
       </div>
     </header>
   );
 }
 
 async function TopNavServer() {
-  const session = await auth();
-  return <TopNav user={session?.user} />;
+  const [session, ability] = await Promise.all([auth(), getAbility()]);
+  return (
+    <TopNav
+      user={session?.user}
+      actions={
+        <CreateMenu
+          canCreateEvent={canCreateSomewhere(ability, "create_event")}
+          canCreateSeries={canCreateSomewhere(ability, "create_series")}
+        />
+      }
+    />
+  );
 }

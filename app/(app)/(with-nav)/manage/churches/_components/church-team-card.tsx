@@ -80,7 +80,7 @@ export function ChurchTeamCard({ church }: ChurchTeamCardProps) {
   }
 
   return (
-    <Card className="gap-5 p-5">
+    <Card size="padded">
       <h2 className="text-base font-semibold">{church.name}</h2>
 
       {/* Team list */}
@@ -172,7 +172,7 @@ export function ChurchTeamCard({ church }: ChurchTeamCardProps) {
 // Church's name, its team and the add field.
 export function ChurchTeamCardSkeleton() {
   return (
-    <Card className="gap-5 p-5">
+    <Card size="padded">
       <Skeleton className="h-6 w-48" />
       <div className="flex flex-col gap-2">
         <Skeleton className="h-4 w-28" />

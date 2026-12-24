@@ -2,12 +2,7 @@
 
 import { Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { EmptyState } from "@/components/empty-state";
 import {
   Drawer,
   DrawerBody,
@@ -67,14 +62,7 @@ export function AttendeesDrawer({
 
         <DrawerBody className="gap-3">
           {count === 0 ? (
-            <Empty>
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <Users />
-                </EmptyMedia>
-                <EmptyTitle>No one has signed up yet</EmptyTitle>
-              </EmptyHeader>
-            </Empty>
+            <EmptyState icon={<Users />} title="No one has signed up yet" />
           ) : (
             attendees.map((a) => {
               const selectedDays = [...a.selectedDays].sort();

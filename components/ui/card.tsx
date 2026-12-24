@@ -1,15 +1,37 @@
 import * as React from "react";
+import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
 
-function Card({ className, ...props }: React.ComponentProps<"div">) {
+const cardVariants = cva(
+  "flex flex-col rounded-2xl bg-card text-card-foreground shadow-card",
+  {
+    variants: {
+      size: {
+        // For CardHeader, CardContent and CardFooter, which pad themselves.
+        default: "gap-6 py-6",
+        // For content put straight in the card.
+        padded: "gap-4 p-5",
+        // For rows and media that run to the card's edges.
+        flush: "gap-0 overflow-hidden py-0",
+      },
+    },
+    defaultVariants: {
+      size: "default",
+    },
+  }
+);
+
+function Card({
+  className,
+  size = "default",
+  ...props
+}: React.ComponentProps<"div"> & VariantProps<typeof cardVariants>) {
   return (
     <div
       data-slot="card"
-      className={cn(
-        "bg-card text-card-foreground shadow-card flex flex-col gap-6 rounded-2xl py-6",
-        className
-      )}
+      data-size={size}
+      className={cn(cardVariants({ size }), className)}
       {...props}
     />
   );
@@ -65,7 +87,7 @@ function CardContent({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-content"
-      className={cn("px-6", className)}
+      className={cn("px-6 in-data-[size=flush]:p-4", className)}
       {...props}
     />
   );

@@ -29,9 +29,9 @@ export function InboxTabs({
       onValueChange={(value) => {
         if (isInboxFilter(value)) setActive(value);
       }}
-      className="gap-5 pt-2"
+      className="gap-3 px-4"
     >
-      <TabsBar>
+      <TabsBar className="-mx-4">
         <TabsList>
           <TabsTrigger value="all">All</TabsTrigger>
           <TabsTrigger value="unread">Unread</TabsTrigger>

@@ -1,5 +1,5 @@
 import { Card } from "@/components/ui/card";
-import { SectionLabel } from "@/components/section-label";
+import { SectionHeading } from "@/components/section-heading";
 import type { CarolsDetails } from "./definition";
 
 function formatStopTime(time: string): string {
@@ -15,16 +15,14 @@ export function CarolsDetailsSection({ details }: { details: CarolsDetails }) {
   if (route.length === 0 && !bring) return null;
 
   return (
-    <Card className="gap-4 p-5">
+    <Card size="padded">
       {route.length > 0 && (
         <div className="flex flex-col gap-3">
-          <SectionLabel variant="framed" className="text-sm">
-            Route
-          </SectionLabel>
-          <ol className="border-primary/20 flex flex-col gap-2 border-l-2 pl-1">
+          <SectionHeading>Route</SectionHeading>
+          <ol className="border-tone flex flex-col gap-2 border-l-2 pl-1">
             {route.map((stop, index) => (
               <li key={stop.id} className="flex items-baseline gap-2 pl-3">
-                <span className="text-primary shrink-0 text-xs font-semibold">
+                <span className="text-tone-foreground shrink-0 text-xs font-semibold">
                   {index + 1}
                 </span>
                 <span className="text-sm font-medium">{stop.place}</span>
@@ -41,9 +39,7 @@ export function CarolsDetailsSection({ details }: { details: CarolsDetails }) {
 
       {bring && (
         <div className="flex flex-col gap-2">
-          <SectionLabel variant="framed" className="text-sm">
-            What to bring
-          </SectionLabel>
+          <SectionHeading>What to bring</SectionHeading>
           <p className="text-muted-foreground text-sm leading-relaxed whitespace-pre-line">
             {bring}
           </p>

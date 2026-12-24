@@ -12,8 +12,8 @@ import { CircleCheck } from "@/components/animate-ui/icons/circle-check";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
-import { Separator } from "@/components/ui/separator";
 import { cancelRequestAction } from "@/domains/access-requests/actions/requests";
+import { RequestMessage } from "./request-message";
 import { RequestTimeline } from "./request-timeline";
 import { RequestForm } from "./request-form";
 import { ROLE_DESCRIPTIONS, ROLE_LABELS } from "@/domains/roles/lib/roles";
@@ -92,13 +92,7 @@ export function MyRequestView({
       />
 
       {myRequest.message && (
-        <>
-          <Separator />
-          <div className="bg-muted/50 rounded-lg p-3">
-            <p className="text-muted-foreground mb-1 text-xs">Your message</p>
-            <p className="text-sm italic">{myRequest.message}</p>
-          </div>
-        </>
+        <RequestMessage label="Your message" message={myRequest.message} />
       )}
 
       {status === "APPROVED" && (
@@ -126,8 +120,7 @@ export function MyRequestView({
 
       {status === "PENDING" && (
         <Button
-          variant="outline"
-          className="border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive"
+          variant="destructive-outline"
           onClick={handleCancel}
           disabled={isPending}
         >

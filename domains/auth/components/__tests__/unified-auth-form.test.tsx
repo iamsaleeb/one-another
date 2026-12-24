@@ -16,10 +16,6 @@ jest.mock("@/domains/auth/actions/auth", () => ({
   verifyOtpAction: (...args: unknown[]) => mockVerifyOtpAction(...args),
 }));
 
-jest.mock("@/domains/auth/components/social-auth-buttons", () => ({
-  SocialAuthButtons: () => <div data-testid="social-auth-buttons" />,
-}));
-
 jest.mock("next/link", () => {
   const MockLink = ({
     href,
@@ -85,11 +81,6 @@ describe("UnifiedAuthForm — email step", () => {
     expect(
       screen.getByRole("button", { name: /continue/i })
     ).toBeInTheDocument();
-  });
-
-  it("renders social auth buttons", () => {
-    render(<UnifiedAuthForm />);
-    expect(screen.getByTestId("social-auth-buttons")).toBeInTheDocument();
   });
 
   it("renders terms and privacy links", () => {

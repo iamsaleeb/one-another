@@ -5,10 +5,10 @@ import { type Control, Controller } from "react-hook-form";
 import { upload } from "@vercel/blob/client";
 import { useSession } from "next-auth/react";
 import { uploadPathname } from "@/domains/upload/lib/paths";
+import { ChoiceCard } from "@/components/choice-card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { LIMITS } from "@/lib/validations/limits";
-import { Switch } from "@/components/ui/switch";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -40,6 +40,20 @@ interface UploadState {
   uploading: boolean;
   name?: string;
   error?: string;
+}
+
+// What a question lets the user pick from, or null if they fill it in.
+function choicesOf(
+  q: Question
+): Array<{ value: string; label: string }> | null {
+  if (q.type === QuestionType.YES_NO)
+    return [
+      { value: "true", label: "Yes" },
+      { value: "false", label: "No" },
+    ];
+  if (q.type === QuestionType.MULTIPLE_CHOICE)
+    return q.options.map((option) => ({ value: option, label: option }));
+  return null;
 }
 
 export function QuestionsForm({
@@ -99,6 +113,7 @@ export function QuestionsForm({
   return (
     <div className="flex flex-col gap-6">
       {questions.map((q) => {
+        const choices = choicesOf(q);
         return (
           <Field key={q.id}>
             <FieldLabel
@@ -163,63 +178,35 @@ export function QuestionsForm({
               />
             )}
 
-            {q.type === QuestionType.YES_NO && (
-              <Controller
-                control={control}
-                name={`responses.${q.id}.answer`}
-                render={({ field, fieldState }) => (
-                  <>
-                    <Field
-                      orientation="horizontal"
-                      className="bg-background min-h-[56px] justify-between rounded-xl border px-4 py-3"
-                    >
-                      <span className="text-muted-foreground text-sm">
-                        {field.value === "true"
-                          ? "Yes"
-                          : field.value === "false"
-                            ? "No"
-                            : "—"}
-                      </span>
-                      <Switch
-                        id={`q-${q.id}`}
-                        aria-invalid={fieldState.invalid}
-                        checked={field.value === "true"}
-                        disabled={disabled}
-                        onCheckedChange={(checked) =>
-                          field.onChange(checked ? "true" : "false")
-                        }
-                      />
-                    </Field>
-                    <FieldError errors={[fieldState.error]} />
-                  </>
-                )}
-              />
-            )}
-
-            {q.type === QuestionType.MULTIPLE_CHOICE && (
+            {choices && (
               <Controller
                 control={control}
                 name={`responses.${q.id}.answer`}
                 render={({ field, fieldState }) => (
                   <>
                     <RadioGroup
-                      value={field.value ?? undefined}
+                      value={field.value ?? ""}
                       onValueChange={field.onChange}
                       disabled={disabled}
                       aria-labelledby={`q-${q.id}-label`}
                       aria-invalid={fieldState.invalid}
-                      className="flex flex-col gap-2"
+                      className={cn(
+                        "gap-2",
+                        q.type === QuestionType.YES_NO && "grid-cols-2"
+                      )}
                     >
-                      {q.options.map((opt) => (
-                        <Field key={opt} orientation="horizontal">
-                          <RadioGroupItem value={opt} id={`${q.id}-${opt}`} />
-                          <FieldLabel
-                            htmlFor={`${q.id}-${opt}`}
-                            className="font-normal"
-                          >
-                            {opt}
-                          </FieldLabel>
-                        </Field>
+                      {choices.map(({ value, label }, i) => (
+                        <ChoiceCard
+                          key={value}
+                          id={`q-${q.id}-option-${i}`}
+                          title={label}
+                          invalid={fieldState.invalid}
+                          disabled={disabled}
+                        >
+                          {(control) => (
+                            <RadioGroupItem value={value} {...control} />
+                          )}
+                        </ChoiceCard>
                       ))}
                     </RadioGroup>
                     <FieldError errors={[fieldState.error]} />

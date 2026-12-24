@@ -1,23 +1,14 @@
 "use client";
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ListCard } from "@/components/list-card";
+import { EmptyState } from "@/components/empty-state";
 import { Badge } from "@/components/ui/badge";
-import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
-import { HelperSummaryRow } from "./helper-summary-row";
-import type { AccessRequestStatus, GrantRole } from "@prisma/client";
-
-interface RequestRow {
-  id: string;
-  grantedRole: GrantRole | null;
-  message: string | null;
-  createdAt: Date;
-  status: AccessRequestStatus;
-  requester: { name: string | null; image: string | null };
-}
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { HelperSummaryRow, type HelperRequest } from "./helper-summary-row";
 
 interface Props {
-  pendingRequests: RequestRow[];
-  resolvedRequests: RequestRow[];
+  pendingRequests: HelperRequest[];
+  resolvedRequests: HelperRequest[];
   basePath: string;
 }
 
@@ -26,102 +17,62 @@ export function HelpersTabs({
   resolvedRequests,
   basePath,
 }: Props) {
-  const members = resolvedRequests.filter((r) => r.status === "APPROVED");
-  const history = resolvedRequests.filter((r) => r.status !== "APPROVED");
+  const tabs = [
+    {
+      value: "requests",
+      label: "Requests",
+      requests: pendingRequests,
+      count: pendingRequests.length,
+      empty: "No pending requests",
+      description: "People can ask to help from the menu on its page.",
+    },
+    {
+      value: "members",
+      label: "Approved",
+      requests: resolvedRequests.filter((r) => r.status === "APPROVED"),
+      empty: "No one approved yet",
+      description: "People you approve show up here.",
+    },
+    {
+      value: "history",
+      label: "History",
+      requests: resolvedRequests.filter((r) => r.status !== "APPROVED"),
+      empty: "No history yet",
+      description: "Requests that were denied, cancelled or revoked.",
+    },
+  ];
 
   return (
     <Tabs
       defaultValue={pendingRequests.length > 0 ? "requests" : "members"}
-      className="px-4"
+      className="gap-4 px-4"
     >
       <TabsList className="w-full">
-        <TabsTrigger value="requests" className="flex-1 gap-1.5">
-          Requests
-          {pendingRequests.length > 0 && (
-            <Badge variant="secondary" className="text-xs">
-              {pendingRequests.length}
-            </Badge>
-          )}
-        </TabsTrigger>
-        <TabsTrigger value="members" className="flex-1">
-          Approved
-        </TabsTrigger>
-        <TabsTrigger value="history" className="flex-1">
-          History
-        </TabsTrigger>
+        {tabs.map(({ value, label, count }) => (
+          <TabsTrigger key={value} value={value}>
+            {label}
+            {!!count && <Badge variant="soft">{count}</Badge>}
+          </TabsTrigger>
+        ))}
       </TabsList>
 
-      <TabsContent value="requests">
-        <div className="py-2">
-          {pendingRequests.length === 0 ? (
-            <Empty>
-              <EmptyHeader>
-                <EmptyTitle>No pending requests</EmptyTitle>
-              </EmptyHeader>
-            </Empty>
+      {tabs.map(({ value, requests, empty, description }) => (
+        <TabsContent key={value} value={value}>
+          {requests.length === 0 ? (
+            <EmptyState title={empty} description={description} />
           ) : (
-            pendingRequests.map((req) => (
-              <HelperSummaryRow
-                key={req.id}
-                href={`${basePath}/${req.id}`}
-                requester={req.requester}
-                grantedRole={req.grantedRole}
-                message={req.message}
-                createdAt={req.createdAt}
-                status="PENDING"
-              />
-            ))
+            <ListCard>
+              {requests.map((request) => (
+                <HelperSummaryRow
+                  key={request.id}
+                  href={`${basePath}/${request.id}`}
+                  request={request}
+                />
+              ))}
+            </ListCard>
           )}
-        </div>
-      </TabsContent>
-
-      <TabsContent value="members">
-        <div className="py-2">
-          {members.length === 0 ? (
-            <Empty>
-              <EmptyHeader>
-                <EmptyTitle>No one approved yet</EmptyTitle>
-              </EmptyHeader>
-            </Empty>
-          ) : (
-            members.map((req) => (
-              <HelperSummaryRow
-                key={req.id}
-                href={`${basePath}/${req.id}`}
-                requester={req.requester}
-                grantedRole={req.grantedRole}
-                message={req.message}
-                createdAt={req.createdAt}
-                status="APPROVED"
-              />
-            ))
-          )}
-        </div>
-      </TabsContent>
-
-      <TabsContent value="history">
-        <div className="py-2">
-          {history.length === 0 ? (
-            <Empty>
-              <EmptyHeader>
-                <EmptyTitle>No history yet</EmptyTitle>
-              </EmptyHeader>
-            </Empty>
-          ) : (
-            history.map((req) => (
-              <HelperSummaryRow
-                key={req.id}
-                href={`${basePath}/${req.id}`}
-                requester={req.requester}
-                grantedRole={req.grantedRole}
-                message={req.message}
-                createdAt={req.createdAt}
-                status={req.status}
-              />
-            ))
-          )}
-        </div>
-      </TabsContent>
+        </TabsContent>
+      ))}
     </Tabs>
   );
 }

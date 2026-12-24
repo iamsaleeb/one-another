@@ -1,14 +1,12 @@
 "use client";
 
 import { Card } from "@/components/ui/card";
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Controller, FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { format, parse } from "date-fns";
-import { CalendarIcon, CircleAlert } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { CircleAlert } from "lucide-react";
 import {
   onboardingSchema,
   type OnboardingInput,
@@ -17,14 +15,9 @@ import { updateProfileAction } from "@/domains/profile/actions/profile";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
-import { Calendar } from "@/components/ui/calendar";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { DateOfBirthField } from "@/domains/profile/components/date-of-birth-field";
 import { PhotoUploadField } from "@/components/photo-upload-field";
 
 interface EditProfileFormProps {
@@ -35,7 +28,6 @@ export function EditProfileForm({ defaultValues }: EditProfileFormProps) {
   const router = useRouter();
   const { update } = useSession();
   const [isPending, startTransition] = useTransition();
-  const [calendarOpen, setCalendarOpen] = useState(false);
 
   const form = useForm<OnboardingInput>({
     resolver: zodResolver(onboardingSchema),
@@ -71,7 +63,7 @@ export function EditProfileForm({ defaultValues }: EditProfileFormProps) {
         onSubmit={form.handleSubmit(onSubmit)}
         className="flex flex-col gap-4"
       >
-        <Card className="gap-5 p-5">
+        <Card size="padded">
           {/* Photo */}
           <Controller
             control={form.control}
@@ -135,68 +127,7 @@ export function EditProfileForm({ defaultValues }: EditProfileFormProps) {
           />
 
           {/* Date of birth */}
-          <Controller
-            control={form.control}
-            name="dateOfBirth"
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor={field.name}>
-                  Date of birth{" "}
-                  <span className="text-muted-foreground font-normal">
-                    (optional)
-                  </span>
-                </FieldLabel>
-                <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      id={field.name}
-                      aria-invalid={fieldState.invalid}
-                      type="button"
-                      variant="outline"
-                      className={cn(
-                        "w-full justify-start text-left font-normal",
-                        !field.value && "text-muted-foreground"
-                      )}
-                    >
-                      <CalendarIcon className="mr-2 size-4 opacity-70" />
-                      {field.value
-                        ? format(
-                            parse(field.value, "yyyy-MM-dd", new Date()),
-                            "d MMMM yyyy"
-                          )
-                        : "Select date"}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar
-                      mode="single"
-                      captionLayout="dropdown-years"
-                      selected={
-                        field.value
-                          ? parse(field.value, "yyyy-MM-dd", new Date())
-                          : undefined
-                      }
-                      onSelect={(date) => {
-                        field.onChange(
-                          date ? format(date, "yyyy-MM-dd") : undefined
-                        );
-                        setCalendarOpen(false);
-                      }}
-                      disabled={(date) => date > new Date()}
-                      startMonth={new Date(1920, 0)}
-                      endMonth={new Date()}
-                      defaultMonth={
-                        field.value
-                          ? parse(field.value, "yyyy-MM-dd", new Date())
-                          : new Date(new Date().getFullYear() - 25, 0)
-                      }
-                    />
-                  </PopoverContent>
-                </Popover>
-                <FieldError errors={[fieldState.error]} />
-              </Field>
-            )}
-          />
+          <DateOfBirthField />
         </Card>
 
         {form.formState.errors.root && (

@@ -2,6 +2,7 @@
 
 import { Controller, useFormContext } from "react-hook-form";
 import { Repeat } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -52,12 +53,10 @@ export function StepBasics({
   return (
     <div className="flex flex-col gap-5">
       {series && (
-        <div className="bg-primary/10 flex items-center gap-2 rounded-xl px-3 py-2.5">
-          <Repeat className="text-primary size-4 shrink-0" />
-          <p className="text-primary text-sm font-medium">
-            Session for: {series.name}
-          </p>
-        </div>
+        <Alert>
+          <Repeat />
+          <AlertDescription>Session for: {series.name}</AlertDescription>
+        </Alert>
       )}
 
       <Controller

@@ -1,5 +1,5 @@
 import { Card } from "@/components/ui/card";
-import { SectionLabel } from "@/components/section-label";
+import { SectionHeading } from "@/components/section-heading";
 import type { CampAgendaItem, CampDetails } from "./definition";
 
 function formatCampDate(isoDate: string): string {
@@ -35,18 +35,16 @@ export function CampDetailsSection({ details }: { details: CampDetails }) {
   if (grouped.size === 0) return null;
 
   return (
-    <Card className="gap-4 p-5">
-      <SectionLabel variant="framed" className="text-sm">
-        Schedule
-      </SectionLabel>
+    <Card size="padded">
+      <SectionHeading>Schedule</SectionHeading>
 
       <div className="flex flex-col gap-5">
         {Array.from(grouped.entries()).map(([date, items]) => (
           <div key={date} className="flex flex-col gap-2">
-            <p className="text-primary text-xs font-semibold tracking-wide uppercase">
+            <p className="text-tone-foreground text-xs font-semibold tracking-wide uppercase">
               {formatCampDate(date)}
             </p>
-            <div className="border-primary/20 flex flex-col gap-2 border-l-2 pl-1">
+            <div className="border-tone flex flex-col gap-2 border-l-2 pl-1">
               {items.map((item) => (
                 <div key={item.id} className="flex flex-col gap-0.5 pl-3">
                   <div className="flex items-baseline gap-2">

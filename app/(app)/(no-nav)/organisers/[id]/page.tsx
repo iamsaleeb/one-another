@@ -1,11 +1,21 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { Church, Pencil, Plus, Repeat } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import {
+  CalendarDays,
+  Church,
+  Pencil,
+  Plus,
+  Repeat,
+  UsersRound,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { TextLink } from "@/components/text-link";
 import { InfoField } from "@/components/info-field";
-import { HeroBanner } from "@/components/hero-banner";
+import { DetailCard, DetailCover, DetailPage } from "@/components/detail-page";
+import { EmptyState } from "@/components/empty-state";
+import { LinkRow } from "@/components/link-row";
+import { ListCard } from "@/components/list-card";
+import { SectionHeading } from "@/components/section-heading";
 import { EventCard } from "@/domains/events/components/event-card";
 import { getOrganiserById } from "@/domains/organisers/actions/data";
 import {
@@ -58,119 +68,100 @@ export default async function OrganiserPage({ params }: Props) {
   ]);
 
   return (
-    <div className="bg-background">
-      <HeroBanner size="sm" photoUrl={organiser.photoUrl ?? undefined} />
+    <DetailPage>
+      <DetailCover photoUrl={organiser.photoUrl} icon={UsersRound} />
 
-      <div className="flex justify-end gap-2 px-4 pt-4">
-        <AccessMenuTrigger
-          resourceType="ORGANISER"
-          resourceId={id}
-          resourceName={organiser.name}
-          isAuthenticated={!!userId}
-          hasContributorAccess={canCreateEvent}
-          myRequest={myAccessRequest ?? null}
-          pendingCount={pendingAccessRequests.length}
-          isApprover={canManagePeople}
-        />
-      </div>
-
-      <div className="flex flex-col gap-4 px-4 pt-5 pb-28">
-        <Card className="gap-4 p-5">
-          <div className="flex items-start justify-between gap-2">
-            <h1 className="text-xl leading-snug font-bold">{organiser.name}</h1>
-            <div className="flex shrink-0 items-center gap-2">
-              {canEdit && (
-                <Button
-                  asChild
-                  variant="outline"
-                  size="icon"
-                  className="size-9"
+      <DetailCard
+        title={organiser.name}
+        actions={
+          <>
+            {canEdit && (
+              <Button asChild variant="outline" size="icon">
+                <Link
+                  href={`/organisers/${id}/edit`}
+                  aria-label="Edit organiser"
                 >
-                  <Link
-                    href={`/organisers/${id}/edit`}
-                    aria-label="Edit organiser"
-                  >
-                    <Pencil className="size-4" />
-                  </Link>
-                </Button>
-              )}
-              {canDelete && (
-                <DeleteOrganiserButton
-                  organiserId={id}
-                  churchName={organiser.church.name}
-                />
-              )}
-            </div>
-          </div>
-          <InfoField icon={Church} label="Part of">
-            <Link
-              href={`/churches/${organiser.church.id}`}
-              className="text-primary hover:underline"
-            >
-              {organiser.church.name}
-            </Link>
-          </InfoField>
-          <p className="text-foreground text-sm leading-relaxed whitespace-pre-line">
-            {organiser.description}
-          </p>
-        </Card>
-
-        <section className="flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold">Upcoming Events</h2>
-            {canCreateEvent && (
-              <Button asChild size="sm" variant="outline" className="gap-1.5">
-                <Link href={`/events/create?organiserId=${id}`}>
-                  <Plus className="size-3.5" />
-                  Create Event
+                  <Pencil />
                 </Link>
               </Button>
             )}
-          </div>
-          {organiser.events.length === 0 ? (
-            <p className="text-muted-foreground py-4 text-center text-sm">
-              No upcoming events
-            </p>
-          ) : (
-            organiser.events.map((event) => (
-              <EventCard
-                key={event.id}
-                event={{
-                  ...event,
-                  churchName: organiser.church.name,
-                  organiser: { name: organiser.name },
-                }}
+            {canDelete && (
+              <DeleteOrganiserButton
+                organiserId={id}
+                churchName={organiser.church.name}
               />
-            ))
-          )}
-        </section>
+            )}
+            <AccessMenuTrigger
+              resourceType="ORGANISER"
+              resourceId={id}
+              resourceName={organiser.name}
+              isAuthenticated={!!userId}
+              hasContributorAccess={canCreateEvent}
+              myRequest={myAccessRequest ?? null}
+              pendingCount={pendingAccessRequests.length}
+              isApprover={canManagePeople}
+            />
+          </>
+        }
+      >
+        <InfoField icon={Church} label="Part of">
+          <TextLink href={`/churches/${organiser.church.id}`}>
+            {organiser.church.name}
+          </TextLink>
+        </InfoField>
+        <p className="text-sm leading-relaxed whitespace-pre-line">
+          {organiser.description}
+        </p>
+      </DetailCard>
 
-        {organiser.series.length > 0 && (
-          <section className="flex flex-col gap-3">
-            <h2 className="text-base font-semibold">Series</h2>
-            {organiser.series.map((s) => (
-              <Link key={s.id} href={`/series/${s.id}`}>
-                <Card className="py-0">
-                  <CardContent className="flex items-center justify-between gap-2 p-4">
-                    <div className="flex items-center gap-2">
-                      <Repeat className="text-primary size-4 shrink-0" />
-                      <p className="font-semibold">{s.name}</p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Badge variant="soft">
-                        {CADENCE_LABELS[s.cadence] ?? s.cadence}
-                      </Badge>
-                      <span className="text-muted-foreground text-xs">
-                        {s._count.events} upcoming
-                      </span>
-                    </div>
-                  </CardContent>
-                </Card>
-              </Link>
-            ))}
-          </section>
+      <section className="flex flex-col gap-3">
+        <SectionHeading
+          action={
+            canCreateEvent && (
+              <Button asChild size="sm" variant="outline">
+                <Link href={`/events/create?organiserId=${id}`}>
+                  <Plus />
+                  Create Event
+                </Link>
+              </Button>
+            )
+          }
+        >
+          Upcoming Events
+        </SectionHeading>
+        {organiser.events.length === 0 ? (
+          <EmptyState icon={<CalendarDays />} title="No upcoming events" />
+        ) : (
+          organiser.events.map((event) => (
+            <EventCard
+              key={event.id}
+              event={{
+                ...event,
+                churchName: organiser.church.name,
+                organiser: { name: organiser.name },
+              }}
+            />
+          ))
         )}
-      </div>
-    </div>
+      </section>
+
+      {organiser.series.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <SectionHeading>Series</SectionHeading>
+          <ListCard>
+            {organiser.series.map((s) => (
+              <LinkRow
+                key={s.id}
+                href={`/series/${s.id}`}
+                icon={<Repeat />}
+                title={s.name}
+                description={CADENCE_LABELS[s.cadence] ?? s.cadence}
+                badge={`${s._count.events} upcoming`}
+              />
+            ))}
+          </ListCard>
+        </section>
+      )}
+    </DetailPage>
   );
 }

@@ -4,10 +4,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function EventResponsesLoading() {
   return (
-    <div className="flex flex-col pb-28">
+    <div className="flex flex-col pb-8">
       <PageHeader title="Responses" />
       <div className="px-4">
-        <Card className="gap-3 p-4">
+        <Card size="padded">
           <Skeleton className="h-8 w-full rounded-md" />
           {Array.from({ length: 5 }, (_, i) => (
             <Skeleton key={i} className="h-6 w-full" />

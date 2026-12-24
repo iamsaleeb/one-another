@@ -1,33 +1,39 @@
+import Link from "next/link";
 import { Repeat } from "lucide-react";
-import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
-import { ItemGroup } from "@/components/ui/item";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/empty-state";
+import { LinkRow } from "@/components/link-row";
+import { ListCard } from "@/components/list-card";
 import type { ManageableSeries } from "@/domains/series/dal/manageable";
 import { CADENCE_LABELS } from "@/lib/types/search";
-import { ManageLink } from "../../_components/manage-link";
 
-export function SeriesList({ series }: { series: ManageableSeries }) {
+export function SeriesList({
+  series,
+  canCreate,
+}: {
+  series: ManageableSeries;
+  canCreate: boolean;
+}) {
   if (series.length === 0) {
     return (
-      <Empty>
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <Repeat />
-          </EmptyMedia>
-          <EmptyTitle>No series yet</EmptyTitle>
-        </EmptyHeader>
-      </Empty>
+      <EmptyState
+        icon={<Repeat />}
+        title="No series yet"
+        action={
+          canCreate && (
+            <Button asChild>
+              <Link href="/series/create">Create series</Link>
+            </Button>
+          )
+        }
+      />
     );
   }
 
   return (
-    <ItemGroup spacing="sm">
+    <ListCard>
       {series.map((s) => (
-        <ManageLink
+        <LinkRow
           key={s.id}
           href={`/series/${s.id}`}
           title={s.name}
@@ -35,6 +41,6 @@ export function SeriesList({ series }: { series: ManageableSeries }) {
           badge={`${s._count.events} upcoming`}
         />
       ))}
-    </ItemGroup>
+    </ListCard>
   );
 }

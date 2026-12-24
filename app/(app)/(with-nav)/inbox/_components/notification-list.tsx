@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Fragment,
   useEffect,
   useEffectEvent,
   useOptimistic,
@@ -17,15 +16,8 @@ import {
   loadMoreNotificationsAction,
 } from "@/domains/notifications/actions/notifications";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
-import { ItemGroup, ItemSeparator } from "@/components/ui/item";
+import { EmptyState } from "@/components/empty-state";
+import { ListCard } from "@/components/list-card";
 import { Spinner } from "@/components/ui/spinner";
 import { TabsContent } from "@/components/ui/tabs";
 import type {
@@ -33,6 +25,9 @@ import type {
   InboxNotification,
 } from "@/domains/notifications/inbox";
 import type { InboxFilter } from "./types";
+
+const allRead = (list: InboxNotification[], readAt: string) =>
+  list.map((n) => (n.readAt === null ? { ...n, readAt } : n));
 
 // The Inbox's two tab panels. One component, so both share the notifications
 // loaded so far and what has been marked read.
@@ -53,8 +48,7 @@ export function NotificationList({
   // back to unread if marking fails.
   const [shownNotifications, showListRead] = useOptimistic(
     notifications,
-    (list: InboxNotification[], readAt: string) =>
-      list.map((n) => (n.readAt === null ? { ...n, readAt } : n))
+    allRead
   );
   const { showAllRead: clearInboxDot } = useInboxRead();
   const router = useRouter();
@@ -67,14 +61,24 @@ export function NotificationList({
   // reason for the effect to run again.
   const markAllRead = useEffectEvent(() => {
     startMarkRead(async () => {
-      showListRead(new Date().toISOString());
+      const readAt = new Date().toISOString();
+      showListRead(readAt);
       clearInboxDot();
-      await markReadAction().catch((err) =>
-        console.error("[NotificationList] markReadAction failed:", err)
+      const marked = await markReadAction().then(
+        () => true,
+        (err) => {
+          console.error("[NotificationList] markReadAction failed:", err);
+          return false;
+        }
       );
       // Within the transition, so the optimistic read holds until the
       // refreshed page (and its unread count) arrives.
-      startMarkRead(() => router.refresh());
+      startMarkRead(() => {
+        // Kept here too: the refreshed page doesn't replace this list, so
+        // the next visit to All would mark, and refresh, again.
+        if (marked) setNotifications((list) => allRead(list, readAt));
+        router.refresh();
+      });
     });
   });
 
@@ -94,30 +98,23 @@ export function NotificationList({
   function renderPanel(displayed: InboxNotification[], emptyTitle: string) {
     if (displayed.length === 0) {
       return (
-        <Empty>
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <Bell animateOnView />
-            </EmptyMedia>
-            <EmptyTitle>{emptyTitle}</EmptyTitle>
-            <EmptyDescription>You&apos;re all caught up</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+        <EmptyState
+          icon={<Bell animateOnView />}
+          title={emptyTitle}
+          description="You're all caught up"
+        />
       );
     }
 
     return (
-      <div className="flex flex-col gap-4 px-4 pb-6">
-        <Card className="gap-0 overflow-hidden py-0">
-          <ItemGroup>
-            {displayed.map((n, i) => (
-              <Fragment key={n.id}>
-                {i > 0 && <ItemSeparator />}
-                <NotificationItem notification={n} />
-              </Fragment>
-            ))}
-          </ItemGroup>
-        </Card>
+      <div className="flex flex-col gap-4 pb-6">
+        <ListCard>
+          {displayed.map((n) => (
+            <div key={n.id} role="listitem">
+              <NotificationItem notification={n} />
+            </div>
+          ))}
+        </ListCard>
         {nextCursor && (
           <Button
             variant="outline"

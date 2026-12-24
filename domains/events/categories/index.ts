@@ -6,8 +6,9 @@ import { servantsMeeting } from "./servants-meeting/definition";
 import { camp } from "./camp/definition";
 import { christmasCarols } from "./christmas-carols/definition";
 import { isInSeason, seasonLabel, type MonthDay } from "./season";
+import { toneClass } from "@/lib/tones";
 
-export type { CategoryColors, CategoryDefinition } from "./define";
+export type { CategoryDefinition } from "./define";
 
 // Every Category, in the order pickers and filters show them. A Category is
 // never removed while Events use it (see docs/adr/0002).
@@ -67,6 +68,13 @@ export function categoryLabel(id: string | null | undefined): string {
     console.error("Unknown event category id: %s", id);
   }
   return "Event";
+}
+
+// The accent class for a stored Category id; the brand's for an unknown one.
+export function categoryTone(
+  id: string | null | undefined
+): string | undefined {
+  return toneClass(getCategory(id)?.tone);
 }
 
 // Category ids whose label contains the search text, ignoring case.

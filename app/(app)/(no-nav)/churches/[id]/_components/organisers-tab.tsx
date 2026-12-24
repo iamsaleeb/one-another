@@ -1,7 +1,10 @@
 import Link from "next/link";
-import { Plus, Users } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { Plus, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/empty-state";
+import { LinkRow } from "@/components/link-row";
+import { ListCard } from "@/components/list-card";
+import { SectionHeading } from "@/components/section-heading";
 import type { getChurchById } from "@/domains/churches/actions/data";
 
 type ChurchWithDetails = NonNullable<Awaited<ReturnType<typeof getChurchById>>>;
@@ -19,41 +22,40 @@ export function OrganisersTab({
   canCreate,
 }: OrganisersTabProps) {
   return (
-    <div>
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-lg font-bold">Organisers</h2>
-        {canCreate && (
-          <Button asChild size="sm" variant="outline" className="gap-1.5">
-            <Link href={`/churches/${churchId}/organisers/new`}>
-              <Plus className="size-3.5" />
-              Add organiser
-            </Link>
-          </Button>
-        )}
-      </div>
+    <div className="flex flex-col gap-3">
+      <SectionHeading
+        action={
+          canCreate && (
+            <Button asChild size="sm" variant="outline">
+              <Link href={`/churches/${churchId}/organisers/new`}>
+                <Plus />
+                Add organiser
+              </Link>
+            </Button>
+          )
+        }
+      >
+        Organisers
+      </SectionHeading>
 
       {organisers.length === 0 ? (
-        <p className="text-muted-foreground py-4 text-center text-sm">
-          No organisers yet. Events and series are hosted by the church itself.
-        </p>
+        <EmptyState
+          icon={<UsersRound />}
+          title="No organisers yet"
+          description="Events and series are hosted by the church itself."
+        />
       ) : (
-        <div className="flex flex-col gap-3">
+        <ListCard>
           {organisers.map((o) => (
-            <Link key={o.id} href={`/organisers/${o.id}`}>
-              <Card className="py-0">
-                <CardContent className="flex flex-col gap-1 p-4">
-                  <div className="flex items-center gap-2">
-                    <Users className="text-primary size-4 shrink-0" />
-                    <p className="text-base leading-snug font-bold">{o.name}</p>
-                  </div>
-                  <p className="text-muted-foreground line-clamp-2 text-sm">
-                    {o.description}
-                  </p>
-                </CardContent>
-              </Card>
-            </Link>
+            <LinkRow
+              key={o.id}
+              href={`/organisers/${o.id}`}
+              avatar={{ src: o.photoUrl, name: o.name }}
+              title={o.name}
+              description={o.description}
+            />
           ))}
-        </div>
+        </ListCard>
       )}
     </div>
   );

@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import {
   Tabs,
   TabsBar,
@@ -33,12 +35,16 @@ interface ManageEventsTabsProps {
   events: EventCardItem[];
   cursor: string | null;
   series: ManageableSeries;
+  canCreateEvent: boolean;
+  canCreateSeries: boolean;
 }
 
 export function ManageEventsTabs({
   events,
   cursor,
   series,
+  canCreateEvent,
+  canCreateSeries,
 }: ManageEventsTabsProps) {
   return (
     <EventsSeriesTabs>
@@ -48,10 +54,17 @@ export function ManageEventsTabs({
           initialCursor={cursor}
           loadMore={loadMoreManageableEventsAction}
           emptyMessage="No events yet"
+          emptyAction={
+            canCreateEvent && (
+              <Button asChild>
+                <Link href="/events/create">Create event</Link>
+              </Button>
+            )
+          }
         />
       </TabsContent>
       <TabsContent value="series">
-        <SeriesList series={series} />
+        <SeriesList series={series} canCreate={canCreateSeries} />
       </TabsContent>
     </EventsSeriesTabs>
   );

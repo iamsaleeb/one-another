@@ -37,7 +37,7 @@ export function DeleteAccountForm() {
   }
 
   return (
-    <Card className="p-4">
+    <Card size="padded">
       <form
         onSubmit={form.handleSubmit(onSubmit)}
         className="flex flex-col gap-4"

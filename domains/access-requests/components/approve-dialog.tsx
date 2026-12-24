@@ -10,14 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldLabel,
-  FieldLegend,
-  FieldSet,
-} from "@/components/ui/field";
+import { ChoiceCard } from "@/components/choice-card";
+import { FieldLegend, FieldSet } from "@/components/ui/field";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -106,17 +100,16 @@ export function ApproveDialog({
                   className="flex flex-col gap-2"
                 >
                   {ROLES[resourceType].map((role) => (
-                    <Field key={role} orientation="horizontal">
-                      <RadioGroupItem value={role} id={`role-${role}`} />
-                      <FieldContent>
-                        <FieldLabel htmlFor={`role-${role}`}>
-                          {ROLE_LABELS[role]}
-                        </FieldLabel>
-                        <FieldDescription>
-                          {ROLE_DESCRIPTIONS[role]}
-                        </FieldDescription>
-                      </FieldContent>
-                    </Field>
+                    <ChoiceCard
+                      key={role}
+                      id={`role-${role}`}
+                      title={ROLE_LABELS[role]}
+                      description={ROLE_DESCRIPTIONS[role]}
+                    >
+                      {(control) => (
+                        <RadioGroupItem value={role} {...control} />
+                      )}
+                    </ChoiceCard>
                   ))}
                 </RadioGroup>
               </FieldSet>

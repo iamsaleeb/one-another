@@ -1,11 +1,24 @@
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState } from "@/components/empty-state";
+import { ListCard } from "@/components/list-card";
+import { SectionHeading } from "@/components/section-heading";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemGroup,
+  ItemTitle,
+} from "@/components/ui/item";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import {
+  groupByDay,
+  SERVICE_TYPE_LABELS,
+} from "@/domains/churches/lib/service-times";
 import type { getChurchById } from "@/domains/churches/actions/data";
 
 type ChurchWithDetails = NonNullable<Awaited<ReturnType<typeof getChurchById>>>;
@@ -17,48 +30,50 @@ interface ServicesTabProps {
 
 const SHOW_PER_DAY = 2;
 
-function ServiceCard({ service }: { service: ServiceTime }) {
+function ServiceRow({ service }: { service: ServiceTime }) {
   return (
-    <Card className="py-0">
-      <CardContent className="flex items-center justify-between px-4 py-4">
-        <p className="text-foreground text-sm font-bold">{service.type}</p>
-        <p className="text-primary text-sm font-semibold">{service.time}</p>
-      </CardContent>
-    </Card>
+    <Item size="sm" role="listitem">
+      <ItemContent>
+        <ItemTitle>{SERVICE_TYPE_LABELS[service.type]}</ItemTitle>
+      </ItemContent>
+      <ItemActions className="text-primary font-semibold">
+        {service.time}
+      </ItemActions>
+    </Item>
   );
 }
 
 export function ServicesTab({ church }: ServicesTabProps) {
-  const servicesByDay = church.serviceTimes.reduce<
-    Record<string, typeof church.serviceTimes>
-  >((acc, service) => {
-    if (!acc[service.day]) acc[service.day] = [];
-    acc[service.day].push(service);
-    return acc;
-  }, {});
-
-  const hasMore = Object.values(servicesByDay).some(
-    (services) => services.length > SHOW_PER_DAY
-  );
+  const days = groupByDay(church.serviceTimes);
+  const hasMore = days.some(({ services }) => services.length > SHOW_PER_DAY);
 
   return (
     <Collapsible className="flex flex-col gap-5">
-      <h2 className="text-lg font-bold">Service Schedule</h2>
+      <SectionHeading>Service Schedule</SectionHeading>
 
-      {Object.entries(servicesByDay).map(([day, services]) => (
-        <div key={day}>
-          <p className="text-foreground mb-2 text-sm font-semibold">{day}</p>
-          <div className="flex flex-col gap-2">
-            {services.slice(0, SHOW_PER_DAY).map((service) => (
-              <ServiceCard key={service.id} service={service} />
-            ))}
-            <CollapsibleContent className="flex flex-col gap-2">
-              {services.slice(SHOW_PER_DAY).map((service) => (
-                <ServiceCard key={service.id} service={service} />
-              ))}
+      {days.length === 0 && (
+        <EmptyState
+          icon={<Clock />}
+          title="No service times yet"
+          description="Contact the church to find out when it meets."
+        />
+      )}
+
+      {days.map(({ day, label, services }) => (
+        <ListCard key={day} title={label}>
+          {services.slice(0, SHOW_PER_DAY).map((service) => (
+            <ServiceRow key={service.id} service={service} />
+          ))}
+          {services.length > SHOW_PER_DAY && (
+            <CollapsibleContent role="listitem">
+              <ItemGroup spacing="divided">
+                {services.slice(SHOW_PER_DAY).map((service) => (
+                  <ServiceRow key={service.id} service={service} />
+                ))}
+              </ItemGroup>
             </CollapsibleContent>
-          </div>
-        </div>
+          )}
+        </ListCard>
       ))}
 
       {hasMore && (

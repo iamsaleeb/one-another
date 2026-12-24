@@ -13,7 +13,7 @@ export function SignOutButton() {
   const [isPending, startTransition] = useTransition();
 
   return (
-    <Item size="sm" className="w-full rounded-none" asChild>
+    <Item size="sm" className="w-full text-left" asChild>
       <button
         type="button"
         disabled={isPending}
@@ -23,12 +23,8 @@ export function SignOutButton() {
           })
         }
       >
-        <ItemMedia>
-          {isPending ? (
-            <Spinner className="text-primary size-3.5" />
-          ) : (
-            <LogOut className="text-primary size-3.5" />
-          )}
+        <ItemMedia variant="tone">
+          {isPending ? <Spinner /> : <LogOut />}
         </ItemMedia>
         <ItemContent>
           <ItemTitle>Sign out</ItemTitle>

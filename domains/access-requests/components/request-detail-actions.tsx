@@ -42,7 +42,8 @@ export function RequestDetailActions({
   const [error, setError] = useState<string | null>(null);
 
   function goBack() {
-    router.push(backHref, { transitionTypes: ["nav-back"] });
+    // Replaces the request, so going back doesn't reopen it.
+    router.replace(backHref, { transitionTypes: ["nav-back"] });
   }
 
   function handleDeny() {
@@ -124,11 +125,7 @@ export function RequestDetailActions({
         )}
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button
-              variant="outline"
-              className="border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive"
-              disabled={isPending}
-            >
+            <Button variant="destructive-outline" disabled={isPending}>
               {isPending && <Spinner />}
               {isPending ? "Revoking…" : "Revoke access"}
             </Button>

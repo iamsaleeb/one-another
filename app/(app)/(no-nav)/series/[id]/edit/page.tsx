@@ -23,7 +23,7 @@ export default async function EditSeriesPage({ params }: Props) {
     <div className="mx-auto max-w-lg">
       <PageHeader title="Edit Series" />
       <div className="px-4 pb-6">
-        <Card className="gap-0 p-5">
+        <Card size="padded">
           <EditSeriesForm
             series={{
               id: series.id,

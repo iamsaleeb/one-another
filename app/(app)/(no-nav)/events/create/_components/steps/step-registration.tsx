@@ -3,16 +3,13 @@
 import { useEffect } from "react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
+import { SectionLabel } from "@/components/section-label";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { PriceInput } from "@/domains/events/components/price-input";
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-} from "@/components/ui/field";
+import { ChoiceCard } from "@/components/choice-card";
+import { Card } from "@/components/ui/card";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import type { CreateEventInput } from "@/domains/events/validations/event";
 import { getCategory } from "@/domains/events/categories";
 
@@ -63,35 +60,33 @@ export function StepRegistration() {
         control={form.control}
         name="requiresRegistration"
         render={({ field, fieldState }) => (
-          <Field
-            data-invalid={fieldState.invalid}
-            orientation="horizontal"
-            className="items-center justify-between gap-3 rounded-xl border px-4 py-3"
+          <ChoiceCard
+            id={field.name}
+            title="Requires Registration"
+            description={
+              registrationRequired
+                ? "Required for this category"
+                : "Attendees must fill in a registration form"
+            }
+            invalid={fieldState.invalid}
+            disabled={registrationRequired}
           >
-            <FieldContent className="gap-0.5">
-              <FieldLabel htmlFor={field.name}>
-                Requires Registration
-              </FieldLabel>
-              <FieldDescription className="text-xs">
-                {registrationRequired
-                  ? "Required for this category"
-                  : "Attendees must fill in a registration form"}
-              </FieldDescription>
-            </FieldContent>
-            <Switch
-              id={field.name}
-              aria-invalid={fieldState.invalid}
-              checked={field.value ?? false}
-              onCheckedChange={field.onChange}
-              disabled={registrationRequired}
-            />
-          </Field>
+            {(control) => (
+              <Switch
+                {...control}
+                aria-invalid={fieldState.invalid}
+                checked={field.value ?? false}
+                onCheckedChange={field.onChange}
+                disabled={registrationRequired}
+              />
+            )}
+          </ChoiceCard>
         )}
       />
 
       <CollapsibleContent>
-        <div className="flex flex-col gap-3 rounded-xl border px-4 py-3">
-          <p className="text-sm font-medium">Registration options</p>
+        <Card variant="outline" size="compact">
+          <SectionLabel>Registration options</SectionLabel>
 
           <Controller
             control={form.control}
@@ -125,33 +120,25 @@ export function StepRegistration() {
               control={form.control}
               name="allowPartialDays"
               render={({ field, fieldState }) => (
-                <Field
-                  data-invalid={fieldState.invalid}
-                  orientation="horizontal"
-                  className="items-center justify-between gap-3"
+                <ChoiceCard
+                  id={field.name}
+                  title="Allow partial attendance"
+                  description="Let attendees choose which days to attend"
+                  invalid={fieldState.invalid}
                 >
-                  <FieldContent className="gap-0.5">
-                    <FieldLabel
-                      htmlFor={field.name}
-                      className="text-muted-foreground font-normal"
-                    >
-                      Allow partial attendance
-                    </FieldLabel>
-                    <FieldDescription className="text-xs">
-                      Let attendees choose which days to attend
-                    </FieldDescription>
-                  </FieldContent>
-                  <Switch
-                    id={field.name}
-                    aria-invalid={fieldState.invalid}
-                    checked={field.value ?? false}
-                    onCheckedChange={field.onChange}
-                  />
-                </Field>
+                  {(control) => (
+                    <Switch
+                      {...control}
+                      aria-invalid={fieldState.invalid}
+                      checked={field.value ?? false}
+                      onCheckedChange={field.onChange}
+                    />
+                  )}
+                </ChoiceCard>
               )}
             />
           )}
-        </div>
+        </Card>
       </CollapsibleContent>
     </Collapsible>
   );

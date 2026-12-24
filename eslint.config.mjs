@@ -2,6 +2,45 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
+const TAILWIND_COLOURS =
+  "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
+
+// Controls in components/ui that own their touch size (ADR 0006).
+const TOUCH_CONTROLS = [
+  "AlertDialogAction",
+  "AlertDialogCancel",
+  "Button",
+  "Checkbox",
+  "DropdownMenuCheckboxItem",
+  "DropdownMenuItem",
+  "DropdownMenuRadioItem",
+  "DropdownMenuSubTrigger",
+  "Input",
+  "InputGroup",
+  "InputGroupButton",
+  "InputGroupInput",
+  "InputOTPSlot",
+  "Item",
+  "NativeSelect",
+  "RadioGroupItem",
+  "SelectItem",
+  "SelectTrigger",
+  "Switch",
+  "TabsList",
+  "TabsTrigger",
+  "TextLink",
+  "Toggle",
+  "ToggleGroupItem",
+].join("|");
+
+// Bans the strings that match a pattern, wherever `within` selects.
+function classRule(pattern, message, within = "") {
+  return [
+    { selector: `${within}Literal[value=/${pattern}/]`, message },
+    { selector: `${within}TemplateElement[value.raw=/${pattern}/]`, message },
+  ];
+}
+
 const eslintConfig = defineConfig([
   // ── Base configs ────────────────────────────────────────────────────────────
   // core-web-vitals: Next.js + React + React Hooks rules, CWV errors
@@ -84,6 +123,60 @@ const eslintConfig = defineConfig([
 
       // Prevent importing the same module twice in one file
       "no-duplicate-imports": "error",
+    },
+  },
+
+  // ── Theme ───────────────────────────────────────────────────────────────────
+  // The look of the app lives in app/globals.css and components/ui, not on
+  // screens. See ADR 0005.
+  {
+    files: ["app/**/*.tsx", "components/**/*.tsx", "domains/**/*.tsx"],
+    ignores: ["**/__tests__/**"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...classRule(
+          "(^|[\\s:])dark:",
+          "There is one theme: remove the dark: class (ADR 0005)."
+        ),
+        ...classRule(
+          `[-](${TAILWIND_COLOURS})-[0-9]+`,
+          "Use a colour from app/globals.css, such as text-primary, or a tone from lib/tones.ts (ADR 0005)."
+        ),
+        ...classRule(
+          "[-]\\[[^\\]]*#[0-9a-fA-F]{3}",
+          "Don't write a colour in a class: add a token to app/globals.css (ADR 0005)."
+        ),
+        ...[
+          ["Card", "p|px|py|pt|pb|pl|pr|gap"],
+          ["CardHeader|CardContent|CardFooter", "p|px|py|pt|pb|pl|pr"],
+        ].flatMap(([components, utilities]) =>
+          classRule(
+            `(^|\\s)(${utilities})-[a-z0-9]`,
+            "A Card's spacing comes from its size prop: default, padded or flush (ADR 0005).",
+            `JSXOpeningElement[name.name=/^(${components})$/] > JSXAttribute[name.name='className'] `
+          )
+        ),
+        ...classRule(
+          "(^|\\s)(h|size|min-h|max-h)-([0-9]|\\[|\\(|touch|auto|fit|min|max|px)",
+          "A control's height comes from its size prop, so it stays 44px to tap (ADR 0006).",
+          `JSXOpeningElement[name.name=/^(${TOUCH_CONTROLS})$/] > JSXAttribute[name.name='className'] `
+        ),
+        ...[
+          // Inside an element without asChild, or not inside one at all.
+          "JSXElement:not(:has(> JSXOpeningElement:has(> JSXAttribute[name.name='asChild'])))",
+          ":not(JSXElement)",
+        ].map((parent) => ({
+          selector: `${parent} > JSXElement > JSXOpeningElement[name.name='button']`,
+          message:
+            "Use Button, or a component with asChild around the button, so it is 44px to tap (ADR 0006).",
+        })),
+        {
+          selector: `JSXElement[openingElement.name.name=/^(Badge|Avatar)$/] JSXOpeningElement[name.name=/^(${TOUCH_CONTROLS})$/]`,
+          message:
+            "A Badge or Avatar clips the tap area of a control inside it: put the control outside (ADR 0006).",
+        },
+      ],
     },
   },
 

@@ -2,12 +2,7 @@
 
 import { Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { EmptyState } from "@/components/empty-state";
 import {
   Drawer,
   DrawerBody,
@@ -22,6 +17,7 @@ import {
   Item,
   ItemContent,
   ItemDescription,
+  ItemGroup,
   ItemTitle,
 } from "@/components/ui/item";
 import type { getEventAttendees } from "@/domains/events/actions/data";
@@ -67,73 +63,63 @@ export function AttendeesDrawer({
 
         <DrawerBody className="gap-3">
           {count === 0 ? (
-            <Empty>
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <Users />
-                </EmptyMedia>
-                <EmptyTitle>No one has signed up yet</EmptyTitle>
-              </EmptyHeader>
-            </Empty>
+            <EmptyState icon={<Users />} title="No one has signed up yet" />
           ) : (
-            attendees.map((a) => {
-              const selectedDays = [...a.selectedDays].sort();
+            <ItemGroup spacing="sm">
+              {attendees.map((a) => {
+                const selectedDays = [...a.selectedDays].sort();
 
-              return (
-                <Item
-                  key={a.id}
-                  variant="muted"
-                  size="sm"
-                  className="rounded-xl"
-                >
-                  <ItemContent className="gap-0.5">
-                    <ItemTitle className="font-semibold">
-                      {a.user.name}
-                    </ItemTitle>
-                    <ItemDescription className="text-xs">
-                      {a.user.email}
-                    </ItemDescription>
-                    {questionCount != null && questionCount > 0 && (
-                      <Badge variant="outline" className="w-fit text-xs">
-                        {a.answerCount} of {questionCount} answered
-                      </Badge>
-                    )}
-                    {a.phones.map((phone) => (
-                      <p
-                        key={phone.id}
-                        className="text-muted-foreground text-xs"
-                      >
-                        {phone.answer}
-                      </p>
-                    ))}
-                    {showDays && (
-                      <div className="mt-1.5 flex flex-col gap-1">
-                        <p className="text-muted-foreground text-xs font-medium">
-                          Attending days:
+                return (
+                  <Item key={a.id} role="listitem" variant="outline" size="sm">
+                    <ItemContent className="gap-0.5">
+                      <ItemTitle className="font-semibold">
+                        {a.user.name}
+                      </ItemTitle>
+                      <ItemDescription className="text-xs">
+                        {a.user.email}
+                      </ItemDescription>
+                      {questionCount != null && questionCount > 0 && (
+                        <Badge variant="outline" className="w-fit text-xs">
+                          {a.answerCount} of {questionCount} answered
+                        </Badge>
+                      )}
+                      {a.phones.map((phone) => (
+                        <p
+                          key={phone.id}
+                          className="text-muted-foreground text-xs"
+                        >
+                          {phone.answer}
                         </p>
-                        {selectedDays.length > 0 ? (
-                          <div className="flex flex-wrap gap-1">
-                            {selectedDays.map((day) => (
-                              <Badge
-                                key={day}
-                                variant="soft"
-                                className="rounded-md"
-                              >
-                                {formatDayShort(day)}
-                              </Badge>
-                            ))}
-                          </div>
-                        ) : (
-                          <p className="text-muted-foreground text-xs italic">
-                            All days
+                      ))}
+                      {showDays && (
+                        <div className="mt-1.5 flex flex-col gap-1">
+                          <p className="text-muted-foreground text-xs font-medium">
+                            Attending days:
                           </p>
-                        )}
-                      </div>
-                    )}
-                  </ItemContent>
-                </Item>
-              );
-            })
+                          {selectedDays.length > 0 ? (
+                            <div className="flex flex-wrap gap-1">
+                              {selectedDays.map((day) => (
+                                <Badge
+                                  key={day}
+                                  variant="soft"
+                                  className="rounded-md"
+                                >
+                                  {formatDayShort(day)}
+                                </Badge>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="text-muted-foreground text-xs italic">
+                              All days
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </ItemContent>
+                  </Item>
+                );
+              })}
+            </ItemGroup>
           )}
         </DrawerBody>
 

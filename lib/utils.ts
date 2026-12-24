@@ -3,8 +3,10 @@ import { extendTailwindMerge } from "tailwind-merge";
 
 const twMerge = extendTailwindMerge({
   extend: {
+    // Tokens of app/globals.css, so h-touch replaces h-9 and the reverse.
+    theme: { spacing: ["touch"] },
     classGroups: {
-      shadow: ["shadow-card"],
+      shadow: ["shadow-card", "shadow-floating"],
     },
   },
 });

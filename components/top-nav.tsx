@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft } from "lucide-react";
 import { getInitials } from "@/lib/utils";
 import { useBackTarget, type BackTarget } from "@/hooks/use-back-target";
+import { Brand } from "@/components/brand";
 import { SearchBar } from "@/components/search-bar";
 import type { WhenFilter, TypeFilter } from "@/lib/types/search";
 
@@ -19,7 +20,14 @@ interface TopNavUser {
 
 interface TopNavProps {
   user?: TopNavUser;
+  // Shown before the profile picture, such as the create menu. Left out on
+  // screens with a back arrow, which have a job of their own.
+  actions?: React.ReactNode;
 }
+
+// The screens search looks through. Elsewhere it would lead away from what
+// the user is doing.
+const SEARCH_SCREENS = ["/", "/churches"];
 
 function SearchBarWithParams() {
   const searchParams = useSearchParams();
@@ -35,8 +43,7 @@ function SearchBarWithParams() {
 
 function BackButton({ target }: { target: BackTarget }) {
   const router = useRouter();
-  const className =
-    "text-primary-foreground hover:bg-primary/80 hover:text-primary-foreground -ml-2";
+  const className = "-ml-2";
   const icon = <ChevronLeft className="size-6" />;
 
   if (target.kind === "link") {
@@ -65,54 +72,51 @@ function BackButton({ target }: { target: BackTarget }) {
   );
 }
 
-export function TopNav({ user }: TopNavProps) {
+export function TopNav({ user, actions }: TopNavProps) {
+  const pathname = usePathname();
   const backTarget = useBackTarget();
 
   return (
-    <header className="bg-primary pt-safe vt-top-nav sticky top-0 z-50">
+    <header className="bg-background/90 pt-safe vt-top-nav sticky top-0 z-50 backdrop-blur-lg">
       <div className="flex h-14 items-center justify-between px-4">
         {backTarget ? (
           <BackButton target={backTarget} />
         ) : (
-          <Link
-            href="/"
-            transitionTypes={["fade"]}
-            className="text-primary-foreground text-xl font-bold tracking-tight"
-          >
-            1Another
+          <Link href="/" className="touch-hitbox" transitionTypes={["fade"]}>
+            <Brand />
           </Link>
         )}
-        {user ? (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="hover:bg-primary/80 rounded-full"
-            asChild
-          >
-            <Link href="/profile" aria-label="Profile">
-              <Avatar className="size-8">
-                <AvatarImage
-                  src={user.image ?? ""}
-                  alt={user.name ?? "Profile"}
-                />
-                <AvatarFallback className="bg-primary-foreground text-primary text-xs font-semibold">
-                  {getInitials(user.name, user.email)}
-                </AvatarFallback>
-              </Avatar>
-            </Link>
-          </Button>
-        ) : (
-          <Button size="sm" asChild>
-            <Link href="/login">Sign in</Link>
-          </Button>
-        )}
+        <div className="flex items-center gap-2">
+          {!backTarget && actions}
+          {user ? (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="rounded-full"
+              asChild
+            >
+              <Link href="/profile" aria-label="Profile">
+                <Avatar className="size-8">
+                  <AvatarImage
+                    src={user.image ?? ""}
+                    alt={user.name ?? "Profile"}
+                  />
+                  <AvatarFallback className="bg-tone text-tone-foreground text-xs font-semibold">
+                    {getInitials(user.name, user.email)}
+                  </AvatarFallback>
+                </Avatar>
+              </Link>
+            </Button>
+          ) : (
+            <Button size="sm" asChild>
+              <Link href="/login">Sign in</Link>
+            </Button>
+          )}
+        </div>
       </div>
 
-      {!backTarget && (
-        <div
-          data-slot="top-nav-search"
-          className="border-border bg-card border-b px-4 py-2.5"
-        >
+      {SEARCH_SCREENS.includes(pathname) && (
+        <div data-slot="top-nav-search" className="px-4 pb-3">
           <Suspense fallback={<SearchBar />}>
             <SearchBarWithParams />
           </Suspense>

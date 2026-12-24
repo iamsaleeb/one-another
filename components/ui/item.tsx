@@ -12,6 +12,9 @@ const itemGroupVariants = cva("group/item-group flex flex-col", {
       none: "",
       // Separate rows, such as outlined Items in a list.
       sm: "gap-2",
+      // Rows split by a line, for a flush Card (see ListCard).
+      divided:
+        "*:not-last:border-b *:not-last:border-b-border **:data-[slot=item]:rounded-none",
     },
   },
   defaultVariants: {
@@ -50,12 +53,13 @@ function ItemSeparator({
 }
 
 const itemVariants = cva(
-  "group/item flex flex-wrap items-center rounded-md border border-transparent text-sm transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [a]:transition-colors [a]:hover:bg-accent/50",
+  // A row that is a link or button is at least 48px.
+  "group/item flex flex-wrap items-center rounded-md border border-transparent text-sm [a]:min-h-12 [button]:min-h-12 transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [a]:transition-colors [a]:hover:bg-accent/50",
   {
     variants: {
       variant: {
         default: "bg-transparent",
-        outline: "border-border",
+        outline: "rounded-xl border-border bg-card",
         muted: "bg-muted/50",
       },
       size: {
@@ -97,6 +101,10 @@ const itemMediaVariants = cva(
       variant: {
         default: "bg-transparent",
         icon: "size-8 rounded-sm border bg-muted [&_svg:not([class*='size-'])]:size-4",
+        // An icon in the nearest `tone-*` accent, or the brand's.
+        tone: "size-8 rounded-full bg-tone text-tone-foreground [&_svg:not([class*='size-'])]:size-4",
+        destructive:
+          "size-8 rounded-full bg-destructive/10 text-destructive [&_svg:not([class*='size-'])]:size-4",
         image:
           "size-10 overflow-hidden rounded-sm [&_img]:size-full [&_img]:object-cover",
       },

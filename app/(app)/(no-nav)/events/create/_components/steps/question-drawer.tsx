@@ -26,8 +26,6 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
   Field,
-  FieldContent,
-  FieldDescription,
   FieldError,
   FieldLabel,
   FieldLegend,
@@ -39,6 +37,7 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import { ChoiceCard } from "@/components/choice-card";
 import { LibraryDrawer } from "./library-drawer";
 import {
   QuestionType,
@@ -210,9 +209,9 @@ export function QuestionDrawer({
                           {fields.length > 1 && (
                             <InputGroupAddon align="inline-end">
                               <InputGroupButton
-                                size="icon-xs"
+                                size="icon-sm"
+                                variant="destructive-ghost"
                                 aria-label={`Remove option ${i + 1}`}
-                                className="text-destructive hover:text-destructive"
                                 onClick={() => remove(i)}
                               >
                                 <Trash2 />
@@ -226,7 +225,6 @@ export function QuestionDrawer({
                   <Button
                     type="button"
                     variant="outline"
-                    size="sm"
                     className="w-full"
                     onClick={() => append({ value: "" })}
                   >
@@ -241,25 +239,25 @@ export function QuestionDrawer({
                 control={form.control}
                 name="required"
                 render={({ field }) => (
-                  <Field
-                    orientation="horizontal"
-                    className="bg-background min-h-[56px] justify-between rounded-xl border px-4 py-3"
+                  <ChoiceCard
+                    id="q-required"
+                    title="Required"
+                    description={
+                      optionalOnly
+                        ? "People have already registered, so it must be optional"
+                        : "Attendee must answer this question"
+                    }
+                    disabled={optionalOnly}
                   >
-                    <FieldContent className="gap-0.5">
-                      <FieldLabel htmlFor="q-required">Required</FieldLabel>
-                      <FieldDescription className="text-xs">
-                        {optionalOnly
-                          ? "People have already registered, so it must be optional"
-                          : "Attendee must answer this question"}
-                      </FieldDescription>
-                    </FieldContent>
-                    <Switch
-                      id="q-required"
-                      disabled={optionalOnly}
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </Field>
+                    {(control) => (
+                      <Switch
+                        {...control}
+                        disabled={optionalOnly}
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    )}
+                  </ChoiceCard>
                 )}
               />
             </DrawerBody>

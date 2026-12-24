@@ -21,7 +21,7 @@ const createdAt = new Date("2026-01-15T10:00:00.000Z");
 const row = (over: object = {}) => ({
   id: "n-1",
   type: "EVENT_CANCELLED",
-  data: { eventId: "e1", eventTitle: "Sunday Worship" },
+  data: { eventId: "e1", eventTitle: "Sunday Worship", reason: null },
   createdAt,
   readAt: null,
   ...over,
@@ -108,8 +108,8 @@ describe("getInboxNotifications", () => {
       {
         id: "n-1",
         type: "EVENT_CANCELLED",
-        title: "Event Cancelled",
-        body: "Sunday Worship has been cancelled",
+        title: "Sunday Worship",
+        body: "Cancelled",
         data: { url: "/events/e1" },
         sentAt: "2026-01-15T10:00:00.000Z",
         readAt: "2026-01-15T11:00:00.000Z",

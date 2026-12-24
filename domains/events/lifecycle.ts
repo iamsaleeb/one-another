@@ -54,6 +54,8 @@ function failed<T extends object>(
 
 // Fan-out to every follower of a large Series stays inside one transaction.
 const TRANSACTION = { timeout: 15_000 };
+// How long a published Event must stay as edited before its Audience is told.
+const CHANGE_WINDOW_MS = 10 * 60_000;
 
 const IN_THE_PAST = "Date must be in the future";
 const END_BEFORE_START = "End must be after the start";
@@ -257,18 +259,66 @@ async function registrationsBecomeSaves(db: Db, eventId: string) {
   await db.eventAttendee.deleteMany({ where: { eventId } });
 }
 
-async function recordNewSession(db: Db, seriesId: string, eventId: string) {
+async function recordNewSession(
+  db: Db,
+  seriesId: string,
+  eventId: string,
+  actorId: string | null
+) {
   await trigger(db, {
+    actorId,
     type: "NEW_SERIES_SESSION",
     key: seriesSessionKey(seriesId, eventId),
     data: { seriesId, eventId },
   });
 }
 
+const CHURCH_WINDOW_MS = 2 * 60 * 60_000;
+const REGISTRATIONS_WINDOW_MS = 60 * 60_000;
+
+// A newly published Event is news to its Church's followers. Events published
+// while the notice is pending join it, so `since` is the first one's time.
+async function recordChurchEvent(
+  db: Db,
+  churchId: string,
+  publishedAt: Date,
+  actorId: string | null
+) {
+  await trigger(db, {
+    actorId,
+    type: "CHURCH_NEW_EVENTS",
+    key: `church-new:${churchId}`,
+    data: { churchId, since: publishedAt.toISOString() },
+    fireAt: new Date(publishedAt.getTime() + CHURCH_WINDOW_MS),
+  });
+}
+
 const cancelledKey = (eventId: string) => `cancelled:${eventId}`;
 
-async function recordCancellation(db: Db, eventId: string) {
+// Tells those who run the Event who has registered, an hour after the first of
+// them. Returns when this one joined, taken after trigger() and not left to the
+// column's default (the transaction's start), so it is never before the
+// window's `since`. lockEvent serialises concurrent joins; the trigger's row
+// lock orders a join against a fan-out. No actorId: a runner who joins is
+// still told of the others (see the type's recipients).
+async function recordRegistration(db: Db, eventId: string): Promise<Date> {
+  const since = new Date();
   await trigger(db, {
+    type: "EVENT_REGISTRATIONS",
+    key: `registrations:${eventId}`,
+    data: { eventId, since: since.toISOString() },
+    fireAt: new Date(since.getTime() + REGISTRATIONS_WINDOW_MS),
+  });
+  return new Date();
+}
+
+async function recordCancellation(
+  db: Db,
+  eventId: string,
+  actorId: string | null
+) {
+  await trigger(db, {
+    actorId,
     type: "EVENT_CANCELLED",
     key: cancelledKey(eventId),
     data: { eventId },
@@ -279,6 +329,127 @@ async function withdrawCancelledNotice(db: Db, eventId: string) {
   await withdraw(db, {
     type: "EVENT_CANCELLED",
     key: cancelledKey(eventId),
+  });
+}
+
+const backOnKey = (eventId: string) => `back-on:${eventId}`;
+
+// Whether the Audience has been told of the cancellation that still stands.
+// Locked, so a fan-out under way is waited for. The lock must not filter on
+// fired_at: until that fan-out commits, the row still reads as unfired, so it
+// would be skipped without waiting.
+async function cancellationSent(db: Db, eventId: string): Promise<boolean> {
+  const [notice] = await db.$queryRaw<
+    Array<{ firedAt: Date | null; withdrawnAt: Date | null }>
+  >`
+    SELECT fired_at AS "firedAt", withdrawn_at AS "withdrawnAt"
+    FROM notification_triggers
+    WHERE type = 'EVENT_CANCELLED' AND key = ${cancelledKey(eventId)}
+    FOR UPDATE`;
+  return !!notice?.firedAt && !notice.withdrawnAt;
+}
+
+// The fields a published Event's Audience hears about when they change.
+const WHEN_AND_WHERE = {
+  datetime: true,
+  endDatetime: true,
+  timezone: true,
+  location: true,
+} satisfies Prisma.EventSelect;
+
+type WhenAndWhere = Prisma.EventGetPayload<{ select: typeof WHEN_AND_WHERE }>;
+
+const asTold = (e: WhenAndWhere) => ({
+  datetime: e.datetime?.toISOString() ?? null,
+  endDatetime: e.endDatetime?.toISOString() ?? null,
+  timezone: e.timezone,
+  location: e.location,
+});
+
+// Batched: saves close together become one notice, which compares what the
+// Event says by then with how it stood before the first of them.
+async function recordChange(
+  db: Db,
+  eventId: string,
+  before: WhenAndWhere,
+  after: WhenAndWhere,
+  actorId: string | null
+) {
+  const was = asTold(before);
+  if (JSON.stringify(was) === JSON.stringify(asTold(after))) return;
+  await trigger(db, {
+    actorId,
+    type: "EVENT_CHANGED",
+    key: `changed:${eventId}`,
+    data: { eventId, before: was },
+    fireAt: new Date(Date.now() + CHANGE_WINDOW_MS),
+  });
+}
+
+const SAVED_NUDGE_LEAD_MS = 24 * 60 * 60_000;
+const savedNudgeKey = (eventId: string) => `saved-nudge:${eventId}`;
+
+// Keeps the day-before nudge to savers who haven't registered matching a
+// published Event after any change to it. As with reminders, one sent for this
+// start is never repeated, and one due for it is left to go out.
+async function syncSavedNudge(db: Db, eventId: string) {
+  const type = "NUDGE_SAVED_NOT_JOINED";
+  const key = savedNudgeKey(eventId);
+  const event = await db.event.findUniqueOrThrow({
+    where: { id: eventId },
+    select: {
+      datetime: true,
+      cancelledAt: true,
+      requiresRegistration: true,
+    },
+  });
+  if (!event.datetime || event.cancelledAt || !event.requiresRegistration)
+    return withdraw(db, { type, key });
+
+  const eventDatetime = event.datetime.toISOString();
+  const fireAt = new Date(event.datetime.getTime() - SAVED_NUDGE_LEAD_MS);
+  const ahead = fireAt > new Date();
+  const row = await db.notificationTrigger.findUnique({
+    where: { type_key: { type, key } },
+    select: { data: true, firedAt: true, withdrawnAt: true },
+  });
+  const sameStart =
+    (row?.data as { eventDatetime?: string } | undefined)?.eventDatetime ===
+    eventDatetime;
+  if (sameStart && (row?.firedAt || (!ahead && !row?.withdrawnAt))) return;
+
+  if (!ahead) return withdraw(db, { type, key });
+  await trigger(db, {
+    type,
+    key,
+    data: { eventId, eventDatetime },
+    fireAt,
+  });
+}
+
+const DRAFT_NUDGE_QUIET_MS = 3 * 24 * 60 * 60_000;
+const draftNudgeKey = (eventId: string) => `draft-nudge:${eventId}`;
+const HOUR_MS = 60 * 60_000;
+
+// Every save of a draft pushes its nudge back, so it fires once the draft has
+// been left alone. Rounded up to the hour: auto-save calls this at every pause
+// in typing, and an unmoved fireAt keeps the queue message already standing.
+// No actorId: the nudge is for the one who saves.
+async function recordDraftSave(db: Db, eventId: string) {
+  await trigger(db, {
+    type: "NUDGE_DRAFT_UNPUBLISHED",
+    key: draftNudgeKey(eventId),
+    data: { eventId },
+    fireAt: new Date(
+      Math.ceil((Date.now() + DRAFT_NUDGE_QUIET_MS) / HOUR_MS) * HOUR_MS
+    ),
+  });
+}
+
+async function withdrawDraftNudge(db: Db, eventId: string) {
+  await withdraw(db, {
+    type: "NUDGE_DRAFT_UNPUBLISHED",
+    key: draftNudgeKey(eventId),
   });
 }
 
@@ -339,10 +510,12 @@ export async function createEvent(
       )
         return { error: "Unauthorised." };
 
+      const publishedAt = isDraft ? null : new Date();
       const { id } = await tx.event.create({
         data: {
           ...n.fields,
           isDraft,
+          publishedAt,
           churchId,
           organiserId,
           seriesId,
@@ -359,9 +532,13 @@ export async function createEvent(
         { type: "EVENT", id },
         { churchId, organiserId, seriesId }
       );
-      if (!isDraft) {
+      if (publishedAt) {
         await syncReminderTriggers(tx, id);
-        if (seriesId) await recordNewSession(tx, seriesId, id);
+        await syncSavedNudge(tx, id);
+        if (seriesId) await recordNewSession(tx, seriesId, id, userId);
+        await recordChurchEvent(tx, churchId, publishedAt, userId);
+      } else {
+        await recordDraftSave(tx, id);
       }
       return { id, churchId, organiserId, seriesId };
     },
@@ -395,8 +572,9 @@ export async function saveEvent(
         seriesId: true,
         category: true,
         categoryDetails: true,
-        datetime: true,
         requiresRegistration: true,
+        cancelledAt: true,
+        ...WHEN_AND_WHERE,
       });
       if ("error" in existing) return existing;
 
@@ -486,16 +664,19 @@ export async function saveEvent(
         !readDetails({ ...existing, id, isDraft: false })
       )
         return { fieldErrors: { details: [UNREADABLE_DETAILS] } };
-      await tx.event.update({
+      const publishedAt = publishing ? new Date() : undefined;
+      const saved = await tx.event.update({
         where: scopedTo(ability, "update", id),
         data: {
           ...fields,
           ...(keepDetails ? {} : { categoryDetails }),
           isDraft,
+          publishedAt,
           churchId,
           organiserId,
           seriesId,
         },
+        select: WHEN_AND_WHERE,
       });
       // As if created there: the mover keeps editing it.
       if (moved)
@@ -516,9 +697,19 @@ export async function saveEvent(
         await syncEventQuestions(id, questions, userId, tx);
 
       await syncReminderTriggers(tx, id);
+      if (isDraft) await recordDraftSave(tx, id);
+      else await syncSavedNudge(tx, id);
+      if (publishing) await withdrawDraftNudge(tx, id);
+
+      // A draft has nobody to tell, and a cancelled Event isn't happening.
+      if (!existing.isDraft && !existing.cancelledAt)
+        await recordChange(tx, id, existing, saved, userId);
 
       // A session that just became public is news to its Series' followers.
-      if (publishing && seriesId) await recordNewSession(tx, seriesId, id);
+      if (publishing && seriesId)
+        await recordNewSession(tx, seriesId, id, userId);
+      if (publishedAt)
+        await recordChurchEvent(tx, churchId, publishedAt, userId);
 
       return { id, churchId, seriesId, isDraft, listsChanged: publishing };
     },
@@ -535,7 +726,7 @@ export async function cancelEvent(
   reason: string,
   opts?: WriteOptions
 ): Promise<{ error: string } | Done> {
-  const { ability } = await resolveWrite(opts);
+  const { ability, userId } = await resolveWrite(opts);
 
   const result = await prisma.$transaction(
     async (tx): Promise<{ error: string } | Stale> => {
@@ -565,13 +756,17 @@ export async function cancelEvent(
         data: { cancelledAt: new Date(), cancellationReason: reason },
       });
       await syncReminderTriggers(tx, id);
+      if (!event.isDraft) await syncSavedNudge(tx, id);
       // Uncancelling does not send it again: "new session" would be stale.
       if (event.seriesId)
         await withdraw(tx, {
           type: "NEW_SERIES_SESSION",
           key: seriesSessionKey(event.seriesId, id),
         });
-      await recordCancellation(tx, id);
+      // Cancelled again before "back on" went out: only the cancellation is said.
+      await withdraw(tx, { type: "EVENT_BACK_ON", key: backOnKey(id) });
+      // A draft is private: nobody outside its team may hear it was called off.
+      if (!event.isDraft) await recordCancellation(tx, id, userId);
 
       return { id, ...home };
     },
@@ -587,7 +782,7 @@ export async function uncancelEvent(
   id: string,
   opts?: WriteOptions
 ): Promise<{ error: string } | Done> {
-  const { ability } = await resolveWrite(opts);
+  const { ability, userId } = await resolveWrite(opts);
 
   const result = await prisma.$transaction(
     async (tx): Promise<{ error: string } | Stale> => {
@@ -606,7 +801,18 @@ export async function uncancelEvent(
         data: { cancelledAt: null, cancellationReason: null },
       });
       await syncReminderTriggers(tx, id);
+      if (!event.isDraft) await syncSavedNudge(tx, id);
+      // Withdrawing an unsent cancellation says enough; one already sent needs
+      // taking back.
+      const sent = await cancellationSent(tx, id);
       await withdrawCancelledNotice(tx, id);
+      if (sent)
+        await trigger(tx, {
+          actorId: userId,
+          type: "EVENT_BACK_ON",
+          key: backOnKey(id),
+          data: { eventId: id },
+        });
 
       return { id, ...event };
     },
@@ -634,10 +840,11 @@ export async function deleteEvent(
       });
       if ("error" in event) return event;
       // Only a draft is deleted (see Published in GLOSSARY.md). No one can
-      // have attended it or heard about it, so nothing follows.
+      // have attended it or heard about it, so only its nudge goes.
       if (!event.isDraft) return { error: PUBLISHED_DELETE };
 
       await tx.event.delete({ where: scopedTo(ability, "delete", id) });
+      await withdrawDraftNudge(tx, id);
 
       return { id, ...event };
     },
@@ -781,7 +988,12 @@ export async function attendEvent(
             select: { id: true },
           })
         : await tx.eventAttendee.create({
-            data: { eventId: id, userId, ...details },
+            data: {
+              eventId: id,
+              userId,
+              ...details,
+              createdAt: await recordRegistration(tx, id),
+            },
             select: { id: true },
           });
       await saveAnswers(tx, attendee.id, answers);

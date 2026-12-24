@@ -1,6 +1,23 @@
 import Link from "next/link";
 import { type ElementType } from "react";
-import { Bell, CalendarX, Repeat, UserCheck, UserPlus } from "lucide-react";
+import type { NotificationType } from "@prisma/client";
+import {
+  Bell,
+  Bookmark,
+  CalendarCheck,
+  CalendarClock,
+  CalendarPlus,
+  CalendarX,
+  Church,
+  FilePen,
+  Hourglass,
+  Repeat,
+  ShieldCheck,
+  ShieldMinus,
+  UserCheck,
+  UserPlus,
+  Users,
+} from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import {
   Item,
@@ -13,12 +30,22 @@ import {
 import type { InboxNotification } from "@/domains/notifications/inbox";
 import { isAppPath } from "@/lib/app-path";
 
-const TYPE_ICON: Record<string, ElementType> = {
+const TYPE_ICON: Record<NotificationType, ElementType> = {
   EVENT_REMINDER: Bell,
   NEW_SERIES_SESSION: Repeat,
   EVENT_CANCELLED: CalendarX,
   ROLE_REQUEST_RECEIVED: UserPlus,
   ROLE_REQUEST_OUTCOME: UserCheck,
+  EVENT_CHANGED: CalendarClock,
+  EVENT_BACK_ON: CalendarCheck,
+  CHURCH_NEW_EVENTS: CalendarPlus,
+  EVENT_REGISTRATIONS: Users,
+  ROLE_GRANTED: ShieldCheck,
+  ROLE_REMOVED: ShieldMinus,
+  NUDGE_SAVED_NOT_JOINED: Bookmark,
+  NUDGE_DRAFT_UNPUBLISHED: FilePen,
+  NUDGE_REQUESTS_WAITING: Hourglass,
+  NUDGE_GET_STARTED: Church,
 };
 
 function getHref(data: unknown): string | null {
@@ -33,7 +60,8 @@ export function NotificationItem({
   notification: InboxNotification;
 }) {
   const isUnread = notification.readAt === null;
-  const Icon = TYPE_ICON[notification.type] ?? Bell;
+  // A row can outlive its type, so an unknown one still gets an icon.
+  const Icon = TYPE_ICON[notification.type as NotificationType] ?? Bell;
   const href = getHref(notification.data);
 
   const content = (

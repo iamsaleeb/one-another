@@ -210,6 +210,8 @@ model Event {
   price                String?
   cancelledAt          DateTime?       @map("cancelled_at")
   cancellationReason   String?         @map("cancellation_reason")
+  // When it stopped being a draft; null while it is one. Never changed after.
+  publishedAt          DateTime?       @map("published_at")
   churchId             String          @map("church_id")
   // Null means the Church hosts it. A session has its Series' Organiser.
   organiserId          String?         @map("organiser_id")
@@ -367,6 +369,8 @@ model NotificationTrigger {
   // When a queue message was last sent for the current fireAt/generation.
   enqueuedAt    DateTime?        @map("enqueued_at")
   generation    Int              @default(0)
+  // Who caused the latest trigger() call; left out of its recipients.
+  actorId       String?          @map("actor_id")
   createdAt     DateTime         @default(now()) @map("created_at")
   updatedAt     DateTime         @updatedAt @map("updated_at")
   notifications Notification[]
@@ -538,6 +542,16 @@ enum NotificationType {
   EVENT_CANCELLED
   ROLE_REQUEST_RECEIVED
   ROLE_REQUEST_OUTCOME
+  ROLE_GRANTED
+  ROLE_REMOVED
+  EVENT_CHANGED
+  EVENT_BACK_ON
+  CHURCH_NEW_EVENTS
+  EVENT_REGISTRATIONS
+  NUDGE_SAVED_NOT_JOINED
+  NUDGE_DRAFT_UNPUBLISHED
+  NUDGE_REQUESTS_WAITING
+  NUDGE_GET_STARTED
 
   @@map("notification_type")
 }

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { audienceIds } from "@/domains/events/audience";
+import { formatInZone } from "@/lib/datetime";
 import { DEFAULT_HOURS_BEFORE_EVENT, hoursFrom } from "../reminder-hours";
 import { defineNotification } from "./define";
 
@@ -11,10 +12,15 @@ const data = z.object({
 
 export const eventReminder = defineNotification({
   type: "EVENT_REMINDER",
+  group: "your-events",
   label: "Event Reminders",
-  description: "Get notified before events you're attending start",
+  description: "Get notified before an event you're going to or saved starts",
   data,
-  snapshot: data.extend({ eventTitle: z.string() }),
+  snapshot: data.extend({
+    eventTitle: z.string(),
+    timezone: z.string().nullable(),
+    location: z.string().nullable(),
+  }),
   async recipients(db, { data: { eventId, hours, eventDatetime } }) {
     const event = await db.event.findUnique({
       where: { id: eventId },
@@ -42,17 +48,35 @@ export const eventReminder = defineNotification({
   async snapshotFor(db, { eventId, hours, eventDatetime }) {
     const event = await db.event.findUnique({
       where: { id: eventId },
-      select: { title: true },
+      select: { title: true, timezone: true, location: true },
     });
     return event
-      ? { eventId, eventTitle: event.title, eventDatetime, hours }
+      ? {
+          eventId,
+          eventTitle: event.title,
+          eventDatetime,
+          hours,
+          timezone: event.timezone,
+          location: event.location || null,
+        }
       : null;
   },
-  render: ({ eventId, eventTitle, hours }) => ({
-    title: "Event Reminder",
-    body: `${eventTitle} starts in ${hours === 1 ? "1 hour" : `${hours} hours`}`,
-    url: `/events/${eventId}`,
-  }),
+  render: ({
+    eventId,
+    eventTitle,
+    eventDatetime,
+    timezone,
+    location,
+    hours,
+  }) => {
+    const offset = hours === 1 ? "1 hour" : `${hours} hours`;
+    const start = formatInZone(new Date(eventDatetime), timezone);
+    return {
+      title: eventTitle,
+      body: `Starts in ${offset} · ${start}${location ? ` at ${location}` : ""}`,
+      url: `/events/${eventId}`,
+    };
+  },
   channels: ["PUSH"],
   pushDefault: true,
   stillRelevant: ({ eventDatetime }, now) => new Date(eventDatetime) > now,

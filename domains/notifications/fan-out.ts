@@ -26,6 +26,7 @@ interface Locked {
   firedAt: Date | null;
   withdrawnAt: Date | null;
   generation: number;
+  actorId: string | null;
 }
 
 // A trigger this run fired, and what it wrote (nothing, if nobody hears).
@@ -51,7 +52,8 @@ export async function fanOut(
       // then withdraws the deliveries written here).
       const [t] = await tx.$queryRaw<Locked[]>`
         SELECT id, type::text AS type, key, data, fire_at AS "fireAt",
-          fired_at AS "firedAt", withdrawn_at AS "withdrawnAt", generation
+          fired_at AS "firedAt", withdrawn_at AS "withdrawnAt", generation,
+          actor_id AS "actorId"
         FROM notification_triggers
         WHERE id = ${m.triggerId}
         FOR UPDATE`;
@@ -102,8 +104,18 @@ export async function fanOut(
         data: data.data,
         fireAt: t.fireAt,
       });
-      const userIds = [...new Set(recipients)];
-      if (snapshot === null || userIds.length === 0) return fire();
+      // Whoever caused it doesn't hear about it.
+      const named = [...new Set(recipients)].filter((id) => id !== t.actorId);
+      if (snapshot === null || named.length === 0) return fire();
+
+      // A trigger can name someone who has since deleted their account, and
+      // writing to them would fail every retry.
+      const existing = await tx.user.findMany({
+        where: { id: { in: named } },
+        select: { id: true },
+      });
+      const userIds = existing.map((u) => u.id);
+      if (userIds.length === 0) return fire();
 
       const notifications = await tx.notification.createManyAndReturn({
         data: userIds.map((userId) => ({

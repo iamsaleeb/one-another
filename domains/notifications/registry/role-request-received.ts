@@ -7,6 +7,7 @@ import { resource } from "./resource";
 
 export const roleRequestReceived = defineNotification({
   type: "ROLE_REQUEST_RECEIVED",
+  group: "running",
   label: "Role Requests Received",
   description: "Get notified when someone requests a role in your group",
   data: z.object({
@@ -36,8 +37,8 @@ export const roleRequestReceived = defineNotification({
     };
   },
   render: ({ requesterName, resourceName, url }) => ({
-    title: "New helper request",
-    body: `${requesterName} asked to help with ${resourceName}.`,
+    title: resourceName,
+    body: `${requesterName} asked to help`,
     url,
   }),
   channels: ["PUSH"],

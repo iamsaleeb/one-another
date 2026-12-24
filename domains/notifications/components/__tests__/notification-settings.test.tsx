@@ -1,4 +1,4 @@
-import { render as baseRender, screen } from "@testing-library/react";
+import { render as baseRender, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NotificationSettings } from "@/domains/notifications/components/notification-settings";
 import type { NotificationPreferenceMap } from "@/domains/notifications/actions/notifications";
@@ -17,8 +17,18 @@ const enabledPreferences: NotificationPreferenceMap = {
   EVENT_REMINDER: { enabled: true, config: { hoursBeforeEvent: 2 } },
   NEW_SERIES_SESSION: { enabled: true, config: undefined },
   EVENT_CANCELLED: { enabled: true, config: undefined },
+  EVENT_CHANGED: { enabled: true, config: undefined },
+  EVENT_BACK_ON: { enabled: true, config: undefined },
+  CHURCH_NEW_EVENTS: { enabled: true, config: undefined },
+  EVENT_REGISTRATIONS: { enabled: false, config: undefined },
   ROLE_REQUEST_RECEIVED: { enabled: true, config: undefined },
   ROLE_REQUEST_OUTCOME: { enabled: true, config: undefined },
+  ROLE_GRANTED: { enabled: true, config: undefined },
+  ROLE_REMOVED: { enabled: true, config: undefined },
+  NUDGE_SAVED_NOT_JOINED: { enabled: true, config: undefined },
+  NUDGE_DRAFT_UNPUBLISHED: { enabled: true, config: undefined },
+  NUDGE_REQUESTS_WAITING: { enabled: true, config: undefined },
+  NUDGE_GET_STARTED: { enabled: true, config: undefined },
 };
 
 // What the page passes: the registry's list.
@@ -47,10 +57,61 @@ describe("NotificationSettings", () => {
       expect(screen.getByText(label)).toBeInTheDocument();
   });
 
+  it("lists types under their group headings in order", () => {
+    render({ preferences: enabledPreferences });
+
+    const groups = screen.getAllByRole("group", {
+      name: /^(Your|Churches|Events)/,
+    });
+    const expected = [
+      [
+        "Your events",
+        [
+          "Event Reminders",
+          "Event Cancellations",
+          "Event Changes",
+          "Events Back On",
+          "Saved Event Reminders",
+        ],
+      ],
+      [
+        "Churches you follow & series you save",
+        ["New Series Sessions", "New Church Events", "Getting Started"],
+      ],
+      [
+        "Events you run",
+        [
+          "Role Requests Received",
+          "Unpublished Drafts",
+          "Requests Still Waiting",
+          "New Registrations",
+        ],
+      ],
+      ["Your roles", ["Role Request Outcomes", "New Roles", "Removed Roles"]],
+    ] as const;
+    expect(groups).toHaveLength(expected.length);
+    expected.forEach(([heading, labels], i) => {
+      expect(groups[i]).toHaveAccessibleName(heading);
+      for (const label of labels)
+        expect(within(groups[i]).getByText(label)).toBeInTheDocument();
+    });
+  });
+
+  it("renders no heading for a group with no types", () => {
+    baseRender(
+      <NotificationSettings
+        types={notificationTypes().filter((t) => t.group !== "roles")}
+        preferences={enabledPreferences}
+      />
+    );
+
+    expect(screen.queryByText("Your roles")).not.toBeInTheDocument();
+  });
+
   it("renders a switch for each notification type", () => {
     render({ preferences: enabledPreferences });
 
-    expect(screen.getAllByRole("switch")).toHaveLength(5);
+    expect(screen.getAllByRole("switch")).toHaveLength(15);
   });
 
   it("renders the timing select when EVENT_REMINDER is enabled", () => {
@@ -74,7 +135,7 @@ describe("NotificationSettings", () => {
     render({ preferences: enabledPreferences });
 
     const switches = screen.getAllByRole("switch");
-    await user.click(switches[1]); // NEW_SERIES_SESSION switch
+    await user.click(switches[1]);
 
     expect(mockUpdatePreference).toHaveBeenCalled();
   });
@@ -97,7 +158,20 @@ describe("NotificationSettings", () => {
     render({ preferences: enabledPreferences });
 
     expect(
-      screen.getByText("Get notified before events you're attending start")
+      screen.getByText(
+        "Get notified before an event you're going to or saved starts"
+      )
+    ).toBeInTheDocument();
+    for (const change of ["changes time or place", "is cancelled"])
+      expect(
+        screen.getByText(
+          `Get notified when an event you're going to or saved ${change}`
+        )
+      ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Get notified when a cancelled event you're going to or saved is back on"
+      )
     ).toBeInTheDocument();
     expect(
       screen.getByText(

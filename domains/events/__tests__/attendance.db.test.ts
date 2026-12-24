@@ -39,7 +39,11 @@ const CAMP_END = new Date("2030-06-03T15:00:00.000Z");
 // Reminders are the Event's own triggers, found their Audience as they fire:
 // no Audience change writes one.
 async function expectNoReminderWrites() {
-  expect(await prisma.notificationTrigger.count()).toBe(0);
+  expect(
+    await prisma.notificationTrigger.count({
+      where: { type: { not: "EVENT_REGISTRATIONS" } },
+    })
+  ).toBe(0);
 }
 
 const attendees = (eventId = "e1") =>

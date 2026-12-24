@@ -17,10 +17,7 @@ export default function DeleteAccountPage() {
       />
       <div className="flex flex-col gap-4 px-4 pb-8">
         {/* Consequence list */}
-        <Alert
-          variant="destructive"
-          className="border-destructive/20 bg-destructive/5 rounded-2xl"
-        >
+        <Alert variant="destructive">
           <Trash2 />
           <AlertTitle>What will be deleted:</AlertTitle>
           <AlertDescription>

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { useForm, useWatch, Controller } from "react-hook-form";
+import { useEffect, useState, useTransition } from "react";
+import { useForm, useWatch, Controller, type FieldPath } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Check } from "@/components/animate-ui/icons/check";
@@ -93,6 +93,20 @@ export function RegistrationDrawer({
     resolver: zodResolver(registrationFormSchema),
     defaultValues: registrationFormValues(collects, registration, profilePhone),
   });
+
+  // handleContinue sets these errors by hand, so the form doesn't recheck them:
+  // an answer's error goes once the answer changes.
+  const { subscribe, clearErrors } = form;
+  useEffect(
+    () =>
+      subscribe({
+        formState: { values: true },
+        callback: ({ name }) => {
+          if (name) clearErrors(name as FieldPath<RegistrationFormValues>);
+        },
+      }),
+    [subscribe, clearErrors]
+  );
 
   const [stepIndex, setStepIndex] = useState(0);
   const [isEditing, setIsEditing] = useState(false);

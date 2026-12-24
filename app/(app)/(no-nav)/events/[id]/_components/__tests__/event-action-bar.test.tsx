@@ -266,6 +266,22 @@ describe("EventActionBar — a Registration's details and answers", () => {
     expect(mockRegister).not.toHaveBeenCalled();
   });
 
+  it("drops an answer's error once it is answered", async () => {
+    renderBar({ collects });
+    await click("Register");
+    await click("Continue");
+    await click("Continue");
+    await clickInDrawer("Register");
+    expect(
+      await screen.findByText("This field is required.")
+    ).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText(/Which church/), "G");
+    expect(
+      screen.queryByText("This field is required.")
+    ).not.toBeInTheDocument();
+  });
+
   it("keeps the answers when registering is refused", async () => {
     mockRegister.mockResolvedValue({ error: "This event is full." });
     renderBar({ collects });

@@ -10,7 +10,7 @@ export default function DeleteAccountLoading() {
         description="This is permanent and can't be undone."
       />
       <div className="flex flex-col gap-4 px-4 pb-8">
-        <Skeleton className="h-36 w-full rounded-2xl" />
+        <Skeleton className="h-36 w-full rounded-lg" />
         <Card size="padded">
           <Skeleton className="h-4 w-3/4" />
           <Skeleton variant="control" />

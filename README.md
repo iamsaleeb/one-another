@@ -168,8 +168,9 @@ refuses to touch any database whose name does not end in `_test`.
 
 ### Browser tests
 
-The `e2e/*.e2e.ts` files run in Chromium, sized as a phone, against a production
-build on port 3100. Install the browser once:
+The `e2e/*.e2e.ts` files run at phone size against a production build on port
+3100: in Chromium, and in CI also in WebKit, the engine iPhones use. Install
+Chromium once:
 
 ```bash
 npx playwright install chromium
@@ -185,12 +186,16 @@ only the sign-in tests (after the setup sign-ins), in a visible browser:
 npm run test:e2e -- sign-in --headed
 ```
 
+Set `E2E_BROWSER=webkit` to use WebKit (`npx playwright install webkit` first).
+On Windows, Playwright's WebKit can crash or stick when a page change animates,
+so trust the CI job over a local failure there.
+
 Tests that sign in or ask to help allow for one retry only, so `--retries` above
 1 and `--repeat-each` fail on them. A run leaves a build made from the test data
 in `.next`, so build again before `npm run start`.
 
-In CI, the `Browser tests` job uploads its report as the `playwright-report`
-artifact. Download and unzip it, then open it with:
+In CI, each `Browser tests` job uploads its report as an artifact,
+`playwright-report-chromium` or `playwright-report-webkit`. Download and unzip it, then open it with:
 
 ```bash
 npx playwright show-report path/to/unzipped-folder

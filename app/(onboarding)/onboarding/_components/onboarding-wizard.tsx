@@ -32,6 +32,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { DateOfBirthField } from "@/domains/profile/components/date-of-birth-field";
 import { PhotoUploadField } from "@/components/photo-upload-field";
+import { StepHeight } from "@/components/step-height";
 import { WizardProgress } from "@/app/(app)/(no-nav)/events/create/_components/wizard-progress";
 
 const STEPS = [
@@ -246,7 +247,7 @@ export function OnboardingWizard({ callbackUrl }: { callbackUrl?: string }) {
           className="flex flex-col gap-5"
           onSubmit={(e) => e.preventDefault()}
         >
-          {renderStep()}
+          <StepHeight step={currentStep}>{renderStep()}</StepHeight>
 
           {form.formState.errors.root && (
             <Alert variant="destructive">

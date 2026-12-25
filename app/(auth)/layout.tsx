@@ -1,4 +1,5 @@
 import { Brand } from "@/components/brand";
+import { Motto } from "@/components/motto";
 import { WelcomeScreen } from "@/components/welcome-screen";
 
 export default function AuthLayout({
@@ -10,9 +11,7 @@ export default function AuthLayout({
     <WelcomeScreen className="items-center justify-center gap-10 px-6 md:px-10">
       <div className="flex flex-col items-center gap-2">
         <Brand size="lg" />
-        <span className="text-muted-foreground text-sm">
-          Connect with your church community
-        </span>
+        <Motto />
       </div>
       {children}
     </WelcomeScreen>

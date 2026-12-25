@@ -8,6 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { cn } from "@/lib/utils";
 import { safeRedirectPath } from "@/lib/app-path";
+import { StepHeight } from "@/components/step-height";
 import { TextLink } from "@/components/text-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -186,157 +187,161 @@ export function UnifiedAuthForm({
           </AlertDescription>
         </Alert>
       )}
-      <div className="flex flex-col gap-6">
-        {step === "email" ? (
-          <>
-            <FormHeading title="Welcome">
-              Sign in or create your account
-            </FormHeading>
-            <FormProvider {...emailForm}>
-              <form onSubmit={onEmailSubmit} noValidate>
-                <div className="grid gap-6">
-                  {emailForm.formState.errors.root && (
-                    <Alert variant="destructive">
-                      <AlertDescription>
-                        {emailForm.formState.errors.root.message}
-                      </AlertDescription>
-                    </Alert>
-                  )}
-                  <Controller
-                    control={emailForm.control}
-                    name="email"
-                    render={({ field, fieldState }) => (
-                      <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor={field.name}>Email</FieldLabel>
-                        <Input
-                          id={field.name}
-                          aria-invalid={fieldState.invalid}
-                          type="email"
-                          inputSize="lg"
-                          placeholder="you@example.com"
-                          disabled={emailForm.formState.isSubmitting}
-                          autoComplete="email"
-                          {...field}
-                        />
-                        <FieldError errors={[fieldState.error]} />
-                      </Field>
+      <StepHeight step={step}>
+        <div className="flex flex-col gap-6">
+          {step === "email" ? (
+            <>
+              <FormHeading title="Welcome">
+                Sign in or create your account
+              </FormHeading>
+              <FormProvider {...emailForm}>
+                <form onSubmit={onEmailSubmit} noValidate>
+                  <div className="grid gap-6">
+                    {emailForm.formState.errors.root && (
+                      <Alert variant="destructive">
+                        <AlertDescription>
+                          {emailForm.formState.errors.root.message}
+                        </AlertDescription>
+                      </Alert>
                     )}
-                  />
-                  <Button
-                    type="submit"
-                    size="lg"
-                    className="w-full"
-                    disabled={emailForm.formState.isSubmitting}
-                  >
-                    {emailForm.formState.isSubmitting && <Spinner />}
-                    {emailForm.formState.isSubmitting
-                      ? "Sending code..."
-                      : "Continue"}
-                  </Button>
-                </div>
-              </form>
-            </FormProvider>
-          </>
-        ) : (
-          <>
-            <FormHeading title="Check your email">
-              We sent a 6-digit code to{" "}
-              <span className="text-foreground font-medium">{email}</span>.
-              Enter it below to continue.
-            </FormHeading>
-            <FormProvider {...otpForm}>
-              <form onSubmit={onOtpSubmit}>
-                <div className="grid gap-6">
-                  {otpForm.formState.errors.root && (
-                    <Alert variant="destructive">
-                      <AlertDescription>
-                        {otpForm.formState.errors.root.message}
-                      </AlertDescription>
-                    </Alert>
-                  )}
-                  {resendError && (
-                    <Alert variant="destructive">
-                      <AlertDescription>{resendError}</AlertDescription>
-                    </Alert>
-                  )}
-                  <Controller
-                    control={otpForm.control}
-                    name="otp"
-                    render={({ field, fieldState }) => (
-                      <Field
-                        data-invalid={fieldState.invalid}
-                        className="items-center gap-2 [&>*]:w-auto"
-                      >
-                        <InputOTP
-                          id={field.name}
-                          aria-invalid={fieldState.invalid}
-                          maxLength={6}
-                          pattern={REGEXP_ONLY_DIGITS}
-                          disabled={verifying}
-                          onComplete={() => onOtpSubmit()}
-                          {...field}
+                    <Controller
+                      control={emailForm.control}
+                      name="email"
+                      render={({ field, fieldState }) => (
+                        <Field data-invalid={fieldState.invalid}>
+                          <FieldLabel htmlFor={field.name}>Email</FieldLabel>
+                          <Input
+                            id={field.name}
+                            aria-invalid={fieldState.invalid}
+                            type="email"
+                            inputSize="lg"
+                            placeholder="you@example.com"
+                            disabled={emailForm.formState.isSubmitting}
+                            autoComplete="email"
+                            {...field}
+                          />
+                          <FieldError errors={[fieldState.error]} />
+                        </Field>
+                      )}
+                    />
+                    <Button
+                      type="submit"
+                      size="lg"
+                      className="w-full"
+                      disabled={emailForm.formState.isSubmitting}
+                    >
+                      {emailForm.formState.isSubmitting && <Spinner />}
+                      {emailForm.formState.isSubmitting
+                        ? "Sending code..."
+                        : "Continue"}
+                    </Button>
+                  </div>
+                </form>
+              </FormProvider>
+            </>
+          ) : (
+            <>
+              <FormHeading title="Check your email">
+                We sent a 6-digit code to{" "}
+                <span className="text-foreground font-medium">{email}</span>.
+                Enter it below to continue.
+              </FormHeading>
+              <FormProvider {...otpForm}>
+                <form onSubmit={onOtpSubmit}>
+                  <div className="grid gap-6">
+                    {otpForm.formState.errors.root && (
+                      <Alert variant="destructive">
+                        <AlertDescription>
+                          {otpForm.formState.errors.root.message}
+                        </AlertDescription>
+                      </Alert>
+                    )}
+                    {resendError && (
+                      <Alert variant="destructive">
+                        <AlertDescription>{resendError}</AlertDescription>
+                      </Alert>
+                    )}
+                    <Controller
+                      control={otpForm.control}
+                      name="otp"
+                      render={({ field, fieldState }) => (
+                        <Field
+                          data-invalid={fieldState.invalid}
+                          className="items-center gap-2 [&>*]:w-auto"
                         >
-                          <InputOTPGroup>
-                            <InputOTPSlot index={0} />
-                            <InputOTPSlot index={1} />
-                            <InputOTPSlot index={2} />
-                          </InputOTPGroup>
-                          <InputOTPSeparator />
-                          <InputOTPGroup>
-                            <InputOTPSlot index={3} />
-                            <InputOTPSlot index={4} />
-                            <InputOTPSlot index={5} />
-                          </InputOTPGroup>
-                        </InputOTP>
-                        <FieldError errors={[fieldState.error]} />
-                      </Field>
+                          <InputOTP
+                            id={field.name}
+                            aria-invalid={fieldState.invalid}
+                            maxLength={6}
+                            pattern={REGEXP_ONLY_DIGITS}
+                            disabled={verifying}
+                            onComplete={() => onOtpSubmit()}
+                            {...field}
+                          >
+                            <InputOTPGroup>
+                              <InputOTPSlot index={0} />
+                              <InputOTPSlot index={1} />
+                              <InputOTPSlot index={2} />
+                            </InputOTPGroup>
+                            <InputOTPSeparator />
+                            <InputOTPGroup>
+                              <InputOTPSlot index={3} />
+                              <InputOTPSlot index={4} />
+                              <InputOTPSlot index={5} />
+                            </InputOTPGroup>
+                          </InputOTP>
+                          <FieldError errors={[fieldState.error]} />
+                        </Field>
+                      )}
+                    />
+                    {devCode && (
+                      <Alert>
+                        <AlertDescription className="text-center text-sm">
+                          Dev environment — use code{" "}
+                          <span className="font-mono font-bold">{devCode}</span>
+                        </AlertDescription>
+                      </Alert>
                     )}
-                  />
-                  {devCode && (
-                    <Alert>
-                      <AlertDescription className="text-center text-sm">
-                        Dev environment — use code{" "}
-                        <span className="font-mono font-bold">{devCode}</span>
-                      </AlertDescription>
-                    </Alert>
-                  )}
-                  <Button
-                    type="submit"
-                    size="lg"
-                    className="w-full"
-                    disabled={verifying}
-                  >
-                    {verifying && <Spinner />}
-                    {verifying ? "Verifying..." : "Verify"}
-                  </Button>
-                  <div className="text-muted-foreground text-center text-sm">
-                    Didn&apos;t receive a code?{" "}
+                    <Button
+                      type="submit"
+                      size="lg"
+                      className="w-full"
+                      disabled={verifying}
+                    >
+                      {verifying && <Spinner />}
+                      {verifying ? "Verifying..." : "Verify"}
+                    </Button>
+                    <div className="text-muted-foreground text-center text-sm">
+                      Didn&apos;t receive a code?{" "}
+                      <Button
+                        type="button"
+                        variant="link"
+                        size="inline"
+                        onClick={handleResend}
+                        disabled={cooldown > 0}
+                        className="text-muted-foreground hover:text-primary underline"
+                      >
+                        {cooldown > 0
+                          ? `Resend in ${cooldown}s`
+                          : "Resend code"}
+                      </Button>
+                    </div>
                     <Button
                       type="button"
                       variant="link"
                       size="inline"
-                      onClick={handleResend}
-                      disabled={cooldown > 0}
+                      onClick={handleBack}
                       className="text-muted-foreground hover:text-primary underline"
                     >
-                      {cooldown > 0 ? `Resend in ${cooldown}s` : "Resend code"}
+                      Use a different email
                     </Button>
                   </div>
-                  <Button
-                    type="button"
-                    variant="link"
-                    size="inline"
-                    onClick={handleBack}
-                    className="text-muted-foreground hover:text-primary underline"
-                  >
-                    Use a different email
-                  </Button>
-                </div>
-              </form>
-            </FormProvider>
-          </>
-        )}
-      </div>
+                </form>
+              </FormProvider>
+            </>
+          )}
+        </div>
+      </StepHeight>
       <div className="text-center">
         <Button variant="link" size="sm" asChild>
           <Link href={safeCallback}>Continue browsing as guest</Link>

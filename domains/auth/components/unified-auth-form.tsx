@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useState, useEffect, useLayoutEffect } from "react";
+import { unstable_rethrow, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Controller, FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -109,12 +109,31 @@ export function UnifiedAuthForm({
     setStep("otp");
   });
 
+  // From sending a code until it is refused. An accepted one stays busy until
+  // the next page loads: the form submits itself on the last digit, and a tap
+  // on Verify before the page changes would sign in again.
+  const [signingIn, setSigningIn] = useState(false);
+  const verifying = otpForm.formState.isSubmitting || signingIn;
+  // Next keeps a page's state while it is hidden, so signing out and back in
+  // would find the form still busy.
+  useLayoutEffect(() => () => setSigningIn(false), []);
+
   const onOtpSubmit = otpForm.handleSubmit(async (data) => {
-    const result = await verifyOtpAction(email, data.otp, safeCallback);
-    if (result?.error) {
-      otpForm.setError("root", { message: result.error });
-      otpForm.resetField("otp");
-      return;
+    if (signingIn) return;
+    setSigningIn(true);
+    try {
+      const result = await verifyOtpAction(email, data.otp, safeCallback);
+      if (result?.error) {
+        setSigningIn(false);
+        otpForm.setError("root", { message: result.error });
+        otpForm.resetField("otp");
+        return;
+      }
+    } catch (error) {
+      // An accepted code arrives here, as the redirect: stay busy for it.
+      unstable_rethrow(error);
+      setSigningIn(false);
+      throw error;
     }
     // Server redirect (NEXT_REDIRECT) normally navigates before reaching here.
     // This fallback handles the rare case where it doesn't.
@@ -232,7 +251,7 @@ export function UnifiedAuthForm({
                           aria-invalid={fieldState.invalid}
                           maxLength={6}
                           pattern={REGEXP_ONLY_DIGITS}
-                          disabled={otpForm.formState.isSubmitting}
+                          disabled={verifying}
                           onComplete={() => onOtpSubmit()}
                           {...field}
                         >
@@ -264,10 +283,10 @@ export function UnifiedAuthForm({
                     type="submit"
                     size="lg"
                     className="w-full"
-                    disabled={otpForm.formState.isSubmitting}
+                    disabled={verifying}
                   >
-                    {otpForm.formState.isSubmitting && <Spinner />}
-                    {otpForm.formState.isSubmitting ? "Verifying..." : "Verify"}
+                    {verifying && <Spinner />}
+                    {verifying ? "Verifying..." : "Verify"}
                   </Button>
                   <div className="text-muted-foreground text-center text-sm">
                     Didn&apos;t receive a code?{" "}

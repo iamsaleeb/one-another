@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { idSchema } from "@/lib/validations/id";
 import { z } from "zod";
 import { getSessionUserId } from "@/domains/roles/lib/get-ability";
 import {
@@ -38,6 +39,7 @@ export async function updateSeriesAction(
   id: string,
   data: UpdateSeriesInput
 ): Promise<ActionResult> {
+  idSchema.parse(id);
   if (!(await getSessionUserId())) return { error: "Unauthorised." };
 
   const parsed = updateSeriesSchema.safeParse(data);
@@ -57,16 +59,19 @@ export interface FollowSeriesState {
 export async function followSeriesAction(
   seriesId: string
 ): Promise<FollowSeriesState> {
+  idSchema.parse(seriesId);
   return followSeries(seriesId);
 }
 
 export async function unfollowSeriesAction(
   seriesId: string
 ): Promise<FollowSeriesState> {
+  idSchema.parse(seriesId);
   return unfollowSeries(seriesId);
 }
 
 export async function deleteSeriesAction(id: string): Promise<void> {
+  idSchema.parse(id);
   if (!(await getSessionUserId())) redirect("/");
 
   const result = await deleteSeries(id);

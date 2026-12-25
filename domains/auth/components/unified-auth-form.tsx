@@ -22,6 +22,7 @@ import {
   InputOTPSlot,
 } from "@/components/ui/input-otp";
 import {
+  CODE_LENGTH,
   requestOtpSchema,
   otpSchema,
   type RequestOtpInput,
@@ -242,7 +243,7 @@ export function UnifiedAuthForm({
           ) : (
             <>
               <FormHeading title="Check your email">
-                We sent a 6-digit code to{" "}
+                We sent an {CODE_LENGTH}-digit code to{" "}
                 <span className="text-foreground font-medium">{email}</span>.
                 Enter it below to continue.
               </FormHeading>
@@ -272,7 +273,7 @@ export function UnifiedAuthForm({
                           <InputOTP
                             id={field.name}
                             aria-invalid={fieldState.invalid}
-                            maxLength={6}
+                            maxLength={CODE_LENGTH}
                             pattern={REGEXP_ONLY_DIGITS}
                             disabled={verifying}
                             onComplete={() => onOtpSubmit()}
@@ -282,12 +283,14 @@ export function UnifiedAuthForm({
                               <InputOTPSlot index={0} />
                               <InputOTPSlot index={1} />
                               <InputOTPSlot index={2} />
+                              <InputOTPSlot index={3} />
                             </InputOTPGroup>
                             <InputOTPSeparator />
                             <InputOTPGroup>
-                              <InputOTPSlot index={3} />
                               <InputOTPSlot index={4} />
                               <InputOTPSlot index={5} />
+                              <InputOTPSlot index={6} />
+                              <InputOTPSlot index={7} />
                             </InputOTPGroup>
                           </InputOTP>
                           <FieldError errors={[fieldState.error]} />

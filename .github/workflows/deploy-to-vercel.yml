@@ -29,7 +29,7 @@ on:
       demo:
         description: >-
           Replace all data with the seed, and let its accounts sign in with
-          000000 (see devSignInEnabled). Never for production.
+          00000000 (see devSignInEnabled). Never for production.
         default: false
         type: boolean
       promote:
@@ -62,7 +62,8 @@ jobs:
     env:
       ENVIRONMENT: ${{ inputs.environment }}
       SITE: ${{ inputs.site }}
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      # VERCEL_TOKEN is not here: each step that needs it asks for it, so the
+      # install scripts of our dependencies never see it.
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
     steps:
@@ -83,6 +84,7 @@ jobs:
       # migrated and the deploy failed.
       - name: Check configuration
         env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
           REQUIRED="AUTH_SECRET BLOB_READ_WRITE_TOKEN DATABASE_URL
@@ -121,6 +123,7 @@ jobs:
       - name: Build and deploy
         id: deploy
         env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           ARGS: ${{ inputs.vercel-args }} ${{ inputs.demo && '--env OTP_DEV_BYPASS=true' || '' }}
         run: |
           # The step runs with bash -e: catch a failure here, or it exits unexplained
@@ -141,6 +144,7 @@ jobs:
       # would be passed on to curl. The CLI reads VERCEL_TOKEN instead.
       - name: Smoke test
         env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           DEPLOY_URL: ${{ steps.deploy.outputs.url }}
         run: |
           for PAGE in /api/health /login /series; do
@@ -153,6 +157,7 @@ jobs:
       - name: Go live
         if: inputs.promote
         env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           DEPLOY_URL: ${{ steps.deploy.outputs.url }}
         run: vercel promote "$DEPLOY_URL" --yes --timeout 5m --token="$VERCEL_TOKEN"
 

@@ -1,6 +1,7 @@
 "use server";
 
 import { updateTag } from "next/cache";
+import { idSchema } from "@/lib/validations/id";
 import { prisma } from "@/lib/db";
 import { auth } from "@/auth";
 import { Prisma } from "@prisma/client";
@@ -12,6 +13,7 @@ export interface FollowChurchState {
 export async function followChurchAction(
   churchId: string
 ): Promise<FollowChurchState> {
+  idSchema.parse(churchId);
   const session = await auth();
   if (!session?.user?.id) return { error: "You must be signed in." };
 
@@ -44,6 +46,7 @@ export async function followChurchAction(
 export async function unfollowChurchAction(
   churchId: string
 ): Promise<FollowChurchState> {
+  idSchema.parse(churchId);
   const session = await auth();
   if (!session?.user?.id) return { error: "You must be signed in." };
 

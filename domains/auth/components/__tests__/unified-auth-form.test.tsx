@@ -199,11 +199,11 @@ describe("UnifiedAuthForm — OTP step", () => {
 
   it("calls router.push('/') on successful OTP verify", async () => {
     await navigateToOtpStep();
-    await userEvent.type(screen.getByTestId("otp-input"), "123456");
+    await userEvent.type(screen.getByTestId("otp-input"), "12345678");
     await waitFor(() => {
       expect(mockVerifyOtpAction).toHaveBeenCalledWith(
         "user@example.com",
-        "123456",
+        "12345678",
         "/"
       );
       expect(mockRouterPush).toHaveBeenCalledWith("/");
@@ -212,11 +212,11 @@ describe("UnifiedAuthForm — OTP step", () => {
 
   it("passes callbackUrl to verifyOtpAction and router.push when valid", async () => {
     await navigateToOtpStep({ callbackUrl: "/events/123" });
-    await userEvent.type(screen.getByTestId("otp-input"), "123456");
+    await userEvent.type(screen.getByTestId("otp-input"), "12345678");
     await waitFor(() => {
       expect(mockVerifyOtpAction).toHaveBeenCalledWith(
         "user@example.com",
-        "123456",
+        "12345678",
         "/events/123"
       );
       expect(mockRouterPush).toHaveBeenCalledWith("/events/123");
@@ -227,11 +227,11 @@ describe("UnifiedAuthForm — OTP step", () => {
     "falls back to '/' for unsafe callbackUrl %s",
     async (callbackUrl) => {
       await navigateToOtpStep({ callbackUrl });
-      await userEvent.type(screen.getByTestId("otp-input"), "123456");
+      await userEvent.type(screen.getByTestId("otp-input"), "12345678");
       await waitFor(() => {
         expect(mockVerifyOtpAction).toHaveBeenCalledWith(
           "user@example.com",
-          "123456",
+          "12345678",
           "/"
         );
         expect(mockRouterPush).toHaveBeenCalledWith("/");
@@ -242,7 +242,7 @@ describe("UnifiedAuthForm — OTP step", () => {
   it("does not call router.push on verify error", async () => {
     mockVerifyOtpAction.mockResolvedValue({ error: "Invalid code" });
     await navigateToOtpStep();
-    await userEvent.type(screen.getByTestId("otp-input"), "000000");
+    await userEvent.type(screen.getByTestId("otp-input"), "00000000");
     await waitFor(() => {
       expect(screen.getByText("Invalid code")).toBeInTheDocument();
     });
@@ -255,7 +255,7 @@ describe("UnifiedAuthForm — OTP step", () => {
       new Promise((resolve) => (finish = resolve))
     );
     await navigateToOtpStep();
-    await userEvent.type(screen.getByTestId("otp-input"), "123456");
+    await userEvent.type(screen.getByTestId("otp-input"), "12345678");
     await waitFor(() => expect(mockVerifyOtpAction).toHaveBeenCalledTimes(1));
 
     await userEvent.click(screen.getByRole("button", { name: /verif/i }));
@@ -269,7 +269,7 @@ describe("UnifiedAuthForm — OTP step", () => {
     const accepted = redirectError();
     mockVerifyOtpAction.mockRejectedValueOnce(accepted);
     await navigateToOtpStep();
-    await userEvent.type(screen.getByTestId("otp-input"), "123456");
+    await userEvent.type(screen.getByTestId("otp-input"), "12345678");
     await expectSubmitFailure(accepted);
 
     // Still on the page while the browser moves to the next one.
@@ -290,7 +290,7 @@ describe("UnifiedAuthForm — OTP step", () => {
     const failure = new TypeError("Failed to fetch");
     mockVerifyOtpAction.mockRejectedValueOnce(failure);
     await navigateToOtpStep();
-    await userEvent.type(screen.getByTestId("otp-input"), "123456");
+    await userEvent.type(screen.getByTestId("otp-input"), "12345678");
     await expectSubmitFailure(failure);
 
     const verify = screen.getByRole("button", { name: /verif/i });
@@ -304,12 +304,12 @@ describe("UnifiedAuthForm — OTP step", () => {
   it("lets a wrong code be tried again", async () => {
     mockVerifyOtpAction.mockResolvedValueOnce({ error: "Invalid code" });
     await navigateToOtpStep();
-    await userEvent.type(screen.getByTestId("otp-input"), "000000");
+    await userEvent.type(screen.getByTestId("otp-input"), "00000000");
     await waitFor(() =>
       expect(screen.getByText("Invalid code")).toBeInTheDocument()
     );
 
-    await userEvent.type(screen.getByTestId("otp-input"), "123456");
+    await userEvent.type(screen.getByTestId("otp-input"), "12345678");
 
     await waitFor(() => expect(mockVerifyOtpAction).toHaveBeenCalledTimes(2));
     expect(mockRouterPush).toHaveBeenCalledWith("/");
@@ -329,7 +329,7 @@ describe("UnifiedAuthForm — OTP step", () => {
     await userEvent.type(screen.getByLabelText(/email/i), "user@example.com");
     await userEvent.click(screen.getByRole("button", { name: /continue/i }));
     await waitFor(() => screen.getByText(/check your email/i));
-    await userEvent.type(screen.getByTestId("otp-input"), "123456");
+    await userEvent.type(screen.getByTestId("otp-input"), "12345678");
     await expectSubmitFailure(accepted);
 
     rerender(page("hidden"));
@@ -343,11 +343,11 @@ describe("UnifiedAuthForm — OTP step", () => {
     await userEvent.click(screen.getByRole("button", { name: /continue/i }));
     await waitFor(() => screen.getByText("next@example.com"));
     expect(screen.getByTestId("otp-input")).toHaveValue("");
-    await userEvent.type(screen.getByTestId("otp-input"), "654321");
+    await userEvent.type(screen.getByTestId("otp-input"), "87654321");
     await waitFor(() =>
       expect(mockVerifyOtpAction).toHaveBeenLastCalledWith(
         "next@example.com",
-        "654321",
+        "87654321",
         "/"
       )
     );
@@ -367,10 +367,10 @@ describe("UnifiedAuthForm — OTP step", () => {
   });
 
   it("shows the test code when the server says it takes one", async () => {
-    mockRequestOtpAction.mockResolvedValue({ devCode: "000000" });
+    mockRequestOtpAction.mockResolvedValue({ devCode: "00000000" });
     await navigateToOtpStep();
     expect(screen.getByText(/dev environment/i)).toBeInTheDocument();
-    expect(screen.getByText("000000")).toBeInTheDocument();
+    expect(screen.getByText("00000000")).toBeInTheDocument();
   });
 
   it("shows no test code when the server emailed a real one", async () => {

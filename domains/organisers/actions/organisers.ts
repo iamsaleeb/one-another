@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { idSchema } from "@/lib/validations/id";
 import { z } from "zod";
 import { getSessionUserId } from "@/domains/roles/lib/get-ability";
 import {
@@ -31,6 +32,7 @@ export async function updateOrganiserAction(
   id: string,
   data: OrganiserInput
 ): Promise<ActionResult> {
+  idSchema.parse(id);
   if (!(await getSessionUserId())) return { error: "Unauthorised." };
 
   const parsed = organiserSchema.safeParse(data);
@@ -45,6 +47,7 @@ export async function updateOrganiserAction(
 
 // Back to its Church, which now hosts what the Organiser did.
 export async function deleteOrganiserAction(id: string): Promise<void> {
+  idSchema.parse(id);
   if (!(await getSessionUserId())) redirect("/");
 
   const result = await deleteOrganiser(id);

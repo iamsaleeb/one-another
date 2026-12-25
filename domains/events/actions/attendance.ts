@@ -4,6 +4,7 @@ import {
   registrationFormSchema,
   type RegistrationFormValues,
 } from "../validations/event";
+import { idSchema } from "@/lib/validations/id";
 import { attendEvent, unattendEvent } from "../lifecycle";
 import type { ResponseInput } from "../questions/validations";
 
@@ -19,6 +20,7 @@ export interface RegisterEventState {
 export async function unattendEventAction(
   eventId: string
 ): Promise<UnregisterEventState> {
+  idSchema.parse(eventId);
   const result = await unattendEvent(eventId);
   return "error" in result ? { error: result.error } : {};
 }
@@ -27,6 +29,7 @@ export async function registerEventAction(
   eventId: string,
   data: RegistrationFormValues
 ): Promise<RegisterEventState> {
+  idSchema.parse(eventId);
   const parsed = registrationFormSchema.safeParse(data);
   if (!parsed.success) return { error: "Invalid registration data." };
 

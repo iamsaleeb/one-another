@@ -1,5 +1,6 @@
 "use server";
 
+import { randomUUID } from "crypto";
 import { signIn, signOut, auth } from "@/auth";
 import { AuthError } from "next-auth";
 import { z } from "zod";
@@ -11,8 +12,13 @@ import {
 } from "../validations/auth";
 import type { ActionResult } from "@/lib/types/action";
 import { safeRedirectPath } from "@/lib/app-path";
-import { generateOtp, storeOtp } from "../email/otp";
+import { codeIdentifier, generateOtp, storeOtp } from "../email/otp";
 import { isRateLimited, SIGN_IN_LIMITS } from "../lib/rate-limit";
+import { networkOf } from "../lib/network";
+import {
+  currentSignInRequest,
+  rememberSignInRequest,
+} from "../lib/sign-in-request";
 import { sendLoginOtp } from "../email/send-login-otp";
 import { accountDeleted } from "@/domains/events/lifecycle";
 import { deleteUserUploads } from "@/domains/upload/lib/delete-user-uploads";
@@ -43,7 +49,9 @@ export async function requestOtpAction(
   // The account itself is made on sign-in (see signInWithCode), not here, so
   // asking for codes leaves no rows behind.
   const otp = acceptsDevCode ? DEV_SIGN_IN_CODE : generateOtp();
-  await storeOtp(`auth:${email}`, otp);
+  const requestId = randomUUID();
+  await storeOtp(codeIdentifier(email, requestId), otp);
+  await rememberSignInRequest(requestId);
 
   if (acceptsDevCode) return { devCode: DEV_SIGN_IN_CODE };
 
@@ -65,7 +73,10 @@ async function codeRequestLimited(email: string): Promise<boolean> {
   if (await isRateLimited(`auth:${email}`, SIGN_IN_LIMITS.codePerAddress))
     return true;
   const ip = await clientIp();
-  if (ip && (await isRateLimited(`ip:${ip}`, SIGN_IN_LIMITS.codePerNetwork)))
+  if (
+    ip &&
+    (await isRateLimited(`ip:${networkOf(ip)}`, SIGN_IN_LIMITS.codePerNetwork))
+  )
     return true;
   return isRateLimited("codes", SIGN_IN_LIMITS.codesOverall);
 }
@@ -87,9 +98,14 @@ export async function verifyOtpAction(
   }
   const normalised = emailParsed.data;
 
+  const requestId = await currentSignInRequest();
+  if (!requestId)
+    return { error: "Your code has expired. Please request a new code." };
+
+  // Per browser, so nobody can hold up another person's sign-in.
   const rateLimited = await isRateLimited(
-    `verify:${normalised}`,
-    SIGN_IN_LIMITS.checkPerAddress
+    `verify:${requestId}`,
+    SIGN_IN_LIMITS.checkPerBrowser
   );
   if (rateLimited) {
     return { error: "Too many requests. Please wait before trying again." };

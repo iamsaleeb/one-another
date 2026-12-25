@@ -5,6 +5,15 @@ import { defineConfig, devices } from "@playwright/test";
 const PORT = 3100;
 const BASE_URL = `http://localhost:${PORT}`;
 const CI = !!process.env.CI;
+// WebKit is what the iOS app runs in, Chromium the Android one. One at a time:
+// the tests change data, so two browsers can't share a database.
+const BROWSER = process.env.E2E_BROWSER || "chromium";
+const PHONES: Record<string, string> = {
+  chromium: "Pixel 7",
+  webkit: "iPhone 15",
+};
+if (!Object.hasOwn(PHONES, BROWSER))
+  throw new Error(`E2E_BROWSER must be chromium or webkit, not "${BROWSER}"`);
 
 export default defineConfig({
   testDir: "./e2e",
@@ -23,7 +32,7 @@ export default defineConfig({
   ],
   // The app ships only inside a phone's shell.
   use: {
-    ...devices["Pixel 7"],
+    ...devices[PHONES[BROWSER]],
     locale: "en-AU",
     timezoneId: "Australia/Sydney",
     baseURL: BASE_URL,

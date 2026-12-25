@@ -22,6 +22,6 @@ base("console errors and uncaught errors are caught", async ({ page }) => {
 test("pages open at phone size, signed in", async ({ openAs }) => {
   const page = await openAs("member");
   await page.goto("/");
-  expect(page.viewportSize()?.width).toBe(412);
+  expect(page.viewportSize()?.width).toBeLessThan(450);
   await expect(page.getByRole("link", { name: "Profile" })).toBeVisible();
 });

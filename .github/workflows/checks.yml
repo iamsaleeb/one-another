@@ -144,25 +144,32 @@ jobs:
             --exit-code
 
   e2e:
-    name: Browser tests
+    name: Browser tests (${{ matrix.browser }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      # One browser failing says nothing about the other
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
     # The suite creates, seeds and builds against its own database, ci_e2e
     services:
       postgres: *postgres
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Install the browser
+        run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Run browser tests
         run: npm run test:e2e
+        env:
+          E2E_BROWSER: ${{ matrix.browser }}
       - name: Upload Playwright report
         uses: actions/upload-artifact@v7
         # A failed run is the one worth opening
         if: always()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.browser }}
           path: playwright-report/
           retention-days: 7
 

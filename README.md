@@ -179,7 +179,7 @@ npx playwright install chromium
 runs the tests. The database is on the same server as `DATABASE_URL`, named after
 it with `_e2e` appended (override with `E2E_DATABASE_URL`, whose database name
 must end in `_e2e`). Arguments after `--` go to `playwright test`, so this runs
-only the sign-in tests, in a visible browser:
+only the sign-in tests (after the setup sign-ins), in a visible browser:
 
 ```bash
 npm run test:e2e -- sign-in --headed

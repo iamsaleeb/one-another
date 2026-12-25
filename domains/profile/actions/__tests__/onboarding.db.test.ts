@@ -80,3 +80,13 @@ it("saving onboarding again doesn't nudge a second time", async () => {
 
   expect(await triggerOf(TYPE, "get-started:u1")).toEqual(fired);
 });
+
+it("stores the name and photo, and marks the member onboarded", async () => {
+  const image = "https://example.com/jane.jpg";
+
+  expect(await completeOnboardingAction({ name: "Jane", image })).toEqual({});
+
+  expect(
+    await prisma.user.findUniqueOrThrow({ where: { id: "u1" } })
+  ).toMatchObject({ name: "Jane", image, onboardingCompleted: true });
+});

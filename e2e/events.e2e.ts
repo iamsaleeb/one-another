@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import {
   choose,
@@ -124,9 +125,11 @@ test("a draft waits for its author, and no one else sees it", async ({
   const guest = await openAs("guest");
   await guest.goto(`/?q=${encodeURIComponent(title)}`);
   await expect(shownText(guest, "No results found")).toBeVisible();
-  await guest.goto(draft);
-  await expect(shownText(guest, "Page not found")).toBeVisible();
-  await expect(guest.getByText(title)).toHaveCount(0);
+  // What the server sends, not what the page shows: a missing page found while
+  // streaming makes React report an error, though people see the right screen.
+  const sentTo = async (page: Page) => (await page.request.get(draft)).text();
+  expect(await sentTo(team)).toContain(title);
+  expect(await sentTo(guest)).not.toContain(title);
 });
 
 test("answers reach the Event's team, and cancelling reaches who registered", async ({

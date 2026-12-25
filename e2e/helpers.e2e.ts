@@ -9,7 +9,7 @@ const EVENTS = [
   'Parish Day Retreat — "Stillness & the City"',
 ];
 
-test("an admin approves a request to help, and the member sees it", async ({
+test("an admin approves a request to help, then takes the access back", async ({
   openAs,
 }, testInfo) => {
   const title = EVENTS[testInfo.retry];
@@ -57,9 +57,8 @@ test("an admin approves a request to help, and the member sees it", async ({
   await member.reload();
   // Only those who can see the Event's attendees get this link. Checked before
   // the menu opens, which hides the rest of the page from roles.
-  await expect(
-    member.getByRole("link", { name: "View responses" })
-  ).toBeVisible();
+  const responses = member.getByRole("link", { name: "View responses" });
+  await expect(responses).toBeVisible();
   const viewAccess = member.getByRole("menuitem", { name: "View my access" });
   await tapUntil(
     member.getByRole("button", { name: "More options" }),
@@ -69,4 +68,19 @@ test("an admin approves a request to help, and the member sees it", async ({
   await expect(
     member.getByRole("dialog", { name: "Access granted" }).getByRole("alert")
   ).toContainText("Approved as Event Helper");
+
+  await approved.getByRole("link", { name: /Sara Hanna/ }).click();
+  await admin.getByRole("button", { name: "Revoke access" }).click();
+  await admin
+    .getByRole("alertdialog", { name: "Revoke access?" })
+    .getByRole("button", { name: "Revoke", exact: true })
+    .click();
+  await expect(admin).toHaveURL(/\/helpers$/);
+
+  await member.reload();
+  // Shown to those without a role, so the page is ready to be judged.
+  await expect(
+    member.getByRole("button", { name: "Register", exact: true })
+  ).toBeVisible();
+  await expect(responses).toHaveCount(0);
 });

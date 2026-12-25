@@ -1,5 +1,13 @@
 import { expect, test } from "./fixtures";
-import { openEvent, tapUntil } from "./steps";
+import {
+  choose,
+  newTitle,
+  openEvent,
+  publishEvent,
+  shownText,
+  startNew,
+  tapUntil,
+} from "./steps";
 
 test("a member registers for an Event, then cancels", async ({ openAs }) => {
   const title = "Deacons Training Day";
@@ -50,56 +58,118 @@ test("a member registers for an Event, then cancels", async ({ openAs }) => {
 });
 
 test("Church Team publishes an Event a guest can open", async ({ openAs }) => {
-  // New on every attempt: a retry shares the database.
-  const title = `E2E Bible Study ${Date.now()}`;
+  const title = newTitle("Bible Study");
   const page = await openAs("churchTeam");
-  await page.goto("/");
-  const newEvent = page.getByRole("menuitem", { name: "New Event" });
-  await tapUntil(page.getByRole("button", { name: "Create new" }), newEvent);
-  await newEvent.click();
-
-  const next = page.getByRole("button", { name: "Next", exact: true });
-  await page.getByRole("textbox", { name: "Title" }).fill(title);
-  await page
-    .getByRole("textbox", { name: "Description" })
-    .fill("Written by a browser test.");
-  await page.getByRole("combobox", { name: "Category" }).click();
-  await page.getByRole("option", { name: "Bible Study" }).click();
-  await page.getByRole("combobox", { name: "Church" }).click();
-  await page.getByRole("option", { name: /^St\. Mary/ }).click();
-  await next.click();
-
-  // In the browser's time zone, which needn't be this machine's.
-  const date = await page.evaluate(() => {
-    const day = new Date();
-    day.setDate(day.getDate() + 30);
-    // en-CA writes YYYY-MM-DD.
-    return day.toLocaleDateString("en-CA");
-  });
-  // Date and time inputs have no role.
-  const field = (label: string) =>
-    page.getByLabel(label, { exact: true }).filter({ visible: true });
-  await field("Start Date").fill(date);
-  await field("Start Time").fill("18:00");
-  await field("End Date").fill(date);
-  await field("End Time").fill("20:00");
-  await page.getByRole("textbox", { name: "Location" }).fill("Parish hall");
-  await next.click();
-
-  // Registration: nothing to change.
-  await expect(field("Start Date")).toHaveCount(0);
-  await next.click();
-
-  await page.getByRole("button", { name: "Publish Event" }).click();
-  await page
-    .getByRole("alertdialog", { name: "Publish this event?" })
-    .getByRole("button", { name: "Publish", exact: true })
-    .click();
-  await expect(page).toHaveURL(/\/events\/(?!create)[^/]+$/);
-  await expect(
-    page.getByRole("heading", { level: 1, name: title })
-  ).toBeVisible();
+  await startNew(page, "Event");
+  await publishEvent(page, { title });
 
   // Finds it by searching Home, and waits for its heading.
   await openEvent(await openAs("guest"), title);
+});
+
+test("a guest sees an edit to a published Event", async ({ openAs }) => {
+  const title = newTitle("Edited");
+  const [team, guest] = await Promise.all([
+    openAs("churchTeam"),
+    openAs("guest"),
+  ]);
+  await startNew(team, "Event");
+  const event = await publishEvent(team, { title });
+  // Opened before the edit too, so a page kept from then would show.
+  await guest.goto(event);
+  await expect(shownText(guest, "Parish hall")).toBeVisible();
+
+  await team.getByRole("link", { name: "Edit event" }).click();
+  await team.getByRole("heading", { level: 1, name: "Edit Event" }).waitFor();
+  const next = team.getByRole("button", { name: "Next", exact: true });
+  await next.click();
+  await team.getByRole("textbox", { name: "Location" }).fill("The new annex");
+  await next.click();
+  await team.getByRole("switch", { name: "Requires Registration" }).waitFor();
+  await next.click();
+  await team.getByRole("button", { name: "Save Changes" }).click();
+  await expect(team).toHaveURL(event);
+
+  await guest.reload();
+  await expect(shownText(guest, "The new annex")).toBeVisible();
+  await expect(guest.getByText("Parish hall")).toHaveCount(0);
+});
+
+test("a draft waits for its author, and no one else sees it", async ({
+  openAs,
+}) => {
+  const title = newTitle("Draft");
+  const team = await openAs("churchTeam");
+  await startNew(team, "Event");
+  await team.getByRole("textbox", { name: "Title" }).fill(title);
+  // A draft has to belong to a Church. The rest can wait.
+  await choose(team, "Church", /^St\. Mary/);
+  // It saves itself: nothing here is tapped to save it.
+  await expect(shownText(team, "Progress saved")).toBeVisible();
+
+  await team.goto("/manage/events");
+  // Without a date it comes last, and the list loads more as it is scrolled.
+  const card = team.getByRole("link", { name: title });
+  await expect(async () => {
+    await team.getByRole("main").getByRole("link").last().hover();
+    await expect(card).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
+  await card.click();
+  await expect(shownText(team, "This event is a draft.")).toBeVisible();
+  const draft = team.url();
+  await team.getByRole("link", { name: "Edit event" }).click();
+  await team.getByRole("heading", { level: 1, name: "Edit Event" }).waitFor();
+  await expect(team.getByRole("textbox", { name: "Title" })).toHaveValue(title);
+
+  const guest = await openAs("guest");
+  await guest.goto(`/?q=${encodeURIComponent(title)}`);
+  await expect(shownText(guest, "No results found")).toBeVisible();
+  await guest.goto(draft);
+  await expect(shownText(guest, "Page not found")).toBeVisible();
+  await expect(guest.getByText(title)).toHaveCount(0);
+});
+
+test("answers reach the Event's team, and cancelling reaches who registered", async ({
+  openAs,
+}) => {
+  const title = newTitle("Cancelled");
+  const question = "What will you bring?";
+  const [team, member] = await Promise.all([
+    openAs("churchTeam"),
+    openAs("member"),
+  ]);
+  await startNew(team, "Event");
+  const event = await publishEvent(team, { title, question });
+
+  await openEvent(member, title);
+  const form = member.getByRole("dialog", { name: `Register for ${title}` });
+  await tapUntil(
+    member.getByRole("button", { name: "Register", exact: true }),
+    form
+  );
+  await form.getByRole("textbox", { name: question }).fill("A pot of koshari");
+  await form.getByRole("button", { name: "Register" }).click();
+  // Disabled until the server answers.
+  await expect(
+    member.getByRole("button", { name: "Registered", exact: true })
+  ).toBeEnabled();
+
+  await team.getByRole("link", { name: "View responses" }).click();
+  const answers = team.getByRole("row", { name: /Sara Hanna/ });
+  await expect(answers).toContainText("A pot of koshari");
+
+  await team.goto(event);
+  const dialog = team.getByRole("dialog", { name: "Cancel event" });
+  await tapUntil(team.getByRole("button", { name: "Cancel event" }), dialog);
+  await dialog
+    .getByRole("textbox", { name: "Reason" })
+    .fill("The hall is flooded.");
+  await dialog.getByRole("button", { name: "Cancel event" }).click();
+  await expect(shownText(team, "This event has been cancelled.")).toBeVisible();
+
+  await member.reload();
+  const notice = member
+    .getByRole("alert")
+    .filter({ hasText: "This event has been cancelled." });
+  await expect(notice).toContainText("The hall is flooded.");
 });

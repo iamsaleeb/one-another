@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { signIn } from "./steps";
+import { CODE, signIn, signUp } from "./steps";
 
 // The server checks one code per address every 10 seconds, so a retry signs in
 // as someone else. Seeded, onboarded people no other test signs in as.
@@ -57,19 +57,35 @@ test("tapping Verify after the code submits itself signs in once", async ({
 
 test("a new person signs in and completes onboarding", async ({ openAs }) => {
   const page = await openAs("guest");
-  await page.goto("/login");
-  await signIn(page, `newcomer-${Date.now()}@example.com`);
-  await expect(page).toHaveURL(/\/onboarding/);
-  await page.getByRole("textbox", { name: "Full name" }).fill("Nora Newcomer");
-  await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByRole("button", { name: "Back" })).toBeVisible();
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("button", { name: "Complete profile" }).click();
-  await expect(page).toHaveURL("/");
+  await signUp(page, `newcomer-${Date.now()}@example.com`, "Nora Newcomer");
   await page.getByRole("link", { name: "Profile" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Nora Newcomer" })
   ).toBeVisible();
+});
+
+test("a deleted account is gone", async ({ openAs }) => {
+  const email = `leaver-${Date.now()}@example.com`;
+  const page = await openAs("guest");
+  await signUp(page, email, "Leo Leaver");
+  await page.getByRole("link", { name: "Profile" }).click();
+  await page.getByRole("link", { name: "Delete Account" }).click();
+  await page
+    .getByRole("textbox", { name: /to confirm/ })
+    .fill("delete my account");
+  await page.getByRole("button", { name: "Delete My Account" }).click();
+  await expect(page).toHaveURL("/login");
+
+  // Signing in again starts from nothing: the app has never met them.
+  const again = await openAs("guest");
+  await again.goto("/login");
+  await signIn(again, email);
+  // Refused until 10 seconds after this address's last code, so keep trying.
+  await expect(async () => {
+    if (new URL(again.url()).pathname === "/login")
+      await again.getByRole("textbox").fill(CODE, { timeout: 1000 });
+    await expect(again).toHaveURL(/\/onboarding/, { timeout: 2000 });
+  }).toPass({ timeout: 20_000 });
 });
 
 test("someone who signs out can sign in again", async ({

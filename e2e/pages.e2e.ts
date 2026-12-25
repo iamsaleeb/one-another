@@ -12,6 +12,9 @@ const PAGES = {
     "/inbox": "Inbox",
     "/profile": "Fr. Antonious Farag",
     "/manage": "Manage",
+    "/manage/events": "My Events & Series",
+    "/profile/edit": "Edit Profile",
+    "/profile/notifications": "Notifications",
   },
 } as const;
 
@@ -60,6 +63,35 @@ for (const who of ["guest", "churchAdmin"] as const)
       who === "churchAdmin" ? 1 : 0
     );
   });
+
+// As for Events: a list gives the address, then a fresh browser loads it.
+for (const [what, list, name] of [
+  ["a Church", "/churches", "St. Mary & St. Athanasius Coptic Orthodox Church"],
+  ["a Series", "/series", "Young Adults Fellowship"],
+])
+  test(`${what} page loads without errors for guest`, async ({ openAs }) => {
+    const finder = await openAs("guest");
+    await finder.goto(list);
+    await finder.getByRole("link", { name }).first().click();
+    await finder.getByRole("heading", { level: 1, name }).waitFor();
+    const page = await openAs("guest");
+    await loadWithLateSession(page, new URL(finder.url()).pathname, name);
+  });
+
+test("an Organiser page loads without errors for guest", async ({ openAs }) => {
+  const name = "St. Mary Youth";
+  const finder = await openAs("guest");
+  await finder.goto("/churches");
+  await finder
+    .getByRole("link", { name: /^St\. Mary/ })
+    .first()
+    .click();
+  await finder.getByRole("tab", { name: "Organisers" }).click();
+  await finder.getByRole("link", { name }).click();
+  await finder.getByRole("heading", { level: 1, name }).waitFor();
+  const page = await openAs("guest");
+  await loadWithLateSession(page, new URL(finder.url()).pathname, name);
+});
 
 test("a guest opens an Event from Home", async ({ openAs }) => {
   const page = await openAs("guest");

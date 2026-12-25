@@ -109,13 +109,21 @@ export function UnifiedAuthForm({
     setStep("otp");
   });
 
+  // Once the code is accepted the form stays busy until the next page loads:
+  // it submits itself on the last digit, and a tap on Verify before the page
+  // changes would sign in again from the page it is leaving.
+  const [signedIn, setSignedIn] = useState(false);
+  const verifying = otpForm.formState.isSubmitting || signedIn;
+
   const onOtpSubmit = otpForm.handleSubmit(async (data) => {
+    if (signedIn) return;
     const result = await verifyOtpAction(email, data.otp, safeCallback);
     if (result?.error) {
       otpForm.setError("root", { message: result.error });
       otpForm.resetField("otp");
       return;
     }
+    setSignedIn(true);
     // Server redirect (NEXT_REDIRECT) normally navigates before reaching here.
     // This fallback handles the rare case where it doesn't.
     router.push(safeCallback);
@@ -232,7 +240,7 @@ export function UnifiedAuthForm({
                           aria-invalid={fieldState.invalid}
                           maxLength={6}
                           pattern={REGEXP_ONLY_DIGITS}
-                          disabled={otpForm.formState.isSubmitting}
+                          disabled={verifying}
                           onComplete={() => onOtpSubmit()}
                           {...field}
                         >
@@ -264,10 +272,10 @@ export function UnifiedAuthForm({
                     type="submit"
                     size="lg"
                     className="w-full"
-                    disabled={otpForm.formState.isSubmitting}
+                    disabled={verifying}
                   >
-                    {otpForm.formState.isSubmitting && <Spinner />}
-                    {otpForm.formState.isSubmitting ? "Verifying..." : "Verify"}
+                    {verifying && <Spinner />}
+                    {verifying ? "Verifying..." : "Verify"}
                   </Button>
                   <div className="text-muted-foreground text-center text-sm">
                     Didn&apos;t receive a code?{" "}

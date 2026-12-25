@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useLayoutEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { unstable_rethrow, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Controller, FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -109,24 +109,32 @@ export function UnifiedAuthForm({
     setStep("otp");
   });
 
-  // Once the code is accepted the form stays busy until the next page loads:
-  // it submits itself on the last digit, and a tap on Verify before the page
-  // changes would sign in again from the page it is leaving.
-  const [signedIn, setSignedIn] = useState(false);
-  const verifying = otpForm.formState.isSubmitting || signedIn;
+  // From sending a code until it is refused. An accepted one stays busy until
+  // the next page loads: the form submits itself on the last digit, and a tap
+  // on Verify before the page changes would sign in again.
+  const [signingIn, setSigningIn] = useState(false);
+  const verifying = otpForm.formState.isSubmitting || signingIn;
   // Next keeps a page's state while it is hidden, so signing out and back in
   // would find the form still busy.
-  useLayoutEffect(() => () => setSignedIn(false), []);
+  useLayoutEffect(() => () => setSigningIn(false), []);
 
   const onOtpSubmit = otpForm.handleSubmit(async (data) => {
-    if (signedIn) return;
-    const result = await verifyOtpAction(email, data.otp, safeCallback);
-    if (result?.error) {
-      otpForm.setError("root", { message: result.error });
-      otpForm.resetField("otp");
-      return;
+    if (signingIn) return;
+    setSigningIn(true);
+    try {
+      const result = await verifyOtpAction(email, data.otp, safeCallback);
+      if (result?.error) {
+        setSigningIn(false);
+        otpForm.setError("root", { message: result.error });
+        otpForm.resetField("otp");
+        return;
+      }
+    } catch (error) {
+      // An accepted code arrives here, as the redirect: stay busy for it.
+      unstable_rethrow(error);
+      setSigningIn(false);
+      throw error;
     }
-    setSignedIn(true);
     // Server redirect (NEXT_REDIRECT) normally navigates before reaching here.
     // This fallback handles the rare case where it doesn't.
     router.push(safeCallback);

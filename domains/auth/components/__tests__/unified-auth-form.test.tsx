@@ -1,12 +1,22 @@
 import React, { Activity } from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const mockRequestOtpAction = jest.fn();
 const mockVerifyOtpAction = jest.fn();
 const mockRouterPush = jest.fn();
+// What the code form's own submit rejected with. In the app the router picks up
+// a redirect from there; a test has to take each one it expects.
+const mockSubmitFailures: unknown[] = [];
 
 jest.mock("next/navigation", () => ({
+  ...jest.requireActual("next/navigation"),
   useRouter: () => ({ push: mockRouterPush }),
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -38,7 +48,7 @@ jest.mock("@/components/ui/input-otp", () => ({
   }: {
     value: string;
     onChange: (v: string) => void;
-    onComplete?: () => void;
+    onComplete?: () => Promise<void>;
     maxLength: number;
     disabled?: boolean;
   }) => (
@@ -50,7 +60,7 @@ jest.mock("@/components/ui/input-otp", () => ({
       onChange={(e) => {
         onChange(e.target.value);
         if (e.target.value.length === maxLength && onComplete) {
-          onComplete();
+          onComplete().catch((error) => mockSubmitFailures.push(error));
         }
       }}
     />
@@ -68,10 +78,33 @@ jest.mock("input-otp", () => ({
 
 import { UnifiedAuthForm } from "@/domains/auth/components/unified-auth-form";
 
+const { redirect } = jest.requireActual<{ redirect: (url: string) => never }>(
+  "next/navigation"
+);
+
+// An accepted code: the action redirects, and Next rejects its promise with
+// the redirect error.
+function redirectError(): unknown {
+  try {
+    redirect("/");
+  } catch (error) {
+    return error;
+  }
+}
+
+async function expectSubmitFailure(error: unknown) {
+  await waitFor(() => expect(mockSubmitFailures).toEqual([error]));
+  mockSubmitFailures.length = 0;
+}
+
 beforeEach(() => {
   jest.clearAllMocks();
   mockRequestOtpAction.mockResolvedValue({});
   mockVerifyOtpAction.mockResolvedValue({});
+});
+
+afterEach(() => {
+  expect(mockSubmitFailures).toEqual([]);
 });
 
 describe("UnifiedAuthForm — email step", () => {
@@ -232,15 +265,40 @@ describe("UnifiedAuthForm — OTP step", () => {
     expect(mockVerifyOtpAction).toHaveBeenCalledTimes(1);
   });
 
-  it("signs in once when Verify is tapped as the redirect lands", async () => {
+  it("stays busy while an accepted code redirects", async () => {
+    const accepted = redirectError();
+    mockVerifyOtpAction.mockRejectedValueOnce(accepted);
     await navigateToOtpStep();
     await userEvent.type(screen.getByTestId("otp-input"), "123456");
-    await waitFor(() => expect(mockRouterPush).toHaveBeenCalledWith("/"));
+    await expectSubmitFailure(accepted);
 
     // Still on the page while the browser moves to the next one.
-    await userEvent.click(screen.getByRole("button", { name: /verify/i }));
+    const verify = screen.getByRole("button", { name: /verif/i });
+    expect(verify).toHaveTextContent("Verifying...");
+    expect(verify).toBeDisabled();
+    expect(screen.getByTestId("otp-input")).toBeDisabled();
+    // Submitted all the same. The form validates first, so wait for that.
+    await act(async () => {
+      fireEvent.submit(verify.closest("form") as HTMLFormElement);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
 
     expect(mockVerifyOtpAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("can be used again after a request that fails", async () => {
+    const failure = new TypeError("Failed to fetch");
+    mockVerifyOtpAction.mockRejectedValueOnce(failure);
+    await navigateToOtpStep();
+    await userEvent.type(screen.getByTestId("otp-input"), "123456");
+    await expectSubmitFailure(failure);
+
+    const verify = screen.getByRole("button", { name: /verif/i });
+    expect(verify).toHaveTextContent(/^Verify$/);
+    expect(verify).toBeEnabled();
+    await userEvent.click(verify);
+
+    await waitFor(() => expect(mockVerifyOtpAction).toHaveBeenCalledTimes(2));
   });
 
   it("lets a wrong code be tried again", async () => {
@@ -264,12 +322,14 @@ describe("UnifiedAuthForm — OTP step", () => {
         <UnifiedAuthForm />
       </Activity>
     );
+    const accepted = redirectError();
+    mockVerifyOtpAction.mockRejectedValueOnce(accepted);
     const { rerender } = render(page("visible"));
     await userEvent.type(screen.getByLabelText(/email/i), "user@example.com");
     await userEvent.click(screen.getByRole("button", { name: /continue/i }));
     await waitFor(() => screen.getByText(/check your email/i));
     await userEvent.type(screen.getByTestId("otp-input"), "123456");
-    await waitFor(() => expect(mockRouterPush).toHaveBeenCalledWith("/"));
+    await expectSubmitFailure(accepted);
 
     rerender(page("hidden"));
     rerender(page("visible"));
@@ -277,6 +337,9 @@ describe("UnifiedAuthForm — OTP step", () => {
     const verify = screen.getByRole("button", { name: /verif/i });
     expect(verify).toHaveTextContent(/^Verify$/);
     expect(verify).toBeEnabled();
+    await userEvent.click(verify);
+
+    await waitFor(() => expect(mockVerifyOtpAction).toHaveBeenCalledTimes(2));
   });
 
   it("shows the test code when the server says it takes one", async () => {

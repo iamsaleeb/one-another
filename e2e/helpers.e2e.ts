@@ -55,6 +55,11 @@ test("an admin approves a request to help, and the member sees it", async ({
   ).toBeVisible();
 
   await member.reload();
+  // Only those who can see the Event's attendees get this link. Checked before
+  // the menu opens, which hides the rest of the page from roles.
+  await expect(
+    member.getByRole("link", { name: "View responses" })
+  ).toBeVisible();
   const viewAccess = member.getByRole("menuitem", { name: "View my access" });
   await tapUntil(
     member.getByRole("button", { name: "More options" }),

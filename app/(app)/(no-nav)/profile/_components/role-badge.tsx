@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Shield } from "lucide-react";
 import type { PlatformRole } from "@prisma/client";
 import {
@@ -10,11 +9,10 @@ import {
 } from "@/domains/roles/lib/roles";
 import { Badge } from "@/components/ui/badge";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
 export type RoleBadgeRole = PlatformRole | RoleOn<"CHURCH">;
 
@@ -32,27 +30,25 @@ function badgeText(role: RoleBadgeRole): {
     : { label: ROLE_LABELS[role], description: `${ROLE_DESCRIPTIONS[role]}.` };
 }
 
+// Tap it to read what the role may do. A Popover, as a Tooltip needs a mouse.
 export function RoleBadge({ role }: { role: RoleBadgeRole }) {
-  const [open, setOpen] = useState(false);
   const { label, description } = badgeText(role);
 
   return (
-    <TooltipProvider>
-      <Tooltip open={open} onOpenChange={setOpen}>
-        <TooltipTrigger asChild>
-          <Badge
-            variant="secondary"
-            className="mt-1 cursor-pointer gap-1"
-            onClick={() => setOpen((v) => !v)}
-          >
-            <Shield className="h-3 w-3" />
-            {label}
-          </Badge>
-        </TooltipTrigger>
-        <TooltipContent side="bottom" className="max-w-56 text-center">
-          {description}
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+    <Popover>
+      <PopoverTrigger className="touch-hitbox mt-1 w-fit rounded-full">
+        <Badge variant="secondary">
+          <Shield />
+          {label}
+        </Badge>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        aria-label={label}
+        className="w-auto max-w-64 text-sm"
+      >
+        {description}
+      </PopoverContent>
+    </Popover>
   );
 }

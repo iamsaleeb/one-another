@@ -1,6 +1,8 @@
 "use client";
 
 import { Controller, useFormContext } from "react-hook-form";
+import { Card } from "@/components/ui/card";
+import { SectionLabel } from "@/components/section-label";
 import { Input } from "@/components/ui/input";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 
@@ -10,6 +12,28 @@ export function newItemId(): string {
   return (
     crypto.randomUUID?.() ??
     `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+  );
+}
+
+// One item in a list of Category details, with its fields inside.
+export function DetailItem({
+  title,
+  controls,
+  children,
+}: {
+  title: string;
+  // Its ListItemControls.
+  controls: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <Card variant="outline" size="compact">
+      <div className="flex items-center justify-between">
+        <SectionLabel>{title}</SectionLabel>
+        {controls}
+      </div>
+      {children}
+    </Card>
   );
 }
 

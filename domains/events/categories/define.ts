@@ -1,16 +1,10 @@
 import type { z } from "zod";
+import type { Tone } from "@/lib/tones";
 import type { Season } from "./season";
 
 // A Category (see GLOSSARY.md) is defined once, here in code. An Event or
 // Series stores only its Category's id; everything else about a Category is
 // read from its definition. See docs/adr/0002-categories-as-code-registry.md.
-
-export interface CategoryColors {
-  bg: string;
-  text: string;
-  // Styles a selected filter toggle. Tailwind needs the full class names.
-  on: string;
-}
 
 // Category details: the fields only this Category has, such as a camp's
 // agenda. Stored as `{ v, ...fields }` in events.category_details. They are
@@ -38,7 +32,8 @@ export interface CategoryDefinition<
   // Stable and stored: never change it once Events use it.
   id: Id;
   label: string;
-  colors: CategoryColors;
+  // Its accent wherever it is shown. See lib/tones.ts.
+  tone: Tone;
   // When it may be chosen each year; any time if none. Outside it, it can't
   // be given to a new Event, a draft or a first publish, and its filter is
   // hidden, but its Events still show and can still be edited.

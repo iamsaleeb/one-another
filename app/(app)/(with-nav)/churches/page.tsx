@@ -21,7 +21,7 @@ export default async function ChurchesPage() {
         description={`${churches.length} churches in your area`}
       />
 
-      <div className="px-4 py-2 pb-24">
+      <div className="px-4">
         <ChurchListTabs
           churches={churches}
           followedIds={followedIds}

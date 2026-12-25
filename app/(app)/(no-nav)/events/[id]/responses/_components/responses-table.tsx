@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { CsvExportButton } from "./csv-export-button";
 import { QuestionType } from "@/domains/events/questions/validations";
 
@@ -64,11 +65,11 @@ export function ResponsesTable({
         />
       </div>
 
-      <div className="overflow-x-auto rounded-xl border">
+      <Card variant="outline" size="flush">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="bg-background sticky left-0 min-w-[150px]">
+              <TableHead className="bg-card sticky left-0 min-w-[150px]">
                 Attendee
               </TableHead>
               {questions.map((q) => (
@@ -96,7 +97,7 @@ export function ResponsesTable({
 
                 return (
                   <TableRow key={attendee.id}>
-                    <TableCell className="bg-background sticky left-0">
+                    <TableCell className="bg-card sticky left-0">
                       <div className="flex flex-col gap-0.5">
                         <span className="text-sm font-medium">
                           {attendee.user.name ?? "—"}
@@ -120,7 +121,7 @@ export function ResponsesTable({
 
                       return (
                         <TableCell key={q.id}>
-                          {q.type === QuestionType.YES_NO && (
+                          {q.type === QuestionType.YES_NO && r.answer && (
                             <Badge
                               variant={
                                 r.answer === "true" ? "default" : "secondary"
@@ -163,7 +164,7 @@ export function ResponsesTable({
             )}
           </TableBody>
         </Table>
-      </div>
+      </Card>
     </div>
   );
 }

@@ -2,7 +2,6 @@
 
 import { useTransition } from "react";
 import type { LucideIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import {
@@ -43,14 +42,9 @@ export function ConfirmActionButton({
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button
-          variant="outline"
+          variant={destructive ? "destructive-outline" : "outline"}
           size="icon"
           aria-label={label}
-          className={cn(
-            "size-9",
-            destructive &&
-              "text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
-          )}
         >
           <Icon />
         </Button>

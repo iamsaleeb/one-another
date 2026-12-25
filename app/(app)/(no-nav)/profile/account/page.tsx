@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { Trash2, TriangleAlert } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { PageHeader } from "@/components/page-header";
 import { DeleteAccountForm } from "./_components/delete-account-form";
 
 export const metadata: Metadata = {
@@ -9,29 +10,14 @@ export const metadata: Metadata = {
 
 export default function DeleteAccountPage() {
   return (
-    <div className="bg-background">
-      <div className="flex flex-col gap-4 px-4 pt-6 pb-28">
-        {/* Header */}
-        <div className="flex flex-col items-center gap-3 py-4">
-          <div className="bg-destructive/10 flex h-12 w-12 items-center justify-center rounded-full">
-            <TriangleAlert
-              className="text-destructive h-6 w-6"
-              aria-hidden="true"
-            />
-          </div>
-          <div className="text-center">
-            <h1 className="text-xl font-bold">Delete Account</h1>
-            <p className="text-muted-foreground mt-1 text-sm">
-              This action is permanent and cannot be undone.
-            </p>
-          </div>
-        </div>
-
+    <div className="mx-auto max-w-lg">
+      <PageHeader
+        title="Delete Account"
+        description="This is permanent and can't be undone."
+      />
+      <div className="flex flex-col gap-4 px-4 pb-8">
         {/* Consequence list */}
-        <Alert
-          variant="destructive"
-          className="border-destructive/20 bg-destructive/5 rounded-2xl"
-        >
+        <Alert variant="destructive">
           <Trash2 />
           <AlertTitle>What will be deleted:</AlertTitle>
           <AlertDescription>

@@ -4,14 +4,24 @@
     "deploymentEnabled": false
   },
   "functions": {
-    "app/api/cron/process-notifications/route.ts": {
+    "app/api/cron/notification-sweeper/route.ts": {
       "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    },
+    "app/api/queues/notification-triggers/route.ts": {
+      "experimentalTriggers": [
+        { "type": "queue/v2beta", "topic": "notification-triggers" }
+      ]
+    },
+    "app/api/queues/notification-push/route.ts": {
+      "experimentalTriggers": [
+        { "type": "queue/v2beta", "topic": "notification-push" }
+      ]
     }
   },
   "schedules": {
-    "process-notifications": {
-      "schedule": "0 0 * * *",
-      "function": "api/cron/process-notifications"
+    "notification-sweeper": {
+      "schedule": "*/15 * * * *",
+      "function": "api/cron/notification-sweeper"
     }
   }
 }

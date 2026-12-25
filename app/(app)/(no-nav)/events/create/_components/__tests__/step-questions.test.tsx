@@ -31,7 +31,7 @@ function Step({ answeredIds }: { answeredIds?: string[] }) {
   );
 }
 
-const button = (name: string) => screen.getAllByRole("button", { name });
+const button = (name: RegExp) => screen.getAllByRole("button", { name });
 
 describe("StepQuestions", () => {
   it("adds a ready-made question in one tap, once", async () => {
@@ -39,7 +39,7 @@ describe("StepQuestions", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Phone number" }));
 
-    expect(button("Edit question")).toHaveLength(2);
+    expect(button(/^Edit question/)).toHaveLength(2);
     expect(
       screen.queryByRole("button", { name: "Phone number" })
     ).not.toBeInTheDocument();
@@ -52,18 +52,18 @@ describe("StepQuestions", () => {
       screen.getByRole("button", { name: "Dietary / accessibility needs" })
     );
 
-    const [answered, added] = button("Delete question");
+    const [answered, added] = button(/^Remove question/);
     expect(answered).toBeDisabled();
     expect(added).toBeEnabled();
-    expect(button("Edit question")[0]).toBeDisabled();
-    expect(button("Edit question")[1]).toBeEnabled();
+    expect(button(/^Edit question/)[0]).toBeDisabled();
+    expect(button(/^Edit question/)[1]).toBeEnabled();
   });
 
   it("lets an unanswered question go once people have registered", async () => {
     render(<Step answeredIds={[]} />);
 
     expect(screen.getByRole("alert")).toHaveTextContent(/already registered/);
-    await userEvent.click(button("Delete question")[0]);
+    await userEvent.click(button(/^Remove question/)[0]);
 
     expect(screen.getByText("No questions added yet.")).toBeInTheDocument();
   });

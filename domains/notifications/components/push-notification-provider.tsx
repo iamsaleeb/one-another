@@ -78,13 +78,7 @@ export function PushNotificationProvider() {
           "pushNotificationActionPerformed",
           (notification) => {
             const data = notification.notification.data;
-            if (isAppPath(data?.url)) {
-              router.push(data.url);
-            } else if (data?.eventId) {
-              router.push(`/events/${data.eventId}`);
-            } else if (data?.seriesId) {
-              router.push(`/series/${data.seriesId}`);
-            }
+            if (isAppPath(data?.url)) router.push(data.url);
           }
         )
       );

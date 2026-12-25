@@ -1,12 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { Church } from "lucide-react";
-import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/empty-state";
 import {
   Tabs,
   TabsBar,
@@ -35,19 +32,21 @@ export function ChurchListTabs({
   followedIds,
   isAuthenticated,
 }: ChurchListTabsProps) {
+  const [tab, setTab] = useState("all");
   const followed = new Set(followedIds);
 
-  function renderList(list: ChurchListItem[], emptyMessage: string) {
+  function renderList(
+    list: ChurchListItem[],
+    emptyMessage: string,
+    emptyAction?: React.ReactNode
+  ) {
     if (list.length === 0) {
       return (
-        <Empty>
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <Church />
-            </EmptyMedia>
-            <EmptyTitle>{emptyMessage}</EmptyTitle>
-          </EmptyHeader>
-        </Empty>
+        <EmptyState
+          icon={<Church />}
+          title={emptyMessage}
+          action={emptyAction}
+        />
       );
     }
     return (
@@ -76,7 +75,7 @@ export function ChurchListTabs({
   if (!isAuthenticated) return all;
 
   return (
-    <Tabs defaultValue="all" className="gap-5">
+    <Tabs value={tab} onValueChange={setTab} className="gap-3">
       <TabsBar className="-mx-4">
         <TabsList>
           <TabsTrigger value="all">All</TabsTrigger>
@@ -87,7 +86,8 @@ export function ChurchListTabs({
       <TabsContent value="following">
         {renderList(
           churches.filter((church) => followed.has(church.id)),
-          "You're not following any churches yet"
+          "You're not following any churches yet",
+          <Button onClick={() => setTab("all")}>Browse churches</Button>
         )}
       </TabsContent>
     </Tabs>

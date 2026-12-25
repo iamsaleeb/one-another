@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/db";
+import { definitionOf } from "./registry";
 
 export interface InboxNotification {
   id: string;
@@ -11,37 +12,89 @@ export interface InboxNotification {
   readAt: string | null;
 }
 
+// Where the next page starts: just past the last row of the one before.
+export interface InboxCursor {
+  // ISO
+  createdAt: string;
+  id: string;
+}
+
+export interface InboxPage {
+  items: InboxNotification[];
+  hasMore: boolean;
+  nextCursor: InboxCursor | null;
+}
+
+export const INBOX_PAGE_SIZE = 20;
+
+// Newest first, keyed on (createdAt, id) rather than an offset, so one that
+// arrives between loads neither repeats nor shifts a row. A row that does not
+// parse is left out of the page but still counts toward it, so the page
+// after it is not lost.
 export async function getInboxNotifications(input: {
   userId: string;
-  page: number;
-  pageSize: number;
-}): Promise<InboxNotification[]> {
-  const { userId, page, pageSize } = input;
+  cursor?: InboxCursor;
+  limit: number;
+}): Promise<InboxPage> {
+  const { userId, cursor, limit } = input;
+  const after = cursor && new Date(cursor.createdAt);
   const rows = await prisma.notification.findMany({
-    where: { userId, sentAt: { not: null } },
-    orderBy: { sentAt: "desc" },
-    skip: (page - 1) * pageSize,
-    take: pageSize,
+    where: {
+      userId,
+      ...(after && {
+        OR: [
+          { createdAt: { lt: after } },
+          { createdAt: after, id: { lt: cursor.id } },
+        ],
+      }),
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: limit + 1,
     select: {
       id: true,
       type: true,
-      title: true,
-      body: true,
       data: true,
-      sentAt: true,
+      createdAt: true,
       readAt: true,
     },
   });
-  return rows.map((n) => ({
-    ...n,
-    sentAt: (n.sentAt as Date).toISOString(),
-    readAt: n.readAt?.toISOString() ?? null,
-  }));
+  const hasMore = rows.length > limit;
+  const page = rows.slice(0, limit);
+  const last = page.at(-1);
+
+  const items = page.flatMap(({ id, type, data, createdAt, readAt }) => {
+    const definition = definitionOf(type);
+    const snapshot = definition.snapshot.safeParse(data);
+    if (!snapshot.success) {
+      console.error(
+        `[inbox] Invalid ${type} notification ${id}: ${snapshot.error.message}`
+      );
+      return [];
+    }
+    const { title, body, url } = definition.render(snapshot.data);
+    return {
+      id,
+      type,
+      title,
+      body,
+      data: { url },
+      sentAt: createdAt.toISOString(),
+      readAt: readAt?.toISOString() ?? null,
+    };
+  });
+  return {
+    items,
+    hasMore,
+    nextCursor:
+      hasMore && last
+        ? { createdAt: last.createdAt.toISOString(), id: last.id }
+        : null,
+  };
 }
 
 export async function markNotificationsRead(userId: string): Promise<void> {
   await prisma.notification.updateMany({
-    where: { userId, sentAt: { not: null }, readAt: null },
+    where: { userId, readAt: null },
     data: { readAt: new Date() },
   });
 }

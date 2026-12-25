@@ -1,11 +1,7 @@
 import "server-only";
 
 import { accessibleBy } from "@casl/prisma";
-import {
-  NotificationType,
-  type Prisma,
-  type ResourceType,
-} from "@prisma/client";
+import type { Prisma, ResourceType } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { isPlatformAdmin, type AppAbility } from "@/domains/roles/lib/ability";
 import { takesHelpersWhere } from "@/domains/events/lib/helpers-wanted";
@@ -83,7 +79,7 @@ function stillMatters(): Prisma.AccessRequestWhereInput {
 // Which requests wait on the user, or null when none can.
 //
 // A platform admin may review anything, but is asked only when nobody else
-// can (see reviewerIds in domains/roles/access.ts); they are shown just the
+// can (see reviewerIds in domains/roles/reviewers.ts); they are shown just the
 // requests they were asked about, so the hub agrees with their notifications.
 //
 // Anyone else sees what their Grants let them review. Each level is sent only
@@ -97,16 +93,12 @@ async function toReviewWhere(
   let mine: Prisma.AccessRequestWhereInput[];
   if (isPlatformAdmin(ability)) {
     const asked = await prisma.notification.findMany({
-      where: {
-        userId,
-        type: NotificationType.ROLE_REQUEST_RECEIVED,
-        cancelledAt: null,
-      },
-      select: { dedupeKey: true },
+      where: { userId, type: "ROLE_REQUEST_RECEIVED" },
+      select: { trigger: { select: { key: true } } },
     });
     // The asking itself: a request asked again later is a new one.
-    mine = asked.flatMap(({ dedupeKey }) => {
-      const asking = dedupeKey && parseAskingKey(dedupeKey);
+    mine = asked.flatMap(({ trigger }) => {
+      const asking = parseAskingKey(trigger.key);
       return asking ? [asking] : [];
     });
   } else {

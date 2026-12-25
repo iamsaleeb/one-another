@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { WelcomeScreen } from "@/components/welcome-screen";
 import { SessionProvider } from "@/components/session-provider";
 
 export default function OnboardingLayout({
@@ -9,9 +10,7 @@ export default function OnboardingLayout({
   return (
     <Suspense>
       <SessionProvider>
-        <div className="bg-background pt-safe pb-safe flex min-h-svh flex-col">
-          {children}
-        </div>
+        <WelcomeScreen>{children}</WelcomeScreen>
       </SessionProvider>
     </Suspense>
   );

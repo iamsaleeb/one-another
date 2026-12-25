@@ -19,9 +19,30 @@ describe("EventCard", () => {
     expect(screen.getByText("Sunday Worship Service")).toBeInTheDocument();
   });
 
-  it("renders the event datetime", () => {
-    render(<EventCard event={sampleEvent} />);
-    expect(screen.getByText("MON, 16 MAR | 9:00 AM")).toBeInTheDocument();
+  it("renders the day in a tile and the times beside it", () => {
+    const { container } = render(<EventCard event={sampleEvent} />);
+    expect(
+      container.querySelector('[data-slot="date-tile"]')
+    ).toHaveTextContent("Mon 16 Mar");
+    expect(screen.getByText("9:00 – 11:00 am")).toBeInTheDocument();
+  });
+
+  it("says when an Event over several days ends", () => {
+    render(
+      <EventCard
+        event={{ ...sampleEvent, endDatetime: new Date("2026-03-18T14:00") }}
+      />
+    );
+    expect(screen.getByText("Until Wed 18 Mar, 2:00 pm")).toBeInTheDocument();
+  });
+
+  it("says so while an Event has no date", () => {
+    render(
+      <EventCard
+        event={{ ...sampleEvent, datetime: null, endDatetime: null }}
+      />
+    );
+    expect(screen.getByText("Date TBD")).toBeInTheDocument();
   });
 
   it("renders the church name", () => {
@@ -128,11 +149,11 @@ describe("EventCard", () => {
 });
 
 describe("EventCardSkeleton", () => {
-  it("stands in for the date, badge, title and host", () => {
+  it("stands in for the date, time, badge, title and host", () => {
     const { container } = render(<EventCardSkeleton />);
     expect(container.querySelector('[data-slot="card"]')).not.toBeNull();
     expect(container.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(
-      4
+      5
     );
   });
 });

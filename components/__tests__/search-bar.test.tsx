@@ -317,7 +317,7 @@ describe("SearchBar — category filter", () => {
     await userEvent.click(screen.getByPlaceholderText(/search events/i));
     const chip = screen.getByRole("radio", { name: "Youth Meeting" });
     expect(chip).toHaveAttribute("data-state", "on");
-    expect(chip).toHaveClass("data-[state=on]:bg-blue-100");
+    expect(chip).toHaveClass("tone-blue");
   });
 });
 

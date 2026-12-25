@@ -5,12 +5,14 @@
 //
 // Runs after the main seed, and finds what it needs by email, name and title.
 // Who reviews a request is worked out with the app's own rules (the Ability's
-// manage_people), the way reviewerIds does in domains/roles/access.ts,
+// manage_people), the way reviewerIds does in domains/roles/reviewers.ts,
 // so the seeded notifications reach the people the app itself would notify.
 
 import type {
   AccessRequestStatus,
   GrantRole,
+  NotificationType,
+  Prisma,
   PrismaClient,
   ResourceType,
 } from "@prisma/client";
@@ -25,6 +27,7 @@ import type { Grants } from "../domains/roles/lib/grants";
 import {
   grantRow,
   lowestRole,
+  ROLE_LABELS,
   resourceColumn,
   resourceIdOf,
 } from "../domains/roles/lib/roles";
@@ -33,6 +36,9 @@ import {
   reviewHref,
 } from "../domains/access-requests/lib/constants";
 import { askingKey } from "../domains/access-requests/lib/asking-key";
+import { requesterName } from "../domains/access-requests/lib/labels";
+// Types only: the registry itself is server-only.
+import type { DataOf } from "../domains/notifications/registry";
 
 const HOUR = 60 * 60 * 1000;
 const hoursAgo = (n: number) => new Date(Date.now() - n * HOUR);
@@ -344,6 +350,48 @@ export async function seedAccess(prisma: PrismaClient) {
       askedHoursAgo: 8 - i * 0.5,
     });
 
+  // A notification as the app leaves it once fanned out and pushed: the fired
+  // trigger, each recipient's inbox row and its sent delivery.
+  async function notify<T extends NotificationType>(n: {
+    type: T;
+    key: string;
+    data: DataOf<T>;
+    snapshot: Prisma.InputJsonObject;
+    userIds: string[];
+    at: Date;
+    readAt: Date | null;
+  }) {
+    await prisma.notificationTrigger.create({
+      data: {
+        type: n.type,
+        key: n.key,
+        data: n.data as Prisma.InputJsonValue,
+        fireAt: n.at,
+        enqueuedAt: n.at,
+        firedAt: n.at,
+        notifications: {
+          create: n.userIds.map((userId) => ({
+            userId,
+            type: n.type,
+            generation: 0,
+            data: n.snapshot,
+            createdAt: n.at,
+            readAt: n.readAt,
+            deliveries: {
+              create: {
+                channel: "PUSH",
+                status: "SENT",
+                attempts: 1,
+                createdAt: n.at,
+                sentAt: n.at,
+              },
+            },
+          })),
+        },
+      },
+    });
+  }
+
   // Everyone's Grants, to work out who reviews what.
   const grantsOf = new Map<string, Grants>();
   const [platform, held] = await Promise.all([
@@ -383,11 +431,10 @@ export async function seedAccess(prisma: PrismaClient) {
 
   for (const a of askings) {
     const requesterId = await userId(a.requester);
-    const requesterName = (
-      await prisma.user.findUniqueOrThrow({
-        where: { id: requesterId },
-      })
-    ).name;
+    const requester = await prisma.user.findUniqueOrThrow({
+      where: { id: requesterId },
+    });
+    const resource = { type: a.on.type, id: a.on.id };
     const role = a.outcome?.role ?? lowestRole(a.on.type);
     const gaveGrant = ["APPROVED", "REVOKED"].includes(a.outcome?.status ?? "");
     const askedAt = hoursAgo(a.askedHoursAgo);
@@ -419,50 +466,37 @@ export async function seedAccess(prisma: PrismaClient) {
 
     // What reached the reviewers when it was asked, read once it is old.
     const sentAt = new Date(askedAt.getTime() + 60_000);
-    const readAt = a.askedHoursAgo > 24 ? sentAt : null;
-    for (const id of reviewersOf(a.on, requesterId))
-      await prisma.notification.create({
-        data: {
-          userId: id,
-          type: "ROLE_REQUEST_RECEIVED",
-          title: "New helper request",
-          body: `${requesterName ?? "Someone"} asked to help with ${a.on.name}.`,
-          data: {
-            type: "access_request",
-            url: reviewHref(a.on.type, a.on.id, request.id),
-          },
-          dedupeKey: askingKey(request),
-          scheduledFor: sentAt,
-          sentAt,
-          readAt,
-        },
-      });
+    await notify({
+      type: "ROLE_REQUEST_RECEIVED",
+      key: askingKey(request),
+      data: { requestId: request.id, requesterId, resource },
+      snapshot: {
+        requesterName: requesterName(requester.name),
+        resourceName: a.on.name,
+        url: reviewHref(a.on.type, a.on.id, request.id),
+      },
+      userIds: reviewersOf(a.on, requesterId),
+      at: sentAt,
+      readAt: a.askedHoursAgo > 24 ? sentAt : null,
+    });
 
     // And what reached the requester when it was decided.
     if (a.outcome?.status === "APPROVED" || a.outcome?.status === "DENIED") {
+      const { status: decision } = a.outcome;
       const decidedAt = hoursAgo(a.outcome.hoursAgo);
-      await prisma.notification.create({
-        data: {
-          userId: requesterId,
-          type: "ROLE_REQUEST_OUTCOME",
-          ...(a.outcome.status === "APPROVED"
-            ? {
-                title: "Request approved",
-                body: `You can now help with ${a.on.name}.`,
-              }
-            : {
-                title: "Request declined",
-                body: `Your request to help with ${a.on.name} was declined.`,
-              }),
-          data: {
-            type: "access_request",
-            url: `/${RESOURCE_PATHS[a.on.type]}/${a.on.id}`,
-          },
-          dedupeKey: askingKey(request),
-          scheduledFor: decidedAt,
-          sentAt: decidedAt,
-          readAt: decidedAt,
+      await notify({
+        type: "ROLE_REQUEST_OUTCOME",
+        key: askingKey(request),
+        data: { requesterId, resource, decision, role },
+        snapshot: {
+          resourceName: a.on.name,
+          decision,
+          roleLabel: ROLE_LABELS[role],
+          url: `/${RESOURCE_PATHS[a.on.type]}/${a.on.id}`,
         },
+        userIds: [requesterId],
+        at: decidedAt,
+        readAt: decidedAt,
       });
     }
   }

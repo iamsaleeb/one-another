@@ -49,8 +49,8 @@ export function LiveBadge({ event, children = null }: LiveBadgeProps) {
 
   if (!live) return children;
   return (
-    <Badge className="bg-destructive/10 text-destructive gap-1.5 font-semibold">
-      <span className="bg-destructive size-1.5 animate-pulse rounded-full" />
+    <Badge variant="destructive-soft" className="gap-1.5 font-semibold">
+      <span className="bg-destructive size-1.5 animate-pulse rounded-full motion-reduce:animate-none" />
       Live
     </Badge>
   );

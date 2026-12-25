@@ -1,53 +1,38 @@
 import "server-only";
 
 import { revalidatePath, updateTag } from "next/cache";
-import {
-  NotificationType,
-  type AccessRequestStatus,
-  type GrantRole,
-  type Prisma,
-  type ResourceType,
+import type {
+  AccessRequestStatus,
+  GrantRole,
+  Prisma,
+  ResourceType,
 } from "@prisma/client";
 import { prisma, type Db } from "@/lib/db";
-import {
-  cancelManyNotifications,
-  queueNotification,
-  queueNotificationForUsers,
-} from "@/domains/notifications/queue";
-import {
-  RESOURCE_PATHS,
-  reviewHref,
-} from "@/domains/access-requests/lib/constants";
+import { trigger, withdraw } from "@/domains/notifications/triggers";
+import { RESOURCE_PATHS } from "@/domains/access-requests/lib/constants";
 import { accessRequestTags } from "@/domains/access-requests/lib/tags";
 import { askingKey } from "@/domains/access-requests/lib/asking-key";
 import { takesHelpers } from "@/domains/events/lib/helpers-wanted";
-import { requesterName } from "@/domains/access-requests/lib/labels";
 import {
-  buildAbility,
-  churchSubject,
-  eventSubject,
   newEventSubject,
-  organiserSubject,
   seriesSubject,
   type Action,
   type AppAbility,
 } from "./lib/ability";
-import { loadGrants } from "./lib/grants";
 import {
   grantKey,
   highestRole,
   grantRow,
   lowestRole,
-  onAnyOf,
   rank,
   requestKey,
   RESOURCE_IDS_SELECT,
-  ROLE_LABELS,
   resourceColumn,
   resourceIdOf,
   type AccessResource,
-  type ResourceIds,
 } from "./lib/roles";
+import { subjectOf, type Subject } from "./lib/subject";
+import { roleOn } from "./reviewers";
 import { resolveWrite, type WriteOptions } from "./lib/scoped-writes";
 
 // Grants and Access requests (see GLOSSARY.md). Every Grant the app gives or
@@ -74,47 +59,6 @@ const LOWEST_ROLE_CAPABILITY: Record<ResourceType, Action> = {
 // ---------------------------------------------------------------------------
 // Resources and their Grant rows
 
-async function subjectOf(db: Db, r: AccessResource) {
-  switch (r.type) {
-    case "EVENT": {
-      const event = await db.event.findUnique({
-        where: { id: r.id },
-        select: {
-          id: true,
-          churchId: true,
-          organiserId: true,
-          seriesId: true,
-          isDraft: true,
-        },
-      });
-      return event && eventSubject(event);
-    }
-    case "SERIES": {
-      const series = await db.series.findUnique({
-        where: { id: r.id },
-        select: { id: true, churchId: true, organiserId: true },
-      });
-      return series && seriesSubject(series);
-    }
-    case "CHURCH": {
-      const church = await db.church.findUnique({
-        where: { id: r.id },
-        select: { id: true },
-      });
-      return church && churchSubject(church);
-    }
-    case "ORGANISER": {
-      const organiser = await db.organiser.findUnique({
-        where: { id: r.id },
-        select: { id: true, churchId: true },
-      });
-      return organiser && organiserSubject(organiser);
-    }
-  }
-}
-
-type Subject = NonNullable<Awaited<ReturnType<typeof subjectOf>>>;
-
 // The resource, if `ability` may choose its people.
 async function managed(
   db: Db,
@@ -125,18 +69,6 @@ async function managed(
   if (!subject) return { error: "Resource not found." };
   if (!ability.can("manage_people", subject)) return { error: "Unauthorised." };
   return { subject };
-}
-
-async function roleOn(
-  db: Db,
-  r: AccessResource,
-  userId: string
-): Promise<GrantRole | null> {
-  const held = await db.grant.findUnique({
-    where: grantKey(r, userId),
-    select: { role: true },
-  });
-  return held?.role ?? null;
 }
 
 async function setRole(
@@ -155,16 +87,17 @@ async function setRole(
 }
 
 // Deletes the user's Grant on the resource; with `only`, just while it is
-// still that role.
+// still that role. True when there was one to delete.
 async function deleteRole(
   db: Db,
   r: AccessResource,
   userId: string,
   only?: GrantRole
-) {
-  await db.grant.deleteMany({
+): Promise<boolean> {
+  const { count } = await db.grant.deleteMany({
     where: { userId, ...resourceColumn(r), role: only },
   });
+  return count > 0;
 }
 
 // Gives the user at least `role` on the resource, never lowering a higher
@@ -205,115 +138,40 @@ function resourceOf(
 // Notifications
 //
 // Whoever may review a request hears that it was made, and the requester
-// hears how it was decided. Each is queued in the change's transaction.
+// hears how it was decided. Each is recorded in the change's transaction,
+// keyed by the asking (see askingKey), so each asking is news once. Someone
+// given or losing a role any other way hears that, keyed by person and
+// resource, so the later of the two overtakes one not yet sent. A request
+// still waiting two days on nudges its reviewers once.
 
-// Each asking (see askingKey) is news once.
+const WAITING_NUDGE_AFTER_MS = 48 * 3_600_000;
 
-async function nameOf(db: Db, r: AccessResource): Promise<string> {
-  switch (r.type) {
-    case "EVENT":
-      return (
-        (
-          await db.event.findUnique({
-            where: { id: r.id },
-            select: { title: true },
-          })
-        )?.title ?? "an event"
-      );
-    case "SERIES":
-      return (
-        (
-          await db.series.findUnique({
-            where: { id: r.id },
-            select: { name: true },
-          })
-        )?.name ?? "a series"
-      );
-    case "CHURCH":
-      return (
-        (
-          await db.church.findUnique({
-            where: { id: r.id },
-            select: { name: true },
-          })
-        )?.name ?? "a church"
-      );
-    case "ORGANISER":
-      return (
-        (
-          await db.organiser.findUnique({
-            where: { id: r.id },
-            select: { name: true },
-          })
-        )?.name ?? "an organiser"
-      );
-  }
-}
+// One per request: asking again moves it on.
+const waitingKey = (requestId: string) => `request-waiting:${requestId}`;
 
-// Everyone who may choose the resource's people, other than the requester:
-// candidates hold a Grant on it or on the Series, Organiser or Church above
-// it, and the Ability decides. Platform admins hear only when nobody else can
-// review.
-async function reviewerIds(
+async function recordAsking(
   db: Db,
   r: AccessResource,
-  subject: Subject,
-  requesterId: string
-): Promise<string[]> {
-  // The resource and those above it: a Grant on any of them may reach it.
-  const chain = {
-    ...(subject as Partial<ResourceIds>),
-    ...resourceColumn(r),
-  };
-
-  const candidates = await db.user.findMany({
-    where: {
-      id: { not: requesterId },
-      grants: { some: { OR: onAnyOf(chain) } },
-    },
-    select: { id: true },
-  });
-  const reviewers: string[] = [];
-  for (const { id } of candidates) {
-    if (buildAbility(await loadGrants(id)).can("manage_people", subject))
-      reviewers.push(id);
-  }
-  if (reviewers.length > 0) return reviewers;
-
-  const admins = await db.platformRoleAssignment.findMany({
-    where: { role: "PLATFORM_ADMIN", userId: { not: requesterId } },
-    select: { userId: true },
-  });
-  return admins.map((a) => a.userId);
-}
-
-async function notifyReviewers(
-  db: Db,
-  r: AccessResource,
-  subject: Subject,
-  request: { id: string; updatedAt: Date; requesterId: string }
+  request: { id: string; updatedAt: Date; requesterId: string },
+  actorId: string
 ) {
-  const [requester, name] = await Promise.all([
-    db.user.findUnique({
-      where: { id: request.requesterId },
-      select: { name: true },
-    }),
-    nameOf(db, r),
-  ]);
-  await queueNotificationForUsers(
-    await reviewerIds(db, r, subject, request.requesterId),
-    {
-      type: NotificationType.ROLE_REQUEST_RECEIVED,
-      title: "New helper request",
-      body: `${requesterName(requester?.name)} asked to help with ${name}.`,
-      data: {
-        type: "access_request",
-        url: reviewHref(r.type, r.id, request.id),
-      },
-      dedupeKey: askingKey(request),
+  await trigger(db, {
+    actorId,
+    type: "ROLE_REQUEST_RECEIVED",
+    key: askingKey(request),
+    data: {
+      requestId: request.id,
+      requesterId: request.requesterId,
+      resource: r,
     },
-    db
-  );
+  });
+  await trigger(db, {
+    actorId,
+    type: "NUDGE_REQUESTS_WAITING",
+    key: waitingKey(request.id),
+    data: { requestId: request.id },
+    fireAt: new Date(request.updatedAt.getTime() + WAITING_NUDGE_AFTER_MS),
+  });
 }
 
 // The request is no longer waiting: reviewers who have not heard yet won't.
@@ -321,44 +179,68 @@ async function withdrawFromReviewers(
   db: Db,
   request: { id: string; updatedAt: Date }
 ) {
-  await cancelManyNotifications(
-    {
-      type: NotificationType.ROLE_REQUEST_RECEIVED,
-      dedupeKey: askingKey(request),
-    },
-    db
-  );
+  await withdraw(db, {
+    type: "ROLE_REQUEST_RECEIVED",
+    key: askingKey(request),
+  });
+  await withdraw(db, {
+    type: "NUDGE_REQUESTS_WAITING",
+    key: waitingKey(request.id),
+  });
 }
 
-async function notifyOutcome(
+async function recordOutcome(
   db: Db,
   r: AccessResource,
   request: { id: string; updatedAt: Date; requesterId: string },
   decision: "APPROVED" | "DENIED",
-  role: GrantRole
+  role: GrantRole,
+  actorId: string
 ) {
-  const name = await nameOf(db, r);
-  await queueNotification(
-    {
-      userId: request.requesterId,
-      type: NotificationType.ROLE_REQUEST_OUTCOME,
-      ...(decision === "APPROVED"
-        ? {
-            title: "Request approved",
-            body: `Approved as ${ROLE_LABELS[role]} for ${name}.`,
-          }
-        : {
-            title: "Request declined",
-            body: `Your request to help with ${name} was declined.`,
-          }),
-      data: {
-        type: "access_request",
-        url: `/${RESOURCE_PATHS[r.type]}/${r.id}`,
-      },
-      dedupeKey: askingKey(request),
-    },
-    db
-  );
+  await trigger(db, {
+    actorId,
+    type: "ROLE_REQUEST_OUTCOME",
+    key: askingKey(request),
+    data: { requesterId: request.requesterId, resource: r, decision, role },
+  });
+}
+
+const roleKey = (r: AccessResource, userId: string) =>
+  `grant:${userId}:${r.type}:${r.id}`;
+
+async function recordGranted(
+  db: Db,
+  r: AccessResource,
+  userId: string,
+  role: GrantRole,
+  actorId: string | null
+) {
+  const key = roleKey(r, userId);
+  await withdraw(db, { type: "ROLE_REMOVED", key });
+  await trigger(db, {
+    actorId,
+    type: "ROLE_GRANTED",
+    key,
+    data: { userId, resource: r, role },
+  });
+}
+
+// `role` is the one they had.
+async function recordRemoved(
+  db: Db,
+  r: AccessResource,
+  userId: string,
+  role: GrantRole,
+  actorId: string | null
+) {
+  const key = roleKey(r, userId);
+  await withdraw(db, { type: "ROLE_GRANTED", key });
+  await trigger(db, {
+    actorId,
+    type: "ROLE_REMOVED",
+    key,
+    data: { userId, resource: r, role },
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -449,7 +331,7 @@ export async function requestAccess(
       },
       select: { id: true, updatedAt: true, requesterId: true },
     });
-    await notifyReviewers(tx, resource, subject, request);
+    await recordAsking(tx, resource, request, userId);
     return { resource, userId };
   });
 }
@@ -514,7 +396,7 @@ export async function reviewAccessRequest(
     });
     if (count === 0) return { error: "Request was already processed." };
     await withdrawFromReviewers(tx, request);
-    await notifyOutcome(tx, resource, request, decision, role);
+    await recordOutcome(tx, resource, request, decision, role, userId);
 
     // The request remembers the role it gave, so revoking it never takes a
     // role it did not give. It gives none to someone already holding that
@@ -522,11 +404,17 @@ export async function reviewAccessRequest(
     if (
       decision === "APPROVED" &&
       (await raiseTo(tx, resource, request.requesterId, role, userId))
-    )
+    ) {
       await tx.accessRequest.update({
         where: { id: requestId },
         data: { grantedRole: role },
       });
+      // The outcome is their news; an unsent removal is no longer true.
+      await withdraw(tx, {
+        type: "ROLE_REMOVED",
+        key: roleKey(resource, request.requesterId),
+      });
+    }
 
     return { resource, userId: request.requesterId, requestId };
   });
@@ -561,8 +449,12 @@ export async function revokeAccess(
     });
     if (count === 0) return { error: "Access is not currently approved." };
 
-    if (request.grantedRole)
-      await deleteRole(tx, resource, request.requesterId, request.grantedRole);
+    const { requesterId, grantedRole } = request;
+    if (
+      grantedRole &&
+      (await deleteRole(tx, resource, requesterId, grantedRole))
+    )
+      await recordRemoved(tx, resource, requesterId, grantedRole, userId);
     return { resource, userId: request.requesterId, requestId };
   });
 }
@@ -590,7 +482,9 @@ export async function grant(
         select: { id: true },
       });
       if (!user) return { error: "User not found." };
-      return { granted: await raiseTo(tx, resource, userId, role, actorId) };
+      const granted = await raiseTo(tx, resource, userId, role, actorId);
+      if (granted) await recordGranted(tx, resource, userId, role, actorId);
+      return { granted };
     }
   );
   if ("error" in result) return result;
@@ -616,6 +510,7 @@ export async function removeGrant(
     if (current === "CHURCH_ADMIN")
       return { error: "Cannot remove a church admin." };
     await deleteRole(tx, resource, userId);
+    if (current) await recordRemoved(tx, resource, userId, current, actorId);
 
     const approved = await tx.accessRequest.findFirst({
       where: { requesterId: userId, ...resourceColumn(resource) },

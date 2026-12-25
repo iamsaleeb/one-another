@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { Check } from "@/components/animate-ui/icons/check";
+import { SlidingNumber } from "@animate-ui/react/primitives/texts/sliding-number";
+import { FloatingBar, FloatingBarInfo } from "@/components/floating-bar";
 import { Button } from "@/components/ui/button";
 import {
   followSeriesAction,
@@ -51,26 +53,22 @@ export function FollowSeriesButton({
   }
 
   return (
-    <div className="pb-safe bg-card fixed right-0 bottom-0 left-0 z-10 shadow-[0px_-2px_31px_0px_#0000001A]">
-      <div className="flex items-center justify-between gap-4 px-4 py-4">
-        <div className="flex flex-col gap-0.5">
-          <p className="text-muted-foreground text-xs">Saved by</p>
-          <p className="text-base font-bold">{displayCount}</p>
-        </div>
+    <FloatingBar>
+      <FloatingBarInfo label="Saved by">
+        <SlidingNumber number={displayCount} initiallyStable />
+      </FloatingBarInfo>
 
-        <Button
-          onClick={handleClick}
-          disabled={isPending}
-          variant={optimisticFollowing ? "outline" : "default"}
-          className={optimisticFollowing ? "gap-1.5" : ""}
-        >
-          {optimisticFollowing && (
-            <Check className="size-4" animate={isPending} completeOnStop />
-          )}
-          {/* Following a Series saves every session, so it reads as saving. */}
-          {optimisticFollowing ? "Saved" : "Save series"}
-        </Button>
-      </div>
-    </div>
+      <Button
+        onClick={handleClick}
+        disabled={isPending}
+        variant={optimisticFollowing ? "outline" : "default"}
+      >
+        {optimisticFollowing && (
+          <Check className="size-4" animate={isPending} completeOnStop />
+        )}
+        {/* Following a Series saves every session, so it reads as saving. */}
+        {optimisticFollowing ? "Saved" : "Save series"}
+      </Button>
+    </FloatingBar>
   );
 }

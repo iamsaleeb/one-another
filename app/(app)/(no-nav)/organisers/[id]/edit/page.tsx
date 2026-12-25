@@ -25,7 +25,7 @@ export default async function EditOrganiserPage({ params }: Props) {
     <div className="mx-auto max-w-lg">
       <PageHeader title="Edit Organiser" />
       <div className="px-4 pb-6">
-        <Card className="gap-0 p-5">
+        <Card size="padded">
           <OrganiserForm
             organiser={{
               id: organiser.id,

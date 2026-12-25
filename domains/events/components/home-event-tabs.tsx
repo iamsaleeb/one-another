@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import {
   Tabs,
   TabsBar,
@@ -40,7 +42,7 @@ export function HomeEventTabs({
   }
 
   return (
-    <Tabs defaultValue={defaultFilter} className="gap-5">
+    <Tabs defaultValue={defaultFilter} className="gap-3">
       <TabsBar className="-mx-4">
         <TabsList>
           <TabsTrigger value="followed">Your churches</TabsTrigger>
@@ -53,6 +55,13 @@ export function HomeEventTabs({
           initialCursor={followedPage.nextCursor}
           loadMore={loadMoreFollowed}
           emptyMessage="No upcoming events from churches you follow"
+          emptyAction={
+            <Button asChild>
+              <Link href="/churches" transitionTypes={["fade"]}>
+                Find churches to follow
+              </Link>
+            </Button>
+          }
         />
       </TabsContent>
       <TabsContent value="other">

@@ -49,10 +49,9 @@ export function CancelEventButton({ eventId }: { eventId: string }) {
     >
       <DialogTrigger asChild>
         <Button
-          variant="outline"
+          variant="destructive-outline"
           size="icon"
           aria-label="Cancel event"
-          className="text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive size-9"
         >
           <Ban />
         </Button>

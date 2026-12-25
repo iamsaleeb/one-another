@@ -16,40 +16,36 @@ jest.mock("@/lib/db", () => {
       upsert: jest.fn(),
       deleteMany: jest.fn(),
     },
-    $transaction: jest.fn(),
   };
-  prisma.$transaction.mockImplementation(
-    async (fn: (tx: typeof prisma) => unknown) => fn(prisma)
-  );
   return { prisma };
 });
 
-// The re-sync itself is covered against Postgres in reminder-preference.db.test.ts.
-jest.mock("@/domains/events/lifecycle", () => ({
-  reminderPreferenceChanged: jest.fn(),
-}));
-
 jest.mock("@/domains/notifications/inbox", () => ({
+  INBOX_PAGE_SIZE: 20,
+  getInboxNotifications: jest.fn(),
   markNotificationsRead: jest.fn(),
 }));
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { updateTag, revalidatePath } from "next/cache";
-import { reminderPreferenceChanged } from "@/domains/events/lifecycle";
-import { markNotificationsRead } from "@/domains/notifications/inbox";
+import {
+  getInboxNotifications,
+  markNotificationsRead,
+} from "@/domains/notifications/inbox";
 import {
   getNotificationPreferencesAction,
   updateNotificationPreferenceAction,
   markReadAction,
+  loadMoreNotificationsAction,
 } from "@/domains/notifications/actions/notifications";
+import { REGISTRY } from "@/domains/notifications/registry";
 
 const mockAuth = auth as jest.Mock;
 const mockPrefFindMany = prisma.notificationPreference.findMany as jest.Mock;
 const mockPrefUpsert = prisma.notificationPreference.upsert as jest.Mock;
 const mockPrefDeleteMany = prisma.notificationPreference
   .deleteMany as jest.Mock;
-const mockReminderPreferenceChanged = reminderPreferenceChanged as jest.Mock;
 const mockUpdateTag = updateTag as jest.Mock;
 const mockRevalidatePath = revalidatePath as jest.Mock;
 const mockMarkNotificationsRead = markNotificationsRead as jest.Mock;
@@ -113,8 +109,8 @@ describe("getNotificationPreferencesAction", () => {
 });
 
 describe("updateNotificationPreferenceAction", () => {
-  describe("opt-out model: enabled=true with no config", () => {
-    it("deletes the row (absence means enabled) and revalidates", async () => {
+  describe("back to the type's default with no config", () => {
+    it("deletes the row (absence means pushDefault) and revalidates", async () => {
       const result = await updateNotificationPreferenceAction(
         "EVENT_CANCELLED",
         true
@@ -126,15 +122,6 @@ describe("updateNotificationPreferenceAction", () => {
       });
       expect(mockPrefUpsert).not.toHaveBeenCalled();
       expect(mockUpdateTag).toHaveBeenCalledWith("user-notifications-user-1");
-    });
-
-    it("re-syncs reminders when EVENT_REMINDER returns to the default", async () => {
-      await updateNotificationPreferenceAction("EVENT_REMINDER", true);
-
-      expect(mockReminderPreferenceChanged).toHaveBeenCalledWith(
-        prisma,
-        "user-1"
-      );
     });
   });
 
@@ -171,23 +158,6 @@ describe("updateNotificationPreferenceAction", () => {
         })
       );
       expect(mockPrefDeleteMany).not.toHaveBeenCalled();
-    });
-
-    it("re-syncs reminders in the transaction when EVENT_REMINDER changes", async () => {
-      await updateNotificationPreferenceAction("EVENT_REMINDER", true, {
-        hoursBeforeEvent: 4,
-      });
-
-      expect(mockReminderPreferenceChanged).toHaveBeenCalledWith(
-        prisma,
-        "user-1"
-      );
-    });
-
-    it("does not re-sync reminders for other types", async () => {
-      await updateNotificationPreferenceAction("EVENT_CANCELLED", false);
-
-      expect(mockReminderPreferenceChanged).not.toHaveBeenCalled();
     });
   });
 
@@ -243,7 +213,6 @@ describe("updateNotificationPreferenceAction", () => {
     expect(result.error).toBe("Invalid notification preference");
     expect(mockPrefUpsert).not.toHaveBeenCalled();
     expect(mockPrefDeleteMany).not.toHaveBeenCalled();
-    expect(mockReminderPreferenceChanged).not.toHaveBeenCalled();
   });
 
   it("accepts every lead time the settings page offers", async () => {
@@ -256,6 +225,57 @@ describe("updateNotificationPreferenceAction", () => {
       expect(result).toEqual({});
     }
     expect(mockPrefUpsert).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe("push defaults", () => {
+  // No type is default-off yet, so make one.
+  beforeEach(() => {
+    jest.replaceProperty(REGISTRY.NEW_SERIES_SESSION, "pushDefault", false);
+    mockPrefFindMany.mockResolvedValue([]);
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it("a default-off type with no row reads as off", async () => {
+    const prefs = await getNotificationPreferencesAction();
+
+    expect(prefs.NEW_SERIES_SESSION.enabled).toBe(false);
+    expect(prefs.EVENT_CANCELLED.enabled).toBe(true);
+  });
+
+  it("turning a default-off type on stores a row", async () => {
+    await updateNotificationPreferenceAction("NEW_SERIES_SESSION", true);
+
+    expect(mockPrefUpsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({
+          userId: "user-1",
+          type: "NEW_SERIES_SESSION",
+          enabled: true,
+        }),
+      })
+    );
+    expect(mockPrefDeleteMany).not.toHaveBeenCalled();
+  });
+
+  it("turning a default-off type back off deletes its row", async () => {
+    await updateNotificationPreferenceAction("NEW_SERIES_SESSION", false);
+
+    expect(mockPrefDeleteMany).toHaveBeenCalledWith({
+      where: { userId: "user-1", type: "NEW_SERIES_SESSION" },
+    });
+    expect(mockPrefUpsert).not.toHaveBeenCalled();
+  });
+
+  it("turning a default-on type back on deletes its row", async () => {
+    await updateNotificationPreferenceAction("EVENT_REMINDER", true, {
+      hoursBeforeEvent: 2,
+    });
+
+    expect(mockPrefDeleteMany).toHaveBeenCalledWith({
+      where: { userId: "user-1", type: "EVENT_REMINDER" },
+    });
+    expect(mockPrefUpsert).not.toHaveBeenCalled();
   });
 });
 
@@ -275,5 +295,35 @@ describe("markReadAction", () => {
 
     await expect(markReadAction()).rejects.toThrow("Unauthorized");
     expect(mockMarkNotificationsRead).not.toHaveBeenCalled();
+  });
+});
+
+describe("loadMoreNotificationsAction", () => {
+  const cursor = { createdAt: "2026-01-15T10:00:00.000Z", id: "n-20" };
+  const page = { items: [], hasMore: false, nextCursor: null };
+
+  it("loads the page after the cursor for the signed-in user", async () => {
+    jest.mocked(getInboxNotifications).mockResolvedValue(page);
+
+    expect(await loadMoreNotificationsAction(cursor)).toBe(page);
+    expect(getInboxNotifications).toHaveBeenCalledWith({
+      userId: "user-1",
+      cursor,
+      limit: 20,
+    });
+  });
+
+  it("refuses a malformed cursor", async () => {
+    await expect(
+      loadMoreNotificationsAction({ createdAt: "yesterday", id: "n-20" })
+    ).rejects.toThrow();
+    expect(getInboxNotifications).not.toHaveBeenCalled();
+  });
+
+  it("refuses a guest", async () => {
+    mockAuth.mockResolvedValue(null);
+    await expect(loadMoreNotificationsAction(cursor)).rejects.toThrow(
+      "Unauthorized"
+    );
   });
 });

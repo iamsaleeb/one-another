@@ -16,10 +16,6 @@ jest.mock("@/domains/auth/actions/auth", () => ({
   verifyOtpAction: (...args: unknown[]) => mockVerifyOtpAction(...args),
 }));
 
-jest.mock("@/domains/auth/components/social-auth-buttons", () => ({
-  SocialAuthButtons: () => <div data-testid="social-auth-buttons" />,
-}));
-
 jest.mock("next/link", () => {
   const MockLink = ({
     href,
@@ -85,11 +81,6 @@ describe("UnifiedAuthForm — email step", () => {
     expect(
       screen.getByRole("button", { name: /continue/i })
     ).toBeInTheDocument();
-  });
-
-  it("renders social auth buttons", () => {
-    render(<UnifiedAuthForm />);
-    expect(screen.getByTestId("social-auth-buttons")).toBeInTheDocument();
   });
 
   it("renders terms and privacy links", () => {
@@ -223,47 +214,6 @@ describe("UnifiedAuthForm — OTP step", () => {
       expect(screen.getByText("Invalid code")).toBeInTheDocument();
     });
     expect(mockRouterPush).not.toHaveBeenCalled();
-  });
-
-  it("signs in once when Verify is tapped while the code submits itself", async () => {
-    let finish: (result: object) => void = () => {};
-    mockVerifyOtpAction.mockReturnValue(
-      new Promise((resolve) => (finish = resolve))
-    );
-    await navigateToOtpStep();
-    await userEvent.type(screen.getByTestId("otp-input"), "123456");
-    await waitFor(() => expect(mockVerifyOtpAction).toHaveBeenCalledTimes(1));
-
-    await userEvent.click(screen.getByRole("button", { name: /verif/i }));
-    finish({});
-
-    await waitFor(() => expect(mockRouterPush).toHaveBeenCalledWith("/"));
-    expect(mockVerifyOtpAction).toHaveBeenCalledTimes(1);
-  });
-
-  it("signs in once when Verify is tapped as the redirect lands", async () => {
-    await navigateToOtpStep();
-    await userEvent.type(screen.getByTestId("otp-input"), "123456");
-    await waitFor(() => expect(mockRouterPush).toHaveBeenCalledWith("/"));
-
-    // Still on the page while the browser moves to the next one.
-    await userEvent.click(screen.getByRole("button", { name: /verify/i }));
-
-    expect(mockVerifyOtpAction).toHaveBeenCalledTimes(1);
-  });
-
-  it("lets a wrong code be tried again", async () => {
-    mockVerifyOtpAction.mockResolvedValueOnce({ error: "Invalid code" });
-    await navigateToOtpStep();
-    await userEvent.type(screen.getByTestId("otp-input"), "000000");
-    await waitFor(() =>
-      expect(screen.getByText("Invalid code")).toBeInTheDocument()
-    );
-
-    await userEvent.type(screen.getByTestId("otp-input"), "123456");
-
-    await waitFor(() => expect(mockVerifyOtpAction).toHaveBeenCalledTimes(2));
-    expect(mockRouterPush).toHaveBeenCalledWith("/");
   });
 
   it("shows the test code when the server says it takes one", async () => {

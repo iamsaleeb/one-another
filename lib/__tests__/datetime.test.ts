@@ -1,5 +1,8 @@
 import {
-  formatEventDatetime,
+  dateTileParts,
+  formatEventRange,
+  formatTimeRange,
+  formatInZone,
   formatDateOnly,
   localInputsToUtcDate,
   parseDateOfBirth,
@@ -9,21 +12,41 @@ import {
   formatDayShort,
 } from "@/lib/datetime";
 
-describe("formatEventDatetime", () => {
-  it("formats a UTC date into the expected display string using local timezone", () => {
-    // Use a fixed date and verify the structure of the output
-    const date = new Date("2025-03-16T09:00:00.000Z");
-    const result = formatEventDatetime(date);
-    // Output is uppercase and matches "DAY, D MON | H:MM AM/PM"
-    expect(result).toMatch(
-      /^[A-Z]{3}, \d{1,2} [A-Z]{3} \| \d{1,2}:\d{2} (AM|PM)$/
+describe("formatEventRange", () => {
+  const zone = "Australia/Sydney";
+  const start = new Date("2026-12-28T08:00:00Z"); // 7 pm in Sydney
+
+  it("says the day, and am or pm, once when both times share them", () => {
+    const end = new Date("2026-12-28T11:00:00Z");
+    expect(formatEventRange(start, end, zone)).toBe(
+      "Mon 28 Dec, 7:00 – 10:00 pm"
     );
   });
 
-  it("outputs uppercase text", () => {
-    const date = new Date("2025-06-01T14:30:00.000Z");
-    const result = formatEventDatetime(date);
-    expect(result).toBe(result.toUpperCase());
+  it("says am and pm when they differ", () => {
+    const morning = new Date("2026-12-27T23:00:00Z");
+    expect(formatTimeRange(morning, start, zone)).toBe("10:00 am – 7:00 pm");
+  });
+
+  it("gives both days when it ends on another one", () => {
+    const end = new Date("2026-12-30T03:00:00Z");
+    expect(formatEventRange(start, end, zone)).toBe(
+      "Mon 28 Dec, 7:00 pm – Wed 30 Dec, 2:00 pm"
+    );
+  });
+
+  it("gives the start alone without an end", () => {
+    expect(formatEventRange(start, null, zone)).toBe("Mon 28 Dec, 7:00 pm");
+  });
+
+  it("reads the day in the given zone", () => {
+    const lateInUtc = new Date("2026-12-28T20:00:00Z");
+    expect(dateTileParts(lateInUtc, "UTC").day).toBe("28");
+    expect(dateTileParts(lateInUtc, zone)).toEqual({
+      weekday: "Tue",
+      day: "29",
+      month: "Dec",
+    });
   });
 });
 
@@ -155,5 +178,19 @@ describe("formatDayShort", () => {
   it("returns a short-form weekday and date string", () => {
     const result = formatDayShort("2026-08-07");
     expect(result).toMatch(/\w+, \w+ \d{1,2}/);
+  });
+});
+
+describe("formatInZone", () => {
+  const date = new Date("2026-03-14T08:00:00Z");
+
+  it("formats in the zone given", () => {
+    expect(formatInZone(date, "Australia/Sydney")).toBe("Sat 14 Mar, 7:00 pm");
+    expect(formatInZone(date, "UTC")).toBe("Sat 14 Mar, 8:00 am");
+  });
+
+  it("falls back to Sydney without a zone it knows", () => {
+    expect(formatInZone(date, null)).toBe("Sat 14 Mar, 7:00 pm");
+    expect(formatInZone(date, "Not/AZone")).toBe("Sat 14 Mar, 7:00 pm");
   });
 });

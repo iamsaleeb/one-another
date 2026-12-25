@@ -40,7 +40,10 @@ async function main() {
   await prisma.eventQuestion.deleteMany();
   await prisma.questionLibraryItem.deleteMany();
   await prisma.accessRequest.deleteMany();
+  await prisma.delivery.deleteMany();
   await prisma.notification.deleteMany();
+  // Triggers have no parent row: left behind, they would collide on reseed.
+  await prisma.notificationTrigger.deleteMany();
   await prisma.notificationPreference.deleteMany();
   await prisma.pushToken.deleteMany();
   await prisma.seriesFollower.deleteMany();
@@ -2662,6 +2665,11 @@ async function main() {
   // ── Helpers and Access requests ──────────────────────────────────────────────
 
   await seedAccess(prisma);
+
+  await prisma.event.updateMany({
+    where: { isDraft: false },
+    data: { publishedAt: new Date() },
+  });
 
   console.warn("Seed completed successfully.");
 }

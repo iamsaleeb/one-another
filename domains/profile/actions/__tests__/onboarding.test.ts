@@ -6,13 +6,16 @@ jest.mock("@/auth", () => ({
   auth: jest.fn(),
 }));
 
-jest.mock("@/lib/db", () => ({
-  prisma: {
-    user: {
-      update: jest.fn(),
-    },
-  },
-}));
+jest.mock("@/lib/db", () => {
+  const prisma: Record<string, unknown> = {
+    user: { findUnique: jest.fn(), update: jest.fn() },
+    $transaction: jest.fn(async (run: (tx: unknown) => unknown) => run(prisma)),
+  };
+  return { prisma };
+});
+
+// What gets recorded is covered in onboarding.db.test.ts.
+jest.mock("@/domains/notifications/triggers", () => ({ trigger: jest.fn() }));
 
 import { completeOnboardingAction } from "@/domains/profile/actions/onboarding";
 import { auth } from "@/auth";

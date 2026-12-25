@@ -1,26 +1,84 @@
 import { format, subHours } from "date-fns";
 
-/**
- * Format a UTC Date for display in the browser's local timezone.
- * Uses Intl.DateTimeFormat for automatic local timezone conversion.
- * Must only be called in "use client" components — output differs between
- * server (UTC) and client (local timezone); use suppressHydrationWarning on
- * the wrapping element.
- *
- * Output: "MON, 16 MAR | 9:00 AM"
- */
-export function formatEventDatetime(date: Date): string {
-  const fmt = new Intl.DateTimeFormat("en", {
+// The parts of a date in a zone, by name: weekday, day, month, hour, minute
+// and dayPeriod.
+function partsInZone(date: Date, timeZone: string): (type: string) => string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
     weekday: "short",
     day: "numeric",
     month: "short",
     hour: "numeric",
     minute: "2-digit",
     hour12: true,
-  });
-  const parts = fmt.formatToParts(date);
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
-  return `${get("weekday")}, ${get("day")} ${get("month")} | ${get("hour")}:${get("minute")} ${get("dayPeriod")}`.toUpperCase();
+  }).formatToParts(date);
+  return (type) => parts.find((p) => p.type === type)?.value ?? "";
+}
+
+/** The parts of a calendar tile. Output: { weekday: "Mon", day: "28", month: "Dec" } */
+export function dateTileParts(
+  date: Date,
+  timeZone: string
+): { weekday: string; day: string; month: string } {
+  const get = partsInZone(date, timeZone);
+  return { weekday: get("weekday"), day: get("day"), month: get("month") };
+}
+
+/**
+ * When an Event is on, in the given zone. The day is said once when it starts
+ * and ends on the same one, and am or pm once when both are the same.
+ *
+ * Output: "Mon 28 Dec, 7:00 – 10:00 am", or
+ * "Fri 1 Jan, 5:00 pm – Sun 3 Jan, 2:00 pm"
+ */
+export function formatEventRange(
+  start: Date,
+  end: Date | null,
+  timeZone: string
+): string {
+  const startsOn = partsInZone(start, timeZone);
+  const day = `${startsOn("weekday")} ${startsOn("day")} ${startsOn("month")}`;
+  return end && dayInTimeZone(start, timeZone) !== dayInTimeZone(end, timeZone)
+    ? `${formatInZone(start, timeZone)} – ${formatInZone(end, timeZone)}`
+    : `${day}, ${formatTimeRange(start, end, timeZone)}`;
+}
+
+/** The times alone, for beside a date. Output: "7:00 – 10:00 am" */
+export function formatTimeRange(
+  start: Date,
+  end: Date | null,
+  timeZone: string
+): string {
+  const time = (date: Date) => {
+    const get = partsInZone(date, timeZone);
+    return {
+      clock: `${get("hour")}:${get("minute")}`,
+      period: get("dayPeriod").toLowerCase(),
+    };
+  };
+  const from = time(start);
+  if (!end) return `${from.clock} ${from.period}`;
+  const to = time(end);
+  const fromText =
+    from.period === to.period ? from.clock : `${from.clock} ${from.period}`;
+  return `${fromText} – ${to.clock} ${to.period}`;
+}
+
+// Where an Event with no timezone of its own is taken to be.
+const DEFAULT_TIME_ZONE = "Australia/Sydney";
+
+/**
+ * Format a UTC Date in the given zone (Sydney when it has none, or an unknown
+ * one). The zone is explicit, so it is safe on the server.
+ *
+ * Output: "Sat 14 Mar, 7:00 pm"
+ */
+export function formatInZone(date: Date, timeZone: string | null): string {
+  const get = partsInZone(
+    date,
+    timeZone && isValidTimeZone(timeZone) ? timeZone : DEFAULT_TIME_ZONE
+  );
+  return `${get("weekday")} ${get("day")} ${get("month")}, ${get("hour")}:${get("minute")} ${get("dayPeriod").toLowerCase()}`;
 }
 
 /**

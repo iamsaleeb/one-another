@@ -26,7 +26,7 @@ export default async function NewOrganiserPage({ params }: Props) {
     <div className="mx-auto max-w-lg">
       <PageHeader title={`New Organiser — ${church.name}`} />
       <div className="px-4 pb-6">
-        <Card className="gap-0 p-5">
+        <Card size="padded">
           <OrganiserForm churchId={id} />
         </Card>
       </div>

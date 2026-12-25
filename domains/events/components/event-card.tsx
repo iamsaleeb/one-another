@@ -1,12 +1,12 @@
 import Link from "next/link";
-import Image from "next/image";
-import { Check } from "lucide-react";
+import { CalendarDays, Check } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { EventDatetime } from "./event-datetime";
+import { CoverImage } from "@/components/cover-image";
+import { DateTile, EventTime } from "./event-datetime";
 import { LiveBadge } from "./live-badge";
-import { categoryLabel, getCategory } from "../categories";
+import { categoryLabel, categoryTone } from "../categories";
 import { hostedByLabel } from "@/domains/organisers";
 
 interface EventCardProps {
@@ -29,91 +29,95 @@ interface EventCardProps {
   priority?: boolean;
 }
 
+// The badge that matters most: Draft, Cancelled, Live, or else the Category.
+function EventBadge({ event }: Pick<EventCardProps, "event">) {
+  if (event.isDraft) return <Badge variant="warning">Draft</Badge>;
+  if (event.cancelledAt)
+    return <Badge variant="destructive-soft">Cancelled</Badge>;
+  return (
+    <LiveBadge
+      event={{
+        isDraft: false,
+        datetime: event.datetime,
+        endDatetime: event.endDatetime,
+      }}
+    >
+      <Badge variant="soft">{categoryLabel(event.category)}</Badge>
+    </LiveBadge>
+  );
+}
+
 export function EventCard({ event, priority = false }: EventCardProps) {
   return (
     <Link href={`/events/${event.id}`}>
-      <Card className="overflow-hidden py-0">
-        <div className="flex flex-col">
-          {event.photoUrl && (
-            <div className="relative h-44 w-full">
-              <Image
-                src={event.photoUrl}
-                alt=""
-                fill
-                className="object-cover"
-                sizes="(max-width: 640px) 100vw, 50vw"
-                priority={priority}
-                placeholder="blur"
-                blurDataURL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mO8e+/+fwAI9AN2hc9PNgAAAABJRU5ErkJggg=="
-              />
-            </div>
-          )}
-          <CardContent className="flex flex-col gap-1 p-4">
-            <div className="flex items-center justify-between">
-              <p className="text-primary text-xs font-semibold tracking-wide uppercase">
-                <EventDatetime datetime={event.datetime} />
+      <Card size="flush" className={categoryTone(event.category)}>
+        {event.photoUrl && (
+          <CoverImage
+            src={event.photoUrl}
+            icon={CalendarDays}
+            sizes="(max-width: 640px) 100vw, 50vw"
+            priority={priority}
+            className="h-40"
+          />
+        )}
+        <CardContent className="flex gap-3">
+          <DateTile datetime={event.datetime} />
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-muted-foreground text-xs font-medium">
+                <EventTime
+                  datetime={event.datetime}
+                  endDatetime={event.endDatetime}
+                />
               </p>
-              {event.isDraft ? (
-                <Badge variant="warning">Draft</Badge>
-              ) : event.cancelledAt ? (
-                <Badge className="bg-destructive/10 text-destructive">
-                  Cancelled
-                </Badge>
-              ) : (
-                // A Live Event shows "Live" in place of its Category.
-                <LiveBadge
-                  event={{
-                    isDraft: false,
-                    datetime: event.datetime,
-                    endDatetime: event.endDatetime,
-                  }}
-                >
-                  {(() => {
-                    const colors = getCategory(event.category)?.colors;
-                    return (
-                      <Badge
-                        variant="soft"
-                        className={colors && `${colors.bg} ${colors.text}`}
-                      >
-                        {categoryLabel(event.category)}
-                      </Badge>
-                    );
-                  })()}
-                </LiveBadge>
-              )}
+              <EventBadge event={event} />
             </div>
-            <p className="text-lg leading-snug font-bold">{event.title}</p>
-            <p className="text-muted-foreground text-sm font-semibold">
+            <p className="text-base leading-snug font-semibold">
+              {event.title}
+            </p>
+            <p className="text-muted-foreground text-sm">
               {hostedByLabel(event.churchName, event.organiser?.name)}
             </p>
             {event.isRegistered && (
-              <div className="flex items-center justify-end gap-2">
-                <Badge variant="outline" className="gap-1">
-                  <Check className="size-3" />
-                  Registered
-                </Badge>
-              </div>
+              <Badge variant="success" className="mt-1">
+                <Check />
+                Registered
+              </Badge>
             )}
-          </CardContent>
-        </div>
+          </div>
+        </CardContent>
       </Card>
     </Link>
   );
 }
 
-// An EventCard while it loads: the same Card and padding, with the date,
-// badge, title and host as placeholders.
+// An EventCard while it loads: the same Card and padding, with the date tile,
+// time, badge, title and host as placeholders.
 export function EventCardSkeleton() {
   return (
-    <Card className="overflow-hidden py-0">
-      <CardContent className="flex flex-col gap-1 p-4">
-        <div className="flex items-center justify-between">
-          <Skeleton className="h-4 w-28" />
-          <Skeleton className="h-5 w-20 rounded-full" />
+    <Card size="flush">
+      <CardContent className="flex gap-3">
+        <Skeleton className="h-17 w-13 shrink-0 rounded-xl" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <div className="flex items-center justify-between">
+            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-5 w-20 rounded-full" />
+          </div>
+          <Skeleton className="h-5 w-3/4" />
+          <Skeleton className="h-4 w-1/2" />
         </div>
-        <Skeleton className="h-6 w-3/4" />
-        <Skeleton className="h-5 w-1/2" />
       </CardContent>
     </Card>
+  );
+}
+
+// A list of Events while it loads.
+export function EventListSkeleton({ cards = 4 }: { cards?: number }) {
+  return (
+    <div className="flex flex-col gap-3">
+      {Array.from({ length: cards }, (_, i) => (
+        <EventCardSkeleton key={i} />
+      ))}
+    </div>
   );
 }

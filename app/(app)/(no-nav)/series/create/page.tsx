@@ -14,7 +14,7 @@ export default async function CreateSeriesPage() {
     <div className="mx-auto max-w-lg">
       <PageHeader title="Create Series" />
       <div className="px-4 pb-6">
-        <Card className="gap-0 p-5">
+        <Card size="padded">
           <CreateSeriesForm churches={churches} />
         </Card>
       </div>

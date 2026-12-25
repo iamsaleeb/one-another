@@ -143,6 +143,29 @@ jobs:
             --to-schema ./prisma/schema.prisma \
             --exit-code
 
+  e2e:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The suite creates, seeds and builds against its own database, ci_e2e
+    services:
+      postgres: *postgres
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run browser tests
+        run: npm run test:e2e
+      - name: Upload Playwright report
+        uses: actions/upload-artifact@v7
+        # A failed run is the one worth opening
+        if: always()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
   # The one check to require in branch protection. Runs always(): a skipped
   # required check counts as passed, so this must fail instead of being skipped.
   passed:
@@ -150,7 +173,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     if: always()
-    needs: [format, lint, typecheck, audit, test, build, migrate-check]
+    needs: [format, lint, typecheck, audit, test, build, migrate-check, e2e]
     steps:
       - name: Fail unless every check succeeded
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')

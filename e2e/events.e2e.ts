@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { openEvent } from "./steps";
+import { openEvent, tapUntil } from "./steps";
 
 test("a member registers for an Event, then cancels", async ({ openAs }) => {
   const title = "Deacons Training Day";
@@ -11,8 +11,11 @@ test("a member registers for an Event, then cancels", async ({ openAs }) => {
     exact: true,
   });
   const yours = page.getByRole("dialog", { name: "Your Registration" });
+  const form = page.getByRole("dialog", {
+    name: new RegExp(`^Register for ${title}`),
+  });
   const cancel = async () => {
-    await registered.click();
+    await tapUntil(registered, yours);
     await yours.getByRole("button", { name: "Cancel registration" }).click();
     // Disabled until the server answers.
     await expect(register).toBeEnabled();
@@ -23,10 +26,7 @@ test("a member registers for an Event, then cancels", async ({ openAs }) => {
   await expect(register.or(registered)).toBeVisible();
   if (await registered.isVisible()) await cancel();
 
-  await register.click();
-  const form = page.getByRole("dialog", {
-    name: new RegExp(`^Register for ${title}`),
-  });
+  await tapUntil(register, form);
   await form
     .getByRole("textbox", { name: "Phone number" })
     .fill("0491 570 006");
@@ -36,8 +36,12 @@ test("a member registers for an Event, then cancels", async ({ openAs }) => {
 
   const event = page.url();
   await page.goto("/my-events");
-  await page.getByRole("tab", { name: "Registered" }).click();
-  await expect(page.getByRole("link", { name: title })).toBeVisible();
+  const tab = page.getByRole("tab", { name: "Registered" });
+  // Upcoming, which shows first, lists the Event too: look only in this panel.
+  const panel = page.getByRole("tabpanel", { name: "Registered" });
+  await tapUntil(tab, panel);
+  await expect(tab).toHaveAttribute("aria-selected", "true");
+  await expect(panel.getByRole("link", { name: title })).toBeVisible();
 
   await page.goto(event);
   await cancel();
@@ -50,8 +54,9 @@ test("Church Team publishes an Event a guest can open", async ({ openAs }) => {
   const title = `E2E Bible Study ${Date.now()}`;
   const page = await openAs("churchTeam");
   await page.goto("/");
-  await page.getByRole("button", { name: "Create new" }).click();
-  await page.getByRole("menuitem", { name: "New Event" }).click();
+  const newEvent = page.getByRole("menuitem", { name: "New Event" });
+  await tapUntil(page.getByRole("button", { name: "Create new" }), newEvent);
+  await newEvent.click();
 
   const next = page.getByRole("button", { name: "Next", exact: true });
   await page.getByRole("textbox", { name: "Title" }).fill(title);

@@ -17,6 +17,17 @@ for (const who of ["guest", "churchAdmin"] as const)
   for (const [path, title] of Object.entries(PAGES[who]))
     test(`${path} loads without errors for ${who}`, async ({ openAs }) => {
       const page = await openAs(who);
+      // A session that arrives mid-hydration makes React re-render without
+      // reporting, which hides a hydration mismatch. So it arrives late.
+      await page.route(
+        "**/api/auth/session",
+        async (route) => {
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+          await route.continue();
+        },
+        // Only the first can land mid-hydration.
+        { times: 1 }
+      );
       await page.goto(path);
       await expect(
         page.getByRole("heading", { level: 1, name: title })

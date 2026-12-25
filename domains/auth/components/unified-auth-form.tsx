@@ -114,9 +114,27 @@ export function UnifiedAuthForm({
   // on Verify before the page changes would sign in again.
   const [signingIn, setSigningIn] = useState(false);
   const verifying = otpForm.formState.isSubmitting || signingIn;
+  const [accepted, setAccepted] = useState(false);
+  const { reset: resetEmailForm } = emailForm;
+  const { reset: resetOtpForm } = otpForm;
   // Next keeps a page's state while it is hidden, so signing out and back in
   // would find the form still busy.
   useLayoutEffect(() => () => setSigningIn(false), []);
+  // It would also find the last person's email and code step. Someone who left
+  // before signing in, say to fetch their code, keeps their place.
+  useLayoutEffect(() => {
+    if (!accepted) return;
+    return () => {
+      setAccepted(false);
+      setStep("email");
+      setEmail("");
+      setDevCode(undefined);
+      setCooldown(0);
+      setResendError(null);
+      resetEmailForm();
+      resetOtpForm();
+    };
+  }, [accepted, resetEmailForm, resetOtpForm]);
 
   const onOtpSubmit = otpForm.handleSubmit(async (data) => {
     if (signingIn) return;
@@ -131,10 +149,13 @@ export function UnifiedAuthForm({
       }
     } catch (error) {
       // An accepted code arrives here, as the redirect: stay busy for it.
+      setAccepted(true);
       unstable_rethrow(error);
+      setAccepted(false);
       setSigningIn(false);
       throw error;
     }
+    setAccepted(true);
     // Server redirect (NEXT_REDIRECT) normally navigates before reaching here.
     // This fallback handles the rare case where it doesn't.
     router.push(safeCallback);

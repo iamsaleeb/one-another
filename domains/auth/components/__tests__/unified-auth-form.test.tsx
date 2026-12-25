@@ -315,13 +315,14 @@ describe("UnifiedAuthForm — OTP step", () => {
     expect(mockRouterPush).toHaveBeenCalledWith("/");
   });
 
-  it("is ready again after the page was hidden and shown", async () => {
-    // As Next does with a page it navigates away from and back to.
-    const page = (mode: "visible" | "hidden") => (
-      <Activity mode={mode}>
-        <UnifiedAuthForm />
-      </Activity>
-    );
+  // As Next does with a page it navigates away from and back to.
+  const page = (mode: "visible" | "hidden") => (
+    <Activity mode={mode}>
+      <UnifiedAuthForm />
+    </Activity>
+  );
+
+  it("starts over once someone has signed in and the page comes back", async () => {
     const accepted = redirectError();
     mockVerifyOtpAction.mockRejectedValueOnce(accepted);
     const { rerender } = render(page("visible"));
@@ -334,12 +335,35 @@ describe("UnifiedAuthForm — OTP step", () => {
     rerender(page("hidden"));
     rerender(page("visible"));
 
-    const verify = screen.getByRole("button", { name: /verif/i });
-    expect(verify).toHaveTextContent(/^Verify$/);
-    expect(verify).toBeEnabled();
-    await userEvent.click(verify);
+    expect(screen.queryByText(/user@example.com/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/email/i)).toHaveValue("");
 
-    await waitFor(() => expect(mockVerifyOtpAction).toHaveBeenCalledTimes(2));
+    // The next person starts with nothing typed, and can sign in.
+    await userEvent.type(screen.getByLabelText(/email/i), "next@example.com");
+    await userEvent.click(screen.getByRole("button", { name: /continue/i }));
+    await waitFor(() => screen.getByText("next@example.com"));
+    expect(screen.getByTestId("otp-input")).toHaveValue("");
+    await userEvent.type(screen.getByTestId("otp-input"), "654321");
+    await waitFor(() =>
+      expect(mockVerifyOtpAction).toHaveBeenLastCalledWith(
+        "next@example.com",
+        "654321",
+        "/"
+      )
+    );
+  });
+
+  it("keeps the code step for someone who leaves before signing in", async () => {
+    const { rerender } = render(page("visible"));
+    await userEvent.type(screen.getByLabelText(/email/i), "user@example.com");
+    await userEvent.click(screen.getByRole("button", { name: /continue/i }));
+    await waitFor(() => screen.getByText(/check your email/i));
+
+    rerender(page("hidden"));
+    rerender(page("visible"));
+
+    expect(screen.getByText("user@example.com")).toBeInTheDocument();
+    expect(screen.getByTestId("otp-input")).toBeEnabled();
   });
 
   it("shows the test code when the server says it takes one", async () => {

@@ -102,14 +102,8 @@ test("someone who signs out can sign in again", async ({
   await page.getByRole("link", { name: "Profile" }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL("/login");
-  // Next may bring the sign-in page back as it was left, on the code step.
-  const startAgain = page.getByRole("button", {
-    name: "Use a different email",
-  });
-  await expect(
-    page.getByRole("textbox", { name: "Email" }).or(startAgain)
-  ).toBeVisible();
-  if (await startAgain.isVisible()) await startAgain.click();
+  // Nothing of the last person is left on a phone someone else may use.
+  await expect(page.getByRole("textbox", { name: "Email" })).toHaveValue("");
   await signIn(page, second);
   await expect(page).toHaveURL("/");
   await expect(page.getByRole("link", { name: "Profile" })).toBeVisible();

@@ -187,7 +187,7 @@ npm run test:e2e -- sign-in --headed
 ```
 
 Set `E2E_BROWSER=webkit` to use WebKit (`npx playwright install webkit` first).
-On Windows, Playwright's WebKit can crash or stick when a page change animates,
+On Windows, Playwright's WebKit can crash when a page change animates,
 so trust the CI job over a local failure there.
 
 Tests that sign in or ask to help allow for one retry only, so `--retries` above

@@ -27,10 +27,6 @@ export function watchErrors(context: BrowserContext): string[] {
 // Vercel serves its analytics scripts itself. `next start` has none, so every
 // page would log that they failed to load.
 export async function stubVercelScripts(context: BrowserContext) {
-  if (process.env.NOVT)
-    await context.addInitScript(() => {
-      Reflect.deleteProperty(Document.prototype, "startViewTransition");
-    });
   await context.route("**/_vercel/**", (route) =>
     route.fulfill({
       status: 200,

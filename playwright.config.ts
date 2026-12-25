@@ -20,9 +20,10 @@ export default defineConfig({
   // Not Playwright's default, which would also pick up Jest's *.test.ts files.
   testMatch: "**/*.e2e.ts",
   forbidOnly: CI,
-  globalTimeout: 12 * 60_000,
-  timeout: 120_000,
-  expect: { timeout: 25_000 },
+  globalTimeout: 8 * 60_000,
+  // GitHub's machines have no graphics card, and WebKit takes about three times
+  // as long as Chromium to draw there. Chromium keeps Playwright's own limits.
+  ...(BROWSER === "webkit" && { timeout: 90_000, expect: { timeout: 15_000 } }),
   // Every test makes or picks data no other test changes.
   fullyParallel: true,
   workers: CI ? 2 : undefined,

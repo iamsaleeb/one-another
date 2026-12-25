@@ -12,7 +12,9 @@ export default defineConfig({
   testMatch: "**/*.e2e.ts",
   forbidOnly: CI,
   globalTimeout: 8 * 60_000,
-  workers: CI ? 1 : undefined,
+  // Every test makes or picks data no other test changes.
+  fullyParallel: true,
+  workers: CI ? 2 : undefined,
   retries: CI ? 1 : 0,
   reporter: [
     ["list"],

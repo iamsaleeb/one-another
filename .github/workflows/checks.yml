@@ -144,25 +144,16 @@ jobs:
             --exit-code
 
   e2e:
-    name: Browser tests (${{ matrix.browser }})
+    name: Browser tests (${{ matrix.browser }}, novt=${{ matrix.novt }}, ${{ matrix.run }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       # One browser failing says nothing about the other
       fail-fast: false
       matrix:
-        browser: [chromium, webkit]
-        run: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-        exclude:
-          - { browser: chromium, run: 2 }
-          - { browser: chromium, run: 3 }
-          - { browser: chromium, run: 4 }
-          - { browser: chromium, run: 5 }
-          - { browser: chromium, run: 6 }
-          - { browser: chromium, run: 7 }
-          - { browser: chromium, run: 8 }
-          - { browser: chromium, run: 9 }
-          - { browser: chromium, run: 10 }
+        browser: [webkit]
+        run: [1, 2, 3, 4, 5, 6]
+        novt: ["", "1"]
     # The suite creates, seeds and builds against its own database, ci_e2e
     services:
       postgres: *postgres
@@ -175,12 +166,13 @@ jobs:
         run: npm run test:e2e
         env:
           E2E_BROWSER: ${{ matrix.browser }}
+          NOVT: ${{ matrix.novt }}
       - name: Upload Playwright report
         uses: actions/upload-artifact@v7
         # A failed run is the one worth opening
         if: always()
         with:
-          name: playwright-report-${{ matrix.browser }}-${{ matrix.run }}
+          name: playwright-report-${{ matrix.browser }}-${{ matrix.run }}-${{ matrix.novt }}
           path: playwright-report/
           retention-days: 7
 

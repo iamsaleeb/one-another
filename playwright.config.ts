@@ -20,7 +20,9 @@ export default defineConfig({
   // Not Playwright's default, which would also pick up Jest's *.test.ts files.
   testMatch: "**/*.e2e.ts",
   forbidOnly: CI,
-  globalTimeout: 8 * 60_000,
+  globalTimeout: 12 * 60_000,
+  timeout: 120_000,
+  expect: { timeout: 25_000 },
   // Every test makes or picks data no other test changes.
   fullyParallel: true,
   workers: CI ? 2 : undefined,

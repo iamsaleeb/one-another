@@ -146,6 +146,10 @@ jobs:
   e2e:
     name: Browser tests
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     timeout-minutes: 15
     # The suite creates, seeds and builds against its own database, ci_e2e
     services:
@@ -162,7 +166,7 @@ jobs:
         # A failed run is the one worth opening
         if: always()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.run }}
           path: playwright-report/
           retention-days: 7
 

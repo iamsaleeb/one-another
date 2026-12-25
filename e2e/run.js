@@ -32,6 +32,8 @@ async function main() {
     RESEND_API_KEY: "",
     FIREBASE_PROJECT_ID: "",
     BLOB_READ_WRITE_TOKEN: "",
+    BLOB_STORE_ID: "",
+    VERCEL_OIDC_TOKEN: "",
   };
   const run = (command) => execSync(command, { env, stdio: "inherit" });
 

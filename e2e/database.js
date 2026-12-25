@@ -3,6 +3,8 @@
 // "_e2e", which keeps the dev database safe.
 
 const SUFFIX = "_e2e";
+const PLAIN_NAME = /^[A-Za-z0-9_-]+_e2e$/;
+const PROTOCOLS = ["postgres:", "postgresql:"];
 
 function databaseName(url) {
   return decodeURIComponent(new URL(url).pathname.slice(1));
@@ -19,6 +21,11 @@ function assertE2eDatabase(name) {
     throw new Error(
       `Refusing to touch database "${name}": e2e databases must end in "${SUFFIX}"`
     );
+  // A "/" or an escape could be read as another name by another tool.
+  if (!PLAIN_NAME.test(name))
+    throw new Error(
+      `Refusing to touch database "${name}": e2e database names use only letters, digits, "_" and "-"`
+    );
   // Postgres cuts longer names short, which would lose the suffix.
   if (Buffer.byteLength(name) > 63)
     throw new Error(
@@ -33,6 +40,10 @@ function e2eDatabaseUrl(env) {
     if (!dev) throw new Error("Set E2E_DATABASE_URL or DATABASE_URL");
     url = withDatabase(dev, `${databaseName(dev)}${SUFFIX}`);
   }
+  if (!PROTOCOLS.includes(new URL(url).protocol))
+    throw new Error(
+      "The e2e database URL must start with postgres: or postgresql:"
+    );
   assertE2eDatabase(databaseName(url));
   return url;
 }

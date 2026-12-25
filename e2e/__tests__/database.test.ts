@@ -24,6 +24,27 @@ it("refuses a database whose name does not end in _e2e", () => {
   );
 });
 
+it.each(["postgresql://h/app/x_e2e", "postgresql://h/app%2Fx_e2e"])(
+  "refuses a name that is not plain, as in %s",
+  (value) => {
+    expect(() => url({ E2E_DATABASE_URL: value })).toThrow(
+      'Refusing to touch database "app/x_e2e": e2e database names use only letters, digits, "_" and "-"'
+    );
+  }
+);
+
+it("accepts a postgres: URL", () => {
+  expect(url({ E2E_DATABASE_URL: "postgres://h/my-app_e2e" })).toBe(
+    "postgres://h/my-app_e2e"
+  );
+});
+
+it("refuses a URL that is not a Postgres one, without repeating it", () => {
+  expect(() => url({ E2E_DATABASE_URL: "mysql://u:secret@h/app_e2e" })).toThrow(
+    /^The e2e database URL must start with postgres: or postgresql:$/
+  );
+});
+
 // Postgres cuts a name to 63 bytes, which would drop "_e2e" and leave the
 // name of another database.
 it("refuses a name Postgres would cut short", () => {

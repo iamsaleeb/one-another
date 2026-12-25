@@ -133,6 +133,25 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 CI runs all of these on every PR and on `master`
 (`.github/workflows/checks.yml`). The `CI passed` check sums them up.
 
+### Two TypeScript versions
+
+ESLint and `ts-node` can't use TypeScript 7 yet, so two versions are installed,
+the way Microsoft recommends:
+
+- `@typescript/native` is TypeScript 7. It provides `tsc`, so `npm run typecheck`
+  uses it.
+- `typescript` is TypeScript 6. ESLint, `ts-node` and `next build` load it.
+
+Once `typescript-eslint` and `eslint-config-next` accept TypeScript 7, replace
+both with `typescript`.
+
+### Prisma stays on 7
+
+`npm outdated` lists `prisma` 8, but it can't be updated alone. Prisma 8 replaces
+`@prisma/client` with a new query API and migration system, and `@casl/prisma`,
+which the permission checks rely on, doesn't support it yet
+([casl#1283](https://github.com/stalniy/casl/issues/1283)).
+
 ### Console output in tests
 
 Any console output fails the test that caused it. Fix the cause, or if the

@@ -1,6 +1,6 @@
 // Signs each account in once, through the UI, and saves its session.
-import { test as setup } from "@playwright/test";
 import { ACCOUNTS, sessionFile, type Account } from "./accounts";
+import { test as setup } from "./fixtures";
 import { signIn } from "./steps";
 
 for (const account of Object.keys(ACCOUNTS) as Account[]) {

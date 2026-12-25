@@ -1,5 +1,6 @@
-// `openAs` gives each person in a journey a browser of their own, and fails the
-// test if any of them logs an error.
+// A test that imports `test` from here fails if a browser logs an error, in its
+// own `page` or in one from `openAs`, which gives each person in a journey a
+// browser of their own.
 import {
   expect,
   test as base,
@@ -35,11 +36,23 @@ export async function stubVercelScripts(context: BrowserContext) {
   );
 }
 
+function expectNoErrors(errors: string[]) {
+  expect(errors, "errors in the browser").toEqual([]);
+}
+
 interface Fixtures {
   openAs: (who: Account | "guest") => Promise<Page>;
 }
 
 export const test = base.extend<Fixtures>({
+  // The built-in one, which `page` belongs to.
+  context: async ({ context }, provide) => {
+    const errors = watchErrors(context);
+    await stubVercelScripts(context);
+    await provide(context);
+    expectNoErrors(errors);
+  },
+
   openAs: async ({ browser }, provide) => {
     const contexts: BrowserContext[] = [];
     const watched: string[][] = [];
@@ -55,8 +68,12 @@ export const test = base.extend<Fixtures>({
       return context.newPage();
     });
 
-    for (const context of contexts) await context.close();
-    expect(watched.flat(), "errors in the browser").toEqual([]);
+    try {
+      await Promise.all(contexts.map((context) => context.close()));
+    } finally {
+      // Also when closing fails, so what was logged isn't lost.
+      expectNoErrors(watched.flat());
+    }
   },
 });
 

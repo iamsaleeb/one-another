@@ -201,6 +201,9 @@ export async function seedAccess(prisma: PrismaClient) {
 
   const stMark = await church("St. Mark Coptic Orthodox Church");
   const stVerena = await church("St. Verena Coptic Orthodox Church");
+  const stGeorge = await church(
+    "St. George & St. Rueiss Coptic Orthodox Church"
+  );
   const stMaryYouth = await organiser("St. Mary Youth");
   const sundaySchool = await organiser("St. Mary Sunday School");
   const youngAdults = await series("Young Adults Fellowship");
@@ -339,6 +342,13 @@ export async function seedAccess(prisma: PrismaClient) {
       on: stVerena,
       message: "I help our priest's family organise the Sunday meals.",
       askedHoursAgo: 20,
+    },
+    // St. George: gives churchadmin3's Inbox something to show.
+    {
+      requester: "bishoy@example.com",
+      on: stGeorge,
+      message: "I can help with the servants' evenings.",
+      askedHoursAgo: 8,
     },
   ];
   // The camp's volunteers: more than Fr. Bishoy's hub lists at once.

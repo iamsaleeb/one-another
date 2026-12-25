@@ -1,11 +1,23 @@
 import crypto from "crypto";
 import { prisma } from "@/lib/db";
+import { CODE_LENGTH } from "../validations/auth";
 
 // Wrong guesses a sign-in code takes before it is spent.
 export const MAX_OTP_ATTEMPTS = 5;
 
+export const CODE_TTL_MINUTES = 15;
+
+// What a code is stored under: the address, and the browser's request for it
+// (see lib/sign-in-request.ts).
+export function codeIdentifier(email: string, requestId: string): string {
+  return `auth:${email}:${requestId}`;
+}
+
 export function generateOtp(): string {
-  return crypto.randomInt(100000, 1000000).toString();
+  return crypto
+    .randomInt(10 ** CODE_LENGTH)
+    .toString()
+    .padStart(CODE_LENGTH, "0");
 }
 
 function hashOtp(otp: string): string {
@@ -15,10 +27,18 @@ function hashOtp(otp: string): string {
 export async function storeOtp(
   identifier: string,
   otp: string,
-  ttlMinutes = 15
+  ttlMinutes = CODE_TTL_MINUTES
 ): Promise<void> {
   const expires = new Date(Date.now() + ttlMinutes * 60 * 1000);
   const hashed = hashOtp(otp);
+  // Each request has a row of its own, so the address's old ones are cleared.
+  const address = identifier.slice(0, identifier.lastIndexOf(":") + 1);
+  await prisma.verificationToken.deleteMany({
+    where: {
+      identifier: { startsWith: address },
+      expires: { lte: new Date() },
+    },
+  });
   // Atomic delete+create — VerificationToken has a composite PK so upsert isn't available
   await prisma.$transaction([
     prisma.verificationToken.deleteMany({ where: { identifier } }),

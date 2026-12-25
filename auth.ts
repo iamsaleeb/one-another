@@ -3,6 +3,7 @@ import { PrismaAdapter } from "@auth/prisma-adapter";
 import Credentials from "next-auth/providers/credentials";
 import { prisma } from "@/lib/db";
 import { signInWithCode } from "@/domains/auth/lib/sign-in-with-code";
+import { currentSignInRequest } from "@/domains/auth/lib/sign-in-request";
 import { authConfig } from "./auth.config";
 
 // How often a session re-reads its user, to pick up profile changes and to
@@ -21,7 +22,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     Credentials({
       id: "otp",
       credentials: { email: {}, otp: {} },
-      authorize: signInWithCode,
+      authorize: async (credentials) =>
+        signInWithCode(credentials, await currentSignInRequest()),
     }),
   ],
   callbacks: {

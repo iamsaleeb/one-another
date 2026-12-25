@@ -2,7 +2,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 // The code the server accepts when OTP_DEV_BYPASS is on.
-export const CODE = "000000";
+export const CODE = "00000000";
 
 // From the sign-in form, which the caller has opened. Returns once the code is
 // typed; the form submits itself.

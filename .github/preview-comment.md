@@ -3,7 +3,7 @@
 $PREVIEW_URL
 
 <details>
-<summary>Test accounts &mdash; sign in with the email, code <code>000000</code></summary>
+<summary>Test accounts &mdash; sign in with the email, code <code>00000000</code></summary>
 
 The database is wiped and reseeded on every deploy. Each account below holds one kind of Grant, so you can see the app as that person. Anyone with a Grant gets the **Manage** tab; a red dot on it means Access requests are waiting for them.
 

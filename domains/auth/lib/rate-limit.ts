@@ -16,7 +16,7 @@ export const SIGN_IN_LIMITS = {
   codePerAddress: { limit: 1, windowSeconds: 60 },
   codePerNetwork: { limit: 30, windowSeconds: 10 * 60 },
   codesOverall: { limit: 600, windowSeconds: 60 * 60 },
-  checkPerAddress: { limit: 1, windowSeconds: 10 },
+  checkPerBrowser: { limit: 1, windowSeconds: 10 },
 } satisfies Record<string, RateLimit>;
 
 // Whether `key` has used up its requests for the current window; when it

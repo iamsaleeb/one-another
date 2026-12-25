@@ -44,6 +44,14 @@ describe("deleteUploadedFileAction", () => {
     expect(mockDel).not.toHaveBeenCalled();
   });
 
+  // A Server Action's arguments are whatever the client sends, and del()
+  // takes a list.
+  it("refuses a list, which could carry another user's blob", async () => {
+    const list = [OWN, `${HOST}/cover/u2/theirs.jpg`];
+    await deleteUploadedFileAction(list as unknown as string);
+    expect(mockDel).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["an invalid URL", "not a url"],
     [

@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { idSchema } from "@/lib/validations/id";
 import { redirect } from "next/navigation";
 import { getSessionUserId } from "@/domains/roles/lib/get-ability";
 import {
@@ -25,6 +26,7 @@ export async function cancelEventAction(
   id: string,
   data: CancelEventInput
 ): Promise<ActionResult> {
+  idSchema.parse(id);
   if (!(await getSessionUserId())) redirect("/");
 
   const parsed = cancelEventSchema.safeParse(data);
@@ -38,6 +40,7 @@ export async function cancelEventAction(
 }
 
 export async function uncancelEventAction(id: string): Promise<void> {
+  idSchema.parse(id);
   if (!(await getSessionUserId())) redirect("/");
 
   const result = await uncancelEvent(id);
@@ -53,6 +56,7 @@ export async function saveDraftAction(
   id: string | undefined,
   data: SaveDraftInput
 ): Promise<{ eventId: string } | ActionResult> {
+  idSchema.optional().parse(id);
   if (!(await getSessionUserId())) return { error: "Unauthorised." };
 
   const parsed = saveDraftSchema.safeParse(data);
@@ -82,6 +86,7 @@ export async function saveEventEditsAction(
   id: string,
   data: SaveDraftInput
 ): Promise<{ success: true } | ActionResult> {
+  idSchema.parse(id);
   if (!(await getSessionUserId())) return { error: "Unauthorised." };
 
   const parsed = saveDraftSchema.safeParse(data);
@@ -94,6 +99,7 @@ export async function saveEventEditsAction(
 }
 
 export async function deleteEventAction(id: string): Promise<void> {
+  idSchema.parse(id);
   if (!(await getSessionUserId())) redirect("/");
 
   const result = await deleteEvent(id);

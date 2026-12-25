@@ -185,6 +185,10 @@ only the sign-in tests (after the setup sign-ins), in a visible browser:
 npm run test:e2e -- sign-in --headed
 ```
 
+Tests that sign in or ask to help allow for one retry only, so `--retries` above
+1 and `--repeat-each` fail on them. A run leaves a build made from the test data
+in `.next`, so build again before `npm run start`.
+
 In CI, the `Browser tests` job uploads its report as the `playwright-report`
 artifact. Download and unzip it, then open it with:
 

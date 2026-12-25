@@ -198,7 +198,13 @@ export function OnboardingWizard({ callbackUrl }: { callbackUrl?: string }) {
         );
         return;
       }
-      await update({ onboardingCompleted: true });
+      // The session is what shows the name and photo, so it needs them too.
+      const { name, image } = form.getValues();
+      await update({
+        onboardingCompleted: true,
+        name: name.trim(),
+        image: image || null,
+      });
       router.push(safeCallback);
     } finally {
       submittingRef.current = false;

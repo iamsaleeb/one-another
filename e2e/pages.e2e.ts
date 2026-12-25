@@ -19,25 +19,26 @@ const PAGES = {
 // go quiet. A session that arrives mid-hydration makes React re-render without
 // reporting, which hides a hydration mismatch. So it arrives late.
 async function loadWithLateSession(page: Page, path: string, title: string) {
-  let held = false;
   await page.route(
     "**/api/auth/session",
     async (route) => {
-      held = true;
       await new Promise((resolve) => setTimeout(resolve, 1000));
       await route.continue();
     },
     // Only the first can land mid-hydration.
     { times: 1 }
   );
+  // Fails if nothing asks for the session, as then nothing was held back.
+  // Watched from before the page loads, and awaited: on a slow machine the
+  // request can start after the network has already gone quiet.
+  const session = page.waitForResponse("**/api/auth/session");
   await page.goto(path);
   await expect(
     page.getByRole("heading", { level: 1, name: title })
   ).toBeVisible();
+  await session;
   // Hydration errors come after the content; let the page go quiet.
   await page.waitForLoadState("networkidle");
-  // Otherwise the protection above has stopped working.
-  expect(held, "the session request was held back").toBe(true);
 }
 
 for (const who of ["guest", "churchAdmin"] as const)

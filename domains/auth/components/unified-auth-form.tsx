@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useLayoutEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Controller, FormProvider, useForm } from "react-hook-form";
@@ -114,6 +114,9 @@ export function UnifiedAuthForm({
   // changes would sign in again from the page it is leaving.
   const [signedIn, setSignedIn] = useState(false);
   const verifying = otpForm.formState.isSubmitting || signedIn;
+  // Next keeps a page's state while it is hidden, so signing out and back in
+  // would find the form still busy.
+  useLayoutEffect(() => () => setSignedIn(false), []);
 
   const onOtpSubmit = otpForm.handleSubmit(async (data) => {
     if (signedIn) return;

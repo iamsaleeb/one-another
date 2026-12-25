@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Activity } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -255,6 +255,28 @@ describe("UnifiedAuthForm — OTP step", () => {
 
     await waitFor(() => expect(mockVerifyOtpAction).toHaveBeenCalledTimes(2));
     expect(mockRouterPush).toHaveBeenCalledWith("/");
+  });
+
+  it("is ready again after the page was hidden and shown", async () => {
+    // As Next does with a page it navigates away from and back to.
+    const page = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>
+        <UnifiedAuthForm />
+      </Activity>
+    );
+    const { rerender } = render(page("visible"));
+    await userEvent.type(screen.getByLabelText(/email/i), "user@example.com");
+    await userEvent.click(screen.getByRole("button", { name: /continue/i }));
+    await waitFor(() => screen.getByText(/check your email/i));
+    await userEvent.type(screen.getByTestId("otp-input"), "123456");
+    await waitFor(() => expect(mockRouterPush).toHaveBeenCalledWith("/"));
+
+    rerender(page("hidden"));
+    rerender(page("visible"));
+
+    const verify = screen.getByRole("button", { name: /verif/i });
+    expect(verify).toHaveTextContent(/^Verify$/);
+    expect(verify).toBeEnabled();
   });
 
   it("shows the test code when the server says it takes one", async () => {

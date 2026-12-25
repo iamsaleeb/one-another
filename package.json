@@ -16,6 +16,7 @@
     "test:db": "jest --selectProjects db",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
+    "test:e2e": "node e2e/run.js",
     "capacitor:copy:after": "node scripts/set-offline-retry-url.mjs"
   },
   "dependencies": {
@@ -87,6 +88,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^9.2.1",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",

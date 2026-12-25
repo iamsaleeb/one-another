@@ -4,6 +4,9 @@ build
 node_modules
 android
 coverage
+/playwright-report/
+/test-results/
+/e2e/.auth/
 *.lock
 prisma/migrations
 CHANGELOG.md

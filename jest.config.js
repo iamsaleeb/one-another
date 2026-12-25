@@ -54,7 +54,7 @@ module.exports = async () => ({
     "!lib/actions/upload.ts",
     // Exclude static seed/fixture data
     "!lib/data/**",
-    // Exclude Next.js App Router pages and layouts — covered by e2e tests
+    // Exclude Next.js App Router pages and layouts — the main ones are opened by e2e/
     "!app/**",
     "!**/*.d.ts",
     // Exclude the tests themselves (implicit with one project, not with several)
@@ -62,7 +62,7 @@ module.exports = async () => ({
     "!**/*.test.{ts,tsx}",
     // Exclude barrel re-export files — no own logic, only re-exports
     "!**/index.ts",
-    // Exclude Access request UI components — rendering-only, covered by e2e tests
+    // Exclude Access request UI components — rendering-only; e2e/helpers.e2e.ts covers the main path
     "!domains/access-requests/components/**",
     // Exclude Access request lib — constants, labels, tags and types only
     "!domains/access-requests/lib/**",

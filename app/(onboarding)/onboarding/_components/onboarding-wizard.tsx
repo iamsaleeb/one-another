@@ -187,7 +187,9 @@ export function OnboardingWizard({ callbackUrl }: { callbackUrl?: string }) {
     submittingRef.current = true;
     setIsSubmitting(true);
     try {
-      const result = await completeOnboardingAction(form.getValues());
+      // Read once: the fields can still be edited while the save is on its way.
+      const values = form.getValues();
+      const result = await completeOnboardingAction(values);
       if (result.error) {
         form.setError("root", { message: result.error });
         return;
@@ -198,7 +200,12 @@ export function OnboardingWizard({ callbackUrl }: { callbackUrl?: string }) {
         );
         return;
       }
-      await update({ onboardingCompleted: true });
+      // The session is what shows the name and photo, so it needs them too.
+      await update({
+        onboardingCompleted: true,
+        name: values.name.trim(),
+        image: values.image || null,
+      });
       router.push(safeCallback);
     } finally {
       submittingRef.current = false;

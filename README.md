@@ -28,7 +28,7 @@ A church event discovery and management platform. Browse events from local churc
 | File storage       | [Vercel Blob](https://vercel.com/docs/storage/vercel-blob)          |
 | Mobile             | Capacitor (Android & iOS)                                           |
 | Push notifications | Firebase Cloud Messaging (FCM)                                      |
-| Testing            | Jest + Testing Library                                              |
+| Testing            | Jest + Testing Library, Playwright                                  |
 
 ## Prerequisites
 
@@ -129,6 +129,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `npm run test:db`       | Run only the database tests          |
 | `npm run test:watch`    | Run tests in watch mode              |
 | `npm run test:coverage` | Run tests with coverage report       |
+| `npm run test:e2e`      | Run the browser tests                |
 
 CI runs all of these on every PR and on `master`
 (`.github/workflows/checks.yml`). The `CI passed` check sums them up.
@@ -164,6 +165,44 @@ Files named `*.db.test.ts` run against a real Postgres on the same server as
 with `TEST_DATABASE_URL`). Jest migrates that template once, then clones one
 database per worker from it. Every test starts from empty tables, and setup
 refuses to touch any database whose name does not end in `_test`.
+
+### Browser tests
+
+The `e2e/*.e2e.ts` files run at phone size against a production build on port
+3100: in Chromium, and in CI also in WebKit, the engine iPhones use. Install
+Chromium once:
+
+```bash
+npx playwright install chromium
+```
+
+`npm run test:e2e` drops, migrates and seeds its own database, then builds and
+runs the tests. The database is on the same server as `DATABASE_URL`, named after
+it with `_e2e` appended (override with `E2E_DATABASE_URL`, whose database name
+must end in `_e2e`). Arguments after `--` go to `playwright test`, so this runs
+only the sign-in tests (after the setup sign-ins), in a visible browser:
+
+```bash
+npm run test:e2e -- sign-in --headed
+```
+
+Set `E2E_BROWSER=webkit` to use WebKit (`npx playwright install webkit` first).
+On Windows, Playwright's WebKit can crash when a page change animates,
+so trust the CI job over a local failure there.
+
+Tests that sign in or ask to help allow for one retry only, so `--retries` above
+1 and `--repeat-each` fail on them. A run leaves a build made from the test data
+in `.next`, so build again before `npm run start`.
+
+In CI, each `Browser tests` job uploads its report as an artifact,
+`playwright-report-chromium` or `playwright-report-webkit`. Download and unzip it, then open it with:
+
+```bash
+npx playwright show-report path/to/unzipped-folder
+```
+
+Add a browser test only for a core journey that none covers. Edge cases go in
+Jest.
 
 ## Deployments
 

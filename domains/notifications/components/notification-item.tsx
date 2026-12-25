@@ -74,7 +74,11 @@ export function NotificationItem({
           {notification.title}
         </ItemTitle>
         <ItemDescription>{notification.body}</ItemDescription>
-        <p className="text-muted-foreground/70 text-xs">
+        {/* The time moves on between the server's render and the browser's. */}
+        <p
+          className="text-muted-foreground/70 text-xs"
+          suppressHydrationWarning
+        >
           {formatDistanceToNow(new Date(notification.sentAt), {
             addSuffix: true,
           })}

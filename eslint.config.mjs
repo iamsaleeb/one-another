@@ -226,9 +226,10 @@ const eslintConfig = defineConfig([
     },
   },
 
-  // Jest setup for the db project runs outside the bundler, as CommonJS.
+  // Jest setup for the db project and the e2e runner run outside the bundler,
+  // as CommonJS.
   {
-    files: ["test/db/*.js"],
+    files: ["test/db/*.js", "e2e/*.js"],
     rules: {
       "@typescript-eslint/no-require-imports": "off",
     },
@@ -246,6 +247,10 @@ const eslintConfig = defineConfig([
     "jest.config.js",
     // Generated coverage report
     "coverage/**",
+    // Playwright output and saved sign-ins
+    "playwright-report/**",
+    "test-results/**",
+    "e2e/.auth/**",
     // Prisma generated client
     "node_modules/**",
     // shadcn/ui primitives — third-party generated components, not authored by us

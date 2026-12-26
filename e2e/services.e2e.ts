@@ -54,7 +54,7 @@ test("an admin corrects a Passion Week time just after saving it", async ({
     .getByRole("group", { name: "Evening Pascha" })
     .getByLabel("Start", { exact: true });
   const openWeek = async () => {
-    await page.getByRole("link", { name: /Not added yet|services?$/ }).click();
+    await page.locator('a[href$="/services/passion-week"]:visible').click();
     await page
       .getByRole("heading", { level: 1, name: "Passion Week" })
       .waitFor();

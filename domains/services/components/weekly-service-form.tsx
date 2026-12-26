@@ -1,0 +1,64 @@
+"use client";
+
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import type { DayOfWeek } from "@prisma/client";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import {
+  createWeeklyServiceAction,
+  saveWeeklyServiceAction,
+} from "../actions/services";
+import { DAY_LABELS, type WeeklyRow } from "../schedule";
+import {
+  weeklyServiceSchema,
+  type WeeklyServiceInput,
+  type WeeklyServiceValues,
+} from "../validations/services";
+import {
+  BLANK_SERVICE,
+  SelectField,
+  ServiceFields,
+  ServiceNameField,
+} from "./service-fields";
+import { ServiceForm } from "./service-form";
+import { useSaveService } from "./use-save-service";
+
+const DAYS = (Object.keys(DAY_LABELS) as DayOfWeek[]).map((id) => ({
+  id,
+  label: DAY_LABELS[id],
+}));
+
+// Adds a service held every week, or edits one.
+export function WeeklyServiceForm({
+  churchId,
+  service,
+}: {
+  churchId: string;
+  service?: WeeklyRow;
+}) {
+  const form = useForm<WeeklyServiceValues, unknown, WeeklyServiceInput>({
+    resolver: zodResolver(weeklyServiceSchema),
+    defaultValues: service
+      ? (service as WeeklyServiceValues)
+      : { ...BLANK_SERVICE, day: "SUNDAY" },
+  });
+  const onSubmit = useSaveService(form, churchId, (data) =>
+    service
+      ? saveWeeklyServiceAction(service.id, data)
+      : createWeeklyServiceAction(churchId, data)
+  );
+  const { isSubmitting } = form.formState;
+
+  return (
+    <ServiceForm form={form} onSubmit={onSubmit}>
+      <ServiceNameField prefix="" weeklyOnly />
+      <SelectField name="day" label="Day" options={DAYS} />
+      <ServiceFields prefix="" />
+      <Button type="submit" disabled={isSubmitting}>
+        {isSubmitting && <Spinner />}
+        {service ? "Save changes" : "Add service"}
+      </Button>
+    </ServiceForm>
+  );
+}

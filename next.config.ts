@@ -18,6 +18,8 @@ const nextConfig: NextConfig = {
   // The behaviour so far, now stated. `true` prefetches one shell per route and
   // changes how navigation feels; Next.js 17 makes it the only option.
   partialPrefetching: false,
+  // Lets proxy.ts tell a preload from a page someone opens.
+  skipProxyUrlNormalize: true,
   // Ships ES modules only, which Jest can't require. next/jest reads this list
   // to know which packages to transform.
   transpilePackages: ["@animate-ui/react"],

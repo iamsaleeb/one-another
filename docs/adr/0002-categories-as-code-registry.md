@@ -2,7 +2,7 @@
 
 Every Category (Bible Study, Camp, Christmas Carols…) is an entry in a registry in code, `domains/events/categories`. An Event stores its Category's stable id (`CAMP`), never its label. An entry owns everything particular to that Category: its label and colours, the registration rules it imposes, the Season it may be created in, and the schema for its Category details: extra fields only that Category has, such as a camp's agenda. Category details are stored in one JSONB column, `events.category_details`, as `{ v, ...fields }`, parsed strictly on write and leniently (logged, never silently defaulted) on read. Anything the app enforces or queries, such as capacity, partial attendance or the days an Attendee chose, is a real column shared by every Category, which a Category can only switch on or off.
 
-New Categories are written by developers, often for one time of year (Christmas Carols). A Season is a recurring month-day window checked on the server: outside it the Category can't be chosen or published, and its filter is hidden, but its Events still show and can still be edited. A Category is never removed from the registry while Events use it; retiring one only closes it to new Events.
+New Categories are written by developers, often for one time of year (Christmas Carols). A Season is a recurring period, checked on the server (since ADR 0007 one of the Coptic year, open for choosing 4 weeks early): outside it the Category can't be chosen or published, and its filter is hidden, but its Events still show and can still be edited. A Category is never removed from the registry while Events use it; retiring one only closes it to new Events.
 
 ## Considered Options
 

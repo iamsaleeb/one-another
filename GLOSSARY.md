@@ -68,6 +68,24 @@ _Avoid_: bookmark, interested, going
 Everyone who hears about an Event: its Attendees, those who saved it, and the followers of its Series. They get its reminder, and hear when it is changed, cancelled or back on. Each user is in it once, however many ways they joined.
 _Avoid_: attendees (when meaning everyone notified), subscribers
 
+## Services
+
+**Service**:
+A time a Church meets to pray, such as its Divine Liturgy, shown on its page. It has a name picked from a list in code (`domains/services/names.ts`), or one the admin types; a start, perhaps an end; and perhaps a language and a note, such as "Kids", which tell apart several of the same service on one day. Nobody registers for one, saves one or is notified about one: what needs that is an Event. Only a Church admin changes a Church's Services. Their days and times are the Church's own, in its timezone.
+_Avoid_: mass, service time, session (which is a Series' Event)
+
+**Weekly service**:
+A Service held on the same day every week. It can be cancelled for one date, which its page then says ("Not on Sun 3 Jan"). None is held in Passion Week.
+_Avoid_: recurring event, regular service
+
+**Dated service**:
+A Service held on one date, such as a feast's Liturgy. Called a special service in the app. Members see it from 4 weeks before until it is over. The app suggests a feast's date from the Coptic calendar, but shows nothing an admin hasn't saved.
+_Avoid_: one-off, special event
+
+**Passion Week**:
+Lazarus Saturday to Easter Sunday, both included. Its schedule is the Church's Dated services in those days, set up in one form and shown in a tab of its own from 4 weeks before. It takes the place of the Weekly services, even at a Church that hasn't added its times. The Passion Week Category is for Events around it, such as palm weaving.
+_Avoid_: Holy Week, Holy Pascha (in the app's own words)
+
 ## Access
 
 **Grant**:

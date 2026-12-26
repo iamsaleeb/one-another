@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -38,21 +39,22 @@ export function SelectField({
   onPicked?: (id: string) => void;
 }) {
   const { control } = useFormContext();
+  const id = useId();
   return (
     <Controller
       control={control}
       name={name}
       render={({ field, fieldState }) => (
         <Field data-invalid={fieldState.invalid}>
-          <FieldLabel htmlFor={name}>{label}</FieldLabel>
+          <FieldLabel htmlFor={id}>{label}</FieldLabel>
           <Select
             value={field.value}
-            onValueChange={(id) => {
-              field.onChange(id);
-              onPicked?.(id);
+            onValueChange={(picked) => {
+              field.onChange(picked);
+              onPicked?.(picked);
             }}
           >
-            <SelectTrigger id={name} aria-invalid={fieldState.invalid}>
+            <SelectTrigger id={id} aria-invalid={fieldState.invalid}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -81,6 +83,7 @@ export function ServiceNameField({
 }) {
   const { control } = useFormContext();
   const name = useWatch({ control, name: `${prefix}name` });
+  const customNameId = useId();
   const customName = `${prefix}customName`;
   return (
     <>
@@ -96,9 +99,9 @@ export function ServiceNameField({
           name={customName}
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor={customName}>Service name</FieldLabel>
+              <FieldLabel htmlFor={customNameId}>Service name</FieldLabel>
               <Input
-                id={customName}
+                id={customNameId}
                 aria-invalid={fieldState.invalid}
                 placeholder="e.g. Hymns Class"
                 {...field}
@@ -114,15 +117,16 @@ export function ServiceNameField({
 
 function TimeField({ name, label }: { name: string; label: string }) {
   const { control } = useFormContext();
+  const id = useId();
   return (
     <Controller
       control={control}
       name={name}
       render={({ field, fieldState }) => (
         <Field data-invalid={fieldState.invalid}>
-          <FieldLabel htmlFor={name}>{label}</FieldLabel>
+          <FieldLabel htmlFor={id}>{label}</FieldLabel>
           <Input
-            id={name}
+            id={id}
             type="time"
             aria-invalid={fieldState.invalid}
             {...field}
@@ -140,25 +144,28 @@ const NO_LANGUAGE = "NONE";
 
 function LanguageField({ name }: { name: string }) {
   const { control } = useFormContext();
+  const id = useId();
   return (
     <Controller
       control={control}
       name={name}
       render={({ field }) => (
         <Field>
-          <FieldLabel htmlFor={name}>Language (optional)</FieldLabel>
+          <FieldLabel htmlFor={id}>Language (optional)</FieldLabel>
           <Select
             value={field.value || NO_LANGUAGE}
-            onValueChange={(id) => field.onChange(id === NO_LANGUAGE ? "" : id)}
+            onValueChange={(picked) =>
+              field.onChange(picked === NO_LANGUAGE ? "" : picked)
+            }
           >
-            <SelectTrigger id={name}>
+            <SelectTrigger id={id}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={NO_LANGUAGE}>Not specified</SelectItem>
-              {(Object.keys(LANGUAGES) as LanguageId[]).map((id) => (
-                <SelectItem key={id} value={id}>
-                  {LANGUAGES[id]}
+              {(Object.keys(LANGUAGES) as LanguageId[]).map((language) => (
+                <SelectItem key={language} value={language}>
+                  {LANGUAGES[language]}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -171,15 +178,16 @@ function LanguageField({ name }: { name: string }) {
 
 function NoteField({ name }: { name: string }) {
   const { control } = useFormContext();
+  const id = useId();
   return (
     <Controller
       control={control}
       name={name}
       render={({ field, fieldState }) => (
         <Field data-invalid={fieldState.invalid}>
-          <FieldLabel htmlFor={name}>Note (optional)</FieldLabel>
+          <FieldLabel htmlFor={id}>Note (optional)</FieldLabel>
           <Input
-            id={name}
+            id={id}
             aria-invalid={fieldState.invalid}
             placeholder="e.g. Upper church"
             {...field}

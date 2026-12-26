@@ -26,7 +26,7 @@ import {
   ServiceTimeFields,
 } from "./service-fields";
 import { ServiceForm } from "./service-form";
-import { useSaveService } from "./use-save-service";
+import { useFreshForm, useSaveService } from "./use-save-service";
 
 type Row = PassionWeekValues["services"][number];
 
@@ -110,18 +110,26 @@ function ServiceTime({
   );
 }
 
-// The whole of a Church's Passion Week, day by day.
-export function PassionWeekForm({
-  churchId,
-  from,
-  saved,
-}: {
+interface PassionWeekFormProps {
   churchId: string;
   // Its Lazarus Saturday.
   from: string;
   // The Church's services that week.
   saved: DatedRow[];
-}) {
+}
+
+// The whole of a Church's Passion Week, day by day.
+export function PassionWeekForm(props: PassionWeekFormProps) {
+  const { formKey, onSaved } = useFreshForm([props.from, props.saved]);
+  return <PassionWeekFields key={formKey} {...props} onSaved={onSaved} />;
+}
+
+function PassionWeekFields({
+  churchId,
+  from,
+  saved,
+  onSaved,
+}: PassionWeekFormProps & { onSaved: () => void }) {
   const form = useForm<PassionWeekValues, unknown, PassionWeekInput>({
     resolver: zodResolver(passionWeekSchema),
     defaultValues: {
@@ -134,8 +142,11 @@ export function PassionWeekForm({
     control: form.control,
     name: "services",
   });
-  const onSubmit = useSaveService(form, churchId, (data) =>
-    savePassionWeekAction(churchId, data)
+  const onSubmit = useSaveService(
+    form,
+    churchId,
+    (data) => savePassionWeekAction(churchId, data),
+    onSaved
   );
   const { isSubmitting, errors } = form.formState;
   const week = passionWeek(from);

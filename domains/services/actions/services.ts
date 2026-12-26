@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { getSessionUserId } from "@/domains/roles/lib/get-ability";
-import type { ActionResult } from "@/lib/types/action";
+import type { SaveResult } from "../types";
 import { idSchema } from "@/lib/validations/id";
 import {
   cancelWeeklyDate,
@@ -32,8 +32,8 @@ async function submit<S extends z.ZodType>(
   id: string,
   schema: S,
   data: unknown,
-  save: (id: string, input: z.output<S>) => Promise<ActionResult>
-): Promise<ActionResult> {
+  save: (id: string, input: z.output<S>) => Promise<SaveResult>
+): Promise<SaveResult> {
   idSchema.parse(id);
   if (!(await getSessionUserId())) return { error: "Unauthorised." };
   const parsed = schema.safeParse(data);
@@ -47,20 +47,20 @@ async function submit<S extends z.ZodType>(
 export async function createWeeklyServiceAction(
   churchId: string,
   data: WeeklyServiceValues
-): Promise<ActionResult> {
+): Promise<SaveResult> {
   return submit(churchId, weeklyServiceSchema, data, createWeeklyService);
 }
 
 export async function saveWeeklyServiceAction(
   id: string,
   data: WeeklyServiceValues
-): Promise<ActionResult> {
+): Promise<SaveResult> {
   return submit(id, weeklyServiceSchema, data, saveWeeklyService);
 }
 
 export async function deleteWeeklyServiceAction(
   id: string
-): Promise<ActionResult> {
+): Promise<SaveResult> {
   idSchema.parse(id);
   return deleteWeeklyService(id);
 }
@@ -68,34 +68,34 @@ export async function deleteWeeklyServiceAction(
 export async function cancelWeeklyDateAction(
   id: string,
   date: string
-): Promise<ActionResult> {
+): Promise<SaveResult> {
   return cancelWeeklyDate(idSchema.parse(id), daySchema.parse(date));
 }
 
 export async function restoreWeeklyDateAction(
   id: string,
   date: string
-): Promise<ActionResult> {
+): Promise<SaveResult> {
   return restoreWeeklyDate(idSchema.parse(id), daySchema.parse(date));
 }
 
 export async function createDatedServicesAction(
   churchId: string,
   data: DatedServiceValues
-): Promise<ActionResult> {
+): Promise<SaveResult> {
   return submit(churchId, datedServiceSchema, data, createDatedServices);
 }
 
 export async function saveDatedServiceAction(
   id: string,
   data: DatedServiceValues
-): Promise<ActionResult> {
+): Promise<SaveResult> {
   return submit(id, datedServiceSchema, data, saveDatedService);
 }
 
 export async function deleteDatedServiceAction(
   id: string
-): Promise<ActionResult> {
+): Promise<SaveResult> {
   idSchema.parse(id);
   return deleteDatedService(id);
 }
@@ -103,6 +103,6 @@ export async function deleteDatedServiceAction(
 export async function savePassionWeekAction(
   churchId: string,
   data: PassionWeekValues
-): Promise<ActionResult> {
+): Promise<SaveResult> {
   return submit(churchId, passionWeekSchema, data, savePassionWeek);
 }

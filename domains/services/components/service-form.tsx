@@ -1,11 +1,15 @@
 "use client";
 
+import { useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import {
   FormProvider,
   type FieldValues,
   type UseFormReturn,
 } from "react-hook-form";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { STALE } from "./use-save-service";
 
 // The <form> of a service screen, with what went wrong at the top.
 export function ServiceForm<Values extends FieldValues, Context, Output>({
@@ -19,13 +23,37 @@ export function ServiceForm<Values extends FieldValues, Context, Output>({
   className?: string;
   children: React.ReactNode;
 }) {
+  const router = useRouter();
   const { root } = form.formState.errors;
+  const alert = useRef<HTMLDivElement>(null);
+  // The button that saves can be far below, and out of sight of it.
+  useEffect(() => {
+    if (root) alert.current?.focus();
+  }, [root]);
+
   return (
     <FormProvider {...form}>
       <form onSubmit={onSubmit} noValidate className={className}>
         {root && (
-          <Alert variant="destructive">
-            <AlertDescription>{root.message}</AlertDescription>
+          <Alert
+            ref={alert}
+            tabIndex={-1}
+            variant="destructive"
+            className="scroll-mt-24"
+          >
+            <AlertDescription>
+              {root.message}
+              {root.type === STALE && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => router.refresh()}
+                >
+                  Reload
+                </Button>
+              )}
+            </AlertDescription>
           </Alert>
         )}
         {children}

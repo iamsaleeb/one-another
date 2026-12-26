@@ -252,26 +252,46 @@ describe("Passion Week", () => {
     await makeDatedService("loaded", "c1", { date: from });
     // Added by someone else since the form was opened.
     await makeDatedService("added", "c1", { date: from, note: "Kids" });
-    // Never this form's to change, whatever ids it is sent.
-    await makeDatedService("outside", "c1", { date: addDays(from, -1) });
-    await makeDatedService("other", "c2", { date: from });
 
     expect(
       await savePassionWeek(
         "c1",
         passion([{ language: "ARABIC" as "" }, { startTime: "20:00" }], {
-          loadedIds: ["loaded", "outside", "other"],
+          loadedIds: ["loaded"],
         }),
         admin()
       )
     ).toEqual({});
 
     const left = await prisma.datedService.findMany();
-    expect(left).toHaveLength(5);
+    expect(left).toHaveLength(3);
     const ids = left.map((s) => s.id);
-    expect(ids).toEqual(expect.arrayContaining(["added", "outside", "other"]));
+    expect(ids).toEqual(expect.arrayContaining(["added"]));
     expect(ids).not.toContain("loaded");
     expect(staleTags()).toEqual(["church-c1"]);
+  });
+
+  it("changes nothing when what the form loaded isn't there any more", async () => {
+    const { from } = week();
+    const changed = expect.objectContaining({ stale: true });
+    // Saved by someone else since the form was opened, so under a new id.
+    await makeDatedService("theirs", "c1", { date: from });
+    // Never this form's to change, whatever ids it is sent.
+    await makeDatedService("outside", "c1", { date: addDays(from, -1) });
+    await makeDatedService("other", "c2", { date: from });
+
+    for (const id of ["gone", "outside", "other"])
+      expect(
+        await savePassionWeek(
+          "c1",
+          passion([{}], { loadedIds: ["theirs", id] }),
+          admin()
+        )
+      ).toEqual(changed);
+
+    const left = await prisma.datedService.findMany({ orderBy: { id: "asc" } });
+    expect(left.map((s) => s.id)).toEqual(["other", "outside", "theirs"]);
+    expect(updateTag).not.toHaveBeenCalled();
   });
 
   it("changes nothing when a service is listed twice", async () => {
@@ -289,7 +309,10 @@ describe("Passion Week", () => {
   });
 
   it("is only for the current or next one", async () => {
-    const over = { error: "That Passion Week is over. Reload the page." };
+    const over = {
+      error: "That Passion Week is over. Reload to see the next one.",
+      stale: true,
+    };
     const lastYear = addDays(week().from, -364);
     expect(
       await savePassionWeek("c1", passion([{}], { from: lastYear }), admin())

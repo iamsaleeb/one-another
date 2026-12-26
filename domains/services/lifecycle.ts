@@ -9,8 +9,8 @@ import {
   resolveWrite,
   type WriteOptions,
 } from "@/domains/roles/lib/scoped-writes";
-import type { LifecycleError } from "@/domains/events/lifecycle";
 import { cancellableDates, churchNow } from "./schedule";
+import type { SaveResult } from "./types";
 import type {
   DatedServiceInput,
   PassionWeekInput,
@@ -20,14 +20,23 @@ import type {
 // Every change to a Church's services (see Service in GLOSSARY.md). Only those
 // who may edit the Church make them: its schedule speaks for all of it.
 
-type Done = Record<string, never>;
-type Result = Promise<LifecycleError | Done>;
+type Result = Promise<SaveResult>;
 
 const UNAUTHORISED = { error: "Unauthorised." };
 const NOT_FOUND = { error: "Service not found." };
 const REPEAT = { error: "That service is already listed." };
 const PASSED = { fieldErrors: { dates: ["Pick a day that hasn't passed."] } };
-const WEEK_OVER = { error: "That Passion Week is over. Reload the page." };
+const WEEK_OVER = {
+  error: "That Passion Week is over. Reload to see the next one.",
+  stale: true,
+};
+const CHANGED = {
+  error:
+    "Someone else has changed this Passion Week. Reload to see it, then make your changes again.",
+  stale: true,
+};
+
+class ChangedError extends Error {}
 
 const mayEdit = (ability: AppAbility, churchId: string) =>
   ability.can("update", churchSubject({ id: churchId }));
@@ -46,6 +55,7 @@ async function write(churchId: string, change: () => Promise<unknown>): Result {
       err.code === "P2002"
     )
       return REPEAT;
+    if (err instanceof ChangedError) return CHANGED;
     throw err;
   }
   updateTag(`church-${churchId}`);
@@ -224,7 +234,9 @@ export async function deleteDatedService(
 }
 
 // The whole of the current or next Passion Week. Replaces only the services
-// the form was opened with, so one added since by someone else stays.
+// the form was opened with, so one added since by someone else stays. If any of
+// those is gone, someone else saved the week since: adding this form's as well
+// would list both.
 export async function savePassionWeek(
   churchId: string,
   { from, loadedIds, services }: PassionWeekInput,
@@ -236,21 +248,22 @@ export async function savePassionWeek(
   if (from !== week.from || services.some((s) => !isInRange(week, s.date)))
     return WEEK_OVER;
   return write(churchId, () =>
-    prisma.$transaction([
-      prisma.datedService.deleteMany({
+    prisma.$transaction(async (tx) => {
+      const { count } = await tx.datedService.deleteMany({
         where: {
           id: { in: loadedIds },
           churchId,
           date: { gte: week.from, lte: week.to },
         },
-      }),
-      prisma.datedService.createMany({
+      });
+      if (count < new Set(loadedIds).size) throw new ChangedError();
+      await tx.datedService.createMany({
         data: services.map((service) => ({
           ...fields(service),
           date: service.date,
           churchId,
         })),
-      }),
-    ])
+      });
+    })
   );
 }

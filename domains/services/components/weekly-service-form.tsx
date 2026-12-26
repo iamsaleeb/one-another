@@ -22,31 +22,47 @@ import {
   ServiceNameField,
 } from "./service-fields";
 import { ServiceForm } from "./service-form";
-import { useSaveService } from "./use-save-service";
+import { useFreshForm, useSaveService } from "./use-save-service";
 
 const DAYS = (Object.keys(DAY_LABELS) as DayOfWeek[]).map((id) => ({
   id,
   label: DAY_LABELS[id],
 }));
 
-// Adds a service held every week, or edits one.
-export function WeeklyServiceForm({
-  churchId,
-  service,
-}: {
+interface WeeklyServiceFormProps {
   churchId: string;
   service?: WeeklyRow;
-}) {
+}
+
+// Adds a service held every week, or edits one.
+export function WeeklyServiceForm(props: WeeklyServiceFormProps) {
+  // Its cancelled dates aren't in the form, and change beside it.
+  const { formKey, onSaved } = useFreshForm({
+    ...props.service,
+    cancellations: undefined,
+  });
+  return <WeeklyFields key={formKey} {...props} onSaved={onSaved} />;
+}
+
+function WeeklyFields({
+  churchId,
+  service,
+  onSaved,
+}: WeeklyServiceFormProps & { onSaved: () => void }) {
   const form = useForm<WeeklyServiceValues, unknown, WeeklyServiceInput>({
     resolver: zodResolver(weeklyServiceSchema),
     defaultValues: service
       ? (service as WeeklyServiceValues)
       : { ...BLANK_SERVICE, day: "SUNDAY" },
   });
-  const onSubmit = useSaveService(form, churchId, (data) =>
-    service
-      ? saveWeeklyServiceAction(service.id, data)
-      : createWeeklyServiceAction(churchId, data)
+  const onSubmit = useSaveService(
+    form,
+    churchId,
+    (data) =>
+      service
+        ? saveWeeklyServiceAction(service.id, data)
+        : createWeeklyServiceAction(churchId, data),
+    onSaved
   );
   const { isSubmitting } = form.formState;
 

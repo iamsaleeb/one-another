@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Controller, useForm, useFormContext, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, Trash2 } from "lucide-react";
@@ -25,7 +25,7 @@ import {
   ServiceNameField,
 } from "./service-fields";
 import { ServiceForm } from "./service-form";
-import { useSaveService } from "./use-save-service";
+import { useFreshForm, useSaveService } from "./use-save-service";
 
 function DateField({
   position,
@@ -41,6 +41,7 @@ function DateField({
   onRemove?: () => void;
 }) {
   const { control } = useFormContext<DatedServiceValues>();
+  const id = useId();
   const name = `dates.${position}` as const;
   return (
     <Controller
@@ -48,10 +49,10 @@ function DateField({
       name={name}
       render={({ field, fieldState }) => (
         <Field data-invalid={fieldState.invalid}>
-          <FieldLabel htmlFor={name}>{label}</FieldLabel>
+          <FieldLabel htmlFor={id}>{label}</FieldLabel>
           <div className="flex items-center gap-2">
             <Input
-              id={name}
+              id={id}
               type="date"
               min={today}
               aria-invalid={fieldState.invalid}
@@ -80,18 +81,26 @@ function DateField({
   );
 }
 
-// Adds a service on one or more dates, or edits one. Picking a feast fills in
-// its dates, until the admin changes them.
-export function DatedServiceForm({
-  churchId,
-  today,
-  service,
-}: {
+interface DatedServiceFormProps {
   churchId: string;
   // At the Church.
   today: string;
   service?: DatedRow;
-}) {
+}
+
+// Adds a service on one or more dates, or edits one. Picking a feast fills in
+// its dates, until the admin changes them.
+export function DatedServiceForm(props: DatedServiceFormProps) {
+  const { formKey, onSaved } = useFreshForm(props.service);
+  return <DatedFields key={formKey} {...props} onSaved={onSaved} />;
+}
+
+function DatedFields({
+  churchId,
+  today,
+  service,
+  onSaved,
+}: DatedServiceFormProps & { onSaved: () => void }) {
   const [edited, setEdited] = useState(service !== undefined);
   const form = useForm<DatedServiceValues, unknown, DatedServiceInput>({
     resolver: zodResolver(datedServiceSchema),
@@ -99,10 +108,14 @@ export function DatedServiceForm({
       ? ({ ...service, dates: [service.date] } as DatedServiceValues)
       : { ...BLANK_SERVICE, dates: [""] },
   });
-  const onSubmit = useSaveService(form, churchId, (data) =>
-    service
-      ? saveDatedServiceAction(service.id, data)
-      : createDatedServicesAction(churchId, data)
+  const onSubmit = useSaveService(
+    form,
+    churchId,
+    (data) =>
+      service
+        ? saveDatedServiceAction(service.id, data)
+        : createDatedServicesAction(churchId, data),
+    onSaved
   );
   const { isSubmitting, errors } = form.formState;
   const dates = useWatch({ control: form.control, name: "dates" });

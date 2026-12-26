@@ -44,3 +44,37 @@ test("an admin adds a weekly service, and members see it", async ({
     member.getByRole("link", { name: "Manage services" })
   ).toHaveCount(0);
 });
+
+test("an admin corrects a Passion Week time just after saving it", async ({
+  openAs,
+}) => {
+  const page = await openAs("churchAdmin");
+  const start = page
+    .getByRole("region", { name: /Palm Sunday/ })
+    .getByRole("group", { name: "Evening Pascha" })
+    .getByLabel("Start", { exact: true });
+  const openWeek = async () => {
+    await page.getByRole("link", { name: /Not added yet|services?$/ }).click();
+    await page
+      .getByRole("heading", { level: 1, name: "Passion Week" })
+      .waitFor();
+  };
+  const save = async () => {
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page).toHaveURL(/\/services$/);
+  };
+
+  await openServices(page);
+  await page.getByRole("link", { name: "Manage services" }).click();
+  await openWeek();
+  await start.fill("18:00");
+  await save();
+  // Next keeps the form it just left, which must not be what is saved again.
+  await openWeek();
+  await expect(start).toHaveValue("18:00");
+  await start.fill("19:00");
+  await save();
+  await openWeek();
+  await expect(start).toHaveCount(1);
+  await expect(start).toHaveValue("19:00");
+});

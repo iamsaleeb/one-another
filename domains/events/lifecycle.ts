@@ -25,7 +25,7 @@ import {
   belongsToChurch,
   NOT_THIS_CHURCH,
 } from "@/domains/organisers/lib/belongs";
-import { monthDayIn } from "./categories/season";
+import { todayIn } from "./categories/season";
 import { checkDetails, readDetails } from "./categories/details";
 import { hasEnded, hasHappened } from "./lib/timing";
 import { isPubliclyVisible } from "./lib/visibility";
@@ -496,7 +496,7 @@ export async function createEvent(
       // A Category must be open to be chosen (see Season in GLOSSARY.md).
       const closed = categoryChoiceError(
         { category: input.category },
-        monthDayIn(new Date(), input.timezone)
+        todayIn(new Date(), input.timezone)
       );
       if (closed) return closed;
       const n = await normalise(tx, input, isDraft);
@@ -595,7 +595,7 @@ export async function saveEvent(
         : (existing.category as SaveDraftInput["category"]);
       const closed = categoryChoiceError(
         { category, previous: existing.category, publishing },
-        monthDayIn(new Date(), input.timezone)
+        todayIn(new Date(), input.timezone)
       );
       if (closed) return closed;
       const n = await normalise(

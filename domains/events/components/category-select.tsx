@@ -10,6 +10,8 @@ import {
 import { FieldDescription } from "@/components/ui/field";
 import { useOpenCategories } from "@/hooks/use-open-categories";
 import { closedMessage, getCategory } from "@/domains/events/categories";
+import { todayIn } from "@/domains/events/categories/season";
+import { browserTimeZone } from "@/lib/datetime";
 
 interface CategorySelectProps {
   id: string;
@@ -52,7 +54,7 @@ export function CategorySelect({
       </Select>
       {warnIfClosed && chosen && closed && (
         <FieldDescription className="text-warning text-xs">
-          {closedMessage(chosen)}
+          {closedMessage(chosen, todayIn(new Date(), browserTimeZone()))}
         </FieldDescription>
       )}
     </>

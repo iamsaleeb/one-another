@@ -30,7 +30,7 @@ import {
 } from "@/lib/types/search";
 import { TIME_ZONE_COOKIE } from "@/lib/search-range";
 import { categoryLabel, categoryTone } from "@/domains/events/categories";
-import { useOpenCategories } from "@/hooks/use-open-categories";
+import { useShownCategories } from "@/hooks/use-open-categories";
 import { browserTimeZone } from "@/lib/datetime";
 
 interface SearchBarProps {
@@ -85,7 +85,7 @@ export function SearchBar({
   const [category, setCategory] = useState(initialCategory);
   // A seasonal Category's filter shows only in its Season (its Events show
   // all year); one already filtered on stays.
-  const { categories } = useOpenCategories(category);
+  const categories = useShownCategories(category);
   const [type, setType] = useState<TypeFilter>(initialType);
 
   // Sync with URL changes (e.g. back/forward navigation). Adjusting state

@@ -15,6 +15,8 @@ import {
   saveSeries,
   unfollowSeries,
 } from "../lifecycle";
+import { addDays } from "@/lib/coptic-calendar";
+import { dayInTimeZone } from "@/lib/datetime";
 import { alterCategory, restoreCategories } from "@/test/categories";
 import {
   as,
@@ -182,14 +184,11 @@ describe("a closed Category (out of Season or retired)", () => {
   });
 
   it("is judged on the calendar of the zone the form was filled in", async () => {
-    // Open only on the day it already is in Kiritimati (UTC+14), always a
-    // different day from Honolulu (UTC-10).
-    const md = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Pacific/Kiritimati",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(new Date()) as "01-01";
-    alterCategory("CAMP", { season: { from: md, to: md } });
+    // Opens on the day it already is in Kiritimati (UTC+14), always a later
+    // day than in Honolulu (UTC-10).
+    const opens = dayInTimeZone(new Date(), "Pacific/Kiritimati");
+    const starts = addDays(opens, 28);
+    alterCategory("CAMP", { season: () => ({ from: starts, to: starts }) });
     const camp = { ...seriesInput("c1"), category: "CAMP" as const };
     expect(
       await createSeries({ ...camp, timezone: "Pacific/Kiritimati" }, admin())

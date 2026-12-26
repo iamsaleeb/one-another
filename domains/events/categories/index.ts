@@ -5,7 +5,9 @@ import { bibleStudy } from "./bible-study/definition";
 import { servantsMeeting } from "./servants-meeting/definition";
 import { camp } from "./camp/definition";
 import { christmasCarols } from "./christmas-carols/definition";
-import { isInSeason, seasonLabel, type MonthDay } from "./season";
+import { passionWeekCategory } from "./passion-week/definition";
+import { choosingWindow, isInSeason, rangeLabel } from "./season";
+import { isInRange } from "@/lib/coptic-calendar";
 import { toneClass } from "@/lib/tones";
 
 export type { CategoryDefinition } from "./define";
@@ -18,6 +20,7 @@ export const CATEGORIES = [
   servantsMeeting,
   camp,
   christmasCarols,
+  passionWeekCategory,
 ] as const;
 
 type AnyCategory = (typeof CATEGORIES)[number];
@@ -86,9 +89,18 @@ export function categoryIdsMatching(text: string): CategoryId[] {
   );
 }
 
-// Whether a Category may be chosen on the day `today` (see monthDayIn): not
+// Whether a Category may be chosen on the day `today` (see todayIn): not
+// retired, and in its Season or the 4 weeks before it if it has one.
+export function isOpen(category: CategoryDefinition, today: string): boolean {
+  if (category.retired) return false;
+  return (
+    !category.season || isInRange(choosingWindow(category.season, today), today)
+  );
+}
+
+// Whether members are offered its search filter on the day `today`: not
 // retired, and in its Season if it has one.
-export function isOpen(category: CategoryDefinition, today: MonthDay): boolean {
+export function isShown(category: CategoryDefinition, today: string): boolean {
   if (category.retired) return false;
   return !category.season || isInSeason(category.season, today);
 }
@@ -98,12 +110,18 @@ export function isAlwaysOpen(category: CategoryDefinition): boolean {
   return !category.retired && !category.season;
 }
 
-// The Categories that may be chosen on `today`, for pickers and search
-// filters.
+// The Categories that may be chosen on `today`, for pickers.
 export function openCategories(
-  today: MonthDay
+  today: string
 ): Array<CategoryDefinition<CategoryId>> {
   return CATEGORIES.filter((c) => isOpen(c, today));
+}
+
+// The Categories to offer as search filters on `today`.
+export function shownCategories(
+  today: string
+): Array<CategoryDefinition<CategoryId>> {
+  return CATEGORIES.filter((c) => isShown(c, today));
 }
 
 // A Category being saved on an Event or Series. It is chosen, and so must be
@@ -119,17 +137,20 @@ export interface CategoryChoice {
 // `today` is taken on the calendar of the zone the form was filled in.
 export function categoryChoiceError(
   { category: id, previous, publishing = false }: CategoryChoice,
-  today: MonthDay
+  today: string
 ): { fieldErrors: { category: string[] } } | null {
   const chosen = previous === undefined || id !== previous || publishing;
   const category = chosen ? getCategory(id) : undefined;
   if (!category || isOpen(category, today)) return null;
-  return { fieldErrors: { category: [closedMessage(category)] } };
+  return { fieldErrors: { category: [closedMessage(category, today)] } };
 }
 
-// What to tell someone holding a Category that is closed.
-export function closedMessage(category: CategoryDefinition): string {
+// What to tell someone holding a Category that is closed on `today`.
+export function closedMessage(
+  category: CategoryDefinition,
+  today: string
+): string {
   if (category.retired || !category.season)
     return `${category.label} is no longer offered`;
-  return `${category.label} can only be chosen ${seasonLabel(category.season)}`;
+  return `${category.label} can only be chosen ${rangeLabel(choosingWindow(category.season, today))}`;
 }

@@ -8,7 +8,7 @@ Why it works this way: `docs/adr/0002-categories-as-code-registry.md`.
 | -------------------------- | ------------------------------------------------------------------- |
 | `define.ts`                | The shape of a definition, and `defineCategory`                     |
 | `index.ts`                 | The registry (`CATEGORIES`), lookups, and which Categories are open |
-| `season.ts`                | Seasons: recurring month-day windows                                |
+| `season.ts`                | Seasons: periods of the Coptic year                                 |
 | `details.ts`               | Checking Category details on save, and reading them back            |
 | `ui.ts`                    | Each Category's UI for its details                                  |
 | `<category>/definition.ts` | One Category. No React: server code imports it                      |
@@ -20,22 +20,16 @@ Why it works this way: `docs/adr/0002-categories-as-code-registry.md`.
    is a seasonal one):
 
    ```ts
+   import { christmas } from "@/lib/coptic-calendar";
    import { defineCategory } from "../define";
 
    export const christmasCarols = defineCategory({
      id: "CHRISTMAS_CAROLS", // stored; never change it once used
      label: "Christmas Carols",
-     colors: {
-       bg: "bg-red-100",
-       text: "text-red-700",
-       on: "data-[state=on]:bg-red-100 data-[state=on]:text-red-700",
-     },
-     season: { from: "12-01", to: "12-26" }, // optional
+     tone: "gold", // one of its own, from lib/tones.ts
+     season: christmas, // optional
    });
    ```
-
-   Write the Tailwind classes out in full: Tailwind only finds whole class
-   names.
 
 2. Add it to `CATEGORIES` in `index.ts`, where it should appear in pickers.
 
@@ -44,9 +38,11 @@ checked by the registry, not by the database.
 
 ### Optional settings
 
-- `season`: when it may be chosen each year, both days included. It may run
-  over the new year (`{ from: "12-01", to: "01-06" }`). Out of Season it can't
-  be chosen, but its Events still show and stay editable.
+- `season`: the period of the Coptic year it belongs to, from
+  `lib/coptic-calendar.ts` (`christmas`, `passionWeek`), which works out the
+  dates each year. Members see its search filter during the Season; it may be
+  chosen from 4 weeks before, until it ends. Its Events always show and stay
+  editable.
 - `registration: "required"`: its Events always take registrations.
 - `partialDays: true`: Attendees may choose which of an Event's days they come
   to.

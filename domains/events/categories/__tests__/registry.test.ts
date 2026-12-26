@@ -7,16 +7,17 @@ import {
   getCategory,
   isAlwaysOpen,
   isCategoryId,
+  isShown,
   openCategories,
-  type CategoryDefinition,
+  shownCategories,
 } from "@/domains/events/categories";
-import {
-  isMonthDay,
-  monthDayIn,
-  type MonthDay,
-} from "@/domains/events/categories/season";
+import { todayIn } from "@/domains/events/categories/season";
+import { bibleStudy } from "@/domains/events/categories/bible-study/definition";
 import { camp } from "@/domains/events/categories/camp/definition";
 import { alterCategory, restoreCategories } from "@/test/categories";
+
+// May be chosen from 8 December, 4 weeks before it starts.
+const camping = { from: "2027-01-05", to: "2027-01-20" };
 
 describe("Category registry", () => {
   it("gives every Category a unique, stable-looking id", () => {
@@ -64,40 +65,92 @@ describe("Category registry", () => {
 
 describe("which Categories are open", () => {
   afterEach(restoreCategories);
-  const day = (iso: string, zone?: string) => monthDayIn(new Date(iso), zone);
-  const today = day("2026-12-07T12:00:00Z");
-  const openIds = (on: MonthDay) => openCategories(on).map((c) => c.id);
+  const today = "2026-12-07";
+  const openIds = (on: string) => openCategories(on).map((c) => c.id);
+  const shownIds = (on: string) => shownCategories(on).map((c) => c.id);
+  const include = (ids: (on: string) => string[], id: string, days: string[]) =>
+    days.map((on) => ids(on).includes(id));
 
-  it("opens Christmas Carols only from 1 to 26 December", () => {
-    const open = (iso: string, zone?: string) =>
-      openIds(day(iso, zone)).includes("CHRISTMAS_CAROLS");
-    expect(open("2026-11-30T12:00:00Z")).toBe(false);
-    expect(open("2026-12-01T00:00:00Z")).toBe(true);
-    expect(open("2026-12-26T12:00:00Z")).toBe(true);
-    expect(open("2026-12-27T12:00:00Z")).toBe(false);
-    // Already 1 Dec in Sydney.
-    expect(open("2026-11-30T14:00:00Z", "Australia/Sydney")).toBe(true);
+  it("opens Christmas Carols from 4 weeks before Kiahk until Nativity", () => {
+    expect(
+      include(openIds, "CHRISTMAS_CAROLS", [
+        "2026-11-11",
+        "2026-11-12",
+        "2026-12-27",
+        "2027-01-07",
+        "2027-01-08",
+      ])
+    ).toEqual([false, true, true, true, false]);
+  });
+
+  it("shows members the Christmas Carols filter from Kiahk to Nativity", () => {
+    expect(
+      include(shownIds, "CHRISTMAS_CAROLS", [
+        "2026-12-09",
+        "2026-12-10",
+        "2027-01-07",
+        "2027-01-08",
+      ])
+    ).toEqual([false, true, true, false]);
+  });
+
+  it("opens Passion Week 4 weeks early, and shows it only that week", () => {
+    const days = [
+      "2027-03-26",
+      "2027-03-27",
+      "2027-04-23",
+      "2027-04-24",
+      "2027-05-02",
+      "2027-05-03",
+    ];
+    expect(include(openIds, "PASSION_WEEK", days)).toEqual([
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+    ]);
+    expect(include(shownIds, "PASSION_WEEK", days)).toEqual([
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+    ]);
+  });
+
+  it("takes the day on the given zone's calendar", () => {
+    // Already 12 Nov in Sydney.
+    const now = new Date("2026-11-11T14:00:00Z");
+    expect(openIds(todayIn(now))).not.toContain("CHRISTMAS_CAROLS");
+    expect(openIds(todayIn(now, "Australia/Sydney"))).toContain(
+      "CHRISTMAS_CAROLS"
+    );
   });
 
   it("keeps every other Category open all year", () => {
-    expect(openIds("07-01")).toEqual(
-      CATEGORY_IDS.filter((id) => id !== "CHRISTMAS_CAROLS")
-    );
+    const seasonal = ["CHRISTMAS_CAROLS", "PASSION_WEEK"];
+    const allYear = CATEGORY_IDS.filter((id) => !seasonal.includes(id));
+    expect(openIds("2027-07-01")).toEqual(allYear);
+    expect(shownIds("2027-07-01")).toEqual(allYear);
     expect(CATEGORIES.filter((c) => !isAlwaysOpen(c)).map((c) => c.id)).toEqual(
-      ["CHRISTMAS_CAROLS"]
+      seasonal
     );
   });
 
   it("closes a Category out of its Season", () => {
-    alterCategory("CAMP", { season: { from: "12-08", to: "12-20" } });
+    alterCategory("CAMP", { season: () => camping });
     expect(openIds(today)).not.toContain("CAMP");
-    expect(openIds("12-08")).toContain("CAMP");
+    expect(openIds("2026-12-08")).toContain("CAMP");
     expect(isAlwaysOpen(camp)).toBe(false);
   });
 
   it("closes a retired Category for good", () => {
     alterCategory("BIBLE_STUDY", { retired: true });
     expect(openIds(today)).not.toContain("BIBLE_STUDY");
+    expect(isShown(bibleStudy, today)).toBe(false);
   });
 });
 
@@ -106,14 +159,14 @@ describe("choosing a Category", () => {
   const closed = (message: string) => ({
     fieldErrors: { category: [message] },
   });
-  const today = monthDayIn(new Date("2026-12-07T12:00:00Z"));
+  const today = "2026-12-07";
 
   it("needs an open one when an Event or Series is created in it", () => {
-    alterCategory("CAMP", { season: { from: "12-08", to: "12-20" } });
+    alterCategory("CAMP", { season: () => camping });
     expect(categoryChoiceError({ category: "CAMP" }, today)).toEqual(
-      closed("Camp can only be chosen 8 Dec – 20 Dec")
+      closed("Camp can only be chosen 8 Dec – 20 Jan")
     );
-    expect(categoryChoiceError({ category: "CAMP" }, "12-08")).toBeNull();
+    expect(categoryChoiceError({ category: "CAMP" }, "2026-12-08")).toBeNull();
   });
 
   it("needs an open one when changed to it, or on first publishing", () => {
@@ -137,24 +190,15 @@ describe("choosing a Category", () => {
   });
 
   it("judges a Season on the day it is given", () => {
-    const carols = (on: MonthDay) =>
+    const carols = (on: string) =>
       categoryChoiceError({ category: "CHRISTMAS_CAROLS" }, on);
-    expect(carols("12-10")).toBeNull();
-    expect(carols("11-30")).toEqual(
-      closed("Christmas Carols can only be chosen 1 Dec – 26 Dec")
+    expect(carols("2026-12-10")).toBeNull();
+    expect(carols("2026-11-11")).toEqual(
+      closed("Christmas Carols can only be chosen 12 Nov – 7 Jan")
     );
-  });
-});
-
-describe("Seasons", () => {
-  it("gives every Season real days", () => {
-    for (const { id, season } of CATEGORIES as readonly CategoryDefinition[]) {
-      if (!season) continue;
-      expect([id, isMonthDay(season.from), isMonthDay(season.to)]).toEqual([
-        id,
-        true,
-        true,
-      ]);
-    }
+    // The next one's days, which are a day later.
+    expect(carols("2027-01-08")).toEqual(
+      closed("Christmas Carols can only be chosen 13 Nov – 7 Jan")
+    );
   });
 });

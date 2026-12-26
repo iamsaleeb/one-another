@@ -1,3 +1,4 @@
+import { addDays } from "@/lib/coptic-calendar";
 import {
   getCategory,
   type CategoryDefinition,
@@ -25,9 +26,6 @@ export function restoreCategories(): void {
 
 // A Season that does not include today, anywhere on Earth.
 export function seasonNotToday(): NonNullable<CategoryDefinition["season"]> {
-  const md = (days: number) =>
-    new Date(Date.now() + days * 86_400_000).toISOString().slice(5, 10);
-  return { from: md(3), to: md(4) } as NonNullable<
-    CategoryDefinition["season"]
-  >;
+  // Past the 4 weeks before it that a Category may already be chosen in.
+  return (today) => ({ from: addDays(today, 40), to: addDays(today, 41) });
 }

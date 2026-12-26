@@ -10,6 +10,7 @@ jest.mock("@/lib/db", () => ({ prisma: {} }));
 jest.mock("@/domains/events/lifecycle", () => ({}));
 jest.mock("@/domains/series/lifecycle", () => ({}));
 jest.mock("@/domains/organisers/lifecycle", () => ({}));
+jest.mock("@/domains/services/lifecycle", () => ({}));
 jest.mock("@/domains/events/actions/data", () => ({}));
 jest.mock("@/domains/events/dal/manageable", () => ({}));
 
@@ -20,6 +21,7 @@ import * as pagination from "@/domains/events/actions/pagination";
 import * as save from "@/domains/events/actions/save";
 import * as churches from "@/domains/churches/actions/churches";
 import * as organisers from "@/domains/organisers/actions/organisers";
+import * as services from "@/domains/services/actions/services";
 import * as series from "@/domains/series/actions/series";
 
 // These take their ids inside an object, which their own schema checks.
@@ -33,6 +35,7 @@ const takesId = Object.entries({
   ...churches,
   ...organisers,
   ...series,
+  ...services,
 }).filter(([name]) => !TAKES_AN_OBJECT.includes(name));
 
 // A client can send anything in place of an id, and Prisma reads an object as

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { christmas } from "@/lib/coptic-calendar";
 import { LIMITS, text } from "@/lib/validations/limits";
 import { defineCategory, type DetailsOf } from "../define";
 
@@ -34,7 +35,7 @@ export const christmasCarols = defineCategory({
   id: "CHRISTMAS_CAROLS",
   label: "Christmas Carols",
   tone: "gold",
-  season: { from: "12-01", to: "12-26" },
+  season: christmas,
   // Registration is left to whoever creates each Event.
   details: {
     v: 1,

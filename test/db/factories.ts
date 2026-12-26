@@ -14,6 +14,66 @@ export function makeChurch(id: string) {
   });
 }
 
+export function makeWeeklyService(
+  id: string,
+  churchId: string,
+  data: Partial<Prisma.WeeklyServiceUncheckedCreateInput> = {}
+) {
+  return prisma.weeklyService.create({
+    data: {
+      id,
+      churchId,
+      day: "SUNDAY",
+      name: "DIVINE_LITURGY",
+      startTime: "08:00",
+      ...data,
+    },
+  });
+}
+
+export function makeFeastService(
+  id: string,
+  churchId: string,
+  data: Partial<Prisma.FeastServiceUncheckedCreateInput> = {}
+) {
+  return prisma.feastService.create({
+    data: { id, churchId, name: "NATIVITY", startTime: "19:00", ...data },
+  });
+}
+
+export function makePassionWeekService(
+  id: string,
+  churchId: string,
+  data: Partial<Prisma.PassionWeekServiceUncheckedCreateInput> = {}
+) {
+  return prisma.passionWeekService.create({
+    data: {
+      id,
+      churchId,
+      day: "GOOD_FRIDAY",
+      name: "GOOD_FRIDAY_PRAYERS",
+      startTime: "08:00",
+      ...data,
+    },
+  });
+}
+
+export function makeDatedService(
+  id: string,
+  churchId: string,
+  data: Partial<Prisma.DatedServiceUncheckedCreateInput> & { date: string }
+) {
+  return prisma.datedService.create({
+    data: {
+      id,
+      churchId,
+      name: "DIVINE_LITURGY",
+      startTime: "08:00",
+      ...data,
+    },
+  });
+}
+
 export function makeOrganiser(id: string, churchId: string) {
   return prisma.organiser.create({
     data: { id, churchId, name: `Organiser ${id}`, description: "" },

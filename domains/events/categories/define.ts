@@ -34,9 +34,9 @@ export interface CategoryDefinition<
   label: string;
   // Its accent wherever it is shown. See lib/tones.ts.
   tone: Tone;
-  // When it may be chosen each year; any time if none. Outside it, it can't
-  // be given to a new Event, a draft or a first publish, and its filter is
-  // hidden, but its Events still show and can still be edited.
+  // The part of the Coptic year it belongs to; all year if none. Its filter
+  // shows during it. It may be given to a new Event, a draft or a first
+  // publish from 4 weeks before. Its Events always show and can be edited.
   season?: Season;
   // Closed for good: like being out of Season every day. Retire a Category
   // rather than removing it while Events use it.

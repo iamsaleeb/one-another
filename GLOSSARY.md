@@ -29,7 +29,7 @@ The fields only one Category has, such as a Camp's agenda: content shown on the 
 _Avoid_: metadata, extra fields, custom fields
 
 **Season**:
-The part of every year a Category may be chosen in, such as 1 Dec to 26 Dec for Christmas Carols, both days included; most Categories have none and are open all year. Outside its Season a Category is closed: it can't be given to a new Event or Series, changed to, or chosen by a draft being first published, and its search filter is hidden. Its Events still show and can still be edited. The day is taken on the calendar of whoever fills in the form. A retired Category is closed every day.
+The period of the Coptic year a Category belongs to, such as Kiahk to Nativity for Christmas Carols, or Passion Week, both ends included; most Categories have none and are open all year. The app works out its dates each year. Members see the Category's search filter during its Season. It may be chosen from 4 weeks before, so Events can be set up in time, until the Season ends; the rest of the year it is closed: it can't be given to a new Event or Series, changed to, or chosen by a draft being first published. Its Events still show and can still be edited. The day is taken on the calendar of whoever fills in the form. A retired Category is closed every day.
 _Avoid_: window, availability period
 
 **Happened**:
@@ -67,6 +67,28 @@ _Avoid_: bookmark, interested, going
 **Audience**:
 Everyone who hears about an Event: its Attendees, those who saved it, and the followers of its Series. They get its reminder, and hear when it is changed, cancelled or back on. Each user is in it once, however many ways they joined.
 _Avoid_: attendees (when meaning everyone notified), subscribers
+
+## Services
+
+**Service**:
+A time a Church meets to pray, such as its Divine Liturgy, shown on its page. It has a name picked from a list in code (`domains/services/names.ts`), or one the admin types; a start, perhaps an end; and perhaps a language and a note, such as "Kids", which tell apart several of the same service on one day. Nobody registers for one, saves one or is notified about one: what needs that is an Event. Only a Church admin changes a Church's Services. Their days and times are the Church's own, in its timezone.
+_Avoid_: mass, service time, session (which is a Series' Event)
+
+**Weekly service**:
+A Service held on the same day every week. It can be cancelled for one date, which its page then says ("Not on Sun 3 Jan"). None is held in Passion Week.
+_Avoid_: recurring event, regular service
+
+**Feast service**:
+A Service held every year at a feast, such as the Nativity Liturgy. Only its name and time are saved: the Coptic calendar gives its dates, so it comes back each year by itself. One year's date can be cancelled. Members see each date from 4 weeks before until it is over. Listed with Dated services as "special" in the app.
+_Avoid_: annual event, holiday
+
+**Dated service**:
+A Service held once, on one date, such as a bishop's visit. Members see it from 4 weeks before until it is over. A feast held on another day than the calendar's is one of these.
+_Avoid_: one-off, special event
+
+**Passion Week**:
+Lazarus Saturday to Easter Sunday, both included. A Church sets up its schedule once, in one form, by the day of the week it is on ("Good Friday"), and it comes back each year on that year's dates. It is shown in a tab of its own from 4 weeks before, with any Feast or Dated service that falls in it. It takes the place of the Weekly services, even at a Church that hasn't added its times. The Passion Week Category is for Events around it, such as palm weaving.
+_Avoid_: Holy Week, Holy Pascha (in the app's own words)
 
 ## Access
 

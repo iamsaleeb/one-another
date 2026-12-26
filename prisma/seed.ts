@@ -2,6 +2,7 @@ import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { seedAccess } from "./seed-access";
+import { PASSION_WEEK_DAYS } from "../domains/services/names";
 import { grantRow } from "../domains/roles/lib/roles";
 
 const connectionString = process.env.DATABASE_URL;
@@ -54,7 +55,7 @@ async function main() {
   await prisma.series.deleteMany();
   await prisma.organiser.deleteMany();
   await prisma.platformRoleAssignment.deleteMany();
-  await prisma.serviceTime.deleteMany();
+  // Church services cascade with their Church.
   await prisma.user.deleteMany();
   await prisma.church.deleteMany();
   await prisma.address.deleteMany();
@@ -78,16 +79,85 @@ async function main() {
       description:
         "St. Mary & St. Athanasius Coptic Orthodox Church has served the Coptic community in Houston since 1972. Rooted in the ancient Alexandrian tradition, we offer regular Divine Liturgies, Agpeya prayers, Midnight Praise (Tasbeha), and a vibrant youth ministry. Our congregation of over 800 families strives to preserve and live the rich spiritual heritage of the Coptic Church.",
       founded: "1972",
-      serviceTimes: {
+      timezone: "America/Chicago",
+      weeklyServices: {
         create: [
-          { day: "SUNDAY", time: "7:00 AM – 9:30 AM", type: "MORNING" },
-          { day: "SUNDAY", time: "9:30 AM – 12:00 PM", type: "MORNING" },
-          { day: "FRIDAY", time: "10:00 PM – 2:00 AM", type: "OTHER" },
-          { day: "WEDNESDAY", time: "7:30 PM – 9:00 PM", type: "MIDWEEK" },
-          { day: "SATURDAY", time: "6:00 PM – 7:30 PM", type: "EVENING" },
+          {
+            day: "SUNDAY",
+            name: "DIVINE_LITURGY",
+            language: "ARABIC",
+            startTime: "08:00",
+            endTime: "11:00",
+          },
+          {
+            day: "SUNDAY",
+            name: "DIVINE_LITURGY",
+            language: "ENGLISH",
+            startTime: "08:00",
+            endTime: "11:00",
+          },
+          {
+            day: "SUNDAY",
+            name: "DIVINE_LITURGY",
+            language: "ENGLISH",
+            note: "Kids",
+            startTime: "09:00",
+            endTime: "10:30",
+          },
+          {
+            day: "FRIDAY",
+            name: "MIDNIGHT_PRAISES",
+            startTime: "22:00",
+            endTime: "02:00",
+          },
+          {
+            day: "WEDNESDAY",
+            name: "OTHER",
+            customName: "Bible Study",
+            startTime: "19:30",
+            endTime: "21:00",
+          },
+          {
+            day: "SATURDAY",
+            name: "VESPERS",
+            startTime: "18:00",
+            endTime: "19:30",
+          },
         ],
       },
     },
+  });
+
+  // Its Nativity Liturgy and Passion Week, to see them in season.
+  const passionTimes: Record<string, [string, string]> = {
+    PALM_VESPERS: ["18:00", "20:00"],
+    GENERAL_FUNERAL: ["12:00", "13:00"],
+    MORNING_PASCHA: ["09:00", "12:00"],
+    EVENING_PASCHA: ["18:00", "21:00"],
+    LAKKAN: ["11:00", "12:00"],
+    GOOD_FRIDAY_PRAYERS: ["08:00", "18:00"],
+    APOCALYPSE_NIGHT: ["23:00", "04:00"],
+    RESURRECTION_LITURGY: ["19:00", "00:00"],
+    DIVINE_LITURGY: ["08:00", "11:00"],
+  };
+  await prisma.feastService.create({
+    data: {
+      churchId: stMary.id,
+      name: "NATIVITY",
+      startTime: "19:00",
+      endTime: "00:00",
+    },
+  });
+  await prisma.passionWeekService.createMany({
+    data: PASSION_WEEK_DAYS.flatMap(({ day, services }) =>
+      services.map((name) => ({
+        churchId: stMary.id,
+        day,
+        name,
+        startTime: passionTimes[name][0],
+        endTime: passionTimes[name][1],
+      }))
+    ),
   });
 
   const stGeorge = await prisma.church.create({
@@ -107,13 +177,40 @@ async function main() {
       description:
         "St. George & St. Rueiss Coptic Orthodox Church has been a cornerstone of the Coptic community in Dallas since 1985. We are guided by the theology of the School of Alexandria and the martyrdom witness of our patron saints. Our church offers comprehensive pastoral care, a servants formation program, and a strong deaconate.",
       founded: "1985",
-      serviceTimes: {
+      timezone: "America/Chicago",
+      weeklyServices: {
         create: [
-          { day: "SUNDAY", time: "8:00 AM – 11:00 AM", type: "MORNING" },
-          { day: "SATURDAY", time: "7:00 PM – 9:00 PM", type: "EVENING" },
-          { day: "SUNDAY", time: "6:00 PM – 7:30 PM", type: "EVENING" },
-          { day: "WEDNESDAY", time: "7:00 PM – 8:30 PM", type: "MIDWEEK" },
-          { day: "FRIDAY", time: "9:30 PM – 1:00 AM", type: "OTHER" },
+          {
+            day: "SUNDAY",
+            name: "DIVINE_LITURGY",
+            startTime: "08:00",
+            endTime: "11:00",
+          },
+          {
+            day: "SATURDAY",
+            name: "VESPERS",
+            startTime: "19:00",
+            endTime: "21:00",
+          },
+          {
+            day: "SUNDAY",
+            name: "VESPERS",
+            startTime: "18:00",
+            endTime: "19:30",
+          },
+          {
+            day: "WEDNESDAY",
+            name: "OTHER",
+            customName: "Bible Study",
+            startTime: "19:00",
+            endTime: "20:30",
+          },
+          {
+            day: "FRIDAY",
+            name: "MIDNIGHT_PRAISES",
+            startTime: "21:30",
+            endTime: "01:00",
+          },
         ],
       },
     },
@@ -136,12 +233,35 @@ async function main() {
       description:
         "St. Mark Coptic Orthodox Church in Austin was established in 1998 to serve the growing Coptic population in central Texas. Named after the founder of the Coptic Church, we carry forward his evangelistic spirit. We are a close-knit congregation with a passionate youth group and an active deaconate.",
       founded: "1998",
-      serviceTimes: {
+      timezone: "America/Chicago",
+      weeklyServices: {
         create: [
-          { day: "SUNDAY", time: "9:00 AM – 12:00 PM", type: "MORNING" },
-          { day: "FRIDAY", time: "10:30 PM – 1:30 AM", type: "OTHER" },
-          { day: "THURSDAY", time: "7:00 PM – 8:30 PM", type: "YOUTH" },
-          { day: "TUESDAY", time: "7:00 PM – 8:30 PM", type: "MIDWEEK" },
+          {
+            day: "SUNDAY",
+            name: "DIVINE_LITURGY",
+            startTime: "09:00",
+            endTime: "12:00",
+          },
+          {
+            day: "FRIDAY",
+            name: "MIDNIGHT_PRAISES",
+            startTime: "22:30",
+            endTime: "01:30",
+          },
+          {
+            day: "THURSDAY",
+            name: "OTHER",
+            customName: "Youth Meeting",
+            startTime: "19:00",
+            endTime: "20:30",
+          },
+          {
+            day: "TUESDAY",
+            name: "OTHER",
+            customName: "Bible Study",
+            startTime: "19:00",
+            endTime: "20:30",
+          },
         ],
       },
     },
@@ -164,11 +284,28 @@ async function main() {
       description:
         "Archangel Michael & St. Peter Coptic Orthodox Church has grown steadily in San Antonio since its founding in 2005. We honor the Archangel Michael, protector of the Church, and St. Peter the Seal of the Martyrs. Our community is young and energetic, with a focus on family ministry and welcoming those new to the Coptic faith.",
       founded: "2005",
-      serviceTimes: {
+      timezone: "America/Chicago",
+      weeklyServices: {
         create: [
-          { day: "SUNDAY", time: "9:30 AM – 12:30 PM", type: "MORNING" },
-          { day: "SATURDAY", time: "6:30 PM – 8:00 PM", type: "EVENING" },
-          { day: "WEDNESDAY", time: "7:00 PM – 8:30 PM", type: "MIDWEEK" },
+          {
+            day: "SUNDAY",
+            name: "DIVINE_LITURGY",
+            startTime: "09:30",
+            endTime: "12:30",
+          },
+          {
+            day: "SATURDAY",
+            name: "VESPERS",
+            startTime: "18:30",
+            endTime: "20:00",
+          },
+          {
+            day: "WEDNESDAY",
+            name: "OTHER",
+            customName: "Bible Study",
+            startTime: "19:00",
+            endTime: "20:30",
+          },
         ],
       },
     },
@@ -191,12 +328,34 @@ async function main() {
       description:
         "St. Pishoy & St. Bishoy Coptic Orthodox Church was established in 2010 to serve the rapidly growing Coptic community in The Woodlands and surrounding suburbs north of Houston. We draw inspiration from the monastic witness of our patron saints, Abba Pishoy and Abba Bishoy of Wadi El Natrun. We offer a rich liturgical life, a Coptic language program, and a growing Desert Fathers reading community.",
       founded: "2010",
-      serviceTimes: {
+      timezone: "America/Chicago",
+      weeklyServices: {
         create: [
-          { day: "SUNDAY", time: "8:30 AM – 11:30 AM", type: "MORNING" },
-          { day: "FRIDAY", time: "9:00 PM – 12:00 AM", type: "OTHER" },
-          { day: "SATURDAY", time: "5:00 PM – 6:30 PM", type: "EVENING" },
-          { day: "MONDAY", time: "7:00 PM – 8:30 PM", type: "MIDWEEK" },
+          {
+            day: "SUNDAY",
+            name: "DIVINE_LITURGY",
+            startTime: "08:30",
+            endTime: "11:30",
+          },
+          {
+            day: "FRIDAY",
+            name: "MIDNIGHT_PRAISES",
+            startTime: "21:00",
+            endTime: "00:00",
+          },
+          {
+            day: "SATURDAY",
+            name: "VESPERS",
+            startTime: "17:00",
+            endTime: "18:30",
+          },
+          {
+            day: "MONDAY",
+            name: "OTHER",
+            customName: "Bible Study",
+            startTime: "19:00",
+            endTime: "20:30",
+          },
         ],
       },
     },
@@ -219,12 +378,34 @@ async function main() {
       description:
         "St. Anthony & St. Paul Coptic Orthodox Church was founded in 2015 in Fort Worth, bringing the Coptic Orthodox faith to the western DFW metroplex. Named after the two great fathers of Christian monasticism, we aspire to a contemplative and rooted parish life. Our congregation includes many young families drawn by our strong Sunday School program and welcoming pastoral care.",
       founded: "2015",
-      serviceTimes: {
+      timezone: "America/Chicago",
+      weeklyServices: {
         create: [
-          { day: "SUNDAY", time: "9:00 AM – 12:00 PM", type: "MORNING" },
-          { day: "SUNDAY", time: "6:00 PM – 7:30 PM", type: "EVENING" },
-          { day: "THURSDAY", time: "7:00 PM – 9:00 PM", type: "YOUTH" },
-          { day: "SATURDAY", time: "6:00 PM – 7:30 PM", type: "EVENING" },
+          {
+            day: "SUNDAY",
+            name: "DIVINE_LITURGY",
+            startTime: "09:00",
+            endTime: "12:00",
+          },
+          {
+            day: "SUNDAY",
+            name: "VESPERS",
+            startTime: "18:00",
+            endTime: "19:30",
+          },
+          {
+            day: "THURSDAY",
+            name: "OTHER",
+            customName: "Youth Meeting",
+            startTime: "19:00",
+            endTime: "21:00",
+          },
+          {
+            day: "SATURDAY",
+            name: "VESPERS",
+            startTime: "18:00",
+            endTime: "19:30",
+          },
         ],
       },
     },

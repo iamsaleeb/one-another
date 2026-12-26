@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Trash2, CircleAlert } from "lucide-react";
@@ -81,7 +82,12 @@ export function ChurchTeamCard({ church }: ChurchTeamCardProps) {
 
   return (
     <Card size="padded">
-      <h2 className="text-base font-semibold">{church.name}</h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-base font-semibold">{church.name}</h2>
+        <Button asChild variant="outline" size="sm">
+          <Link href={`/churches/${church.id}/services`}>Services</Link>
+        </Button>
+      </div>
 
       {/* Team list */}
       <div className="flex flex-col gap-2">

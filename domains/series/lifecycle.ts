@@ -17,7 +17,7 @@ import {
 import { seriesDeleted, type LifecycleError } from "@/domains/events/lifecycle";
 import { grantCreator } from "@/domains/roles/access";
 import { categoryChoiceError } from "@/domains/events/categories";
-import { monthDayIn } from "@/domains/events/categories/season";
+import { todayIn } from "@/domains/events/categories/season";
 import {
   belongsToChurch,
   NOT_THIS_CHURCH,
@@ -120,7 +120,7 @@ export async function createSeries(
   // A Category must be open to be chosen (see Season in GLOSSARY.md).
   const closed = categoryChoiceError(
     { category: input.category },
-    monthDayIn(new Date(), input.timezone)
+    todayIn(new Date(), input.timezone)
   );
   if (closed) return closed;
 
@@ -181,7 +181,7 @@ export async function saveSeries(
     // Keeping its Category is always allowed; changing to one needs it open.
     const closed = categoryChoiceError(
       { category: input.category, previous: existing.category },
-      monthDayIn(new Date(), input.timezone)
+      todayIn(new Date(), input.timezone)
     );
     if (closed) return closed;
 

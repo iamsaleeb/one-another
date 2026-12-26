@@ -19,6 +19,8 @@ import {
 } from "@/domains/access-requests";
 import { ChurchTabs } from "./_components/church-tabs";
 import { FollowButton } from "@/domains/churches/components/follow-button";
+import { getChurchServices } from "@/domains/services/actions/data";
+import { churchNow, scheduleView } from "@/domains/services/schedule";
 import { formatFullAddress, formatLocality } from "@/lib/address";
 
 interface Props {
@@ -40,12 +42,13 @@ export default async function ChurchDetailPage({ params }: Props) {
     getSessionUserId(),
   ]);
 
-  const [church, myFollow] = await Promise.all([
+  const [church, schedule, myFollow] = await Promise.all([
     getChurchById(id),
+    getChurchServices(id),
     userId ? getMyChurchFollow(id, userId) : Promise.resolve(null),
   ]);
 
-  if (!church) notFound();
+  if (!church || !schedule) notFound();
 
   const isFollowing = myFollow !== null;
   const fullAddress = church.address ? formatFullAddress(church.address) : null;
@@ -137,6 +140,11 @@ export default async function ChurchDetailPage({ params }: Props) {
 
       <ChurchTabs
         church={church}
+        services={scheduleView(
+          schedule.services,
+          churchNow(new Date(), schedule.timezone)
+        )}
+        canManageServices={ability.can("update", churchSubject({ id }))}
         canCreateOrganiser={canCreateOrganiser}
         canCreateEvent={canCreateEvent}
         isFollowing={isFollowing}

@@ -8,6 +8,7 @@ export const TONES = {
   pink: "tone-pink",
   orange: "tone-orange",
   gold: "tone-gold",
+  teal: "tone-teal",
 } as const;
 
 export type Tone = keyof typeof TONES;

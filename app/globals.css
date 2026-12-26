@@ -131,6 +131,10 @@
   --tone-foreground: var(--color-yellow-800);
   --tone: var(--color-yellow-100);
 }
+@utility tone-teal {
+  --tone-foreground: var(--color-teal-700);
+  --tone: var(--color-teal-100);
+}
 
 @utility pt-safe {
   padding-top: env(safe-area-inset-top, 0px);

@@ -7,7 +7,7 @@ A church event discovery and management platform. Browse events from local churc
 - **Event discovery** — Browse, search, and filter upcoming church events by type, date, and category
 - **Event management** — Create, edit, and cancel events with optional registration, capacity limits, and custom attendee fields
 - **Series** — Group recurring events into series with configurable cadences (weekly, biweekly, monthly)
-- **Churches** — Browse church profiles, view service times, and follow churches
+- **Churches** — Browse church profiles, view weekly, special and Passion Week services, and follow churches
 - **Organisers** — groups inside a Church (such as its Youth) that host Events and Series; a small Church hosts everything itself (see `docs/adr/0003`)
 - **Roles** — Grants on a Church, Organiser, Series or Event, cascading down the hierarchy, plus platform admins; checked through one CASL Ability (see `GLOSSARY.md` and `docs/adr/0001`)
 - **Authentication** — Passwordless sign-in with a 8-digit code emailed through [Resend](https://resend.com), on [Auth.js v5](https://authjs.dev). The account is made on the first successful sign-in

@@ -102,7 +102,13 @@ test("someone who signs out can sign in again", async ({
   await signIn(page, first);
   await expect(page).toHaveURL("/");
   await page.getByRole("link", { name: "Profile" }).click();
+  const signOut = page.waitForResponse((r) => r.request().method() === "POST");
   await page.getByRole("button", { name: "Sign out" }).click();
+  // Only cleared: were it renewed too, the order would decide which one counts.
+  const cookies = await (await signOut).headerValues("set-cookie");
+  expect(cookies.filter((c) => c.includes("session-token="))).toEqual([
+    expect.stringContaining("session-token=;"),
+  ]);
   await expect(page).toHaveURL("/login");
   // Nothing of the last person is left on a phone someone else may use.
   await expect(page.getByRole("textbox", { name: "Email" })).toHaveValue("");

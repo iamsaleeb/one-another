@@ -4,13 +4,16 @@ import { auth } from "@/auth";
 // It can be a proxy, but its types only allow for that when exported as one.
 const authProxy = auth as unknown as NextProxy;
 
-// `auth` renews the session cookie on every request. A preload mustn't: one that
-// finishes after its reader signs out would sign them back in.
+// `auth` renews the session cookie on every request, but only opening a page
+// should. A preload that finishes after its reader signs out would sign them back
+// in, and an action, such as signing out, sets the cookie itself.
 export const proxy: NextProxy = async (request, event) => {
   const response = await authProxy(request, event);
-  // Only here because next.config.ts sets `skipProxyUrlNormalize`.
-  if (request.headers.has("next-router-prefetch"))
-    response?.headers.delete("set-cookie");
+  const opensPage =
+    request.method === "GET" &&
+    // Only here because next.config.ts sets `skipProxyUrlNormalize`.
+    !request.headers.has("next-router-prefetch");
+  if (!opensPage) response?.headers.delete("set-cookie");
   return response;
 };
 

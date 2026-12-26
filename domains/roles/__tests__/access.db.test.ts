@@ -498,10 +498,22 @@ describe("removeGrant", () => {
   });
 
   it("does not remove a Church admin", async () => {
-    expect(await removeGrant(C1, "admin", admin())).toEqual({
+    await grant(C1, "u1", "CHURCH_ADMIN", admin());
+    expect(await removeGrant(C1, "u1", admin())).toEqual({
       error: "Cannot remove a church admin.",
     });
-    expect(await churchRole("admin")).toBe("CHURCH_ADMIN");
+    expect(await churchRole("u1")).toBe("CHURCH_ADMIN");
+  });
+
+  it("does not let someone remove themselves", async () => {
+    await grant(E1, "u1", "EVENT_MANAGER", admin());
+    const { ability } = as("u1", {
+      event: [{ eventId: "e1", role: "EVENT_MANAGER" }],
+    });
+    expect(await removeGrant(E1, "u1", { ability, userId: "u1" })).toEqual({
+      error: "You can't remove yourself.",
+    });
+    expect(await eventRole("u1")).toBe("EVENT_MANAGER");
   });
 
   it("refuses someone who may not manage the resource's Helpers", async () => {

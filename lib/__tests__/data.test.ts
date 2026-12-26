@@ -80,7 +80,6 @@ const sampleChurch = {
     state: "NSW",
     postcode: "2161",
   },
-  serviceTimes: [],
   events: [],
 };
 
@@ -193,7 +192,6 @@ describe("getChurchById", () => {
       where: { id: "ch-1" },
       include: {
         address: true,
-        serviceTimes: true,
         events: {
           where: { endDatetime: { gt: expect.any(Date) }, isDraft: false },
           orderBy: { datetime: "asc" },

@@ -1,92 +1,90 @@
-import { ChevronDown, Clock } from "lucide-react";
+import Link from "next/link";
+import { CalendarClock, Clock } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
-import { ListCard } from "@/components/list-card";
 import { SectionHeading } from "@/components/section-heading";
 import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemGroup,
-  ItemTitle,
-} from "@/components/ui/item";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
-import {
-  groupByDay,
-  SERVICE_TYPE_LABELS,
-} from "@/domains/churches/lib/service-times";
-import type { getChurchById } from "@/domains/churches/actions/data";
-
-type ChurchWithDetails = NonNullable<Awaited<ReturnType<typeof getChurchById>>>;
-type ServiceTime = ChurchWithDetails["serviceTimes"][number];
+  ServiceDays,
+  ServiceList,
+} from "@/domains/services/components/service-days";
+import type { ScheduleView } from "@/domains/services/schedule";
 
 interface ServicesTabProps {
-  church: ChurchWithDetails;
+  churchId: string;
+  view: ScheduleView;
+  canManage: boolean;
+  onOpenPassionWeek: () => void;
 }
 
-const SHOW_PER_DAY = 2;
-
-function ServiceRow({ service }: { service: ServiceTime }) {
-  return (
-    <Item size="sm" role="listitem">
-      <ItemContent>
-        <ItemTitle>{SERVICE_TYPE_LABELS[service.type]}</ItemTitle>
-      </ItemContent>
-      <ItemActions className="text-primary font-semibold">
-        {service.time}
-      </ItemActions>
-    </Item>
-  );
-}
-
-export function ServicesTab({ church }: ServicesTabProps) {
-  const days = groupByDay(church.serviceTimes);
-  const hasMore = days.some(({ services }) => services.length > SHOW_PER_DAY);
+export function ServicesTab({
+  churchId,
+  view,
+  canManage,
+  onOpenPassionWeek,
+}: ServicesTabProps) {
+  const { comingUp, weekly, pause, passionWeek } = view;
 
   return (
-    <Collapsible className="flex flex-col gap-5">
-      <SectionHeading>Service Schedule</SectionHeading>
-
-      {days.length === 0 && (
-        <EmptyState
-          icon={<Clock />}
-          title="No service times yet"
-          description="Contact the church to find out when it meets."
-        />
+    <div className="flex flex-col gap-5">
+      {canManage && (
+        <Button asChild variant="outline">
+          <Link href={`/churches/${churchId}/services`}>Manage services</Link>
+        </Button>
       )}
 
-      {days.map(({ day, label, services }) => (
-        <ListCard key={day} title={label}>
-          {services.slice(0, SHOW_PER_DAY).map((service) => (
-            <ServiceRow key={service.id} service={service} />
-          ))}
-          {services.length > SHOW_PER_DAY && (
-            <CollapsibleContent role="listitem">
-              <ItemGroup spacing="divided">
-                {services.slice(SHOW_PER_DAY).map((service) => (
-                  <ServiceRow key={service.id} service={service} />
-                ))}
-              </ItemGroup>
-            </CollapsibleContent>
+      {comingUp.length > 0 && (
+        <>
+          <SectionHeading>Coming up</SectionHeading>
+          <ServiceList groups={comingUp} />
+        </>
+      )}
+
+      {pause.state === "now" ? (
+        // The weekly times would be wrong this week, so they aren't shown.
+        passionWeek ? (
+          <EmptyState
+            icon={<CalendarClock />}
+            title="It's Passion Week"
+            description="Weekly services are paused."
+            action={
+              <Button onClick={onOpenPassionWeek}>
+                See Passion Week times
+              </Button>
+            }
+          />
+        ) : (
+          <EmptyState
+            icon={<CalendarClock />}
+            title="Passion Week times haven't been added yet"
+            description="Contact the church to find out when it meets."
+          />
+        )
+      ) : (
+        <>
+          {weekly.length > 0 && (
+            <>
+              <SectionHeading>Every week</SectionHeading>
+              {pause.state === "upcoming" && (
+                <Alert>
+                  <CalendarClock />
+                  <AlertDescription>
+                    Weekly services pause {pause.label}
+                  </AlertDescription>
+                </Alert>
+              )}
+              <ServiceDays days={weekly} />
+            </>
           )}
-        </ListCard>
-      ))}
-
-      {hasMore && (
-        <CollapsibleTrigger asChild>
-          <Button variant="link" className="group self-start px-0">
-            <span className="group-data-[state=open]:hidden">See more</span>
-            <span className="hidden group-data-[state=open]:inline">
-              See less
-            </span>
-            <ChevronDown className="transition-transform group-data-[state=open]:rotate-180" />
-          </Button>
-        </CollapsibleTrigger>
+          {weekly.length === 0 && comingUp.length === 0 && (
+            <EmptyState
+              icon={<Clock />}
+              title="No service times yet"
+              description="Contact the church to find out when it meets."
+            />
+          )}
+        </>
       )}
-    </Collapsible>
+    </div>
   );
 }

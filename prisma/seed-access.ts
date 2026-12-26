@@ -153,9 +153,15 @@ export async function seedAccess(prisma: PrismaClient) {
       description:
         "A young mission church in north Austin, meeting since 2024 while it gathers its first families. A priest is due to be assigned this year.",
       founded: "2024",
-      serviceTimes: {
+      timezone: "America/Chicago",
+      weeklyServices: {
         create: [
-          { day: "SUNDAY", time: "8:00 AM – 11:00 AM", type: "MORNING" },
+          {
+            day: "SUNDAY",
+            name: "DIVINE_LITURGY",
+            startTime: "08:00",
+            endTime: "11:00",
+          },
         ],
       },
     },

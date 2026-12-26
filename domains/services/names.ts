@@ -5,7 +5,7 @@ import {
   nextDay,
   weekdayOf,
   type CalendarDay,
-} from "@/lib/coptic-calendar";
+} from "../../lib/coptic-calendar"; // relative, for prisma/seed.ts
 
 // The names of the services Coptic churches hold, so nobody types them. A
 // service stores only its name's id; never change or remove one in use.

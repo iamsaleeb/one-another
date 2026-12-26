@@ -84,6 +84,37 @@ describe("WeeklyServiceForm", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it("says when it ends the next day, and refuses an end before the start", async () => {
+    render(<WeeklyServiceForm churchId="c1" />);
+    const nextDay = () => screen.queryByText("Ends the next day.");
+    type("Start", "22:00");
+    type("End (optional)", "23:00");
+    expect(nextDay()).not.toBeInTheDocument();
+    type("End (optional)", "02:00");
+    expect(nextDay()).toBeVisible();
+
+    type("Start", "08:00");
+    type("End (optional)", "07:00");
+    expect(nextDay()).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Add service" }));
+    expect(
+      await screen.findByText("End must be after the start")
+    ).toBeVisible();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("can't be changed while it saves", async () => {
+    let finish = (_: object) => {};
+    create.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    render(<WeeklyServiceForm churchId="c1" />);
+    type("Start", "08:00");
+    await userEvent.click(screen.getByRole("button", { name: "Add service" }));
+    await waitFor(() => expect(screen.getByLabelText("Start")).toBeDisabled());
+    expect(screen.getByRole("combobox", { name: "Day" })).toBeDisabled();
+    finish({ error: "That service is already listed." });
+    await waitFor(() => expect(screen.getByLabelText("Start")).toBeEnabled());
+  });
+
   it("edits a saved service", async () => {
     render(
       <WeeklyServiceForm

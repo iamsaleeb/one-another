@@ -121,13 +121,30 @@ export function formatServiceTime(start: string, end: string | null): string {
   return `${from.clock}${sameHalf ? "" : ` ${from.period}`} – ${to.clock} ${to.period}`;
 }
 
+// Only a start and an end are saved, so an end at or before the start is on the
+// next day.
+export function endsNextDay(start: string, end: string): boolean {
+  return end <= start;
+}
+
+const LONGEST_OVERNIGHT = 12 * 60;
+
+// Whether a service could be held from one time to the other. Past midnight,
+// longer than 12 hours is a mistake, such as 8 am to 7 am.
+export function canRun(start: string, end: string): boolean {
+  if (!endsNextDay(start, end)) return true;
+  const minutes = (time: string) =>
+    Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+  return minutes(end) + 24 * 60 - minutes(start) <= LONGEST_OVERNIGHT;
+}
+
 export function isOver(
   service: Pick<DatedRow, "date" | "startTime" | "endTime">,
   now: ChurchNow
 ): boolean {
   const { date, startTime, endTime } = service;
   if (!endTime) return now.day > date;
-  const endsOn = endTime <= startTime ? addDays(date, 1) : date;
+  const endsOn = endsNextDay(startTime, endTime) ? addDays(date, 1) : date;
   return `${now.day} ${now.time}` >= `${endsOn} ${endTime}`;
 }
 

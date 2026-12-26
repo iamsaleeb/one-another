@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { LIMITS, text } from "@/lib/validations/limits";
 import { idSchema } from "@/lib/validations/id";
-import { DAY_LABELS } from "../schedule";
+import { canRun, DAY_LABELS } from "../schedule";
 import {
   FEAST_NAMES,
   isFeast,
@@ -15,20 +15,14 @@ import {
 } from "../names";
 import type { DayOfWeek, PassionWeekDay } from "@prisma/client";
 
-const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+// HH:MM.
+const timeSchema = z.iso.time({ precision: -1 });
+const isTime = (time: string) => timeSchema.safeParse(time).success;
 
 const NO_DATE = "Enter a date";
 
 // A calendar day that exists, YYYY-MM-DD.
-export const daySchema = z.string().refine(
-  (day) => {
-    if (!/^\d{4}-\d\d-\d\d$/.test(day)) return false;
-    const date = new Date(`${day}T00:00:00Z`);
-    // 30 February reads as a day in March.
-    return !isNaN(date.getTime()) && date.toISOString().startsWith(day);
-  },
-  { error: NO_DATE }
-);
+export const daySchema = z.iso.date({ error: NO_DATE });
 
 // More than any Church holds in a week.
 const PASSION_WEEK_SERVICES = 200;
@@ -63,11 +57,14 @@ function checkFields(
   if (service.name === OTHER && !service.customName)
     issue("customName", "Name is required");
   if (!service.startTime) issue("startTime", "Start time is required");
-  else if (!TIME.test(service.startTime)) issue("startTime", "Enter a time");
+  else if (!isTime(service.startTime)) issue("startTime", "Enter a time");
   if (service.endTime) {
-    if (!TIME.test(service.endTime)) issue("endTime", "Enter a time");
-    else if (service.endTime === service.startTime)
-      issue("endTime", "End must differ from the start");
+    if (!isTime(service.endTime)) issue("endTime", "Enter a time");
+    else if (
+      isTime(service.startTime) &&
+      !canRun(service.startTime, service.endTime)
+    )
+      issue("endTime", "End must be after the start");
   }
 }
 

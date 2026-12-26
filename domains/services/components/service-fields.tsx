@@ -3,7 +3,12 @@
 import { useId } from "react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -15,6 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { LANGUAGES, NOTE_SUGGESTIONS, OTHER, type LanguageId } from "../names";
+import { canRun, endsNextDay } from "../schedule";
 
 // The fields every service form shares. `prefix` is where the service sits in
 // the form: "" on its own, "services.3." for one of a list.
@@ -205,10 +211,20 @@ function NoteField({ name }: { name: string }) {
 }
 
 export function ServiceTimeFields({ prefix }: FieldsProps) {
+  const { control } = useFormContext();
+  const [start, end] = useWatch({
+    control,
+    name: [`${prefix}startTime`, `${prefix}endTime`],
+  });
   return (
-    <div className="grid grid-cols-2 gap-3">
-      <TimeField name={`${prefix}startTime`} label="Start" />
-      <TimeField name={`${prefix}endTime`} label="End (optional)" />
+    <div className="flex flex-col gap-2">
+      <div className="grid grid-cols-2 gap-3">
+        <TimeField name={`${prefix}startTime`} label="Start" />
+        <TimeField name={`${prefix}endTime`} label="End (optional)" />
+      </div>
+      {start && end && endsNextDay(start, end) && canRun(start, end) && (
+        <FieldDescription>Ends the next day.</FieldDescription>
+      )}
     </div>
   );
 }

@@ -48,11 +48,30 @@ describe("a service", () => {
     ]);
   });
 
-  it("may have no end, or one the next day, but not its start", () => {
+  it("may have no end", () => {
     expect(weekly({ endTime: "" }).data?.endTime).toBeNull();
-    expect(weekly({ endTime: "02:00" }).success).toBe(true);
-    expect(issues(weekly({ endTime: "08:00" }))).toEqual([
-      ["endTime", "End must differ from the start"],
+    expect(issues(weekly({ endTime: "24:00" }))).toEqual([
+      ["endTime", "Enter a time"],
+    ]);
+  });
+
+  it.each([
+    ["23:00", "04:00"], // Apocalypse Night
+    ["19:00", "00:00"],
+    ["18:00", "06:00"],
+    ["06:00", "20:00"],
+  ])("may run from %s to %s, past midnight included", (startTime, endTime) => {
+    expect(weekly({ startTime, endTime }).success).toBe(true);
+  });
+
+  it.each([
+    ["08:00", "07:00"],
+    ["08:00", "08:00"],
+    ["10:00", "01:00"], // meant 1 pm
+    ["18:00", "07:00"], // meant 7 pm
+  ])("may not run from %s to %s", (startTime, endTime) => {
+    expect(issues(weekly({ startTime, endTime }))).toEqual([
+      ["endTime", "End must be after the start"],
     ]);
   });
 

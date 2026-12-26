@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.21.0](https://github.com/iamsaleeb/one-another/compare/one-another-v0.20.0...one-another-v0.21.0) (2026-12-26)
+
+
+### Features
+
+* **design:** modern look with one teal theme and shared components ([#200](https://github.com/iamsaleeb/one-another/issues/200)) ([b4a458b](https://github.com/iamsaleeb/one-another/commit/b4a458b69e5515dcb198cb729594ffcac56d8e19))
+* **manage:** list your Churches and open each one's page ([#209](https://github.com/iamsaleeb/one-another/issues/209)) ([0f022e8](https://github.com/iamsaleeb/one-another/commit/0f022e8abf70d9312449eeaae87ef8ad6a9f8f68))
+* **notifications:** deliver through Vercel Queues within seconds ([#197](https://github.com/iamsaleeb/one-another/issues/197)) ([40c7d9d](https://github.com/iamsaleeb/one-another/commit/40c7d9d97e74cbdb98e49da00ad3936467077026))
+* **notifications:** nine new types, batching and better copy ([#199](https://github.com/iamsaleeb/one-another/issues/199)) ([783fd41](https://github.com/iamsaleeb/one-another/commit/783fd4180e79c427e056dc48a1294e60bf5bc379))
+* **onboarding:** glide between login and onboarding steps ([#203](https://github.com/iamsaleeb/one-another/issues/203)) ([b12c6dd](https://github.com/iamsaleeb/one-another/commit/b12c6dd66e2497b3bebaa3c6b2be1c84af7d98e6))
+* **services:** show each Church's weekly, special and Passion Week services ([#207](https://github.com/iamsaleeb/one-another/issues/207)) ([3588268](https://github.com/iamsaleeb/one-another/commit/3588268ebe72b886b2f1eb78343048266c2e6218))
+
+
+### Bug Fixes
+
+* **auth:** keep people signed out after they sign out ([#208](https://github.com/iamsaleeb/one-another/issues/208)) ([0db2d67](https://github.com/iamsaleeb/one-another/commit/0db2d67407161c033dfd705d14da033463913a52))
+* **auth:** one sign-in per code, however Verify is tapped ([#198](https://github.com/iamsaleeb/one-another/issues/198)) ([89ef7b3](https://github.com/iamsaleeb/one-another/commit/89ef7b3d9dda0ef27b2bcc7f12e1fa24ab7d307f))
+* **events:** keep public pages cached while drafts are saved ([#180](https://github.com/iamsaleeb/one-another/issues/180)) ([8fb3731](https://github.com/iamsaleeb/one-another/commit/8fb3731889152bce0e301b1f7d82e9167c26141c))
+* **security:** close upload deletion, code guessing and deploy token holes ([#206](https://github.com/iamsaleeb/one-another/issues/206)) ([b0c3a17](https://github.com/iamsaleeb/one-another/commit/b0c3a17a67d259fae2dc824b149d2077818e436b))
+
 ## [0.20.0](https://github.com/iamsaleeb/one-another/compare/one-another-v0.19.0...one-another-v0.20.0) (2026-12-21)
 
 

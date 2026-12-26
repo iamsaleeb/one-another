@@ -2,6 +2,7 @@
 
 import {
   cancelAccessRequest,
+  removeGrant,
   requestAccess,
   revokeAccess,
   reviewAccessRequest,
@@ -11,6 +12,7 @@ import {
   ReviewRequestSchema,
   CancelRequestSchema,
   RevokeAccessSchema,
+  RemovePersonSchema,
 } from "../validations/requests";
 import type { AccessRequestActionState } from "../lib/types";
 
@@ -52,4 +54,14 @@ export async function revokeAccessAction(
   if (!parsed.success) return { error: "Invalid input." };
 
   return revokeAccess(parsed.data.requestId);
+}
+
+export async function removePersonAction(
+  input: unknown
+): Promise<AccessRequestActionState> {
+  const parsed = RemovePersonSchema.safeParse(input);
+  if (!parsed.success) return { error: "Invalid input." };
+
+  const { resourceType, resourceId, userId } = parsed.data;
+  return removeGrant({ type: resourceType, id: resourceId }, userId);
 }

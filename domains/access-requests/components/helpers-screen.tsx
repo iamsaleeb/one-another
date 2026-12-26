@@ -5,6 +5,8 @@ import {
   getPendingRequestsForResource,
   getResolvedRequestsForResource,
 } from "../actions/data";
+import { getPeople } from "../dal/people";
+import { getSessionUserId } from "@/domains/roles";
 import { RESOURCE_PATHS } from "../lib/constants";
 import { HelpersTabs } from "./helpers-tabs";
 
@@ -14,17 +16,21 @@ interface HelpersScreenProps {
   resourceName: string;
 }
 
-// Everyone who helps, or asked to, with one Church, Organiser, Event or
+// Everyone with a role on, or who asked to help with, one Church, Organiser, Event or
 // Series. Each resource's page checks the user may choose its people first.
 export async function HelpersScreen({
   resourceType,
   resourceId,
   resourceName,
 }: HelpersScreenProps) {
-  const [pendingRequests, resolvedRequests] = await Promise.all([
-    getPendingRequestsForResource(resourceType, resourceId),
-    getResolvedRequestsForResource(resourceType, resourceId),
-  ]);
+  const [userId, people, pendingRequests, resolvedRequests] = await Promise.all(
+    [
+      getSessionUserId(),
+      getPeople({ type: resourceType, id: resourceId }),
+      getPendingRequestsForResource(resourceType, resourceId),
+      getResolvedRequestsForResource(resourceType, resourceId),
+    ]
+  );
 
   const resourceHref = `/${RESOURCE_PATHS[resourceType]}/${resourceId}`;
 
@@ -35,6 +41,10 @@ export async function HelpersScreen({
         description={<TextLink href={resourceHref}>{resourceName}</TextLink>}
       />
       <HelpersTabs
+        resourceType={resourceType}
+        resourceId={resourceId}
+        people={people}
+        userId={userId}
         pendingRequests={pendingRequests}
         resolvedRequests={resolvedRequests}
         basePath={`${resourceHref}/helpers`}

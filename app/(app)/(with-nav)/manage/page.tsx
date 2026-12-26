@@ -69,7 +69,7 @@ export default async function ManagePage() {
                 href={MANAGE_ROUTES.churches}
                 icon={<Church />}
                 title="My Churches"
-                description="The teams of your Churches"
+                description="Churches you run"
                 badge={hub.churches}
               />
             )}

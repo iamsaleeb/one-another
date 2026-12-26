@@ -15,8 +15,10 @@ export function approveFormSchema(resourceType: ResourceType) {
   });
 }
 
+const ResourceTypeSchema = z.enum(["EVENT", "SERIES", "CHURCH", "ORGANISER"]);
+
 export const SubmitRequestSchema = z.object({
-  resourceType: z.enum(["EVENT", "SERIES", "CHURCH", "ORGANISER"]),
+  resourceType: ResourceTypeSchema,
   resourceId: z.string().min(1),
   message: text(280).optional(),
 });
@@ -34,4 +36,10 @@ export const CancelRequestSchema = z.object({
 
 export const RevokeAccessSchema = z.object({
   requestId: z.string().min(1),
+});
+
+export const RemovePersonSchema = z.object({
+  resourceType: ResourceTypeSchema,
+  resourceId: z.string().min(1),
+  userId: z.string().min(1),
 });

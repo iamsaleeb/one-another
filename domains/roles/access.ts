@@ -258,8 +258,6 @@ function invalidate({ resource, userId, requestId }: Stale) {
   updateTag(accessRequestTags.pending(type, id));
   updateTag(accessRequestTags.resolved(type, id));
   if (requestId) updateTag(accessRequestTags.request(requestId));
-  // Church pages list who runs them.
-  if (type === "CHURCH") updateTag("churches");
   revalidatePath(`/${RESOURCE_PATHS[type]}/${id}/helpers`);
 }
 
@@ -494,7 +492,8 @@ export async function grant(
 }
 
 // Takes away the user's Grant on the resource. An approved Access request
-// that gave it is revoked with it. A Church admin is not removed this way.
+// that gave it is revoked with it. A Church admin is not removed this way, and
+// nobody removes themselves: they could not undo it.
 export async function removeGrant(
   resource: AccessResource,
   userId: string,
@@ -507,6 +506,7 @@ export async function removeGrant(
     if ("error" in gate) return gate;
 
     const current = await roleOn(tx, resource, userId);
+    if (userId === actorId) return { error: "You can't remove yourself." };
     if (current === "CHURCH_ADMIN")
       return { error: "Cannot remove a church admin." };
     await deleteRole(tx, resource, userId);

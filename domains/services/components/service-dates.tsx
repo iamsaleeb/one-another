@@ -13,16 +13,29 @@ import {
 import { ListCard } from "@/components/list-card";
 import { formatDay } from "@/lib/coptic-calendar";
 import {
+  cancelFeastDateAction,
   cancelWeeklyDateAction,
+  restoreFeastDateAction,
   restoreWeeklyDateAction,
 } from "../actions/services";
 
-// A weekly service's next dates, each of which can be called off, such as the
-// Sunday after a late feast.
-export function WeeklyDates({
+const ACTIONS = {
+  weekly: { cancel: cancelWeeklyDateAction, restore: restoreWeeklyDateAction },
+  feast: { cancel: cancelFeastDateAction, restore: restoreFeastDateAction },
+};
+const NOTES = {
+  weekly: "Members see the dates it is not on beside its time.",
+  feast: "It is still held the year after.",
+};
+
+// The next dates of a service that repeats, each of which can be called off, such
+// as the Sunday after a late feast.
+export function ServiceDates({
+  kind,
   serviceId,
   dates,
 }: {
+  kind: keyof typeof ACTIONS;
   serviceId: string;
   dates: Array<{ date: string; cancelled: boolean }>;
 }) {
@@ -32,8 +45,8 @@ export function WeeklyDates({
   function toggle(date: string, cancelled: boolean) {
     startTransition(async () => {
       const result = cancelled
-        ? await restoreWeeklyDateAction(serviceId, date)
-        : await cancelWeeklyDateAction(serviceId, date);
+        ? await ACTIONS[kind].restore(serviceId, date)
+        : await ACTIONS[kind].cancel(serviceId, date);
       setError(result.error);
     });
   }
@@ -45,10 +58,7 @@ export function WeeklyDates({
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
-      <ListCard
-        title="Not on a date"
-        note="Members see the dates it is not on beside its time."
-      >
+      <ListCard title="Not on a date" note={NOTES[kind]}>
         {dates.map(({ date, cancelled }) => (
           <Item key={date} size="sm" role="listitem">
             <ItemContent>

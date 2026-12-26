@@ -2,8 +2,7 @@ import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { seedAccess } from "./seed-access";
-import { PASSION_WEEK_DAYS, suggestDates } from "../domains/services/names";
-import { addDays, passionWeek } from "../lib/coptic-calendar";
+import { PASSION_WEEK_DAYS } from "../domains/services/names";
 import { grantRow } from "../domains/roles/lib/roles";
 
 const connectionString = process.env.DATABASE_URL;
@@ -129,8 +128,7 @@ async function main() {
     },
   });
 
-  // Its Nativity Liturgy and next Passion Week, to see them in season.
-  const today = new Date().toISOString().slice(0, 10);
+  // Its Nativity Liturgy and Passion Week, to see them in season.
   const passionTimes: Record<string, [string, string]> = {
     PALM_VESPERS: ["18:00", "20:00"],
     GENERAL_FUNERAL: ["12:00", "13:00"],
@@ -142,25 +140,24 @@ async function main() {
     RESURRECTION_LITURGY: ["19:00", "00:00"],
     DIVINE_LITURGY: ["08:00", "11:00"],
   };
-  await prisma.datedService.createMany({
-    data: [
-      {
+  await prisma.feastService.create({
+    data: {
+      churchId: stMary.id,
+      name: "NATIVITY",
+      startTime: "19:00",
+      endTime: "00:00",
+    },
+  });
+  await prisma.passionWeekService.createMany({
+    data: PASSION_WEEK_DAYS.flatMap(({ day, services }) =>
+      services.map((name) => ({
         churchId: stMary.id,
-        name: "NATIVITY",
-        date: suggestDates("NATIVITY", today)[0],
-        startTime: "19:00",
-        endTime: "00:00",
-      },
-      ...PASSION_WEEK_DAYS.flatMap(({ services }, i) =>
-        services.map((name) => ({
-          churchId: stMary.id,
-          name,
-          date: addDays(passionWeek(today).from, i),
-          startTime: passionTimes[name][0],
-          endTime: passionTimes[name][1],
-        }))
-      ),
-    ],
+        day,
+        name,
+        startTime: passionTimes[name][0],
+        endTime: passionTimes[name][1],
+      }))
+    ),
   });
 
   const stGeorge = await prisma.church.create({

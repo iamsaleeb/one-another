@@ -5,18 +5,14 @@ import { LinkRow } from "@/components/link-row";
 import { ListCard } from "@/components/list-card";
 import { PageHeader } from "@/components/page-header";
 import { SectionHeading } from "@/components/section-heading";
-import {
-  formatDay,
-  isInRange,
-  passionWeek,
-  rangeLabel,
-} from "@/lib/coptic-calendar";
+import { formatDay, passionWeek, rangeLabel } from "@/lib/coptic-calendar";
 import { requireManageServices } from "@/domains/services/manage";
 import { detailLabel, serviceLabel } from "@/domains/services/names";
 import {
   DAY_LABELS,
   formatServiceTime,
   isOver,
+  nextFeastDates,
   showsFrom,
   type ServiceFields,
 } from "@/domains/services/schedule";
@@ -49,21 +45,38 @@ function AddButton({ href, children }: { href: string; children: string }) {
 
 export default async function ServicesPage({ params }: Props) {
   const { id } = await params;
-  const { name, weekly, dated, now } = await requireManageServices(id);
+  const { name, services, now } = await requireManageServices(id);
   const path = `/churches/${id}/services`;
   const byStart = (a: ServiceFields, b: ServiceFields) =>
     a.startTime.localeCompare(b.startTime);
 
   const week = passionWeek(now.day);
-  const inWeek = dated.filter((s) => isInRange(week, s.date)).length;
-  const special = dated
-    .filter((s) => !isInRange(week, s.date) && !isOver(s, now))
-    .sort((a, b) => a.date.localeCompare(b.date) || byStart(a, b));
+  const inWeek = services.passionWeek.length;
+  // By when each is next held. A feast is listed even in a year it is cancelled.
+  const special = [
+    ...services.dated
+      .filter((s) => !isOver(s, now))
+      .map((service) => ({
+        service,
+        repeats: false,
+        dates: [service.date],
+        notOn: [] as string[],
+      })),
+    ...services.feasts.map((service) => ({
+      service,
+      repeats: true,
+      dates: nextFeastDates(service, now),
+      notOn: service.cancellations.map((c) => c.date),
+    })),
+  ].sort(
+    (a, b) =>
+      a.dates[0].localeCompare(b.dates[0]) || byStart(a.service, b.service)
+  );
   const days = Object.entries(DAY_LABELS)
     .map(([day, label]) => ({
       day,
       label,
-      services: weekly.filter((s) => s.day === day).sort(byStart),
+      services: services.weekly.filter((s) => s.day === day).sort(byStart),
     }))
     .filter(({ services }) => services.length > 0);
 
@@ -91,23 +104,28 @@ export default async function ServicesPage({ params }: Props) {
         <section className="flex flex-col gap-4">
           <SectionHeading>Special</SectionHeading>
           <p className="text-muted-foreground text-sm">
-            Feasts and other services on a date. Members see each from 4 weeks
-            before.
+            Feasts, which come back every year, and services on one date.
+            Members see each from 4 weeks before.
           </p>
           {special.length > 0 && (
             <ListCard>
-              {special.map((service) => {
-                const from = showsFrom(service.date);
+              {special.map(({ service, repeats, dates, notOn }) => {
+                const [next, ...later] = dates;
+                const cancelled = dates.filter((date) => notOn.includes(date));
+                const from = showsFrom(next);
                 return (
                   <LinkRow
                     key={service.id}
                     href={`${path}/special/${service.id}`}
-                    title={`${serviceLabel(service)} · ${formatDay(service.date)}`}
-                    description={
-                      from > now.day
-                        ? about(service, `Shows from ${formatDay(from)}`)
-                        : about(service)
-                    }
+                    title={`${serviceLabel(service)} · ${formatDay(next)}${later.length > 0 ? ` + ${later.length} more` : ""}`}
+                    description={about(
+                      service,
+                      repeats ? "Every year" : "",
+                      from > now.day ? `Shows from ${formatDay(from)}` : "",
+                      cancelled.length > 0
+                        ? `Not on ${cancelled.map(formatDay).join(", ")}`
+                        : ""
+                    )}
                   />
                 );
               })}
@@ -120,7 +138,7 @@ export default async function ServicesPage({ params }: Props) {
 
         <section className="flex flex-col gap-4">
           <SectionHeading>Passion Week</SectionHeading>
-          <ListCard note="Weekly services pause that week.">
+          <ListCard note="Comes back every year. Weekly services pause that week.">
             <LinkRow
               href={`${path}/passion-week`}
               icon={<CalendarDays />}

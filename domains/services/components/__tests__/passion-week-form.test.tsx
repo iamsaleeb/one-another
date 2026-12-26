@@ -9,7 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { choose, mockSelectSupport } from "@/test/radix";
 import { PassionWeekForm, passionWeekRows } from "../passion-week-form";
 import { savePassionWeekAction } from "../../actions/services";
-import type { DatedRow } from "../../schedule";
+import type { PassionWeekRow } from "../../schedule";
 
 const push = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
@@ -19,7 +19,10 @@ jest.mock("../../actions/services", () => ({
 
 const save = savePassionWeekAction as jest.Mock;
 const FROM = "2027-04-24";
-const saved = (id: string, row: Partial<DatedRow> = {}): DatedRow => ({
+const saved = (
+  id: string,
+  row: Partial<PassionWeekRow> = {}
+): PassionWeekRow => ({
   id,
   name: "GOOD_FRIDAY_PRAYERS",
   customName: "",
@@ -27,11 +30,11 @@ const saved = (id: string, row: Partial<DatedRow> = {}): DatedRow => ({
   note: "",
   startTime: "08:00",
   endTime: null,
-  date: "2027-04-30",
+  day: "GOOD_FRIDAY",
   ...row,
 });
 
-const open = (rows: DatedRow[] = []) =>
+const open = (rows: PassionWeekRow[] = []) =>
   render(<PassionWeekForm churchId="c1" from={FROM} saved={rows} />);
 const day = (name: RegExp) => within(screen.getByRole("region", { name }));
 const services = (name: RegExp, service: RegExp) =>
@@ -48,35 +51,38 @@ beforeEach(() => jest.clearAllMocks());
 
 describe("passionWeekRows", () => {
   it("lists the usual services, blank", () => {
-    const rows = passionWeekRows(FROM, []);
+    const rows = passionWeekRows([]);
     expect(rows).toHaveLength(19);
     expect(rows.slice(0, 2)).toEqual([
       expect.objectContaining({
         name: "DIVINE_LITURGY",
-        date: FROM,
+        day: "LAZARUS_SATURDAY",
         startTime: "",
       }),
-      expect.objectContaining({ name: "PALM_VESPERS", date: FROM }),
+      expect.objectContaining({
+        name: "PALM_VESPERS",
+        day: "LAZARUS_SATURDAY",
+      }),
     ]);
-    expect(rows.filter((r) => r.date === "2027-05-02")).toEqual([]);
+    expect(rows.filter((r) => r.day === "EASTER_SUNDAY")).toEqual([]);
   });
 
   it("puts saved services in their place, and keeps any others", () => {
-    const rows = passionWeekRows(FROM, [
+    const rows = passionWeekRows([
       saved("b", { language: "ENGLISH", startTime: "09:00" }),
       saved("a", { language: "ARABIC" }),
-      saved("c", { name: "ANNUNCIATION", date: "2027-04-26" }),
+      saved("c", { name: "VESPERS", day: "MONDAY" }),
     ]);
     expect(
       rows
-        .filter((r) => r.date === "2027-04-30")
+        .filter((r) => r.day === "GOOD_FRIDAY")
         .map((r) => [r.name, r.language, r.startTime])
     ).toEqual([
       ["GOOD_FRIDAY_PRAYERS", "ARABIC", "08:00"],
       ["GOOD_FRIDAY_PRAYERS", "ENGLISH", "09:00"],
       ["APOCALYPSE_NIGHT", "", ""],
     ]);
-    expect(rows.some((r) => r.name === "ANNUNCIATION")).toBe(true);
+    expect(rows.some((r) => r.name === "VESPERS")).toBe(true);
   });
 });
 
@@ -89,12 +95,11 @@ describe("PassionWeekForm", () => {
       expect(push).toHaveBeenCalledWith("/churches/c1/services")
     );
     expect(save).toHaveBeenCalledWith("c1", {
-      from: FROM,
       loadedIds: ["d1"],
       services: [
         expect.objectContaining({
           name: "EVENING_PASCHA",
-          date: "2027-04-25",
+          day: "PALM_SUNDAY",
           startTime: "18:00",
           endTime: null,
         }),
@@ -119,15 +124,15 @@ describe("PassionWeekForm", () => {
     await submit();
     await waitFor(() => expect(save).toHaveBeenCalled());
     expect(
-      save.mock.calls[0][1].services.map((s: DatedRow) => [
+      save.mock.calls[0][1].services.map((s: PassionWeekRow) => [
         s.name,
         s.language,
         s.note,
-        s.date,
+        s.day,
       ])
     ).toEqual([
-      ["GOOD_FRIDAY_PRAYERS", "ARABIC", "", "2027-04-30"],
-      ["GOOD_FRIDAY_PRAYERS", "", "Kids", "2027-04-30"],
+      ["GOOD_FRIDAY_PRAYERS", "ARABIC", "", "GOOD_FRIDAY"],
+      ["GOOD_FRIDAY_PRAYERS", "", "Kids", "GOOD_FRIDAY"],
     ]);
   });
 
@@ -158,20 +163,20 @@ describe("PassionWeekForm", () => {
     await submit();
     await waitFor(() => expect(save).toHaveBeenCalled());
     expect(save.mock.calls[0][1].services).toEqual([
-      expect.objectContaining({ name: "VESPERS", date: "2027-05-02" }),
+      expect.objectContaining({ name: "VESPERS", day: "EASTER_SUNDAY" }),
     ]);
   });
 
   it("keeps what was typed when it can't be saved", async () => {
     save.mockResolvedValueOnce({
-      error: "That Passion Week is over. Reload the page.",
+      error: "That service is already listed.",
     });
     open();
     const [pascha] = services(/Palm Sunday/, /Evening Pascha/);
     setStart(pascha, "18:00");
     await submit();
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "That Passion Week is over."
+      "That service is already listed."
     );
     expect(within(pascha).getByLabelText("Start")).toHaveValue("18:00");
     expect(push).not.toHaveBeenCalled();

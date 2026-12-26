@@ -9,6 +9,7 @@ import {
   createWeeklyServiceAction,
   saveWeeklyServiceAction,
 } from "../actions/services";
+import { REGULAR_NAMES } from "../names";
 import { DAY_LABELS, type WeeklyRow } from "../schedule";
 import {
   weeklyServiceSchema,
@@ -24,10 +25,15 @@ import {
 import { ServiceForm } from "./service-form";
 import { useFreshForm, useSaveService } from "./use-save-service";
 
-const DAYS = (Object.keys(DAY_LABELS) as DayOfWeek[]).map((id) => ({
-  id,
-  label: DAY_LABELS[id],
-}));
+const NAMES = [{ options: REGULAR_NAMES }];
+const DAYS = [
+  {
+    options: (Object.keys(DAY_LABELS) as DayOfWeek[]).map((id) => ({
+      id,
+      label: DAY_LABELS[id],
+    })),
+  },
+];
 
 interface WeeklyServiceFormProps {
   churchId: string;
@@ -68,8 +74,8 @@ function WeeklyFields({
 
   return (
     <ServiceForm form={form} onSubmit={onSubmit}>
-      <ServiceNameField prefix="" weeklyOnly />
-      <SelectField name="day" label="Day" options={DAYS} />
+      <ServiceNameField prefix="" names={NAMES} />
+      <SelectField name="day" label="Day" groups={DAYS} />
       <ServiceFields prefix="" />
       <Button type="submit" disabled={isSubmitting}>
         {isSubmitting && <Spinner />}

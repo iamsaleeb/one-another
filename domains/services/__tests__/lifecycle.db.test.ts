@@ -8,23 +8,30 @@ jest.mock("@/domains/roles/lib/get-ability", () => ({
 
 import { updateTag } from "next/cache";
 import { prisma } from "@/lib/db";
-import { addDays, passionWeek } from "@/lib/coptic-calendar";
+import { addDays } from "@/lib/coptic-calendar";
 import {
+  cancelFeastDate,
   cancelWeeklyDate,
-  createDatedServices,
+  createDatedService,
+  createFeastService,
   createWeeklyService,
   deleteDatedService,
+  deleteFeastService,
   deleteWeeklyService,
+  restoreFeastDate,
   restoreWeeklyDate,
   saveDatedService,
+  saveFeastService,
   savePassionWeek,
   saveWeeklyService,
 } from "../lifecycle";
-import { cancellableDates, churchNow } from "../schedule";
+import { cancellableDates, churchNow, nextFeastDates } from "../schedule";
 import {
   as,
   makeChurch,
   makeDatedService,
+  makeFeastService,
+  makePassionWeekService,
   makeUser,
   makeWeeklyService,
 } from "@/test/db/factories";
@@ -44,14 +51,27 @@ const fields = {
 };
 const weekly = { ...fields, day: "SATURDAY" as const };
 
-// The Church's day, which the tests' Church takes from Sydney.
-const today = () => churchNow(new Date(), "Australia/Sydney").day;
-const week = () => passionWeek(today());
-const passion = (services: Array<Partial<typeof fields>> = [], patch = {}) => ({
-  from: week().from,
-  loadedIds: [] as string[],
-  services: services.map((s) => ({ ...fields, date: week().to, ...s })),
-  ...patch,
+const feast = {
+  name: "NATIVITY" as const,
+  language: "" as const,
+  note: "",
+  startTime: "19:00",
+  endTime: "00:00",
+};
+
+// The Church's clock, which the tests' Church takes from Sydney.
+const now = () => churchNow(new Date(), "Australia/Sydney");
+const today = () => now().day;
+const passion = (
+  services: Array<Partial<typeof fields>> = [],
+  loadedIds: string[] = []
+) => ({
+  loadedIds,
+  services: services.map((s) => ({
+    ...fields,
+    day: "GOOD_FRIDAY" as const,
+    ...s,
+  })),
 });
 
 const REPEAT = { error: "That service is already listed." };
@@ -80,9 +100,20 @@ describe("who may change services", () => {
       cancellations: { create: { date } },
     } as object);
     await makeDatedService("d1", "c1", { date: addDays(today(), 3) });
-    const dates = [addDays(today(), 5)];
+    const [feastDate, laterDate] = nextFeastDates(
+      { ...feast, name: "KIAHK_PRAISES" },
+      { day: "2026-12-01", time: "00:00" }
+    );
+    await makeFeastService("f1", "c1", {
+      name: "KIAHK_PRAISES",
+      cancellations: { create: { date: feastDate } },
+    } as object);
+    await makePassionWeekService("p1", "c1");
+    const date2 = addDays(today(), 5);
     const read = async () => [
       await prisma.weeklyService.findMany({ include: { cancellations: true } }),
+      await prisma.feastService.findMany({ include: { cancellations: true } }),
+      await prisma.passionWeekService.findMany(),
       await prisma.datedService.findMany(),
     ];
     const before = await read();
@@ -97,10 +128,15 @@ describe("who may change services", () => {
         who()
       ),
       await restoreWeeklyDate("w1", date, who()),
-      await createDatedServices("c1", { ...fields, dates }, who()),
-      await saveDatedService("d1", { ...fields, dates }, who()),
+      await createFeastService("c1", feast, who()),
+      await saveFeastService("f1", feast, who()),
+      await deleteFeastService("f1", who()),
+      await cancelFeastDate("f1", laterDate, who()),
+      await restoreFeastDate("f1", feastDate, who()),
+      await createDatedService("c1", { ...fields, date: date2 }, who()),
+      await saveDatedService("d1", { ...fields, date: date2 }, who()),
       await deleteDatedService("d1", who()),
-      await savePassionWeek("c1", passion([{}], { loadedIds: ["d1"] }), who()),
+      await savePassionWeek("c1", passion([{}], ["p1"]), who()),
     ];
 
     expect(results).toEqual(results.map(() => ({ error: "Unauthorised." })));
@@ -121,6 +157,7 @@ describe("who may change services", () => {
   it("says when there is nothing to change", async () => {
     const missing = { error: "Service not found." };
     expect(await deleteWeeklyService("gone", admin())).toEqual(missing);
+    expect(await deleteFeastService("gone", admin())).toEqual(missing);
     expect(await deleteDatedService("gone", admin())).toEqual(missing);
     expect(
       await createWeeklyService(
@@ -192,147 +229,128 @@ describe("weekly services", () => {
   });
 });
 
-describe("dated services", () => {
-  const inDays = (...days: number[]) => days.map((n) => addDays(today(), n));
+describe("feasts", () => {
+  const saved = () =>
+    prisma.feastService.findMany({ include: { cancellations: true } });
 
-  it("are created on several dates, edited and deleted", async () => {
-    const dates = inDays(0, 7, 14);
+  it("are created, edited and deleted, refreshing the Church's page", async () => {
+    expect(await createFeastService("c1", feast, admin())).toEqual({});
+    const [{ id }] = await saved();
     expect(
-      await createDatedServices("c1", { ...fields, dates }, admin())
+      await saveFeastService(id, { ...feast, startTime: "20:00" }, admin())
     ).toEqual({});
-    const rows = await prisma.datedService.findMany({
-      orderBy: { date: "asc" },
-    });
-    expect(rows.map((r) => r.date)).toEqual(dates);
-
-    const moved = inDays(8);
-    expect(
-      await saveDatedService(rows[1].id, { ...fields, dates: moved }, admin())
-    ).toEqual({});
-    expect(await deleteDatedService(rows[0].id, admin())).toEqual({});
-    expect(
-      (await prisma.datedService.findMany({ orderBy: { date: "asc" } })).map(
-        (r) => r.date
-      )
-    ).toEqual([moved[0], dates[2]]);
-    expect(new Set(staleTags())).toEqual(new Set(["church-c1"]));
+    expect(await saved()).toEqual([
+      expect.objectContaining({ ...feast, churchId: "c1", startTime: "20:00" }),
+    ]);
+    expect(await createFeastService("c1", feast, admin())).toEqual({});
+    expect(await createFeastService("c1", feast, admin())).toEqual(REPEAT);
+    expect(await deleteFeastService(id, admin())).toEqual({});
+    expect(await saved()).toHaveLength(1);
+    expect(staleTags()).toEqual(Array(4).fill("church-c1"));
   });
 
-  it("are all saved, or none when one is a repeat", async () => {
-    const [first, second] = inDays(7, 14);
-    await createDatedServices("c1", { ...fields, dates: [second] }, admin());
+  it("are cancelled for one of their next dates, and put back", async () => {
+    await makeFeastService("f1", "c1");
+    const [date] = nextFeastDates(feast, now());
+    expect(await cancelFeastDate("f1", date, admin())).toEqual({});
+    expect(await cancelFeastDate("f1", date, admin())).toEqual({});
+    expect((await saved())[0].cancellations).toHaveLength(1);
+    expect(await cancelFeastDate("f1", addDays(date, 1), admin())).toEqual({
+      error: "Pick one of its next dates.",
+    });
+    expect(await restoreFeastDate("f1", date, admin())).toEqual({});
+    expect((await saved())[0].cancellations).toEqual([]);
+  });
+
+  it("lose their cancelled dates when they become another feast", async () => {
+    await makeFeastService("f1", "c1");
+    await cancelFeastDate("f1", nextFeastDates(feast, now())[0], admin());
+    await saveFeastService("f1", { ...feast, note: "Kids" }, admin());
+    expect((await saved())[0].cancellations).toHaveLength(1);
+    await saveFeastService("f1", { ...feast, name: "EPIPHANY" }, admin());
+    expect((await saved())[0].cancellations).toEqual([]);
+  });
+});
+
+describe("dated services", () => {
+  it("are created, edited and deleted", async () => {
+    const date = addDays(today(), 7);
     expect(
-      await createDatedServices(
-        "c1",
-        { ...fields, dates: [first, second] },
-        admin()
-      )
+      await createDatedService("c1", { ...fields, date: today() }, admin())
+    ).toEqual({});
+    const { id } = await prisma.datedService.findFirstOrThrow();
+    expect(await saveDatedService(id, { ...fields, date }, admin())).toEqual(
+      {}
+    );
+    expect(await prisma.datedService.findMany()).toEqual([
+      expect.objectContaining({ ...fields, churchId: "c1", date }),
+    ]);
+    expect(
+      await createDatedService("c1", { ...fields, date }, admin())
     ).toEqual(REPEAT);
-    expect(await prisma.datedService.count()).toBe(1);
+    expect(await deleteDatedService(id, admin())).toEqual({});
+    expect(await prisma.datedService.count()).toBe(0);
+    expect(staleTags()).toEqual(Array(3).fill("church-c1"));
   });
 
   it("refuse a day that has passed", async () => {
-    const past = {
-      fieldErrors: { dates: ["Pick a day that hasn't passed."] },
-    };
-    const dates = inDays(-1);
+    const past = { fieldErrors: { date: ["Pick a day that hasn't passed."] } };
+    const input = { ...fields, date: addDays(today(), -1) };
     await makeDatedService("d1", "c1", { date: today() });
-    expect(
-      await createDatedServices("c1", { ...fields, dates }, admin())
-    ).toEqual(past);
-    expect(await saveDatedService("d1", { ...fields, dates }, admin())).toEqual(
-      past
-    );
+    expect(await createDatedService("c1", input, admin())).toEqual(past);
+    expect(await saveDatedService("d1", input, admin())).toEqual(past);
   });
 });
 
 describe("Passion Week", () => {
+  const ids = async () =>
+    (await prisma.passionWeekService.findMany({ orderBy: { id: "asc" } })).map(
+      (s) => s.id
+    );
+
   it("replaces what the form loaded, and nothing else", async () => {
-    const { from } = week();
-    await makeDatedService("loaded", "c1", { date: from });
+    await makePassionWeekService("loaded", "c1");
     // Added by someone else since the form was opened.
-    await makeDatedService("added", "c1", { date: from, note: "Kids" });
+    await makePassionWeekService("added", "c1", { note: "Kids" });
 
     expect(
       await savePassionWeek(
         "c1",
-        passion([{ language: "ARABIC" as "" }, { startTime: "20:00" }], {
-          loadedIds: ["loaded"],
-        }),
+        passion(
+          [{ language: "ARABIC" as "" }, { startTime: "20:00" }],
+          ["loaded"]
+        ),
         admin()
       )
     ).toEqual({});
 
-    const left = await prisma.datedService.findMany();
+    const left = await ids();
     expect(left).toHaveLength(3);
-    const ids = left.map((s) => s.id);
-    expect(ids).toEqual(expect.arrayContaining(["added"]));
-    expect(ids).not.toContain("loaded");
+    expect(left).toContain("added");
+    expect(left).not.toContain("loaded");
     expect(staleTags()).toEqual(["church-c1"]);
   });
 
   it("changes nothing when what the form loaded isn't there any more", async () => {
-    const { from } = week();
-    const changed = expect.objectContaining({ stale: true });
     // Saved by someone else since the form was opened, so under a new id.
-    await makeDatedService("theirs", "c1", { date: from });
+    await makePassionWeekService("theirs", "c1");
     // Never this form's to change, whatever ids it is sent.
-    await makeDatedService("outside", "c1", { date: addDays(from, -1) });
-    await makeDatedService("other", "c2", { date: from });
+    await makePassionWeekService("other", "c2");
 
-    for (const id of ["gone", "outside", "other"])
+    for (const id of ["gone", "other"])
       expect(
-        await savePassionWeek(
-          "c1",
-          passion([{}], { loadedIds: ["theirs", id] }),
-          admin()
-        )
-      ).toEqual(changed);
+        await savePassionWeek("c1", passion([{}], ["theirs", id]), admin())
+      ).toEqual(expect.objectContaining({ stale: true }));
 
-    const left = await prisma.datedService.findMany({ orderBy: { id: "asc" } });
-    expect(left.map((s) => s.id)).toEqual(["other", "outside", "theirs"]);
+    expect(await ids()).toEqual(["other", "theirs"]);
     expect(updateTag).not.toHaveBeenCalled();
   });
 
   it("changes nothing when a service is listed twice", async () => {
-    await makeDatedService("loaded", "c1", { date: week().from });
+    await makePassionWeekService("loaded", "c1");
     expect(
-      await savePassionWeek(
-        "c1",
-        passion([{}, {}], { loadedIds: ["loaded"] }),
-        admin()
-      )
+      await savePassionWeek("c1", passion([{}, {}], ["loaded"]), admin())
     ).toEqual(REPEAT);
-    expect((await prisma.datedService.findMany()).map((s) => s.id)).toEqual([
-      "loaded",
-    ]);
-  });
-
-  it("is only for the current or next one", async () => {
-    const over = {
-      error: "That Passion Week is over. Reload to see the next one.",
-      stale: true,
-    };
-    const lastYear = addDays(week().from, -364);
-    expect(
-      await savePassionWeek("c1", passion([{}], { from: lastYear }), admin())
-    ).toEqual(over);
-    const outside = passion([{}]);
-    outside.services[0].date = addDays(week().to, 1);
-    expect(await savePassionWeek("c1", outside, admin())).toEqual(over);
-  });
-
-  it("still takes its earlier days once it has begun", async () => {
-    jest.useFakeTimers({
-      now: new Date("2027-04-29T00:00:00Z"),
-      doNotFake: ["nextTick", "setImmediate", "setTimeout", "setInterval"],
-    });
-    try {
-      const input = passion([{}]);
-      input.services[0].date = "2027-04-25";
-      expect(await savePassionWeek("c1", input, admin())).toEqual({});
-    } finally {
-      jest.useRealTimers();
-    }
+    expect(await ids()).toEqual(["loaded"]);
   });
 });

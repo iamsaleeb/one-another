@@ -31,6 +31,33 @@ export function makeWeeklyService(
   });
 }
 
+export function makeFeastService(
+  id: string,
+  churchId: string,
+  data: Partial<Prisma.FeastServiceUncheckedCreateInput> = {}
+) {
+  return prisma.feastService.create({
+    data: { id, churchId, name: "NATIVITY", startTime: "19:00", ...data },
+  });
+}
+
+export function makePassionWeekService(
+  id: string,
+  churchId: string,
+  data: Partial<Prisma.PassionWeekServiceUncheckedCreateInput> = {}
+) {
+  return prisma.passionWeekService.create({
+    data: {
+      id,
+      churchId,
+      day: "GOOD_FRIDAY",
+      name: "GOOD_FRIDAY_PRAYERS",
+      startTime: "08:00",
+      ...data,
+    },
+  });
+}
+
 export function makeDatedService(
   id: string,
   churchId: string,

@@ -1,6 +1,6 @@
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
-import { DatedServiceForm } from "@/domains/services/components/dated-service-form";
+import { SpecialServiceForm } from "@/domains/services/components/special-service-form";
 import { requireManageServices } from "@/domains/services/manage";
 
 interface Props {
@@ -18,7 +18,7 @@ export default async function NewSpecialServicePage({ params }: Props) {
       <PageHeader title="New special service" />
       <div className="px-4 pb-6">
         <Card size="padded">
-          <DatedServiceForm churchId={id} today={now.day} />
+          <SpecialServiceForm churchId={id} today={now.day} />
         </Card>
       </div>
     </div>

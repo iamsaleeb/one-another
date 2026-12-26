@@ -5,22 +5,29 @@ import { getSessionUserId } from "@/domains/roles/lib/get-ability";
 import type { SaveResult } from "../types";
 import { idSchema } from "@/lib/validations/id";
 import {
+  cancelFeastDate,
   cancelWeeklyDate,
-  createDatedServices,
+  createDatedService,
+  createFeastService,
   createWeeklyService,
   deleteDatedService,
+  deleteFeastService,
   deleteWeeklyService,
+  restoreFeastDate,
   restoreWeeklyDate,
   saveDatedService,
+  saveFeastService,
   savePassionWeek,
   saveWeeklyService,
 } from "../lifecycle";
 import {
   datedServiceSchema,
   daySchema,
+  feastServiceSchema,
   passionWeekSchema,
   weeklyServiceSchema,
   type DatedServiceValues,
+  type FeastServiceValues,
   type PassionWeekValues,
   type WeeklyServiceValues,
 } from "../validations/services";
@@ -79,11 +86,46 @@ export async function restoreWeeklyDateAction(
   return restoreWeeklyDate(idSchema.parse(id), daySchema.parse(date));
 }
 
-export async function createDatedServicesAction(
+export async function createFeastServiceAction(
+  churchId: string,
+  data: FeastServiceValues
+): Promise<SaveResult> {
+  return submit(churchId, feastServiceSchema, data, createFeastService);
+}
+
+export async function saveFeastServiceAction(
+  id: string,
+  data: FeastServiceValues
+): Promise<SaveResult> {
+  return submit(id, feastServiceSchema, data, saveFeastService);
+}
+
+export async function deleteFeastServiceAction(
+  id: string
+): Promise<SaveResult> {
+  idSchema.parse(id);
+  return deleteFeastService(id);
+}
+
+export async function cancelFeastDateAction(
+  id: string,
+  date: string
+): Promise<SaveResult> {
+  return cancelFeastDate(idSchema.parse(id), daySchema.parse(date));
+}
+
+export async function restoreFeastDateAction(
+  id: string,
+  date: string
+): Promise<SaveResult> {
+  return restoreFeastDate(idSchema.parse(id), daySchema.parse(date));
+}
+
+export async function createDatedServiceAction(
   churchId: string,
   data: DatedServiceValues
 ): Promise<SaveResult> {
-  return submit(churchId, datedServiceSchema, data, createDatedServices);
+  return submit(churchId, datedServiceSchema, data, createDatedService);
 }
 
 export async function saveDatedServiceAction(

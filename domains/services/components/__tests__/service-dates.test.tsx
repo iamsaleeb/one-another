@@ -1,12 +1,15 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { WeeklyDates } from "../weekly-dates";
+import { ServiceDates } from "../service-dates";
 import {
+  cancelFeastDateAction,
   cancelWeeklyDateAction,
   restoreWeeklyDateAction,
 } from "../../actions/services";
 
 jest.mock("../../actions/services", () => ({
+  cancelFeastDateAction: jest.fn(async () => ({})),
+  restoreFeastDateAction: jest.fn(async () => ({})),
   cancelWeeklyDateAction: jest.fn(async () => ({})),
   restoreWeeklyDateAction: jest.fn(async () => ({
     error: "Service not found.",
@@ -15,7 +18,8 @@ jest.mock("../../actions/services", () => ({
 
 it("cancels a date, or puts it back, saying when it can't", async () => {
   render(
-    <WeeklyDates
+    <ServiceDates
+      kind="weekly"
       serviceId="w1"
       dates={[
         { date: "2027-01-03", cancelled: false },
@@ -36,4 +40,18 @@ it("cancels a date, or puts it back, saying when it can't", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "Service not found."
   );
+});
+
+it("cancels a feast's date", async () => {
+  render(
+    <ServiceDates
+      kind="feast"
+      serviceId="f1"
+      dates={[{ date: "2027-01-06", cancelled: false }]}
+    />
+  );
+  await userEvent.click(
+    screen.getByRole("button", { name: "Cancel Wed 6 Jan" })
+  );
+  expect(cancelFeastDateAction).toHaveBeenCalledWith("f1", "2027-01-06");
 });

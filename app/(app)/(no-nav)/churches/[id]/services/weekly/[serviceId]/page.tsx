@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
 import { DeleteServiceButton } from "@/domains/services/components/delete-service-button";
-import { WeeklyDates } from "@/domains/services/components/weekly-dates";
+import { ServiceDates } from "@/domains/services/components/service-dates";
 import { WeeklyServiceForm } from "@/domains/services/components/weekly-service-form";
 import { requireManageServices } from "@/domains/services/manage";
 import { serviceLabel } from "@/domains/services/names";
@@ -16,8 +16,8 @@ export const metadata = { title: "Edit weekly service" };
 
 export default async function EditWeeklyServicePage({ params }: Props) {
   const { id, serviceId } = await params;
-  const { weekly, now } = await requireManageServices(id);
-  const service = weekly.find((s) => s.id === serviceId);
+  const { services, now } = await requireManageServices(id);
+  const service = services.weekly.find((s) => s.id === serviceId);
   if (!service) notFound();
   const cancelled = new Set(service.cancellations.map((c) => c.date));
 
@@ -38,7 +38,8 @@ export default async function EditWeeklyServicePage({ params }: Props) {
         <Card size="padded">
           <WeeklyServiceForm churchId={id} service={service} />
         </Card>
-        <WeeklyDates
+        <ServiceDates
+          kind="weekly"
           serviceId={serviceId}
           dates={cancellableDates(service.day, now.day).map((date) => ({
             date,

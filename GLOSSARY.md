@@ -78,12 +78,16 @@ _Avoid_: mass, service time, session (which is a Series' Event)
 A Service held on the same day every week. It can be cancelled for one date, which its page then says ("Not on Sun 3 Jan"). None is held in Passion Week.
 _Avoid_: recurring event, regular service
 
+**Feast service**:
+A Service held every year at a feast, such as the Nativity Liturgy. Only its name and time are saved: the Coptic calendar gives its dates, so it comes back each year by itself. One year's date can be cancelled. Members see each date from 4 weeks before until it is over. Listed with Dated services as "special" in the app.
+_Avoid_: annual event, holiday
+
 **Dated service**:
-A Service held on one date, such as a feast's Liturgy. Called a special service in the app. Members see it from 4 weeks before until it is over. The app suggests a feast's date from the Coptic calendar, but shows nothing an admin hasn't saved.
+A Service held once, on one date, such as a bishop's visit. Members see it from 4 weeks before until it is over. A feast held on another day than the calendar's is one of these.
 _Avoid_: one-off, special event
 
 **Passion Week**:
-Lazarus Saturday to Easter Sunday, both included. Its schedule is the Church's Dated services in those days, set up in one form and shown in a tab of its own from 4 weeks before. It takes the place of the Weekly services, even at a Church that hasn't added its times. The Passion Week Category is for Events around it, such as palm weaving.
+Lazarus Saturday to Easter Sunday, both included. A Church sets up its schedule once, in one form, by the day of the week it is on ("Good Friday"), and it comes back each year on that year's dates. It is shown in a tab of its own from 4 weeks before, with any Feast or Dated service that falls in it. It takes the place of the Weekly services, even at a Church that hasn't added its times. The Passion Week Category is for Events around it, such as palm weaving.
 _Avoid_: Holy Week, Holy Pascha (in the app's own words)
 
 ## Access

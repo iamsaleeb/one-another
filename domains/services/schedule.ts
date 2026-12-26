@@ -1,7 +1,6 @@
-import type { DayOfWeek } from "@prisma/client";
+import type { DayOfWeek, PassionWeekDay } from "@prisma/client";
 import {
   addDays,
-  daysBetween,
   formatDay,
   isInRange,
   LEAD_DAYS,
@@ -11,7 +10,12 @@ import {
   type DayRange,
 } from "@/lib/coptic-calendar";
 import { dayInTimeZone } from "@/lib/datetime";
-import { detailLabel, PASSION_WEEK_DAYS, serviceLabel } from "./names";
+import {
+  detailLabel,
+  feastDates,
+  PASSION_WEEK_DAYS,
+  serviceLabel,
+} from "./names";
 
 // What a Church's page shows of its services on a given day. Pure: rows and
 // the Church's own day and time in, what to draw out.
@@ -19,7 +23,8 @@ import { detailLabel, PASSION_WEEK_DAYS, serviceLabel } from "./names";
 export interface ServiceFields {
   id: string;
   name: string;
-  customName: string;
+  // Only where a service can be OTHER.
+  customName?: string;
   language: string;
   note: string;
   startTime: string; // HH:MM
@@ -32,8 +37,25 @@ export interface WeeklyRow extends ServiceFields {
   cancellations: Array<{ date: string }>;
 }
 
+// Its name gives its dates, each year.
+export interface FeastRow extends ServiceFields {
+  cancellations: Array<{ date: string }>;
+}
+
+export interface PassionWeekRow extends ServiceFields {
+  day: PassionWeekDay;
+}
+
 export interface DatedRow extends ServiceFields {
   date: string;
+}
+
+// All that a Church has saved.
+export interface ChurchServices {
+  weekly: WeeklyRow[];
+  feasts: FeastRow[];
+  passionWeek: PassionWeekRow[];
+  dated: DatedRow[];
 }
 
 export interface ServiceLine {
@@ -135,7 +157,7 @@ function group<T extends ServiceFields>(
     );
   const groups = new Map<string, ServiceGroup>();
   for (const { service, detail } of lines) {
-    const key = `${service.name}:${service.customName}`;
+    const key = `${service.name}:${service.customName ?? ""}`;
     const existing = groups.get(key) ?? {
       key,
       label: serviceLabel(service),
@@ -152,6 +174,35 @@ function group<T extends ServiceFields>(
   return [...groups.values()];
 }
 
+// The dates a feast is next held on, those cancelled included. It moves on to
+// next year only once this year's is over, which can be past midnight.
+export function nextFeastDates(
+  feast: Pick<FeastRow, "name" | "startTime" | "endTime">,
+  now: ChurchNow
+): string[] {
+  const next = [-1, 0, 1]
+    .map((days) =>
+      feastDates(feast.name, addDays(now.day, days)).filter(
+        (date) => !isOver({ ...feast, date }, now)
+      )
+    )
+    .find((dates) => dates.length > 0);
+  return next ?? [];
+}
+
+export function isCancelled(
+  { cancellations }: Pick<FeastRow, "cancellations">,
+  date: string
+): boolean {
+  return cancellations.some((c) => c.date === date);
+}
+
+// A feast on each of these dates that it isn't cancelled for.
+const onDates = (feast: FeastRow, dates: string[]): DatedRow[] =>
+  dates
+    .filter((date) => !isCancelled(feast, date))
+    .map((date) => ({ ...feast, date }));
+
 // The dates that have services, in order, each with its own.
 function byDate(services: DatedRow[]): Array<[string, DatedRow[]]> {
   const dates = [...new Set(services.map((s) => s.date))].sort();
@@ -159,9 +210,34 @@ function byDate(services: DatedRow[]): Array<[string, DatedRow[]]> {
 }
 
 // "Good Friday · Fri 30 Apr", or "Mon 26 Apr".
-export function passionDayLabel(week: DayRange, date: string): string {
-  const { label } = PASSION_WEEK_DAYS[daysBetween(week.from, date).length - 1];
+export function passionDayLabel(
+  { label }: { label?: string },
+  date: string
+): string {
   return label ? `${label} · ${formatDay(date)}` : formatDay(date);
+}
+
+// Each day of a Passion Week that has services, the feasts and dated services
+// that fall in it included.
+function passionWeekDays(
+  { feasts, passionWeek, dated }: ChurchServices,
+  week: DayRange
+): ServiceDayView[] {
+  const others = [
+    ...dated,
+    ...feasts.flatMap((f) => onDates(f, feastDates(f.name, week.from))),
+  ];
+  return PASSION_WEEK_DAYS.map((day, i) => {
+    const date = addDays(week.from, i);
+    return {
+      key: day.day,
+      label: passionDayLabel(day, date),
+      groups: group([
+        ...passionWeek.filter((s) => s.day === day.day),
+        ...others.filter((s) => s.date === date),
+      ]),
+    };
+  }).filter(({ groups }) => groups.length > 0);
 }
 
 // From when a date's services show.
@@ -170,18 +246,18 @@ export function showsFrom(date: string): string {
 }
 
 export function scheduleView(
-  weekly: WeeklyRow[],
-  dated: DatedRow[],
+  services: ChurchServices,
   now: ChurchNow
 ): ScheduleView {
+  const { weekly, feasts, dated } = services;
   const today = now.day;
   const week = passionWeek(today);
-  const inWeek = dated.filter((s) => isInRange(week, s.date));
+  const inWeek = passionWeekDays(services, week);
   const hasTab = today >= showsFrom(week.from) && inWeek.length > 0;
-  const soon = dated.filter(
-    (s) =>
-      !isInRange(week, s.date) && !isOver(s, now) && today >= showsFrom(s.date)
-  );
+  const soon = [
+    ...dated.filter((s) => !isOver(s, now)),
+    ...feasts.flatMap((f) => onDates(f, nextFeastDates(f, now))),
+  ].filter((s) => !isInRange(week, s.date) && today >= showsFrom(s.date));
 
   // Its next cancelled dates, near enough to matter.
   const notOn = ({ cancellations }: WeeklyRow) =>
@@ -210,13 +286,7 @@ export function scheduleView(
       ),
     })).filter(({ groups }) => groups.length > 0),
     pause: { state, label: rangeLabel(week) },
-    passionWeek: hasTab
-      ? byDate(inWeek).map(([date, services]) => ({
-          key: date,
-          label: passionDayLabel(week, date),
-          groups: group(services),
-        }))
-      : null,
+    passionWeek: hasTab ? inWeek : null,
   };
 }
 

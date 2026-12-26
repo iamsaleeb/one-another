@@ -8,17 +8,13 @@ import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  LANGUAGES,
-  NOTE_SUGGESTIONS,
-  OTHER,
-  SERVICE_NAMES,
-  type LanguageId,
-} from "../names";
+import { LANGUAGES, NOTE_SUGGESTIONS, OTHER, type LanguageId } from "../names";
 
 // The fields every service form shares. `prefix` is where the service sits in
 // the form: "" on its own, "services.3." for one of a list.
@@ -27,16 +23,19 @@ interface FieldsProps {
   prefix: string;
 }
 
+interface OptionGroup {
+  label?: string;
+  options: ReadonlyArray<{ id: string; label: string }>;
+}
+
 export function SelectField({
   name,
   label,
-  options,
-  onPicked,
+  groups,
 }: {
   name: string;
   label: string;
-  options: ReadonlyArray<{ id: string; label: string }>;
-  onPicked?: (id: string) => void;
+  groups: readonly OptionGroup[];
 }) {
   const { control } = useFormContext();
   const id = useId();
@@ -47,21 +46,20 @@ export function SelectField({
       render={({ field, fieldState }) => (
         <Field data-invalid={fieldState.invalid}>
           <FieldLabel htmlFor={id}>{label}</FieldLabel>
-          <Select
-            value={field.value}
-            onValueChange={(picked) => {
-              field.onChange(picked);
-              onPicked?.(picked);
-            }}
-          >
+          <Select value={field.value} onValueChange={field.onChange}>
             <SelectTrigger id={id} aria-invalid={fieldState.invalid}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {options.map((option) => (
-                <SelectItem key={option.id} value={option.id}>
-                  {option.label}
-                </SelectItem>
+              {groups.map((group) => (
+                <SelectGroup key={group.label ?? ""}>
+                  {group.label && <SelectLabel>{group.label}</SelectLabel>}
+                  {group.options.map((option) => (
+                    <SelectItem key={option.id} value={option.id}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
               ))}
             </SelectContent>
           </Select>
@@ -75,11 +73,9 @@ export function SelectField({
 // Which service it is, and what to call one that isn't in the list.
 export function ServiceNameField({
   prefix,
-  weeklyOnly = false,
-  onPicked,
+  names,
 }: FieldsProps & {
-  weeklyOnly?: boolean;
-  onPicked?: (id: string) => void;
+  names: readonly OptionGroup[];
 }) {
   const { control } = useFormContext();
   const name = useWatch({ control, name: `${prefix}name` });
@@ -87,12 +83,7 @@ export function ServiceNameField({
   const customName = `${prefix}customName`;
   return (
     <>
-      <SelectField
-        name={`${prefix}name`}
-        label="Service"
-        options={SERVICE_NAMES.filter((n) => n.weekly || !weeklyOnly)}
-        onPicked={onPicked}
-      />
+      <SelectField name={`${prefix}name`} label="Service" groups={names} />
       {name === OTHER && (
         <Controller
           control={control}

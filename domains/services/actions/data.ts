@@ -2,11 +2,11 @@
 
 import { cacheLife, cacheTag } from "next/cache";
 import { prisma } from "@/lib/db";
+import type { ChurchServices } from "../schedule";
 
 const FIELDS = {
   id: true,
   name: true,
-  customName: true,
   language: true,
   note: true,
   startTime: true,
@@ -26,14 +26,29 @@ export async function getChurchServices(churchId: string) {
       weeklyServices: {
         select: {
           ...FIELDS,
+          customName: true,
           day: true,
           cancellations: { select: { date: true } },
         },
       },
-      datedServices: { select: { ...FIELDS, date: true } },
+      feastServices: {
+        select: { ...FIELDS, cancellations: { select: { date: true } } },
+      },
+      passionWeekServices: {
+        select: { ...FIELDS, customName: true, day: true },
+      },
+      datedServices: { select: { ...FIELDS, customName: true, date: true } },
     },
   });
   if (!church) return null;
-  const { name, timezone, weeklyServices, datedServices } = church;
-  return { name, timezone, weekly: weeklyServices, dated: datedServices };
+  return {
+    name: church.name,
+    timezone: church.timezone,
+    services: {
+      weekly: church.weeklyServices,
+      feasts: church.feastServices,
+      passionWeek: church.passionWeekServices,
+      dated: church.datedServices,
+    } satisfies ChurchServices,
+  };
 }

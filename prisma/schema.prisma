@@ -81,27 +81,29 @@ model VerificationToken {
 }
 
 model Church {
-  id             String           @id @default(cuid())
-  name           String
-  addressId      String?          @unique @map("address_id")
-  address        Address?         @relation(fields: [addressId], references: [id], onDelete: SetNull)
-  phone          String?
-  website        String?
-  photoUrl       String?          @map("photo_url")
-  description    String
-  founded        String?
+  id                  String               @id @default(cuid())
+  name                String
+  addressId           String?              @unique @map("address_id")
+  address             Address?             @relation(fields: [addressId], references: [id], onDelete: SetNull)
+  phone               String?
+  website             String?
+  photoUrl            String?              @map("photo_url")
+  description         String
+  founded             String?
   // The IANA zone its services' days and times are in.
-  timezone       String           @default("Australia/Sydney")
-  createdAt      DateTime         @default(now()) @map("created_at")
-  updatedAt      DateTime         @updatedAt @map("updated_at")
-  followers      ChurchFollower[]
-  events         Event[]
-  series         Series[]
-  weeklyServices WeeklyService[]
-  datedServices  DatedService[]
-  grants         Grant[]
-  accessRequests AccessRequest[]
-  organisers     Organiser[]
+  timezone            String               @default("Australia/Sydney")
+  createdAt           DateTime             @default(now()) @map("created_at")
+  updatedAt           DateTime             @updatedAt @map("updated_at")
+  followers           ChurchFollower[]
+  events              Event[]
+  series              Series[]
+  weeklyServices      WeeklyService[]
+  feastServices       FeastService[]
+  passionWeekServices PassionWeekService[]
+  datedServices       DatedService[]
+  grants              Grant[]
+  accessRequests      AccessRequest[]
+  organisers          Organiser[]
 
   @@map("churches")
 }
@@ -177,8 +179,70 @@ model WeeklyServiceCancellation {
   @@map("weekly_service_cancellations")
 }
 
-// A service held on one date (YYYY-MM-DD), such as Good Friday's. Those in
-// Passion Week are that week's schedule. Its other columns are WeeklyService's.
+// A service held each year at a feast, such as the Nativity Liturgy. Its name
+// gives its dates (see domains/services/names.ts), so none is stored. It can't be
+// OTHER, which has none. Its other columns are WeeklyService's.
+model FeastService {
+  id            String                     @id @default(cuid())
+  churchId      String                     @map("church_id")
+  name          String
+  language      String                     @default("")
+  note          String                     @default("")
+  startTime     String                     @map("start_time")
+  endTime       String?                    @map("end_time")
+  church        Church                     @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  cancellations FeastServiceCancellation[]
+
+  @@unique([churchId, name, startTime, language, note])
+  @@map("feast_services")
+}
+
+// One date (YYYY-MM-DD) a feast's service is not held on.
+model FeastServiceCancellation {
+  id             String       @id @default(cuid())
+  feastServiceId String       @map("feast_service_id")
+  date           String
+  feastService   FeastService @relation(fields: [feastServiceId], references: [id], onDelete: Cascade)
+
+  @@unique([feastServiceId, date])
+  @@map("feast_service_cancellations")
+}
+
+// The days of Passion Week, in order. A database enum, as they never change.
+enum PassionWeekDay {
+  LAZARUS_SATURDAY
+  PALM_SUNDAY
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  COVENANT_THURSDAY
+  GOOD_FRIDAY
+  BRIGHT_SATURDAY
+  EASTER_SUNDAY
+
+  @@map("passion_week_day")
+}
+
+// A service held each year on one day of Passion Week, whose dates come from
+// Easter's. Its other columns are WeeklyService's.
+model PassionWeekService {
+  id         String         @id @default(cuid())
+  churchId   String         @map("church_id")
+  day        PassionWeekDay
+  name       String
+  customName String         @default("") @map("custom_name")
+  language   String         @default("")
+  note       String         @default("")
+  startTime  String         @map("start_time")
+  endTime    String?        @map("end_time")
+  church     Church         @relation(fields: [churchId], references: [id], onDelete: Cascade)
+
+  @@unique([churchId, day, name, customName, startTime, language, note])
+  @@map("passion_week_services")
+}
+
+// A service held once, on one date (YYYY-MM-DD), such as a bishop's visit. Its
+// other columns are WeeklyService's.
 model DatedService {
   id         String  @id @default(cuid())
   churchId   String  @map("church_id")

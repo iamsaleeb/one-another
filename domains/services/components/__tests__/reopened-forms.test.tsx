@@ -2,8 +2,8 @@ import { Activity } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { choose, mockSelectSupport } from "@/test/radix";
-import type { DatedRow } from "../../schedule";
-import { DatedServiceForm } from "../dated-service-form";
+import type { PassionWeekRow } from "../../schedule";
+import { SpecialServiceForm } from "../special-service-form";
 import { PassionWeekForm } from "../passion-week-form";
 import { WeeklyServiceForm } from "../weekly-service-form";
 import {
@@ -20,12 +20,12 @@ jest.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
 jest.mock("../../actions/services", () => ({
   createWeeklyServiceAction: jest.fn(async () => ({})),
   saveWeeklyServiceAction: jest.fn(async () => ({})),
-  createDatedServicesAction: jest.fn(async () => ({})),
+  createFeastServiceAction: jest.fn(async () => ({})),
   savePassionWeekAction: jest.fn(async () => ({})),
 }));
 
 const FROM = "2027-04-24";
-const pascha = (id: string, startTime: string): DatedRow => ({
+const pascha = (id: string, startTime: string): PassionWeekRow => ({
   id,
   name: "EVENING_PASCHA",
   customName: "",
@@ -33,7 +33,7 @@ const pascha = (id: string, startTime: string): DatedRow => ({
   note: "",
   startTime,
   endTime: null,
-  date: "2027-04-25",
+  day: "PALM_SUNDAY",
 });
 const start = () => screen.getAllByLabelText<HTMLInputElement>("Start");
 const type = (input: HTMLElement, value: string) =>
@@ -55,7 +55,7 @@ function reopen(
 }
 
 it("opens Passion Week with what was saved", async () => {
-  const week = (saved: DatedRow[]) => (
+  const week = (saved: PassionWeekRow[]) => (
     <PassionWeekForm churchId="c1" from={FROM} saved={saved} />
   );
   const { rerender } = render(
@@ -73,19 +73,17 @@ it("opens Passion Week with what was saved", async () => {
   ).toEqual(["new"]);
 });
 
-it("opens blank for the next special service, filling in its dates", async () => {
-  const form = <DatedServiceForm churchId="c1" today="2026-12-26" />;
+it("opens blank for the next special service", async () => {
+  const form = <SpecialServiceForm churchId="c1" today="2026-12-26" />;
   const { rerender } = render(<Activity mode="visible">{form}</Activity>);
   await choose("Service", "Kiahk Praises (7 & 4)");
-  await press("Remove date 1");
   type(start()[0], "19:00");
   await press("Add service");
   await waitFor(() => expect(push).toHaveBeenCalled());
 
   reopen(rerender, form);
   expect(start()[0]).toHaveValue("");
-  await choose("Service", "Nativity Liturgy");
-  expect(screen.getByLabelText("Date")).toHaveValue("2027-01-06");
+  expect(screen.getByLabelText("Date")).toHaveValue("");
 });
 
 it("opens blank for the next weekly service", async () => {
@@ -110,7 +108,12 @@ it("keeps what was typed when one of its dates is cancelled", () => {
   const form = (cancellations: Array<{ date: string }>) => (
     <WeeklyServiceForm
       churchId="c1"
-      service={{ ...pascha("w1", "18:00"), day: "SUNDAY", cancellations }}
+      service={{
+        ...pascha("w1", "18:00"),
+        name: "VESPERS",
+        day: "SUNDAY",
+        cancellations,
+      }}
     />
   );
   const { rerender } = render(form([]));
@@ -123,7 +126,7 @@ it("labels each form's own fields while another is hidden", () => {
   render(
     <>
       <WeeklyServiceForm churchId="c1" />
-      <DatedServiceForm churchId="c1" today="2026-12-26" />
+      <SpecialServiceForm churchId="c1" today="2026-12-26" />
     </>
   );
   expect(new Set(start()).size).toBe(2);
@@ -136,7 +139,12 @@ it("takes the admin to what went wrong", async () => {
   render(
     <WeeklyServiceForm
       churchId="c1"
-      service={{ ...pascha("w1", "18:00"), day: "SUNDAY", cancellations: [] }}
+      service={{
+        ...pascha("w1", "18:00"),
+        name: "VESPERS",
+        day: "SUNDAY",
+        cancellations: [],
+      }}
     />
   );
   await press("Save changes");

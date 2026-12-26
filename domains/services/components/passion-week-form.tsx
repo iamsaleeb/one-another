@@ -12,8 +12,13 @@ import { FloatingBar, FloatingBarInfo } from "@/components/floating-bar";
 import { SectionLabel } from "@/components/section-label";
 import { addDays, passionWeek, rangeLabel } from "@/lib/coptic-calendar";
 import { savePassionWeekAction } from "../actions/services";
-import { OTHER, PASSION_WEEK_DAYS, serviceLabel } from "../names";
-import { passionDayLabel, type DatedRow } from "../schedule";
+import {
+  OTHER,
+  PASSION_WEEK_DAYS,
+  PASSION_WEEK_NAMES,
+  serviceLabel,
+} from "../names";
+import { passionDayLabel, type PassionWeekRow } from "../schedule";
 import {
   passionWeekSchema,
   type PassionWeekInput,
@@ -30,27 +35,28 @@ import { useFreshForm, useSaveService } from "./use-save-service";
 
 type Row = PassionWeekValues["services"][number];
 
-const blank = (name: Row["name"], date: string): Row => ({
+const NAMES = [{ options: PASSION_WEEK_NAMES }];
+
+const blank = (name: Row["name"], day: Row["day"]): Row => ({
   ...BLANK_SERVICE,
   name,
-  date,
+  day,
 });
 
 // The week's services to fill in: those saved, and a blank one for each usual
 // service not saved yet, in the order of the week.
-export function passionWeekRows(from: string, saved: DatedRow[]): Row[] {
+export function passionWeekRows(saved: PassionWeekRow[]): Row[] {
   const inOrder = [...saved].sort((a, b) =>
     a.startTime.localeCompare(b.startTime)
   );
-  return PASSION_WEEK_DAYS.flatMap(({ services }, i) => {
-    const date = addDays(from, i);
+  return PASSION_WEEK_DAYS.flatMap(({ day, services }) => {
     const that = inOrder
-      .filter((s) => s.date === date)
+      .filter((s) => s.day === day)
       .map(({ id: _id, ...service }) => service as Row);
     return [
       ...services.flatMap((name) => {
         const held = that.filter((s) => s.name === name);
-        return held.length > 0 ? held : [blank(name, date)];
+        return held.length > 0 ? held : [blank(name, day)];
       }),
       ...that.filter((s) => !services.includes(s.name)),
     ];
@@ -80,7 +86,7 @@ function ServiceTime({
   const prefix = `services.${position}.`;
   return (
     <div role="group" aria-label={label} className="flex flex-col gap-3">
-      {picksName && <ServiceNameField prefix={prefix} />}
+      {picksName && <ServiceNameField prefix={prefix} names={NAMES} />}
       <ServiceTimeFields prefix={prefix} />
       {(opened || needsDetails) && <ServiceDetailFields prefix={prefix} />}
       <div className="flex items-center justify-between gap-2">
@@ -112,15 +118,14 @@ function ServiceTime({
 
 interface PassionWeekFormProps {
   churchId: string;
-  // Its Lazarus Saturday.
+  // The next one's Lazarus Saturday, to show its dates.
   from: string;
-  // The Church's services that week.
-  saved: DatedRow[];
+  saved: PassionWeekRow[];
 }
 
 // The whole of a Church's Passion Week, day by day.
 export function PassionWeekForm(props: PassionWeekFormProps) {
-  const { formKey, onSaved } = useFreshForm([props.from, props.saved]);
+  const { formKey, onSaved } = useFreshForm(props.saved);
   return <PassionWeekFields key={formKey} {...props} onSaved={onSaved} />;
 }
 
@@ -133,9 +138,8 @@ function PassionWeekFields({
   const form = useForm<PassionWeekValues, unknown, PassionWeekInput>({
     resolver: zodResolver(passionWeekSchema),
     defaultValues: {
-      from,
       loadedIds: saved.map((s) => s.id),
-      services: passionWeekRows(from, saved),
+      services: passionWeekRows(saved),
     },
   });
   const { fields, append, insert, remove } = useFieldArray({
@@ -172,19 +176,16 @@ function PassionWeekFields({
     >
       <p className="text-muted-foreground text-sm">
         Fill in the services you hold. Any left without a time won&apos;t be
-        shown.
+        shown. They come back every year, so check the times before each Passion
+        Week.
       </p>
-      {PASSION_WEEK_DAYS.map(({ services }, i) => {
-        const date = addDays(from, i);
-        const label = passionDayLabel(week, date);
-        const that = rows.filter((row) => row.date === date);
+      {PASSION_WEEK_DAYS.map((passionDay, i) => {
+        const { day, services } = passionDay;
+        const label = passionDayLabel(passionDay, addDays(from, i));
+        const that = rows.filter((row) => row.day === day);
         const others = that.filter((row) => !services.includes(row.name));
         return (
-          <section
-            key={date}
-            aria-label={label}
-            className="flex flex-col gap-2"
-          >
+          <section key={day} aria-label={label} className="flex flex-col gap-2">
             <h2 className="px-1 text-lg font-semibold tracking-tight">
               {label}
             </h2>
@@ -202,7 +203,7 @@ function PassionWeekFields({
                     onClick={() =>
                       insert(
                         (held.at(-1)?.position ?? rows.length - 1) + 1,
-                        blank(name, date),
+                        blank(name, day),
                         { shouldFocus: false }
                       )
                     }
@@ -222,7 +223,7 @@ function PassionWeekFields({
             <Button
               type="button"
               variant="outline"
-              onClick={() => append(blank(OTHER, date), { shouldFocus: false })}
+              onClick={() => append(blank(OTHER, day), { shouldFocus: false })}
             >
               <Plus />
               Add a service

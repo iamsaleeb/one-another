@@ -2,10 +2,22 @@ import { z } from "zod";
 import { LIMITS, text } from "@/lib/validations/limits";
 import { idSchema } from "@/lib/validations/id";
 import { DAY_LABELS } from "../schedule";
-import { LANGUAGES, OTHER, SERVICE_NAME_IDS, type LanguageId } from "../names";
-import type { DayOfWeek } from "@prisma/client";
+import {
+  FEAST_NAMES,
+  isFeast,
+  LANGUAGES,
+  OTHER,
+  PASSION_WEEK_DAYS,
+  PASSION_WEEK_NAMES,
+  REGULAR_NAMES,
+  type LanguageId,
+  type ServiceNameId,
+} from "../names";
+import type { DayOfWeek, PassionWeekDay } from "@prisma/client";
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+const NO_DATE = "Enter a date";
 
 // A calendar day that exists, YYYY-MM-DD.
 export const daySchema = z.string().refine(
@@ -15,23 +27,30 @@ export const daySchema = z.string().refine(
     // 30 February reads as a day in March.
     return !isNaN(date.getTime()) && date.toISOString().startsWith(day);
   },
-  { error: "Enter a date" }
+  { error: NO_DATE }
 );
 
-const DATES = 10;
 // More than any Church holds in a week.
 const PASSION_WEEK_SERVICES = 200;
 
-const fields = {
-  name: z.enum(SERVICE_NAME_IDS, { error: "Pick a service" }),
-  customName: text(LIMITS.personName),
+const oneOf = (names: ReadonlyArray<{ id: ServiceNameId }>) =>
+  z.enum(names.map((n) => n.id) as [ServiceNameId, ...ServiceNameId[]], {
+    error: "Pick a service",
+  });
+
+const details = {
   language: z.enum(["", ...(Object.keys(LANGUAGES) as LanguageId[])]),
   note: text(LIMITS.personName),
   startTime: z.string(),
   endTime: z.string().nullable(),
 };
+// What the admin calls it, when its name is Other.
+const customName = text(LIMITS.personName);
 
-type Fields = z.output<z.ZodObject<typeof fields>>;
+type Fields = z.output<z.ZodObject<typeof details>> & {
+  name: ServiceNameId;
+  customName?: string;
+};
 
 function checkFields(
   service: Fields,
@@ -56,14 +75,17 @@ function checkFields(
 function tidy<T extends Fields>(service: T): T {
   return {
     ...service,
-    customName: service.name === OTHER ? service.customName : "",
+    ...(service.name !== OTHER &&
+      service.customName !== undefined && { customName: "" }),
     endTime: service.endTime || null,
   };
 }
 
 export const weeklyServiceSchema = z
   .object({
-    ...fields,
+    name: oneOf(REGULAR_NAMES),
+    customName,
+    ...details,
     day: z.enum(Object.keys(DAY_LABELS) as [DayOfWeek, ...DayOfWeek[]], {
       error: "Pick a day",
     }),
@@ -74,14 +96,21 @@ export const weeklyServiceSchema = z
 export type WeeklyServiceInput = z.output<typeof weeklyServiceSchema>;
 export type WeeklyServiceValues = z.input<typeof weeklyServiceSchema>;
 
+// Its name gives its dates.
+export const feastServiceSchema = z
+  .object({ name: oneOf(FEAST_NAMES), ...details })
+  .superRefine((service, ctx) => checkFields(service, ctx))
+  .transform(tidy);
+
+export type FeastServiceInput = z.output<typeof feastServiceSchema>;
+export type FeastServiceValues = z.input<typeof feastServiceSchema>;
+
 export const datedServiceSchema = z
   .object({
-    ...fields,
-    dates: z
-      .array(daySchema)
-      .min(1, "Add a date")
-      .max(DATES, `Add up to ${DATES} dates at once`)
-      .transform((dates) => [...new Set(dates)]),
+    name: oneOf(REGULAR_NAMES),
+    customName,
+    ...details,
+    date: daySchema,
   })
   .superRefine((service, ctx) => checkFields(service, ctx))
   .transform(tidy);
@@ -89,16 +118,45 @@ export const datedServiceSchema = z
 export type DatedServiceInput = z.output<typeof datedServiceSchema>;
 export type DatedServiceValues = z.input<typeof datedServiceSchema>;
 
+// The one form for both: a feast, or a service on a date. The server checks it
+// again as the one it is.
+export const specialServiceSchema = z
+  .object({
+    name: oneOf([...REGULAR_NAMES, ...FEAST_NAMES]),
+    customName,
+    ...details,
+    date: z.string(),
+  })
+  .superRefine((service, ctx) => {
+    checkFields(service, ctx);
+    if (!isFeast(service.name) && !daySchema.safeParse(service.date).success)
+      ctx.addIssue({ code: "custom", path: ["date"], message: NO_DATE });
+  })
+  .transform(tidy);
+
+export type SpecialServiceInput = z.output<typeof specialServiceSchema>;
+export type SpecialServiceValues = z.input<typeof specialServiceSchema>;
+
 const isBlank = (service: Fields) => !service.startTime && !service.endTime;
+
+const PASSION_DAY_IDS = PASSION_WEEK_DAYS.map((d) => d.day) as [
+  PassionWeekDay,
+  ...PassionWeekDay[],
+];
 
 // The whole week at once. A service left without times isn't held.
 export const passionWeekSchema = z.object({
-  // Its Lazarus Saturday.
-  from: daySchema,
   // The saved services the form was opened with, which it replaces.
   loadedIds: z.array(idSchema).max(PASSION_WEEK_SERVICES),
   services: z
-    .array(z.object({ ...fields, date: daySchema }))
+    .array(
+      z.object({
+        name: oneOf(PASSION_WEEK_NAMES),
+        customName,
+        ...details,
+        day: z.enum(PASSION_DAY_IDS),
+      })
+    )
     .max(PASSION_WEEK_SERVICES)
     .superRefine((services, ctx) =>
       services.forEach((service, i) => {

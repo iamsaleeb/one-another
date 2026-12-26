@@ -1,5 +1,5 @@
 import { PageHeader } from "@/components/page-header";
-import { isInRange, passionWeek } from "@/lib/coptic-calendar";
+import { passionWeek } from "@/lib/coptic-calendar";
 import { PassionWeekForm } from "@/domains/services/components/passion-week-form";
 import { requireManageServices } from "@/domains/services/manage";
 
@@ -9,11 +9,10 @@ interface Props {
 
 export const metadata = { title: "Passion Week" };
 
-// The current Passion Week, or the next one.
+// The Passion Week of every year, with the dates of the current or next one.
 export default async function PassionWeekPage({ params }: Props) {
   const { id } = await params;
-  const { name, dated, now } = await requireManageServices(id);
-  const week = passionWeek(now.day);
+  const { name, services, now } = await requireManageServices(id);
 
   return (
     <div className="pb-floating-bar mx-auto max-w-lg">
@@ -21,8 +20,8 @@ export default async function PassionWeekPage({ params }: Props) {
       <div className="px-4">
         <PassionWeekForm
           churchId={id}
-          from={week.from}
-          saved={dated.filter((s) => isInRange(week, s.date))}
+          from={passionWeek(now.day).from}
+          saved={services.passionWeek}
         />
       </div>
     </div>

@@ -42,13 +42,13 @@ export default async function ChurchDetailPage({ params }: Props) {
     getSessionUserId(),
   ]);
 
-  const [church, services, myFollow] = await Promise.all([
+  const [church, schedule, myFollow] = await Promise.all([
     getChurchById(id),
     getChurchServices(id),
     userId ? getMyChurchFollow(id, userId) : Promise.resolve(null),
   ]);
 
-  if (!church || !services) notFound();
+  if (!church || !schedule) notFound();
 
   const isFollowing = myFollow !== null;
   const fullAddress = church.address ? formatFullAddress(church.address) : null;
@@ -141,9 +141,8 @@ export default async function ChurchDetailPage({ params }: Props) {
       <ChurchTabs
         church={church}
         services={scheduleView(
-          services.weekly,
-          services.dated,
-          churchNow(new Date(), services.timezone)
+          schedule.services,
+          churchNow(new Date(), schedule.timezone)
         )}
         canManageServices={ability.can("update", churchSubject({ id }))}
         canCreateOrganiser={canCreateOrganiser}

@@ -1,6 +1,8 @@
 import {
   datedServiceSchema,
+  feastServiceSchema,
   passionWeekSchema,
+  specialServiceSchema,
   weeklyServiceSchema,
 } from "../services";
 
@@ -14,16 +16,15 @@ const fields = {
 };
 const weekly = (patch: object = {}) =>
   weeklyServiceSchema.safeParse({ ...fields, day: "SUNDAY", ...patch });
-const dated = (dates: unknown) =>
-  datedServiceSchema.safeParse({ ...fields, dates });
+const special = (patch: object) =>
+  specialServiceSchema.safeParse({ ...fields, date: "", ...patch });
 const passion = (services: object[]) =>
   passionWeekSchema.safeParse({
-    from: "2027-04-24",
     loadedIds: [],
-    services: services.map((s) => ({ ...fields, date: "2027-04-30", ...s })),
+    services: services.map((s) => ({ ...fields, day: "GOOD_FRIDAY", ...s })),
   });
 const issues = (
-  result: ReturnType<typeof weekly | typeof dated | typeof passion>
+  result: ReturnType<typeof weekly | typeof special | typeof passion>
 ) => result.error?.issues.map((i) => [i.path.join("."), i.message]);
 
 describe("a service", () => {
@@ -61,19 +62,37 @@ describe("a service", () => {
   });
 });
 
-describe("dates", () => {
-  it("refuses a day that isn't real", () => {
-    for (const day of ["2027-02-30", "tomorrow", ""])
-      expect(issues(dated([day]))).toEqual([["dates.0", "Enter a date"]]);
+describe("a special service", () => {
+  it("needs a day that is real, unless it is a feast", () => {
+    for (const date of ["2027-02-30", "tomorrow", ""])
+      expect(issues(special({ date }))).toEqual([["date", "Enter a date"]]);
+    expect(special({ date: "2028-02-29" }).success).toBe(true);
+    expect(special({ name: "NATIVITY" }).success).toBe(true);
   });
 
-  it("takes 1 to 10, and each once", () => {
-    expect(dated([]).success).toBe(false);
-    expect(dated(["2027-01-02", "2027-01-02"]).data?.dates).toEqual([
-      "2027-01-02",
-    ]);
-    const eleven = Array.from({ length: 11 }, (_, i) => `2027-01-${10 + i}`);
-    expect(dated(eleven).success).toBe(false);
+  it("is saved as a feast without a date or a name of its own", () => {
+    const nativity = special({ name: "NATIVITY", date: "2027-01-06" }).data;
+    expect(feastServiceSchema.parse(nativity)).toEqual({
+      name: "NATIVITY",
+      language: "",
+      note: "",
+      startTime: "08:00",
+      endTime: "11:00",
+    });
+  });
+
+  it("is only one or the other", () => {
+    const date = "2027-01-06";
+    const dated = { ...fields, date };
+    expect(datedServiceSchema.safeParse(dated).success).toBe(true);
+    expect(
+      datedServiceSchema.safeParse({ ...dated, name: "NATIVITY" }).success
+    ).toBe(false);
+    expect(feastServiceSchema.safeParse(fields).success).toBe(false);
+    expect(weekly({ name: "NATIVITY" }).success).toBe(false);
+    // Good Friday's are set up with the rest of Passion Week.
+    expect(special({ name: "GOOD_FRIDAY_PRAYERS", date }).success).toBe(false);
+    expect(passion([{ name: "NATIVITY" }]).success).toBe(false);
   });
 });
 

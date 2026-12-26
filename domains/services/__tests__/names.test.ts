@@ -1,23 +1,28 @@
 import {
   detailLabel,
+  FEAST_NAMES,
+  feastDates,
+  isFeast,
   PASSION_WEEK_DAYS,
-  SERVICE_NAME_IDS,
+  PASSION_WEEK_NAMES,
+  REGULAR_NAMES,
   SERVICE_NAMES,
   serviceLabel,
-  suggestDates,
 } from "../names";
 
 describe("service names", () => {
   it("gives each one an id and a label of its own, Other last", () => {
-    expect(new Set(SERVICE_NAME_IDS).size).toBe(SERVICE_NAMES.length);
+    expect(new Set(SERVICE_NAMES.map((n) => n.id)).size).toBe(
+      SERVICE_NAMES.length
+    );
     expect(new Set(SERVICE_NAMES.map((n) => n.label)).size).toBe(
       SERVICE_NAMES.length
     );
-    expect(SERVICE_NAME_IDS.at(-1)).toBe("OTHER");
+    expect(SERVICE_NAMES.at(-1)?.id).toBe("OTHER");
   });
 
-  it("offers these for every week", () => {
-    expect(SERVICE_NAMES.filter((n) => n.weekly).map((n) => n.label)).toEqual([
+  it("offers these for every week, and for one date", () => {
+    expect(REGULAR_NAMES.map((n) => n.label)).toEqual([
       "Divine Liturgy",
       "Vespers",
       "Matins",
@@ -44,7 +49,23 @@ describe("service names", () => {
   });
 });
 
-describe("suggestDates", () => {
+describe("feasts", () => {
+  it("are the names with dates of their own, apart from Passion Week's", () => {
+    expect(isFeast("NATIVITY")).toBe(true);
+    expect(isFeast("DIVINE_LITURGY")).toBe(false);
+    expect(isFeast("APOCALYPSE_NIGHT")).toBe(false);
+    const passionWeek = PASSION_WEEK_NAMES.map((n) => n.id);
+    expect(passionWeek).toEqual(
+      expect.arrayContaining(PASSION_WEEK_DAYS.flatMap((d) => d.services))
+    );
+    expect(FEAST_NAMES.filter((n) => passionWeek.includes(n.id))).toEqual([]);
+    expect(
+      new Set([...REGULAR_NAMES, ...FEAST_NAMES, ...PASSION_WEEK_NAMES]).size
+    ).toBe(SERVICE_NAMES.length);
+  });
+});
+
+describe("feastDates", () => {
   it.each([
     ["NATIVITY", "2026-12-26", ["2027-01-06"]],
     ["NATIVITY", "2027-01-06", ["2027-01-06"]],
@@ -59,14 +80,15 @@ describe("suggestDates", () => {
       ["2027-12-11", "2027-12-18", "2027-12-25", "2028-01-01"],
     ],
     ["JONAHS_FAST", "2026-12-26", ["2027-02-22", "2027-02-23", "2027-02-24"]],
+    // Once it has begun, the days that are left.
+    ["JONAHS_FAST", "2027-02-23", ["2027-02-23", "2027-02-24"]],
+    ["JONAHS_FAST", "2027-02-25", ["2028-02-07", "2028-02-08", "2028-02-09"]],
     ["UNCTION", "2026-12-26", ["2027-04-23"]],
     ["NEW_YEARS_EVE", "2026-12-26", ["2026-12-31"]],
-    ["APOCALYPSE_NIGHT", "2026-12-26", ["2027-04-30"]],
-    ["RESURRECTION_LITURGY", "2026-12-26", ["2027-05-01"]],
     ["DIVINE_LITURGY", "2026-12-26", []],
     ["GONE", "2026-12-26", []],
   ])("%s on %s", (name, today, dates) => {
-    expect(suggestDates(name, today)).toEqual(dates);
+    expect(feastDates(name, today)).toEqual(dates);
   });
 });
 
@@ -74,6 +96,7 @@ describe("PASSION_WEEK_DAYS", () => {
   it("has the nine days, Lazarus Saturday to Easter Sunday", () => {
     expect(PASSION_WEEK_DAYS).toHaveLength(9);
     expect(PASSION_WEEK_DAYS[6]).toEqual({
+      day: "GOOD_FRIDAY",
       label: "Good Friday",
       services: ["GOOD_FRIDAY_PRAYERS", "APOCALYPSE_NIGHT"],
     });

@@ -10,6 +10,10 @@ export interface DayRange {
   to: string;
 }
 
+// How long before a period or a service the app starts to show it, or lets it
+// be chosen: 4 weeks.
+export const LEAD_DAYS = 28;
+
 const DAY_MS = 86_400_000;
 
 const toNumber = (day: string) => Date.parse(`${day}T00:00:00Z`) / DAY_MS;
@@ -139,4 +143,28 @@ export function christmas(day: string): DayRange {
 export function passionWeek(day: string): DayRange {
   const to = nextDay("EASTER", day);
   return { from: dayIn("LAZARUS_SATURDAY", yearOf(to)), to };
+}
+
+// en-US throughout: other locales write some months longer on some devices.
+function shortParts(day: string) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "UTC",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  }).formatToParts(new Date(`${day}T00:00:00Z`));
+  const get = (type: string) =>
+    parts.find((part) => part.type === type)?.value ?? "";
+  return { weekday: get("weekday"), date: `${get("day")} ${get("month")}` };
+}
+
+// "Sat 2 Jan"
+export function formatDay(day: string): string {
+  const { weekday, date } = shortParts(day);
+  return `${weekday} ${date}`;
+}
+
+// "10 Dec – 7 Jan"
+export function rangeLabel({ from, to }: DayRange): string {
+  return `${shortParts(from).date} – ${shortParts(to).date}`;
 }

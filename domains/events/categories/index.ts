@@ -6,8 +6,8 @@ import { servantsMeeting } from "./servants-meeting/definition";
 import { camp } from "./camp/definition";
 import { christmasCarols } from "./christmas-carols/definition";
 import { passionWeekCategory } from "./passion-week/definition";
-import { choosingWindow, isInSeason, rangeLabel } from "./season";
-import { isInRange } from "@/lib/coptic-calendar";
+import { choosingWindow, isInSeason } from "./season";
+import { isInRange, rangeLabel } from "@/lib/coptic-calendar";
 import { toneClass } from "@/lib/tones";
 
 export type { CategoryDefinition } from "./define";

@@ -6,7 +6,9 @@ import {
   easter,
   isInRange,
   nextDay,
+  formatDay,
   passionWeek,
+  rangeLabel,
   weekdayOf,
 } from "@/lib/coptic-calendar";
 
@@ -121,6 +123,17 @@ describe("periods", () => {
       from: "2028-04-08",
       to: "2028-04-16",
     });
+  });
+});
+
+describe("labels", () => {
+  it("writes a day and a range short", () => {
+    expect(formatDay("2027-01-02")).toBe("Sat 2 Jan");
+    // "Sep" and "Jun" whatever the device: some locales write "Sept", "June".
+    expect(formatDay("2027-09-12")).toBe("Sun 12 Sep");
+    expect(rangeLabel({ from: "2026-12-10", to: "2027-01-07" })).toBe(
+      "10 Dec – 7 Jan"
+    );
   });
 });
 

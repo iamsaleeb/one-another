@@ -1,7 +1,6 @@
 import {
   choosingWindow,
   isInSeason,
-  rangeLabel,
   todayIn,
   type Season,
 } from "@/domains/events/categories/season";
@@ -41,13 +40,5 @@ describe("todayIn", () => {
   it("uses UTC for no zone or an unknown one", () => {
     expect(todayIn(now, null)).toBe("2026-10-31");
     expect(todayIn(now, "Mars/Olympus")).toBe("2026-10-31");
-  });
-});
-
-describe("rangeLabel", () => {
-  it("names the days", () => {
-    expect(rangeLabel({ from: "2026-12-10", to: "2027-01-07" })).toBe(
-      "10 Dec – 7 Jan"
-    );
   });
 });

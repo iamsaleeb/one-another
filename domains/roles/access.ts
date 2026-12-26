@@ -258,8 +258,6 @@ function invalidate({ resource, userId, requestId }: Stale) {
   updateTag(accessRequestTags.pending(type, id));
   updateTag(accessRequestTags.resolved(type, id));
   if (requestId) updateTag(accessRequestTags.request(requestId));
-  // Church pages list who runs them.
-  if (type === "CHURCH") updateTag("churches");
   revalidatePath(`/${RESOURCE_PATHS[type]}/${id}/helpers`);
 }
 

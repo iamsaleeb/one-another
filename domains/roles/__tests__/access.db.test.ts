@@ -444,7 +444,6 @@ describe("grant", () => {
       granted: true,
     });
     expect(await churchRole("u1")).toBe("CHURCH_ADMIN");
-    expect(updateTag).toHaveBeenCalledWith("churches");
   });
 
   it("never lowers a higher role", async () => {

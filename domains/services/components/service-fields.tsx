@@ -205,16 +205,30 @@ function NoteField({ name }: { name: string }) {
   );
 }
 
-// When it is, and what tells it apart from another of the same service.
+export function ServiceTimeFields({ prefix }: FieldsProps) {
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      <TimeField name={`${prefix}startTime`} label="Start" />
+      <TimeField name={`${prefix}endTime`} label="End (optional)" />
+    </div>
+  );
+}
+
+// What tells it apart from another of the same service.
+export function ServiceDetailFields({ prefix }: FieldsProps) {
+  return (
+    <>
+      <LanguageField name={`${prefix}language`} />
+      <NoteField name={`${prefix}note`} />
+    </>
+  );
+}
+
 export function ServiceFields({ prefix }: FieldsProps) {
   return (
     <>
-      <div className="grid grid-cols-2 gap-3">
-        <TimeField name={`${prefix}startTime`} label="Start" />
-        <TimeField name={`${prefix}endTime`} label="End (optional)" />
-      </div>
-      <LanguageField name={`${prefix}language`} />
-      <NoteField name={`${prefix}note`} />
+      <ServiceTimeFields prefix={prefix} />
+      <ServiceDetailFields prefix={prefix} />
     </>
   );
 }

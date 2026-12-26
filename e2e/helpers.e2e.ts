@@ -46,13 +46,11 @@ test("an admin approves a request to help, then takes the access back", async ({
 
   // What the server saved, not what the list showed before approving.
   await admin.reload();
-  const tab = admin.getByRole("tab", { name: "Approved" });
-  const approved = admin.getByRole("tabpanel", { name: "Approved" });
-  await tapUntil(tab, approved);
+  const tab = admin.getByRole("tab", { name: "People" });
+  const people = admin.getByRole("tabpanel", { name: "People" });
+  await tapUntil(tab, people);
   await expect(tab).toHaveAttribute("aria-selected", "true");
-  await expect(
-    approved.getByRole("link", { name: /Sara Hanna/ })
-  ).toBeVisible();
+  await expect(people.getByRole("link", { name: /Sara Hanna/ })).toBeVisible();
 
   await member.reload();
   // Only those who can see the Event's attendees get this link. Checked before
@@ -69,7 +67,7 @@ test("an admin approves a request to help, then takes the access back", async ({
     member.getByRole("dialog", { name: "Access granted" }).getByRole("alert")
   ).toContainText("Approved as Event Helper");
 
-  await approved.getByRole("link", { name: /Sara Hanna/ }).click();
+  await people.getByRole("link", { name: /Sara Hanna/ }).click();
   await admin.getByRole("button", { name: "Revoke access" }).click();
   await admin
     .getByRole("alertdialog", { name: "Revoke access?" })

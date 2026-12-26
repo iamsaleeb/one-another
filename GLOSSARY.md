@@ -117,7 +117,7 @@ A user asking to help with one Church, Organiser, Series or Event. Someone who m
 _Avoid_: approval, application
 
 **Helper**:
-The lowest role on a Series or an Event: sees who is coming and their answers, and nothing more. Never a draft, which is only for those who may edit it. A resource's Helpers page lists everyone who asked to help with it, whatever role they were given.
+The lowest role on a Series or an Event: sees who is coming and their answers, and nothing more. Never a draft, which is only for those who may edit it. A resource's Helpers page lists everyone holding a role on that resource, however they got it, and everyone who asked to help with it; those who only reach it through the Role cascade are not listed. Whoever may choose its people removes them there, except themselves and a Church's Admins.
 _Avoid_: staff, volunteer
 
 **Creator Grant**:

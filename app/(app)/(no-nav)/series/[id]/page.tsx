@@ -21,6 +21,7 @@ import {
   newEventSubject,
   seriesSubject,
 } from "@/domains/roles";
+import { canOpenSeries } from "@/domains/series/lib/can-open";
 import { InfoField } from "@/components/info-field";
 import { DetailCard, DetailCover, DetailPage } from "@/components/detail-page";
 import { EmptyState } from "@/components/empty-state";
@@ -45,11 +46,12 @@ interface Props {
 export async function generateMetadata({ params }: Props) {
   const { id } = await params;
   const series = await getSeriesById(id);
-  const canOpen =
-    series &&
-    (!series.removedAt ||
-      (await getAbility()).can("update", seriesSubject(series)));
-  return { title: canOpen ? series.name : "Series Not Found" };
+  return {
+    title:
+      series && canOpenSeries(await getAbility(), series)
+        ? series.name
+        : "Series Not Found",
+  };
 }
 
 export default async function SeriesDetailPage({ params }: Props) {
@@ -64,12 +66,11 @@ export default async function SeriesDetailPage({ params }: Props) {
     userId ? getMySeriesFollow(id, userId) : Promise.resolve(null),
   ]);
 
-  if (!series) notFound();
+  if (!series || !canOpenSeries(ability, series)) notFound();
 
   const canEdit = ability.can("update", seriesSubject(series));
   // Those who run a removed Series may read it and why, and do nothing more.
   const removed = !!series.removedAt;
-  if (removed && !canEdit) notFound();
   const canDelete = ability.can("delete", seriesSubject(series));
   const canAddSession = ability.can(
     "create",
@@ -172,7 +173,14 @@ export default async function SeriesDetailPage({ params }: Props) {
             Upcoming Sessions
           </SectionHeading>
           {series.events.length === 0 ? (
-            <EmptyState icon={<CalendarDays />} title="No upcoming sessions" />
+            <EmptyState
+              icon={<CalendarDays />}
+              title={
+                removed
+                  ? "Sessions are hidden while this series is removed"
+                  : "No upcoming sessions"
+              }
+            />
           ) : (
             series.events.map((event) => (
               <EventCard

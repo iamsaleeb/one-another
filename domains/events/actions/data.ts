@@ -21,6 +21,8 @@ export async function getEventById(id: string) {
         select: {
           id: true,
           name: true,
+          churchId: true,
+          organiserId: true,
           removedAt: true,
           removalReason: true,
         },
@@ -119,7 +121,9 @@ export async function getMyRegistrationsPaged(
   userId: string,
   cursor: string | null
 ): Promise<{ items: EventCardItem[]; nextCursor: string | null }> {
-  cacheTag(`user-events-${userId}`);
+  // `events-list` too: a restored Event returns to this list without touching
+  // the user's own tags.
+  cacheTag(`user-events-${userId}`, "events-list");
   cacheLife("minutes");
   return myEventsPage(userId, cursor, {
     attendees: { some: { userId } },

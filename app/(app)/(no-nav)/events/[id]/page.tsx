@@ -45,6 +45,7 @@ import { UncancelEventButton } from "./_components/uncancel-event-button";
 import { EventActionBar } from "./_components/event-action-bar";
 import { getProfileUser } from "@/domains/profile/actions/data";
 import { getMySeriesFollow } from "@/domains/series/actions/data";
+import { canOpenSeries } from "@/domains/series/lib/can-open";
 import {
   getMyRequestForResource,
   getPendingRequestsForResource,
@@ -230,9 +231,13 @@ export default async function EventDetailPage({ params }: Props) {
           </InfoField>
           {event.series && (
             <InfoField icon={Repeat} label="Part of Series">
-              <TextLink href={`/series/${event.series.id}`}>
-                {event.series.name}
-              </TextLink>
+              {canOpenSeries(ability, event.series) ? (
+                <TextLink href={`/series/${event.series.id}`}>
+                  {event.series.name}
+                </TextLink>
+              ) : (
+                event.series.name
+              )}
             </InfoField>
           )}
           {!removed &&

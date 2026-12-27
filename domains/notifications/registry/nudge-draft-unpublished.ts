@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isRemoved } from "@/domains/events/lib/visibility";
 import { buildAbility, eventSubject } from "@/domains/roles/lib/ability";
 import { loadGrants } from "@/domains/roles/lib/grants";
 import { defineNotification } from "./define";
@@ -23,9 +24,13 @@ export const nudgeDraftUnpublished = defineNotification({
         isDraft: true,
         cancelledAt: true,
         createdById: true,
+        removedAt: true,
+        series: { select: { removedAt: true } },
       },
     });
     if (!event?.isDraft || event.cancelledAt || !event.createdById) return [];
+    // Its Series was removed, and nobody can edit it until that is undone.
+    if (isRemoved(event)) return [];
     // A creator who has since lost access would get a link they can't open.
     const ability = buildAbility(await loadGrants(event.createdById));
     return ability.can("update", eventSubject(event))

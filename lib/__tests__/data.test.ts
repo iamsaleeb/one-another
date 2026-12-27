@@ -112,6 +112,8 @@ describe("getEventById", () => {
           select: {
             id: true,
             name: true,
+            churchId: true,
+            organiserId: true,
             removedAt: true,
             removalReason: true,
           },
@@ -704,7 +706,16 @@ describe("getMyRegistrationsPaged", () => {
   it("goes stale when the user's registrations change", async () => {
     mockEventFindMany.mockResolvedValue([]);
     await getMyRegistrationsPaged("user-1", null);
-    expect(cacheTag).toHaveBeenCalledWith("user-events-user-1");
+    const tags = (cacheTag as jest.Mock).mock.calls.flat();
+    expect(tags).toContain("user-events-user-1");
+  });
+
+  // A restored Event returns to a list that no longer names it.
+  it("goes stale when an Event joins the public lists", async () => {
+    mockEventFindMany.mockResolvedValue([]);
+    await getMyRegistrationsPaged("user-1", null);
+    const tags = (cacheTag as jest.Mock).mock.calls.flat();
+    expect(tags).toContain("events-list");
   });
 });
 

@@ -818,6 +818,19 @@ describe("NUDGE_DRAFT_UNPUBLISHED", () => {
     expect(await told("NUDGE_DRAFT_UNPUBLISHED")).toEqual([]);
   });
 
+  it("a draft in a removed Series says nothing", async () => {
+    await makeSeries("s1", "c1");
+    await draft({ seriesId: "s1" });
+
+    await prisma.series.update({
+      where: { id: "s1" },
+      data: { removedAt: new Date() },
+    });
+    await fire("NUDGE_DRAFT_UNPUBLISHED");
+
+    expect(await told("NUDGE_DRAFT_UNPUBLISHED")).toEqual([]);
+  });
+
   it("a creator who can no longer edit it hears nothing", async () => {
     await draft();
 

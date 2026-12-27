@@ -37,7 +37,7 @@ A published Event has happened once its start time has passed. It is then read-o
 _Avoid_: past event, expired, finished
 
 **Published**:
-An Event others can see and attend; until then it is a draft. Publishing is one-way: a published Event never goes back to draft and is never deleted. Cancelling is how it is called off. An Event can only be published with a start time still to come and an end after it. Every Event, camps included, has one start and one end; a camp's days run from its start to its end.
+An Event others can see and attend; until then it is a draft. Publishing is one-way: a published Event never goes back to draft and is never deleted. Cancelling is how those who run it call it off; only a platform admin can take it down (see Removed). An Event can only be published with a start time still to come and an end after it. Every Event, camps included, has one start and one end; a camp's days run from its start to its end.
 _Avoid_: public
 
 **Live**:
@@ -65,8 +65,18 @@ A user's "keep me posted" on one published Event, registration or not. It takes 
 _Avoid_: bookmark, interested, going
 
 **Audience**:
-Everyone who hears about an Event: its Attendees, those who saved it, and the followers of its Series. They get its reminder, and hear when it is changed, cancelled or back on. Each user is in it once, however many ways they joined.
+Everyone who hears about an Event: its Attendees, those who saved it, and the followers of its Series. They get its reminder, and hear when it is changed, cancelled or back on, but never that it was Removed. Each user is in it once, however many ways they joined.
 _Avoid_: attendees (when meaning everyone notified), subscribers
+
+## Moderation
+
+**Report**:
+A signed-in user telling platform admins that an Event, Series, Organiser, Church or person shouldn't be here, with a reason and perhaps a note. It keeps what its target said at the time, since that may be edited or deleted afterwards. A person is reported from where they were seen: among those running or asking to help with something, or an Event's Attendees. Reporting the same target again changes the open Report. Platform admins review all of a target's open Reports together: they dismiss them, mark them handled, or, for an Event or Series, make it Removed. Only platform admins see who reported.
+_Avoid_: flag, complaint
+
+**Removed**:
+An Event or Series a platform admin has taken down. Nobody else can see it but those who may edit it, who are told why and can change nothing until it is restored. Its Audience is not told: an Event they need to hear about is cancelled first. A Series' sessions are Removed with it and come back with it, unless one was Removed for itself.
+_Avoid_: deleted, hidden, unpublished
 
 ## Services
 
@@ -125,5 +135,5 @@ Manager of the Event or Series a user creates (or the draft they move to another
 _Avoid_: ownership, owner (an Event's owner is its Owning Church)
 
 **Manage hub**:
-The one screen (the Manage tab) from which a user holding any Grant reaches everything they may run, grouped by level of the Role cascade: their Churches, their Organisers, then their Events and Series. It shows only what the user controls or what concerns them; a row with nothing behind it is left out, and a user with nothing to manage yet is told so. Above them, **Needs attention** lists what waits on the user: the pending Access requests they may approve or deny, oldest first. A platform admin, who may review anything but is asked only when nobody else can, sees just the requests they were asked about. While anything waits, the Manage tab shows a dot.
+The one screen (the Manage tab) from which a user holding any Grant reaches everything they may run, grouped by level of the Role cascade: their Churches, their Organisers, then their Events and Series; and, for a platform admin, the Reports to review. It shows only what the user controls or what concerns them; a row with nothing behind it is left out, and a user with nothing to manage yet is told so. Above them, **Needs attention** lists what waits on the user: the pending Access requests they may approve or deny, oldest first. A platform admin, who may review anything but is asked only when nobody else can, sees just the requests they were asked about. While anything waits, an open Report included, the Manage tab shows a dot.
 _Avoid_: admin dashboard, mod dashboard, tools

@@ -117,6 +117,8 @@ function ReportForm({ target, seenOn }: Pick<Props, "target" | "seenOn">) {
           render={({ field, fieldState }) => (
             <FieldSet data-invalid={fieldState.invalid || undefined}>
               <FieldLegend variant="label">What is wrong?</FieldLegend>
+              {/* Above the choices, as below them it is scrolled out of view. */}
+              <FieldError errors={[fieldState.error]} />
               <RadioGroup
                 // Never undefined, which would leave it uncontrolled.
                 value={field.value ?? ""}
@@ -141,7 +143,6 @@ function ReportForm({ target, seenOn }: Pick<Props, "target" | "seenOn">) {
                   </ChoiceCard>
                 ))}
               </RadioGroup>
-              <FieldError errors={[fieldState.error]} />
             </FieldSet>
           )}
         />

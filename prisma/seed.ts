@@ -41,6 +41,7 @@ async function main() {
   await prisma.eventQuestion.deleteMany();
   await prisma.questionLibraryItem.deleteMany();
   await prisma.accessRequest.deleteMany();
+  await prisma.report.deleteMany();
   await prisma.delivery.deleteMany();
   await prisma.notification.deleteMany();
   // Triggers have no parent row: left behind, they would collide on reseed.
@@ -2156,6 +2157,17 @@ async function main() {
 
   await prisma.platformRoleAssignment.create({
     data: { userId: platformAdmin.id, role: "PLATFORM_ADMIN" },
+  });
+
+  // Another, for the browser tests to sign in as
+  await prisma.user.create({
+    data: {
+      name: "Mary Platform",
+      email: "platformadmin@example.com",
+      emailVerified: new Date(),
+      onboardingCompleted: true,
+      platformRoles: { create: { role: "PLATFORM_ADMIN" } },
+    },
   });
 
   // ── Question Library ──────────────────────────────────────────────────────────

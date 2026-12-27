@@ -33,9 +33,11 @@ test("a reported Event is removed, then restored", async ({ openAs }) => {
   await expect(restore).toBeVisible();
 
   const heading = { level: 1, name: title } as const;
-  await member.goto(event);
-  await expect(member.getByText("Page not found")).toBeVisible();
-  await expect(member.getByRole("heading", heading)).toBeHidden();
+  // Asked for, not opened: a page found missing once it is streaming makes React
+  // log an error, which the fixture would fail on. Its status is 200 by then.
+  const missing = await (await member.request.get(event)).text();
+  expect(missing).toContain("NEXT_HTTP_ERROR_FALLBACK;404");
+  expect(missing).not.toContain(title);
   await runner.goto(event);
   await expect(runner.getByRole("heading", heading)).toBeVisible();
   await expect(

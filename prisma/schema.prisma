@@ -26,6 +26,8 @@ model User {
   pushTokens              PushToken[]
   questionLibrary         QuestionLibraryItem[]    @relation("UserQuestionLibrary")
   series                  Series[]                 @relation("UserSeries")
+  eventsRemoved           Event[]                  @relation("EventsRemoved")
+  seriesRemoved           Series[]                 @relation("SeriesRemoved")
   seriesFollows           SeriesFollower[]
   savedEvents             SavedEvent[]
   sessions                Session[]
@@ -271,6 +273,11 @@ model Series {
   churchId       String           @map("church_id")
   // Fixed when the Series is created; null means the Church hosts it.
   organiserId    String?          @map("organiser_id")
+  // Taken down by a platform admin (see Removed in GLOSSARY.md); null unless it
+  // is. Its runners are told the reason.
+  removedAt      DateTime?        @map("removed_at")
+  removedById    String?          @map("removed_by_id")
+  removalReason  String?          @map("removal_reason")
   createdById    String?          @map("created_by_id")
   createdAt      DateTime         @default(now()) @map("created_at")
   updatedAt      DateTime         @updatedAt @map("updated_at")
@@ -280,6 +287,7 @@ model Series {
   // Organiser hands its Series back to the Church first.
   organiser      Organiser?       @relation(fields: [organiserId, churchId], references: [id, churchId], onDelete: Restrict)
   createdBy      User?            @relation("UserSeries", fields: [createdById], references: [id])
+  removedBy      User?            @relation("SeriesRemoved", fields: [removedById], references: [id], onDelete: SetNull)
   followers      SeriesFollower[]
   grants         Grant[]
   accessRequests AccessRequest[]
@@ -322,6 +330,11 @@ model Event {
   cancellationReason   String?         @map("cancellation_reason")
   // When it stopped being a draft; null while it is one. Never changed after.
   publishedAt          DateTime?       @map("published_at")
+  // Taken down by a platform admin (see Removed in GLOSSARY.md); null unless it
+  // is. Its runners are told the reason.
+  removedAt            DateTime?       @map("removed_at")
+  removedById          String?         @map("removed_by_id")
+  removalReason        String?         @map("removal_reason")
   churchId             String          @map("church_id")
   // Null means the Church hosts it. A session has its Series' Organiser.
   organiserId          String?         @map("organiser_id")
@@ -334,6 +347,7 @@ model Event {
   organiser            Organiser?      @relation(fields: [organiserId, churchId], references: [id, churchId], onDelete: Restrict)
   createdBy            User?           @relation("UserEvents", fields: [createdById], references: [id])
   series               Series?         @relation(fields: [seriesId], references: [id])
+  removedBy            User?           @relation("EventsRemoved", fields: [removedById], references: [id], onDelete: SetNull)
   attendees            EventAttendee[]
   questions            EventQuestion[]
   savedBy              SavedEvent[]

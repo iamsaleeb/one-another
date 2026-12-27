@@ -13,6 +13,7 @@ import { RESOURCE_PATHS } from "@/domains/access-requests/lib/constants";
 import { accessRequestTags } from "@/domains/access-requests/lib/tags";
 import { askingKey } from "@/domains/access-requests/lib/asking-key";
 import { takesHelpers } from "@/domains/events/lib/helpers-wanted";
+import { isPubliclyVisible } from "@/domains/events/lib/visibility";
 import {
   newEventSubject,
   seriesSubject,
@@ -291,11 +292,19 @@ export async function requestAccess(
     if (resource.type === "EVENT") {
       const event = await tx.event.findUnique({
         where: { id: resource.id },
-        select: { isDraft: true, datetime: true, cancelledAt: true },
+        select: {
+          isDraft: true,
+          datetime: true,
+          cancelledAt: true,
+          removedAt: true,
+          series: { select: { removedAt: true } },
+        },
       });
       // A draft is only for those who may edit it: to anyone else it doesn't
-      // exist, so asking about one says no more than a wrong id would.
-      if (!event || event.isDraft) return { error: "Resource not found." };
+      // exist, so asking about one says no more than a wrong id would. Nor
+      // does a removed one.
+      if (!event || !isPubliclyVisible(event))
+        return { error: "Resource not found." };
       if (!takesHelpers(event))
         return { error: "This Event no longer takes helpers." };
     }

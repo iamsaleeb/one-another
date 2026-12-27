@@ -17,7 +17,14 @@ export async function getEventById(id: string) {
     include: {
       church: { select: { id: true, name: true } },
       organiser: { select: { id: true, name: true } },
-      series: { select: { id: true, name: true } },
+      series: {
+        select: {
+          id: true,
+          name: true,
+          removedAt: true,
+          removalReason: true,
+        },
+      },
       _count: { select: { attendees: true } },
     },
   });

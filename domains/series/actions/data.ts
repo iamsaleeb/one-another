@@ -3,6 +3,7 @@
 import { cacheTag, cacheLife } from "next/cache";
 import { prisma } from "@/lib/db";
 import { upcomingPublicEvents } from "@/domains/events/lib/visibility";
+import { publicSeries } from "@/domains/series/lib/visibility";
 
 // Lists count upcoming Events, which change as time passes as well as on
 // writes, so they expire within minutes like the Event lists.
@@ -10,6 +11,7 @@ export async function getSeries() {
   cacheTag("series");
   cacheLife("minutes");
   return prisma.series.findMany({
+    where: publicSeries,
     orderBy: { createdAt: "desc" },
     include: {
       _count: {

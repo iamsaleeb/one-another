@@ -939,6 +939,8 @@ export async function attendEvent(
         where: { id },
         select: {
           isDraft: true,
+          removedAt: true,
+          series: { select: { removedAt: true } },
           cancelledAt: true,
           datetime: true,
           endDatetime: true,
@@ -1038,7 +1040,11 @@ export async function saveEventForUser(
       await lockEvent(tx, id);
       const event = await tx.event.findUnique({
         where: { id },
-        select: { isDraft: true },
+        select: {
+          isDraft: true,
+          removedAt: true,
+          series: { select: { removedAt: true } },
+        },
       });
       if (!event || !isPubliclyVisible(event))
         return { error: "Event not found." };

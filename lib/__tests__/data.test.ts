@@ -16,6 +16,7 @@ jest.mock("@/lib/db", () => ({
   },
 }));
 
+import { publicEvent } from "@/domains/events/lib/visibility";
 import {
   getEventById,
   getEventAttendees,
@@ -107,7 +108,14 @@ describe("getEventById", () => {
       include: {
         church: { select: { id: true, name: true } },
         organiser: { select: { id: true, name: true } },
-        series: { select: { id: true, name: true } },
+        series: {
+          select: {
+            id: true,
+            name: true,
+            removedAt: true,
+            removalReason: true,
+          },
+        },
         _count: { select: { attendees: true } },
       },
     });
@@ -193,20 +201,21 @@ describe("getChurchById", () => {
       include: {
         address: true,
         events: {
-          where: { endDatetime: { gt: expect.any(Date) }, isDraft: false },
+          where: { ...publicEvent, endDatetime: { gt: expect.any(Date) } },
           orderBy: { datetime: "asc" },
           take: 20,
           include: { organiser: { select: { name: true } } },
         },
         series: {
+          where: { removedAt: null },
           orderBy: { createdAt: "desc" },
           include: {
             _count: {
               select: {
                 events: {
                   where: {
+                    ...publicEvent,
                     endDatetime: { gt: expect.any(Date) },
-                    isDraft: false,
                   },
                 },
               },
@@ -401,12 +410,13 @@ describe("getSeries", () => {
 
     expect(result).toEqual([seriesWithCount]);
     expect(mockSeriesFindMany).toHaveBeenCalledWith({
+      where: { removedAt: null },
       orderBy: { createdAt: "desc" },
       include: {
         _count: {
           select: {
             events: {
-              where: { endDatetime: { gt: expect.any(Date) }, isDraft: false },
+              where: { ...publicEvent, endDatetime: { gt: expect.any(Date) } },
             },
           },
         },
@@ -438,7 +448,7 @@ describe("getSeriesById", () => {
         church: { select: { id: true, name: true } },
         organiser: { select: { id: true, name: true } },
         events: {
-          where: { endDatetime: { gt: expect.any(Date) }, isDraft: false },
+          where: { ...publicEvent, endDatetime: { gt: expect.any(Date) } },
           orderBy: { datetime: "asc" },
           include: { organiser: { select: { name: true } } },
         },

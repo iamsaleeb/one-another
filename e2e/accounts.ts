@@ -3,6 +3,7 @@ export const ACCOUNTS = {
   member: "user2@example.com",
   churchTeam: "churchteam@example.com",
   churchAdmin: "churchadmin3@example.com",
+  platformAdmin: "platformadmin@example.com",
 } as const;
 
 export type Account = keyof typeof ACCOUNTS;

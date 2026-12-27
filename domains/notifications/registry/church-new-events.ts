@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { formatInZone } from "@/lib/datetime";
+import { publicEvent } from "@/domains/events/lib/visibility";
 import { defineNotification } from "./define";
 
 const data = z.object({ churchId: z.string(), since: z.iso.datetime() });
@@ -44,7 +45,7 @@ export const churchNewEvents = defineNotification({
       where: {
         churchId,
         publishedAt: { gte: new Date(since) },
-        isDraft: false,
+        ...publicEvent,
         cancelledAt: null,
         datetime: { gt: new Date() },
       },

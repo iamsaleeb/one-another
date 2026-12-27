@@ -6,6 +6,8 @@ import {
   type NotificationTypeInfo,
 } from "./define";
 import { churchNewEvents } from "./church-new-events";
+import { contentRemoved } from "./content-removed";
+import { contentReported } from "./content-reported";
 import { eventBackOn } from "./event-back-on";
 import { eventCancelled } from "./event-cancelled";
 import { eventChanged } from "./event-changed";
@@ -45,6 +47,8 @@ const definitions = {
   NUDGE_DRAFT_UNPUBLISHED: nudgeDraftUnpublished,
   NUDGE_REQUESTS_WAITING: nudgeRequestsWaiting,
   NUDGE_GET_STARTED: nudgeGetStarted,
+  CONTENT_REMOVED: contentRemoved,
+  CONTENT_REPORTED: contentReported,
 } satisfies Record<NotificationType, unknown>;
 
 // What each type's trigger carries.
@@ -62,18 +66,25 @@ export function definitionOf<T extends NotificationType>(
   return REGISTRY[type];
 }
 
-// In the order the settings screen lists them.
-export function notificationTypes(): NotificationTypeInfo[] {
-  return NOTIFICATION_GROUPS.flatMap(({ key }) =>
-    Object.values(REGISTRY).filter((d) => d.group === key)
-  ).map(
-    ({ type, group, label, description, pushDefault, preferenceConfig }) => ({
-      type,
-      group,
-      label,
-      description,
-      pushDefault,
-      preferenceConfig,
-    })
-  );
+// In the order the settings screen lists them. Only platform admins ever get
+// the platform's own.
+export function notificationTypes({
+  platformAdmin = false,
+}: { platformAdmin?: boolean } = {}): NotificationTypeInfo[] {
+  return NOTIFICATION_GROUPS.filter(
+    ({ key }) => platformAdmin || key !== "platform"
+  )
+    .flatMap(({ key }) =>
+      Object.values(REGISTRY).filter((d) => d.group === key)
+    )
+    .map(
+      ({ type, group, label, description, pushDefault, preferenceConfig }) => ({
+        type,
+        group,
+        label,
+        description,
+        pushDefault,
+        preferenceConfig,
+      })
+    );
 }

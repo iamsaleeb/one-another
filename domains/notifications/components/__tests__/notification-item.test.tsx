@@ -18,6 +18,8 @@ const ICONS = {
   NUDGE_DRAFT_UNPUBLISHED: "file-pen",
   NUDGE_REQUESTS_WAITING: "hourglass",
   NUDGE_GET_STARTED: "church",
+  CONTENT_REMOVED: "ban",
+  CONTENT_REPORTED: "flag",
 } satisfies Record<NotificationType, string>;
 
 it.each(Object.entries(ICONS))("gives %s its own icon", (type, icon) => {

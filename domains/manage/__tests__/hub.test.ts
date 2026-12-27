@@ -35,6 +35,9 @@ jest.mock("@/lib/db", () => {
 jest.mock("@/domains/access-requests/dal/to-review", () => ({
   countRequestsToReview: jest.fn(),
 }));
+jest.mock("@/domains/moderation/dal/reports", () => ({
+  countReportedTargets: jest.fn().mockResolvedValue(0),
+}));
 jest.mock("@/domains/roles/lib/get-ability", () => ({
   getAbility: jest.fn(),
   getSessionUserId: jest.fn(),
@@ -42,6 +45,7 @@ jest.mock("@/domains/roles/lib/get-ability", () => ({
 
 import { getManageHub, isEmptyHub, needsAttention } from "../hub";
 import { countRequestsToReview } from "@/domains/access-requests/dal/to-review";
+import { countReportedTargets } from "@/domains/moderation/dal/reports";
 import { buildAbility } from "@/domains/roles/lib/ability";
 import { grants } from "@/domains/roles/testing";
 
@@ -54,6 +58,7 @@ describe("Manage hub", () => {
       churches: 1,
       organisers: 2,
       eventsAndSeries: 2,
+      reports: null,
     });
   });
 
@@ -67,6 +72,7 @@ describe("Manage hub", () => {
       churches: 0,
       organisers: 1,
       eventsAndSeries: 2,
+      reports: null,
     });
   });
 
@@ -75,14 +81,36 @@ describe("Manage hub", () => {
       grants({ church: [{ churchId: "c2", role: "CHURCH_TEAM" }] })
     );
     const hub = await getManageHub("u5", ability);
-    expect(hub).toEqual({ churches: 0, organisers: 0, eventsAndSeries: 0 });
+    expect(hub).toEqual({
+      churches: 0,
+      organisers: 0,
+      eventsAndSeries: 0,
+      reports: null,
+    });
     expect(isEmptyHub(hub)).toBe(true);
   });
 
-  it("is not empty once any row has something", () => {
-    expect(isEmptyHub({ churches: 0, organisers: 0, eventsAndSeries: 1 })).toBe(
-      false
+  it("is never empty for a platform admin, who reviews reports", async () => {
+    (countReportedTargets as jest.Mock).mockResolvedValueOnce(3);
+    const hub = await getManageHub(
+      "root",
+      buildAbility(grants({ isPlatformAdmin: true }))
     );
+    expect(hub.reports).toBe(3);
+    expect(
+      isEmptyHub({ churches: 0, organisers: 0, eventsAndSeries: 0, reports: 0 })
+    ).toBe(false);
+  });
+
+  it("is not empty once any row has something", () => {
+    expect(
+      isEmptyHub({
+        churches: 0,
+        organisers: 0,
+        eventsAndSeries: 1,
+        reports: null,
+      })
+    ).toBe(false);
   });
 });
 
@@ -97,6 +125,14 @@ describe("needsAttention", () => {
     expect(await needsAttention("u9", admin)).toBe(true);
     count.mockResolvedValue(0);
     expect(await needsAttention("u9", admin)).toBe(false);
+  });
+
+  it("is true for a platform admin while a report waits", async () => {
+    count.mockResolvedValue(0);
+    (countReportedTargets as jest.Mock).mockResolvedValueOnce(1);
+    const root = buildAbility(grants({ isPlatformAdmin: true }));
+    expect(await needsAttention("root", root)).toBe(true);
+    expect(await needsAttention("root", root)).toBe(false);
   });
 
   it("asks nothing for a user without a Grant", async () => {

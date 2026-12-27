@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { getNotificationPreferencesAction } from "@/domains/notifications/actions/notifications";
 import { NotificationSettings } from "@/domains/notifications/components/notification-settings";
 import { notificationTypes } from "@/domains/notifications/registry";
+import { getAbility } from "@/domains/roles";
+import { isPlatformAdmin } from "@/domains/roles/lib/ability";
 import { PageHeader } from "@/components/page-header";
 
 export const metadata: Metadata = {
@@ -9,7 +11,10 @@ export const metadata: Metadata = {
 };
 
 export default async function NotificationsPage() {
-  const preferences = await getNotificationPreferencesAction();
+  const [preferences, ability] = await Promise.all([
+    getNotificationPreferencesAction(),
+    getAbility(),
+  ]);
 
   return (
     <div className="bg-background">
@@ -19,7 +24,7 @@ export default async function NotificationsPage() {
           Choose which notifications you receive.
         </p>
         <NotificationSettings
-          types={notificationTypes()}
+          types={notificationTypes({ platformAdmin: isPlatformAdmin(ability) })}
           preferences={preferences}
         />
       </div>

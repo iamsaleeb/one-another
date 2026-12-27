@@ -31,11 +31,22 @@ if (typeof HTMLElement !== "undefined") {
   HTMLElement.prototype.animate = () =>
     ({
       playState: "finished",
+      pause() {},
       finished: Promise.resolve(),
       cancel() {},
       finish() {},
     }) as unknown as Animation;
+  HTMLElement.prototype.getAnimations = () => [];
 }
+
+// Nor DOMMatrix, which its Drawer reads its own position with. Nothing moves.
+if (typeof DOMMatrix === "undefined")
+  Object.assign(globalThis, {
+    DOMMatrix: class DOMMatrix {
+      m41 = 0;
+      m42 = 0;
+    },
+  });
 
 // Animate UI's icons (components/animate-ui/icons) keep updating their state
 // after a test has ended, which React warns about. None is drawn.

@@ -14,6 +14,7 @@ export const NOTIFICATION_GROUPS = [
   { key: "following", label: "Churches you follow & series you save" },
   { key: "running", label: "Events you run" },
   { key: "roles", label: "Your roles" },
+  { key: "platform", label: "Platform" },
 ] as const;
 
 export type NotificationGroup = (typeof NOTIFICATION_GROUPS)[number]["key"];

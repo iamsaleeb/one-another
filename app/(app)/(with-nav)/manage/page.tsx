@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { CalendarDays, Church, UsersRound, Wrench } from "lucide-react";
+import { CalendarDays, Church, Flag, UsersRound, Wrench } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/empty-state";
 import { LinkRow } from "@/components/link-row";
@@ -89,6 +89,15 @@ export default async function ManagePage() {
                 title="My Events & Series"
                 description="Events and Series you have a role on"
                 badge={hub.eventsAndSeries}
+              />
+            )}
+            {hub.reports !== null && (
+              <LinkRow
+                href={MANAGE_ROUTES.reports}
+                icon={<Flag />}
+                title="Reports"
+                description="Content and people reported to 1Another"
+                badge={hub.reports || undefined}
               />
             )}
           </ListCard>

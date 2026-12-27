@@ -9,6 +9,7 @@ import { eventSubject, getHostTargets, requireSignedIn } from "@/domains/roles";
 import { withCurrentHost } from "@/domains/organisers";
 import { getCategory, isCategoryId } from "@/domains/events/categories";
 import { readDetails } from "@/domains/events/categories/details";
+import { isRemoved } from "@/domains/events/lib/visibility";
 import { hasHappened } from "@/domains/events/lib/timing";
 import { PageHeader } from "@/components/page-header";
 import { EventWizard } from "@/app/(app)/(no-nav)/events/create/_components/event-wizard";
@@ -24,7 +25,7 @@ export default async function EditEventPage({ params }: Props) {
     requireSignedIn(),
   ]);
 
-  if (!event) notFound();
+  if (!event || isRemoved(event)) notFound();
   const subject = eventSubject(event);
   if (!ability.can("update", subject)) notFound();
   // An Event that has happened is read-only.

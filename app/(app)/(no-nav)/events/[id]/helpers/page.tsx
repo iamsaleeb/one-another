@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getEventById } from "@/domains/events/actions/data";
+import { isRemoved } from "@/domains/events/lib/visibility";
 import { getAbility, eventSubject } from "@/domains/roles";
 import { HelpersScreen } from "@/domains/access-requests/components/helpers-screen";
 
@@ -14,7 +15,7 @@ export const metadata = { title: "Helpers" };
 export default async function EventHelpersPage({ params }: Props) {
   const [{ id }, ability] = await Promise.all([params, getAbility()]);
   const event = await getEventById(id);
-  if (!event) notFound();
+  if (!event || isRemoved(event)) notFound();
 
   if (!ability.can("manage_people", eventSubject(event))) notFound();
 

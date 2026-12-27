@@ -62,6 +62,7 @@ describe("Manage hub counts", () => {
       organisers: 2,
       // "soon" and "draft"; "past" has happened. Plus the Series.
       eventsAndSeries: 3,
+      reports: null,
     });
   });
 
@@ -73,6 +74,7 @@ describe("Manage hub counts", () => {
       churches: 0,
       organisers: 1,
       eventsAndSeries: 0,
+      reports: null,
     });
   });
 

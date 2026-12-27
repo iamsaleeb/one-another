@@ -2,6 +2,7 @@ import { z } from "zod";
 import { audienceIds } from "@/domains/events/audience";
 import { formatInZone } from "@/lib/datetime";
 import { DEFAULT_HOURS_BEFORE_EVENT, hoursFrom } from "../reminder-hours";
+import { isPubliclyVisible } from "@/domains/events/lib/visibility";
 import { defineNotification } from "./define";
 
 const data = z.object({
@@ -24,12 +25,18 @@ export const eventReminder = defineNotification({
   async recipients(db, { data: { eventId, hours, eventDatetime } }) {
     const event = await db.event.findUnique({
       where: { id: eventId },
-      select: { isDraft: true, cancelledAt: true, datetime: true },
+      select: {
+        isDraft: true,
+        removedAt: true,
+        series: { select: { removedAt: true } },
+        cancelledAt: true,
+        datetime: true,
+      },
     });
     // A trigger for a start the Event no longer has says nothing.
     if (
       !event ||
-      event.isDraft ||
+      !isPubliclyVisible(event) ||
       event.cancelledAt ||
       event.datetime?.getTime() !== Date.parse(eventDatetime)
     )

@@ -16,6 +16,7 @@ jest.mock("@/lib/db", () => ({
   },
 }));
 
+import { publicEvent } from "@/domains/events/lib/visibility";
 import {
   getEventById,
   getEventAttendees,
@@ -107,7 +108,16 @@ describe("getEventById", () => {
       include: {
         church: { select: { id: true, name: true } },
         organiser: { select: { id: true, name: true } },
-        series: { select: { id: true, name: true } },
+        series: {
+          select: {
+            id: true,
+            name: true,
+            churchId: true,
+            organiserId: true,
+            removedAt: true,
+            removalReason: true,
+          },
+        },
         _count: { select: { attendees: true } },
       },
     });
@@ -193,20 +203,21 @@ describe("getChurchById", () => {
       include: {
         address: true,
         events: {
-          where: { endDatetime: { gt: expect.any(Date) }, isDraft: false },
+          where: { ...publicEvent, endDatetime: { gt: expect.any(Date) } },
           orderBy: { datetime: "asc" },
           take: 20,
           include: { organiser: { select: { name: true } } },
         },
         series: {
+          where: { removedAt: null },
           orderBy: { createdAt: "desc" },
           include: {
             _count: {
               select: {
                 events: {
                   where: {
+                    ...publicEvent,
                     endDatetime: { gt: expect.any(Date) },
-                    isDraft: false,
                   },
                 },
               },
@@ -401,12 +412,13 @@ describe("getSeries", () => {
 
     expect(result).toEqual([seriesWithCount]);
     expect(mockSeriesFindMany).toHaveBeenCalledWith({
+      where: { removedAt: null },
       orderBy: { createdAt: "desc" },
       include: {
         _count: {
           select: {
             events: {
-              where: { endDatetime: { gt: expect.any(Date) }, isDraft: false },
+              where: { ...publicEvent, endDatetime: { gt: expect.any(Date) } },
             },
           },
         },
@@ -438,7 +450,7 @@ describe("getSeriesById", () => {
         church: { select: { id: true, name: true } },
         organiser: { select: { id: true, name: true } },
         events: {
-          where: { endDatetime: { gt: expect.any(Date) }, isDraft: false },
+          where: { ...publicEvent, endDatetime: { gt: expect.any(Date) } },
           orderBy: { datetime: "asc" },
           include: { organiser: { select: { name: true } } },
         },
@@ -603,6 +615,7 @@ describe("getSeriesForEvent", () => {
       select: {
         id: true,
         name: true,
+        removedAt: true,
         organiserId: true,
         organiser: { select: { id: true, name: true } },
         church: { select: { id: true, name: true } },
@@ -693,7 +706,16 @@ describe("getMyRegistrationsPaged", () => {
   it("goes stale when the user's registrations change", async () => {
     mockEventFindMany.mockResolvedValue([]);
     await getMyRegistrationsPaged("user-1", null);
-    expect(cacheTag).toHaveBeenCalledWith("user-events-user-1");
+    const tags = (cacheTag as jest.Mock).mock.calls.flat();
+    expect(tags).toContain("user-events-user-1");
+  });
+
+  // A restored Event returns to a list that no longer names it.
+  it("goes stale when an Event joins the public lists", async () => {
+    mockEventFindMany.mockResolvedValue([]);
+    await getMyRegistrationsPaged("user-1", null);
+    const tags = (cacheTag as jest.Mock).mock.calls.flat();
+    expect(tags).toContain("events-list");
   });
 });
 

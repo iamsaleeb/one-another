@@ -31,8 +31,10 @@ import { readDetails } from "@/domains/events/categories/details";
 import { getCategoryUi } from "@/domains/events/categories/ui";
 import { getAbility, getSessionUserId, eventSubject } from "@/domains/roles";
 import { EventDatetime } from "@/domains/events/components/event-datetime";
+import { isRemoved } from "@/domains/events/lib/visibility";
 import { hasEnded, hasHappened } from "@/domains/events/lib/timing";
 import { takesHelpers } from "@/domains/events/lib/helpers-wanted";
+import { RemovedNotice } from "@/domains/moderation/components/removed-notice";
 import { LiveBadge } from "@/domains/events/components/live-badge";
 import { TextLink } from "@/components/text-link";
 import { InfoField } from "@/components/info-field";
@@ -43,6 +45,7 @@ import { UncancelEventButton } from "./_components/uncancel-event-button";
 import { EventActionBar } from "./_components/event-action-bar";
 import { getProfileUser } from "@/domains/profile/actions/data";
 import { getMySeriesFollow } from "@/domains/series/actions/data";
+import { canOpenSeries } from "@/domains/series/lib/can-open";
 import {
   getMyRequestForResource,
   getPendingRequestsForResource,
@@ -57,7 +60,7 @@ export async function generateMetadata({ params }: Props) {
   const { id } = await params;
   const event = await getEventById(id);
   if (!event) return { title: "Event Not Found" };
-  if (event.isDraft) {
+  if (event.isDraft || isRemoved(event)) {
     const ability = await getAbility();
     if (!ability.can("update", eventSubject(event)))
       return { title: "Event Not Found" };
@@ -118,7 +121,9 @@ export default async function EventDetailPage({ params }: Props) {
 
   const questions = await getEventQuestions(id);
 
-  if (event.isDraft && !canEdit) notFound();
+  // Those who run a removed Event may read it and why, and do nothing more.
+  const removed = isRemoved(event);
+  if ((event.isDraft || removed) && !canEdit) notFound();
 
   const attendees = canViewAttendees ? await getEventAttendees(id) : undefined;
 
@@ -129,8 +134,18 @@ export default async function EventDetailPage({ params }: Props) {
 
   return (
     <div className={categoryTone(event.category)}>
-      <DetailPage floatingBar>
+      <DetailPage floatingBar={!removed}>
         <DetailCover photoUrl={event.photoUrl} icon={CalendarDays} />
+
+        {removed && (
+          <RemovedNotice
+            reason={
+              event.removedAt
+                ? event.removalReason
+                : (event.series?.removalReason ?? null)
+            }
+          />
+        )}
 
         {event.isDraft && (
           <Alert variant="warning">
@@ -170,33 +185,36 @@ export default async function EventDetailPage({ params }: Props) {
             </>
           }
           actions={
-            <>
-              {/* An Event that has happened is read-only. */}
-              {canEdit && !happened && (
-                <Button asChild variant="outline" size="icon">
-                  <Link href={`/events/${id}/edit`} aria-label="Edit event">
-                    <Pencil />
-                  </Link>
-                </Button>
-              )}
-              {!canCancel || happened ? null : event.cancelledAt ? (
-                <UncancelEventButton eventId={id} />
-              ) : (
-                <CancelEventButton eventId={id} />
-              )}
-              {canDelete && <DeleteEventButton eventId={id} />}
-              <AccessMenuTrigger
-                resourceType="EVENT"
-                resourceId={id}
-                resourceName={event.title}
-                isAuthenticated={!!userId}
-                hasContributorAccess={canEdit || canViewAttendees}
-                myRequest={myAccessRequest ?? null}
-                pendingCount={pendingAccessRequests.length}
-                isApprover={canManagePeople}
-                takesHelpers={takesHelpers(event)}
-              />
-            </>
+            !removed && (
+              <>
+                {/* An Event that has happened is read-only. */}
+                {canEdit && !happened && (
+                  <Button asChild variant="outline" size="icon">
+                    <Link href={`/events/${id}/edit`} aria-label="Edit event">
+                      <Pencil />
+                    </Link>
+                  </Button>
+                )}
+                {!canCancel || happened ? null : event.cancelledAt ? (
+                  <UncancelEventButton eventId={id} />
+                ) : (
+                  <CancelEventButton eventId={id} />
+                )}
+                {canDelete && <DeleteEventButton eventId={id} />}
+                <AccessMenuTrigger
+                  resourceType="EVENT"
+                  resourceId={id}
+                  resourceName={event.title}
+                  isAuthenticated={!!userId}
+                  hasContributorAccess={canEdit || canViewAttendees}
+                  myRequest={myAccessRequest ?? null}
+                  pendingCount={pendingAccessRequests.length}
+                  isApprover={canManagePeople}
+                  takesHelpers={takesHelpers(event)}
+                  canReport={!event.isDraft}
+                />
+              </>
+            )
           }
         >
           <InfoField icon={Calendar} label="Date & Time">
@@ -213,12 +231,17 @@ export default async function EventDetailPage({ params }: Props) {
           </InfoField>
           {event.series && (
             <InfoField icon={Repeat} label="Part of Series">
-              <TextLink href={`/series/${event.series.id}`}>
-                {event.series.name}
-              </TextLink>
+              {canOpenSeries(ability, event.series) ? (
+                <TextLink href={`/series/${event.series.id}`}>
+                  {event.series.name}
+                </TextLink>
+              ) : (
+                event.series.name
+              )}
             </InfoField>
           )}
-          {canViewAttendees &&
+          {!removed &&
+            canViewAttendees &&
             event.requiresRegistration &&
             questions.length > 0 && (
               <Button asChild variant="outline">
@@ -241,26 +264,28 @@ export default async function EventDetailPage({ params }: Props) {
         {DetailsSection && details && <DetailsSection details={details} />}
       </DetailPage>
 
-      <EventActionBar
-        eventId={event.id}
-        eventTitle={event.title}
-        requiresRegistration={event.requiresRegistration}
-        isSaved={isSaved}
-        series={event.series}
-        isFollowingSeries={myFollow !== null}
-        isAuthenticated={!!userId}
-        userName={session?.user?.name ?? ""}
-        profilePhone={profile?.phone}
-        capacity={event.capacity}
-        spotsUsed={event._count.attendees}
-        collects={whatItCollects(event, questions)}
-        registration={registration}
-        price={event.price}
-        isCancelled={!!event.cancelledAt}
-        isDraft={event.isDraft}
-        isEnded={hasEnded(event)}
-        attendees={attendees}
-      />
+      {!removed && (
+        <EventActionBar
+          eventId={event.id}
+          eventTitle={event.title}
+          requiresRegistration={event.requiresRegistration}
+          isSaved={isSaved}
+          series={event.series}
+          isFollowingSeries={myFollow !== null}
+          userId={userId}
+          userName={session?.user?.name ?? ""}
+          profilePhone={profile?.phone}
+          capacity={event.capacity}
+          spotsUsed={event._count.attendees}
+          collects={whatItCollects(event, questions)}
+          registration={registration}
+          price={event.price}
+          isCancelled={!!event.cancelledAt}
+          isDraft={event.isDraft}
+          isEnded={hasEnded(event)}
+          attendees={attendees}
+        />
+      )}
     </div>
   );
 }

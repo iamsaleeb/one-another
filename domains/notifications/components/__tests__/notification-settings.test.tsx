@@ -29,6 +29,8 @@ const enabledPreferences: NotificationPreferenceMap = {
   NUDGE_DRAFT_UNPUBLISHED: { enabled: true, config: undefined },
   NUDGE_REQUESTS_WAITING: { enabled: true, config: undefined },
   NUDGE_GET_STARTED: { enabled: true, config: undefined },
+  CONTENT_REMOVED: { enabled: true, config: undefined },
+  CONTENT_REPORTED: { enabled: true, config: undefined },
 };
 
 // What the page passes: the registry's list.
@@ -51,7 +53,12 @@ describe("NotificationSettings", () => {
   });
 
   it("labels each row from the registry", () => {
-    render({ preferences: enabledPreferences });
+    baseRender(
+      <NotificationSettings
+        types={notificationTypes({ platformAdmin: true })}
+        preferences={enabledPreferences}
+      />
+    );
 
     for (const { label } of Object.values(REGISTRY))
       expect(screen.getByText(label)).toBeInTheDocument();
@@ -97,6 +104,25 @@ describe("NotificationSettings", () => {
     });
   });
 
+  it("shows the platform's own types only to platform admins", () => {
+    const { rerender } = baseRender(
+      <NotificationSettings
+        types={notificationTypes()}
+        preferences={enabledPreferences}
+      />
+    );
+    expect(screen.queryByText("Platform")).not.toBeInTheDocument();
+
+    rerender(
+      <NotificationSettings
+        types={notificationTypes({ platformAdmin: true })}
+        preferences={enabledPreferences}
+      />
+    );
+    expect(screen.getByText("Platform")).toBeInTheDocument();
+    expect(screen.getByText("Reports")).toBeInTheDocument();
+  });
+
   it("renders no heading for a group with no types", () => {
     baseRender(
       <NotificationSettings
@@ -111,7 +137,7 @@ describe("NotificationSettings", () => {
   it("renders a switch for each notification type", () => {
     render({ preferences: enabledPreferences });
 
-    expect(screen.getAllByRole("switch")).toHaveLength(15);
+    expect(screen.getAllByRole("switch")).toHaveLength(16);
   });
 
   it("renders the timing select when EVENT_REMINDER is enabled", () => {

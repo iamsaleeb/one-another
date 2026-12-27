@@ -48,9 +48,13 @@ describe("Access requests to review", () => {
       requesterId: { not: "me" },
     });
     expect(levels(where)).toEqual(["event", "series", "church", "organiser"]);
-    // Never a request on an Event that no longer takes Helpers.
+    // Never a request on an Event that no longer takes Helpers, or on a
+    // removed Series.
     expect(where.AND[0]).toEqual({
-      OR: [{ eventId: null }, { event: expect.any(Object) }],
+      AND: [
+        { OR: [{ eventId: null }, { event: expect.any(Object) }] },
+        { OR: [{ seriesId: null }, { series: { removedAt: null } }] },
+      ],
     });
   });
 

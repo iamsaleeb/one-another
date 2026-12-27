@@ -13,6 +13,7 @@ import { RESOURCE_PATHS } from "@/domains/access-requests/lib/constants";
 import { accessRequestTags } from "@/domains/access-requests/lib/tags";
 import { askingKey } from "@/domains/access-requests/lib/asking-key";
 import { takesHelpers } from "@/domains/events/lib/helpers-wanted";
+import { isPubliclyVisible, REMOVED } from "@/domains/events/lib/visibility";
 import {
   newEventSubject,
   seriesSubject,
@@ -31,7 +32,7 @@ import {
   resourceIdOf,
   type AccessResource,
 } from "./lib/roles";
-import { subjectOf, type Subject } from "./lib/subject";
+import { isResourceRemoved, subjectOf, type Subject } from "./lib/subject";
 import { roleOn } from "./reviewers";
 import { resolveWrite, type WriteOptions } from "./lib/scoped-writes";
 
@@ -59,7 +60,8 @@ const LOWEST_ROLE_CAPABILITY: Record<ResourceType, Action> = {
 // ---------------------------------------------------------------------------
 // Resources and their Grant rows
 
-// The resource, if `ability` may choose its people.
+// The resource, if `ability` may choose its people. Nobody's role on something
+// removed changes.
 async function managed(
   db: Db,
   ability: AppAbility,
@@ -68,6 +70,7 @@ async function managed(
   const subject = await subjectOf(db, r);
   if (!subject) return { error: "Resource not found." };
   if (!ability.can("manage_people", subject)) return { error: "Unauthorised." };
+  if (await isResourceRemoved(db, r)) return { error: REMOVED };
   return { subject };
 }
 
@@ -285,17 +288,25 @@ export async function requestAccess(
 
   return change(async (tx) => {
     const subject = await subjectOf(tx, resource);
-    if (!subject) return { error: "Resource not found." };
+    if (!subject || (await isResourceRemoved(tx, resource)))
+      return { error: "Resource not found." };
     if (ability.can(LOWEST_ROLE_CAPABILITY[resource.type], subject))
       return { error: "You already have access to this resource." };
     if (resource.type === "EVENT") {
       const event = await tx.event.findUnique({
         where: { id: resource.id },
-        select: { isDraft: true, datetime: true, cancelledAt: true },
+        select: {
+          isDraft: true,
+          datetime: true,
+          cancelledAt: true,
+          removedAt: true,
+          series: { select: { removedAt: true } },
+        },
       });
       // A draft is only for those who may edit it: to anyone else it doesn't
       // exist, so asking about one says no more than a wrong id would.
-      if (!event || event.isDraft) return { error: "Resource not found." };
+      if (!event || !isPubliclyVisible(event))
+        return { error: "Resource not found." };
       if (!takesHelpers(event))
         return { error: "This Event no longer takes helpers." };
     }

@@ -7,17 +7,20 @@ import type { AppAbility } from "@/domains/roles/lib/ability";
 import { getAbility } from "@/domains/roles/lib/get-ability";
 import type { EventCardItem } from "@/lib/types/pagination";
 import { notHappened } from "@/domains/events/lib/timing";
+import { notRemoved } from "@/domains/events/lib/visibility";
 
 const PAGE_SIZE = 10;
 
 // Events the user holds a role on, at any level of the role cascade, that have
 // not happened: a happened Event is read-only (see GLOSSARY: Happened). Every
 // Event role, a Helper's included, may see who is coming, so that is the test.
+// A removed one can't be worked on, so it is left out; its runners are told.
 function manageable(ability: AppAbility) {
   return {
     AND: [
       accessibleBy(ability, "view_attendees").ofType("Event"),
       notHappened(),
+      notRemoved,
     ],
   };
 }

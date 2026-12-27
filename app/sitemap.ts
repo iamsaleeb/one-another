@@ -1,19 +1,26 @@
 import type { MetadataRoute } from "next";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { connection } from "next/server";
 import { prisma } from "@/lib/db";
 import { upcomingPublicEvents } from "@/domains/events/lib/visibility";
+import { publicSeries } from "@/domains/series/lib/visibility";
 import { siteUrl } from "@/lib/site-url";
 
 // Public pages only: the browse pages, every Church, Organiser and Series, and the
-// Events still to come (or Live). Rebuilt at most hourly.
+// Events still to come (or Live). Rebuilt at most hourly,
+// or when something is removed.
 async function publicPages() {
   "use cache";
   cacheLife("hours");
+  // Removing or restoring something can't wait for the hour.
+  cacheTag("sitemap");
   return Promise.all([
     prisma.church.findMany({ select: { id: true, updatedAt: true } }),
     prisma.organiser.findMany({ select: { id: true, updatedAt: true } }),
-    prisma.series.findMany({ select: { id: true, updatedAt: true } }),
+    prisma.series.findMany({
+      where: publicSeries,
+      select: { id: true, updatedAt: true },
+    }),
     prisma.event.findMany({
       where: upcomingPublicEvents(),
       select: { id: true, updatedAt: true },

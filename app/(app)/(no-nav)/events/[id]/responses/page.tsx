@@ -3,6 +3,7 @@ import { EmptyState } from "@/components/empty-state";
 import { notFound, redirect } from "next/navigation";
 import { getEventById } from "@/domains/events/actions/data";
 import { getEventResponses } from "@/domains/events/questions/data";
+import { isRemoved } from "@/domains/events/lib/visibility";
 import { getAbility, eventSubject } from "@/domains/roles";
 import { PageHeader } from "@/components/page-header";
 import { ResponsesTable } from "./_components/responses-table";
@@ -19,7 +20,7 @@ export default async function EventResponsesPage({ params }: Props) {
   const [{ id }, ability] = await Promise.all([params, getAbility()]);
 
   const event = await getEventById(id);
-  if (!event) notFound();
+  if (!event || isRemoved(event)) notFound();
 
   if (!ability.can("view_attendees", eventSubject(event)))
     redirect(`/events/${id}`);

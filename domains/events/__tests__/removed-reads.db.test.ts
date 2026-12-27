@@ -91,16 +91,16 @@ it("search finds only the Event that stays", async () => {
 it("a Church's and an Organiser's pages leave out what was removed", async () => {
   const church = await getChurchById("c1");
   const organiser = await getOrganiserById("o1");
-  for (const page of [church!, organiser!]) {
-    expect(ids(page.events)).toEqual(["plain"]);
-    expect(ids(page.series)).toEqual(["s2"]);
+  for (const page of [church, organiser]) {
+    expect(ids(page?.events ?? [])).toEqual(["plain"]);
+    expect(ids(page?.series ?? [])).toEqual(["s2"]);
   }
 });
 
 it("Series lists leave out a removed Series, and its page no session", async () => {
   expect(ids(await getSeries())).toEqual(["s2"]);
   expect(ids(await getManageableSeries(platformAdmin))).toEqual(["s2"]);
-  expect((await getSeriesById("s1"))!.events).toEqual([]);
+  expect((await getSeriesById("s1"))?.events).toEqual([]);
 });
 
 it("the Manage counts agree with the lists", async () => {

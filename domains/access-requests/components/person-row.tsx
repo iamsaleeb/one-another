@@ -42,9 +42,9 @@ interface Props {
 }
 
 // Someone with a role, in a ListCard. A role an Access request gave leads to
-// that request, where it is revoked and they can be reported; anyone else is
-// from here. Nobody
-// removes themselves, and a Church Admin is not removed this way.
+// that request, where it is revoked and they can be reported; for
+// anyone else both are done here. Nobody removes or reports themselves, and a
+// Church Admin is not removed this way.
 export function PersonRow({
   person,
   resourceType,

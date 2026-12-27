@@ -200,6 +200,16 @@ describe("removing an Event", () => {
     );
   });
 
+  it("tells its Church's admins when all it has is a Helper, who can't open it", async () => {
+    await prisma.grant.deleteMany({ where: { eventId: e1 } });
+    await prisma.grant.create({
+      data: { userId: "u2", eventId: e1, role: "EVENT_HELPER" },
+    });
+    await remove(e1);
+    await send("CONTENT_REMOVED", `removed:EVENT:${e1}`);
+    expect(await toldOf("CONTENT_REMOVED")).toEqual(["admin"]);
+  });
+
   it("still tells its Audience of a cancellation made just before", async () => {
     expect(await cancelEvent(e1, "Called off", admin())).toEqual({});
     await remove(e1);
@@ -348,6 +358,16 @@ describe("removing a Series", () => {
     }
     await send("CONTENT_REMOVED", `removed:SERIES:${s1}`);
     expect(await toldOf("CONTENT_REMOVED")).toEqual(["manager"]);
+  });
+
+  it("tells its Church's admins when all it has is a Helper", async () => {
+    await prisma.grant.deleteMany({ where: { seriesId: s1 } });
+    await prisma.grant.create({
+      data: { userId: "u2", seriesId: s1, role: "SERIES_HELPER" },
+    });
+    await removeS(s1);
+    await send("CONTENT_REMOVED", `removed:SERIES:${s1}`);
+    expect(await toldOf("CONTENT_REMOVED")).toEqual(["admin"]);
   });
 
   it("freezes it and its sessions", async () => {

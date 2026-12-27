@@ -151,15 +151,31 @@ export async function runnerIds(db: Db, eventId: string): Promise<string[]> {
   ]);
 }
 
-// The same for a Series.
-export async function seriesRunnerIds(
+// Who answers for an Event or a Series: the same, but only those who may edit
+// it, so never its Helpers.
+export async function editorIds(
   db: Db,
-  seriesId: string
+  { type, id }: { type: "EVENT" | "SERIES"; id: string }
 ): Promise<string[]> {
-  const series = await db.series.findUnique({
-    where: { id: seriesId },
-    select: { organiserId: true, churchId: true },
-  });
-  if (!series) return [];
-  return firstHolders(db, [{ seriesId }, ...adminTiers(series)]);
+  const host = { organiserId: true, churchId: true } as const;
+  const found =
+    type === "EVENT"
+      ? await db.event.findUnique({
+          where: { id },
+          select: { ...host, seriesId: true },
+        })
+      : await db.series
+          .findUnique({ where: { id }, select: host })
+          .then((series) => series && { ...series, seriesId: id });
+  if (!found) return [];
+  return firstHolders(db, [
+    {
+      OR: onAnyOf({
+        eventId: type === "EVENT" ? id : null,
+        seriesId: found.seriesId,
+      }),
+      role: { notIn: ["EVENT_HELPER", "SERIES_HELPER"] },
+    },
+    ...adminTiers(found),
+  ]);
 }

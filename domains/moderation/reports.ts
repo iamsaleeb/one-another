@@ -151,16 +151,13 @@ export async function submitReport(
     if (!found) return { error: NOT_FOUND };
 
     const about = { targetType: target.type, targetId: target.id };
-    const said = {
-      reason,
-      note: note || null,
-      snapshot: found as unknown as Prisma.InputJsonValue,
-    };
+    const said = { reason, note: note || null };
     const mine = await tx.report.findFirst({
       where: { ...about, reporterId: userId, status: "OPEN" },
       select: { id: true },
     });
     if (mine) {
+      // Its snapshot stays as it was: what they first saw may be gone by now.
       await tx.report.update({ where: { id: mine.id }, data: said });
       return {};
     }
@@ -180,6 +177,7 @@ export async function submitReport(
       data: {
         ...about,
         ...said,
+        snapshot: found as unknown as Prisma.InputJsonValue,
         reporterId: userId,
         reportedUserId: target.type === "USER" ? target.id : null,
       },

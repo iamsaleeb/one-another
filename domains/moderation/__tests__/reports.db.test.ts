@@ -225,6 +225,21 @@ describe("reporting again", () => {
     ]);
   });
 
+  it("keeps what was first reported, though it was edited since", async () => {
+    await submitReport(about("EVENT", "e1"), member);
+    await prisma.event.update({
+      where: { id: "e1" },
+      data: { description: "Cleaned up" },
+    });
+    await submitReport(about("EVENT", "e1", { note: "Look" }), member);
+    expect(await reports()).toEqual([
+      expect.objectContaining({
+        note: "Look",
+        snapshot: expect.objectContaining({ text: "Come along" }),
+      }),
+    ]);
+  });
+
   it("makes one report of two sent at once", async () => {
     await Promise.all([
       submitReport(about("EVENT", "e1"), member),

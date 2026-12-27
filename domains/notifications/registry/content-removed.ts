@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { RESOURCE_PATHS } from "@/domains/access-requests/lib/constants";
-import { runnerIds, seriesRunnerIds } from "@/domains/roles/reviewers";
+import { editorIds } from "@/domains/roles/reviewers";
 import { defineNotification } from "./define";
 
 const REMOVAL = { removedAt: true, removalReason: true } as const;
 
-// To those who run it. Its Audience is never told: an Event they should hear
+// To those who may edit it, as nobody else can open it. Its Audience is never told: an Event they should hear
 // about is cancelled before it is removed (see Removed in GLOSSARY.md).
 export const contentRemoved = defineNotification({
   type: "CONTENT_REMOVED",
@@ -18,8 +18,7 @@ export const contentRemoved = defineNotification({
     reason: z.string(),
     url: z.string(),
   }),
-  recipients: (db, { data: { type, id } }) =>
-    type === "EVENT" ? runnerIds(db, id) : seriesRunnerIds(db, id),
+  recipients: (db, { data }) => editorIds(db, data),
   async snapshotFor(db, { type, id }) {
     const [name, removed] =
       type === "EVENT"

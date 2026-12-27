@@ -243,6 +243,23 @@ describe("the detail", () => {
     });
   });
 
+  it("shows what an earlier report saw, when it was edited since", async () => {
+    await prisma.event.update({
+      where: { id: "e1" },
+      data: { description: "Rude words" },
+    });
+    await report(e1);
+    await prisma.event.update({
+      where: { id: "e1" },
+      data: { description: "Cleaned up" },
+    });
+    await report(e1, "u2");
+    expect(await getReportDetail(root.ability, e1)).toMatchObject({
+      snapshot: { text: "Cleaned up" },
+      reports: [{ saw: null }, { saw: { text: "Rude words" } }],
+    });
+  });
+
   it("tells a removed Event from a session of a removed Series", async () => {
     await makeEvent({ id: "session", churchId: "c1", seriesId: "s1" });
     const session: ReportTarget = { type: "EVENT", id: "session" };

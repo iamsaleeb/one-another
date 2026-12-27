@@ -193,8 +193,17 @@ export interface ReportDetail extends Current {
     createdAt: Date;
     resolvedByName: string | null;
     resolvedAt: Date | null;
+    // The target as this report has it, when that differs from `snapshot`.
+    saw: ReportSnapshot | null;
   }>;
 }
+
+const ifDifferent = (saw: ReportSnapshot, newest: ReportSnapshot) =>
+  saw.name === newest.name &&
+  saw.text === newest.text &&
+  saw.photoUrl === newest.photoUrl
+    ? null
+    : saw;
 
 export async function getReportDetail(
   ability: AppAbility,
@@ -221,15 +230,17 @@ export async function getReportDetail(
     currentOf(target),
   ]);
   if (reports.length === 0) return null;
+  const newest = reports[0].snapshot as unknown as ReportSnapshot;
 
   return {
     target,
-    snapshot: reports[0].snapshot as unknown as ReportSnapshot,
+    snapshot: newest,
     ...current,
-    reports: reports.map(({ snapshot: _, reporter, resolvedBy, ...r }) => ({
+    reports: reports.map(({ snapshot, reporter, resolvedBy, ...r }) => ({
       ...r,
       reporterName: reporter?.name ?? null,
       resolvedByName: resolvedBy?.name ?? null,
+      saw: ifDifferent(snapshot as unknown as ReportSnapshot, newest),
     })),
   };
 }

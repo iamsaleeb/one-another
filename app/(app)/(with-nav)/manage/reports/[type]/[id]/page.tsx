@@ -13,6 +13,7 @@ import { RemovedNotice } from "@/domains/moderation/components/removed-notice";
 import { ReviewActions } from "@/domains/moderation/components/review-actions";
 import { getReportDetail } from "@/domains/moderation/dal/reports";
 import {
+  type ReportSnapshot,
   REASON_LABELS,
   TARGET_LABELS,
   targetFromPath,
@@ -62,20 +63,7 @@ export default async function ReportPage({ params }: Props) {
 
         <Card size="padded">
           <SectionLabel>As reported</SectionLabel>
-          {snapshot.photoUrl && (
-            <CoverImage
-              src={snapshot.photoUrl}
-              icon={ImageIcon}
-              sizes="(max-width: 512px) 100vw, 512px"
-              className="h-40 w-full rounded-xl"
-            />
-          )}
-          <p className="font-semibold wrap-anywhere">{snapshot.name}</p>
-          {snapshot.text && (
-            <p className="text-sm leading-relaxed wrap-anywhere whitespace-pre-line">
-              {snapshot.text}
-            </p>
-          )}
+          <Reported snapshot={snapshot} />
           {seenOn && (
             <p className="text-muted-foreground text-sm">
               Seen on {seenOn.name}
@@ -125,6 +113,12 @@ export default async function ReportPage({ params }: Props) {
                   {r.note}
                 </p>
               )}
+              {r.saw && (
+                <Card variant="outline" size="compact">
+                  <SectionLabel>What they saw</SectionLabel>
+                  <Reported snapshot={r.saw} />
+                </Card>
+              )}
               {r.status !== "OPEN" && r.resolvedAt && (
                 <p
                   className="text-muted-foreground text-sm"
@@ -139,5 +133,26 @@ export default async function ReportPage({ params }: Props) {
         </section>
       </div>
     </div>
+  );
+}
+
+function Reported({ snapshot }: { snapshot: ReportSnapshot }) {
+  return (
+    <>
+      {snapshot.photoUrl && (
+        <CoverImage
+          src={snapshot.photoUrl}
+          icon={ImageIcon}
+          sizes="(max-width: 512px) 100vw, 512px"
+          className="h-40 w-full rounded-xl"
+        />
+      )}
+      <p className="font-semibold wrap-anywhere">{snapshot.name}</p>
+      {snapshot.text && (
+        <p className="text-sm leading-relaxed wrap-anywhere whitespace-pre-line">
+          {snapshot.text}
+        </p>
+      )}
+    </>
   );
 }

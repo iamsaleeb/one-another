@@ -1,12 +1,14 @@
 import { formatDistanceToNow } from "date-fns";
 import type { getAccessRequestById } from "@/domains/access-requests/dal/requests";
-import { ROLE_LABELS } from "@/domains/roles/lib/roles";
+import { ReportPersonButton } from "@/domains/moderation/components/report-person-button";
+import { ROLE_LABELS, resourceIdOf } from "@/domains/roles/lib/roles";
 import { PageHeader } from "@/components/page-header";
 import { TextLink } from "@/components/text-link";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { getInitials } from "@/lib/utils";
+import { requesterName } from "@/domains/access-requests/lib/labels";
 import { RequestMessage } from "./request-message";
 import { RequestTimeline } from "./request-timeline";
 import { RequestDetailActions } from "./request-detail-actions";
@@ -44,7 +46,7 @@ export function RequestDetail({
                 {getInitials(requester.name)}
               </AvatarFallback>
             </Avatar>
-            <div className="flex min-w-0 flex-col gap-1">
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
               <p className="font-semibold">{requester.name ?? "Unknown"}</p>
               {roleLabel && <Badge variant="soft">{roleLabel}</Badge>}
               <span
@@ -54,6 +56,14 @@ export function RequestDetail({
                 {formatDistanceToNow(request.createdAt, { addSuffix: true })}
               </span>
             </div>
+            <ReportPersonButton
+              userId={requester.id}
+              name={requesterName(requester.name)}
+              seenOn={{
+                type: request.resourceType,
+                id: resourceIdOf(request),
+              }}
+            />
           </div>
 
           {request.message && <RequestMessage message={request.message} />}

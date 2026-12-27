@@ -26,6 +26,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { Spinner } from "@/components/ui/spinner";
+import { ReportPersonButton } from "@/domains/moderation/components/report-person-button";
 import { removePersonAction } from "@/domains/access-requests/actions/requests";
 import type { Person } from "@/domains/access-requests/dal/people";
 import { ROLE_LABELS } from "@/domains/roles/lib/roles";
@@ -41,7 +42,8 @@ interface Props {
 }
 
 // Someone with a role, in a ListCard. A role an Access request gave leads to
-// that request, where it is revoked; any other is removed from here. Nobody
+// that request, where it is revoked and they can be reported; anyone else is
+// from here. Nobody
 // removes themselves, and a Church Admin is not removed this way.
 export function PersonRow({
   person,
@@ -87,13 +89,20 @@ export function PersonRow({
   return (
     <Item role="listitem" size="sm" className="flex-nowrap">
       {content}
-      {!isYou && role !== "CHURCH_ADMIN" && (
+      {!isYou && (
         <ItemActions>
-          <RemoveButton
+          <ReportPersonButton
+            userId={userId}
             name={name}
-            roleLabel={ROLE_LABELS[role]}
-            target={{ resourceType, resourceId, userId }}
+            seenOn={{ type: resourceType, id: resourceId }}
           />
+          {role !== "CHURCH_ADMIN" && (
+            <RemoveButton
+              name={name}
+              roleLabel={ROLE_LABELS[role]}
+              target={{ resourceType, resourceId, userId }}
+            />
+          )}
         </ItemActions>
       )}
     </Item>

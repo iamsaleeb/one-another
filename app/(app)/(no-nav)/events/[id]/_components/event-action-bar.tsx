@@ -59,7 +59,8 @@ interface EventActionBarProps {
   isDraft?: boolean;
   // Over: nobody can join it any more.
   isEnded?: boolean;
-  isAuthenticated: boolean;
+  // Whoever is looking, or null for a guest.
+  userId: string | null;
   attendees?: Awaited<ReturnType<typeof getEventAttendees>>;
 }
 
@@ -80,7 +81,7 @@ export function EventActionBar({
   isCancelled,
   isDraft,
   isEnded,
-  isAuthenticated,
+  userId,
   attendees,
 }: EventActionBarProps) {
   const isRegistered = registration !== null;
@@ -105,7 +106,7 @@ export function EventActionBar({
 
   // The login banner names what is being joined: the Series for a follow.
   function requireSignIn(intent: string, label = eventTitle): boolean {
-    if (isAuthenticated) return true;
+    if (userId) return true;
     router.push(
       `/login?callbackUrl=/events/${eventId}&intent=${intent}&label=${encodeURIComponent(label)}`
     );
@@ -354,6 +355,8 @@ export function EventActionBar({
 
       {attendees !== undefined && requiresRegistration && (
         <AttendeesDrawer
+          eventId={eventId}
+          userId={userId}
           attendees={attendees}
           requiresRegistration={requiresRegistration}
           open={attendeesDrawerOpen}

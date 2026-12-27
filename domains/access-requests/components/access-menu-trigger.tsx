@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { MoreHorizontal, Share2 } from "lucide-react";
+import { Flag, MoreHorizontal, Share2 } from "lucide-react";
 import type {
   AccessRequestStatus,
   GrantRole,
@@ -17,6 +17,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { RESOURCE_PATHS } from "@/domains/access-requests/lib/constants";
+import { ReportDrawer } from "@/domains/moderation/components/report-drawer";
 import { MyRequestDrawer } from "./my-request-drawer";
 
 interface MyRequest {
@@ -41,6 +42,8 @@ interface Props {
   // False when the resource no longer takes Helpers, such as an Event that
   // has happened or was cancelled.
   takesHelpers?: boolean;
+  // False for a draft, which only those running it can see.
+  canReport?: boolean;
 }
 
 export function AccessMenuTrigger({
@@ -53,8 +56,10 @@ export function AccessMenuTrigger({
   pendingCount,
   isApprover,
   takesHelpers = true,
+  canReport = true,
 }: Props) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const basePath = `/${RESOURCE_PATHS[resourceType]}/${resourceId}`;
   const status = myRequest?.status ?? null;
 
@@ -112,6 +117,22 @@ export function AccessMenuTrigger({
             <Share2 />
             Share
           </DropdownMenuItem>
+          {canReport &&
+            (isAuthenticated ? (
+              <DropdownMenuItem onSelect={() => setReportOpen(true)}>
+                <Flag />
+                Report
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem asChild>
+                <Link
+                  href={`/login?callbackUrl=${encodeURIComponent(basePath)}`}
+                >
+                  <Flag />
+                  Report
+                </Link>
+              </DropdownMenuItem>
+            ))}
         </DropdownMenuContent>
       </DropdownMenu>
 
@@ -123,6 +144,15 @@ export function AccessMenuTrigger({
           resourceId={resourceId}
           resourceName={resourceName}
           myRequest={myRequest}
+        />
+      )}
+
+      {canReport && isAuthenticated && (
+        <ReportDrawer
+          open={reportOpen}
+          onOpenChange={setReportOpen}
+          target={{ type: resourceType, id: resourceId }}
+          name={resourceName}
         />
       )}
     </>

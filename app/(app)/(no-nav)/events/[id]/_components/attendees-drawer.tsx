@@ -15,15 +15,21 @@ import {
 import { Button } from "@/components/ui/button";
 import {
   Item,
+  ItemActions,
   ItemContent,
   ItemDescription,
   ItemGroup,
   ItemTitle,
 } from "@/components/ui/item";
+import { requesterName } from "@/domains/access-requests/lib/labels";
 import type { getEventAttendees } from "@/domains/events/actions/data";
+import { ReportPersonButton } from "@/domains/moderation/components/report-person-button";
 import { formatDayShort } from "@/lib/datetime";
 
 interface AttendeesDrawerProps {
+  eventId: string;
+  // Whoever is looking.
+  userId: string | null;
   attendees: Awaited<ReturnType<typeof getEventAttendees>>;
   requiresRegistration: boolean;
   open: boolean;
@@ -34,6 +40,8 @@ interface AttendeesDrawerProps {
 }
 
 export function AttendeesDrawer({
+  eventId,
+  userId,
   attendees,
   requiresRegistration,
   open,
@@ -116,6 +124,15 @@ export function AttendeesDrawer({
                         </div>
                       )}
                     </ItemContent>
+                    {a.user.id !== userId && (
+                      <ItemActions>
+                        <ReportPersonButton
+                          userId={a.user.id}
+                          name={requesterName(a.user.name)}
+                          seenOn={{ type: "EVENT", id: eventId }}
+                        />
+                      </ItemActions>
+                    )}
                   </Item>
                 );
               })}

@@ -9,6 +9,10 @@ jest.mock("@/domains/access-requests/actions/requests", () => ({
   removePersonAction: jest.fn(),
 }));
 
+jest.mock("@/domains/moderation/actions/reports", () => ({
+  submitReportAction: jest.fn(),
+}));
+
 const request = (over: Partial<HelperRequest>): HelperRequest => ({
   id: "r1",
   grantedRole: null,

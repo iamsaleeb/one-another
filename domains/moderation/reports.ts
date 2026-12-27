@@ -6,10 +6,7 @@ import { trigger } from "@/domains/notifications/triggers";
 import { requesterName } from "@/domains/access-requests/lib/labels";
 import { isPubliclyVisible } from "@/domains/events/lib/visibility";
 import type { AppAbility } from "@/domains/roles/lib/ability";
-import {
-  requestKey,
-  type AccessResource,
-} from "@/domains/roles/lib/roles";
+import { requestKey, type AccessResource } from "@/domains/roles/lib/roles";
 import { subjectOf } from "@/domains/roles/lib/subject";
 import { resourceName, roleOn } from "@/domains/roles/reviewers";
 import {

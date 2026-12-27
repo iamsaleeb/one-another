@@ -195,6 +195,7 @@ export default async function EventDetailPage({ params }: Props) {
                 pendingCount={pendingAccessRequests.length}
                 isApprover={canManagePeople}
                 takesHelpers={takesHelpers(event)}
+                canReport={!event.isDraft}
               />
             </>
           }
@@ -248,7 +249,7 @@ export default async function EventDetailPage({ params }: Props) {
         isSaved={isSaved}
         series={event.series}
         isFollowingSeries={myFollow !== null}
-        isAuthenticated={!!userId}
+        userId={userId}
         userName={session?.user?.name ?? ""}
         profilePhone={profile?.phone}
         capacity={event.capacity}

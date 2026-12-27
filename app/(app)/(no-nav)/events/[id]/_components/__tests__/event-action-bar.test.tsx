@@ -106,7 +106,7 @@ const bar = ({
     profilePhone={profilePhone}
     capacity={10}
     spotsUsed={3}
-    isAuthenticated={true}
+    userId="u1"
     isCancelled={isCancelled}
   />
 );

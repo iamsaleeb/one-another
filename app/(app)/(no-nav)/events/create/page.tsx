@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { EventWizard } from "./_components/event-wizard";
 import { PageHeader } from "@/components/page-header";
 import { getSeriesForEvent } from "@/domains/series/actions/data";
@@ -24,6 +24,8 @@ export default async function CreateEventPage({ searchParams }: Props) {
     seriesId ? getSeriesForEvent(seriesId) : null,
     getQuestionLibraryForUser(userId),
   ]);
+
+  if (series?.removedAt) notFound();
 
   // Adding a session needs authority over that Series (Church or Series
   // Grant); a standalone Event needs at least one Church to place it in.

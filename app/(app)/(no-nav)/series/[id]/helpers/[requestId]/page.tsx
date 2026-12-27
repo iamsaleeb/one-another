@@ -23,7 +23,7 @@ export default async function SeriesHelperDetailPage({ params }: Props) {
     getAccessRequestById(requestId),
   ]);
 
-  if (!series || !request) notFound();
+  if (!series || series.removedAt || !request) notFound();
   if (request.seriesId !== id) notFound();
 
   if (!ability.can("manage_people", seriesSubject(series))) notFound();

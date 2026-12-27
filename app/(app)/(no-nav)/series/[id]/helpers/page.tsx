@@ -7,16 +7,14 @@ interface Props {
   params: Promise<{ id: string }>;
 }
 
-export async function generateMetadata({ params }: Props) {
-  const { id } = await params;
-  const series = await getSeriesById(id);
-  return { title: series ? `Helpers — ${series.name}` : "Helpers" };
-}
+// Static on purpose: metadata renders before the checks below, so the title
+// must not name the Series, which may have been removed.
+export const metadata = { title: "Helpers" };
 
 export default async function SeriesHelpersPage({ params }: Props) {
   const [{ id }, ability] = await Promise.all([params, getAbility()]);
   const series = await getSeriesById(id);
-  if (!series) notFound();
+  if (!series || series.removedAt) notFound();
 
   if (!ability.can("manage_people", seriesSubject(series))) notFound();
 

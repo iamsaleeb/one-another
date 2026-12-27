@@ -34,6 +34,14 @@ export async function lockTarget(tx: Db, target: ReportTarget): Promise<void> {
     SELECT pg_advisory_xact_lock(hashtext(${reportedKey(target)}))`;
 }
 
+// Held likewise by one person's reports, so many sent at once are counted one
+// after another. Taken before the target's, and never by reviewers, so the two
+// can't wait on each other.
+async function lockReporter(tx: Db, userId: string): Promise<void> {
+  await tx.$executeRaw`
+    SELECT pg_advisory_xact_lock(hashtext(${`reporter:${userId}`}))`;
+}
+
 // The person as those running `seenOn` see them, or null when they aren't
 // there or the reporter may not look: among its people and those asking to
 // help, or among an Event's Attendees.
@@ -146,6 +154,7 @@ export async function submitReport(
     return { error: "You can't report yourself." };
 
   return prisma.$transaction(async (tx): Promise<Submitted> => {
+    await lockReporter(tx, userId);
     await lockTarget(tx, target);
     const found = await snapshotOf(tx, ability, target, seenOn);
     if (!found) return { error: NOT_FOUND };

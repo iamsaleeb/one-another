@@ -258,8 +258,8 @@ describe("reporting again", () => {
     ]);
   });
 
-  it("stops at 20 new reports in a day", async () => {
-    await prisma.report.createMany({
+  const send19 = () =>
+    prisma.report.createMany({
       data: Array.from({ length: 19 }, (_, i) => ({
         reporterId: "u1",
         targetType: "EVENT" as const,
@@ -268,6 +268,21 @@ describe("reporting again", () => {
         snapshot: {},
       })),
     });
+
+  it("holds to 20 a day when many are sent at once", async () => {
+    await send19();
+    await Promise.all([
+      submitReport(about("EVENT", "e1"), member),
+      submitReport(about("CHURCH", "c1"), member),
+      submitReport(about("CHURCH", "c2"), member),
+      submitReport(about("ORGANISER", "o1"), member),
+      submitReport(about("SERIES", "s1"), member),
+    ]);
+    expect(await reports()).toHaveLength(20);
+  });
+
+  it("stops at 20 new reports in a day", async () => {
+    await send19();
     expect(await submitReport(about("EVENT", "e1"), member)).toEqual({});
     expect(await submitReport(about("CHURCH", "c1"), member)).toEqual({
       error: "You've sent a lot of reports today. Try again tomorrow.",

@@ -11,6 +11,7 @@ import {
   CalendarX,
   Church,
   FilePen,
+  Flag,
   Hourglass,
   Repeat,
   ShieldCheck,
@@ -48,6 +49,7 @@ const TYPE_ICON: Record<NotificationType, ElementType> = {
   NUDGE_REQUESTS_WAITING: Hourglass,
   NUDGE_GET_STARTED: Church,
   CONTENT_REMOVED: Ban,
+  CONTENT_REPORTED: Flag,
 };
 
 function getHref(data: unknown): string | null {

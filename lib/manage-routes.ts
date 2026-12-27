@@ -5,6 +5,7 @@ export const MANAGE_ROUTES = {
   churches: "/manage/churches",
   organisers: "/manage/organisers",
   events: "/manage/events",
+  reports: "/manage/reports",
 } as const;
 
 // A screen under the hub, not the hub itself.

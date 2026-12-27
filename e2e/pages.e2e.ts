@@ -68,7 +68,7 @@ for (const who of ["guest", "churchAdmin"] as const)
 for (const [what, list, name] of [
   ["a Church", "/churches", "St. Mary & St. Athanasius Coptic Orthodox Church"],
   ["a Series", "/series", "Young Adults Fellowship"],
-])
+] as const)
   test(`${what} page loads without errors for guest`, async ({ openAs }) => {
     const finder = await openAs("guest");
     await finder.goto(list);

@@ -195,7 +195,7 @@ describe("weekly services", () => {
       weekly({ name: "MATINS", startTime: "07:00" }),
     ]);
     expect(
-      sunday.groups.map((g) => [g.label, g.lines.map((l) => l.detail)])
+      sunday!.groups.map((g) => [g.label, g.lines.map((l) => l.detail)])
     ).toEqual([
       ["Matins", [""]],
       ["Divine Liturgy", ["Arabic", "English", "Kids · English"]],
@@ -207,7 +207,7 @@ describe("weekly services", () => {
       weekly({ name: "OTHER", customName: "Hymns Class" }),
       weekly({ name: "OTHER", customName: "Bible Study" }),
     ]);
-    expect(sunday.groups).toHaveLength(2);
+    expect(sunday!.groups).toHaveLength(2);
   });
 
   it("says which date a service is not on, 28 days ahead", () => {
@@ -216,7 +216,8 @@ describe("weekly services", () => {
         cancellations: [{ date: "2027-01-31" }, { date: "2027-01-03" }],
       }),
     ];
-    const notOn = (day: string) => days(rows, day)[0].groups[0].lines[0].notOn;
+    const notOn = (day: string) =>
+      days(rows, day)[0]!.groups[0]!.lines[0]!.notOn;
     expect(notOn("2026-12-26")).toEqual(["Sun 3 Jan"]);
     expect(notOn("2027-01-03")).toEqual(["Sun 3 Jan", "Sun 31 Jan"]);
     expect(notOn("2027-02-01")).toEqual([]);
@@ -243,7 +244,7 @@ describe("Passion Week", () => {
       "Mon 26 Apr",
       "Good Friday · Fri 30 Apr",
     ]);
-    expect(days?.[1].groups.map((g) => [g.label, g.lines.length])).toEqual([
+    expect(days?.[1]!.groups.map((g) => [g.label, g.lines.length])).toEqual([
       ["Good Friday Prayers", 2],
       ["Apocalypse Night", 1],
     ]);
@@ -274,14 +275,14 @@ describe("Passion Week", () => {
     };
     for (const day of ["2026-04-01", "2026-04-10"]) {
       const { passionWeek, comingUp } = view(day, [], rest);
-      expect(passionWeek?.map((d) => d.groups[0].label)).toEqual([
+      expect(passionWeek?.map((d) => d.groups[0]!.label)).toEqual([
         "Annunciation Liturgy",
         "Visit",
       ]);
       expect(comingUp).toEqual([]);
     }
     // A year it falls outside the week.
-    expect(view("2027-04-01", [], rest).comingUp[0].when).toBe("Wed 7 Apr");
+    expect(view("2027-04-01", [], rest).comingUp[0]!.when).toBe("Wed 7 Apr");
   });
 
   it("pauses the weekly services", () => {

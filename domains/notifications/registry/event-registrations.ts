@@ -38,7 +38,7 @@ export const eventRegistrations = defineNotification({
     const runners = await runnerIds(db, eventId);
     const joined = await joinedSince(db, eventId, since);
     return joined.length === 1
-      ? runners.filter((id) => id !== joined[0].userId)
+      ? runners.filter((id) => id !== joined[0]?.userId)
       : runners;
   },
   async snapshotFor(db, { eventId, since }) {

@@ -68,7 +68,7 @@ describe("saveDraftAction", () => {
     const result = await saveDraftAction("evt-1", { ...draft, isDraft: false });
 
     expect(result).toEqual({ eventId: "evt-1" });
-    expect(mocked.saveEvent.mock.calls[0][1].isDraft).toBe(true);
+    expect(mocked.saveEvent.mock.calls[0]![1].isDraft).toBe(true);
   });
 
   it("passes lifecycle errors through", async () => {
@@ -109,7 +109,7 @@ describe("saveEventEditsAction", () => {
     });
 
     expect(result).toEqual({ success: true });
-    expect(mocked.saveEvent.mock.calls[0][1].isDraft).toBe(false);
+    expect(mocked.saveEvent.mock.calls[0]![1].isDraft).toBe(false);
   });
 
   it("passes lifecycle errors through", async () => {

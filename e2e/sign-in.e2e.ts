@@ -8,7 +8,7 @@ const DOUBLE_TAP = ["user@example.com", "youthleader@example.com"];
 const SIGN_IN_AGAIN = [
   ["churchadmin1@example.com", "churchadmin2@example.com"],
   ["seriesmanager@example.com", "serieseditor@example.com"],
-];
+] as const;
 const PRELOAD = ["eventeditor@example.com", "eventstaff@example.com"];
 
 // Taps Verify the moment it can be tapped again after going busy. A successful
@@ -49,7 +49,7 @@ test("tapping Verify after the code submits itself signs in once", async ({
       actions.push(r.url());
   });
   const seen = await page.evaluateHandle(tapVerifyWhenItComesBack);
-  await signIn(page, DOUBLE_TAP[testInfo.retry]);
+  await signIn(page, DOUBLE_TAP[testInfo.retry]!);
   await expect(page).toHaveURL("/");
   await expect(page.getByRole("link", { name: "Profile" })).toBeVisible();
   // Otherwise the button was never watched.
@@ -93,7 +93,7 @@ test("a deleted account is gone", async ({ openAs }) => {
 test("someone who signs out can sign in again", async ({
   openAs,
 }, testInfo) => {
-  const [first, second] = SIGN_IN_AGAIN[testInfo.retry];
+  const [first, second] = SIGN_IN_AGAIN[testInfo.retry]!;
   const page = await openAs("guest");
   await page.goto("/login");
   // A reload would give a new form, and prove nothing about the old one.
@@ -126,7 +126,7 @@ test("a preload that finishes after signing out doesn't sign back in", async ({
   const page = await openAs("guest");
   const context = page.context();
   await page.goto("/login");
-  await signIn(page, PRELOAD[testInfo.retry]);
+  await signIn(page, PRELOAD[testInfo.retry]!);
   await expect(page).toHaveURL("/");
 
   const preloads: Route[] = [];

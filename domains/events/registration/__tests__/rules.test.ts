@@ -54,9 +54,9 @@ describe("days", () => {
   });
 
   it("keeps chosen days the Event has, in order and once", () => {
-    expect(chosenDays(DAYS, [DAYS[2], "2030-07-01", DAYS[0], DAYS[2]])).toEqual(
-      [DAYS[0], DAYS[2]]
-    );
+    expect(
+      chosenDays(DAYS, [DAYS[2]!, "2030-07-01", DAYS[0]!, DAYS[2]!])
+    ).toEqual([DAYS[0], DAYS[2]]);
     expect(chosenDays(DAYS)).toEqual([]);
   });
 
@@ -172,7 +172,7 @@ describe("registrationFormValues", () => {
         stored({ selectedDays })
       );
 
-    expect(form(["2030-05-31", DAYS[1]]).selectedDays).toEqual([DAYS[1]]);
+    expect(form(["2030-05-31", DAYS[1]!]).selectedDays).toEqual([DAYS[1]]);
     expect(form(["2030-05-31"]).selectedDays).toEqual([]);
     expect(
       stepProblems(
@@ -252,7 +252,7 @@ describe("registrationSummary", () => {
     const summary = registrationSummary(
       asks,
       stored({
-        selectedDays: [DAYS[0]],
+        selectedDays: [DAYS[0]!],
         responses: {
           q1: { answer: "St Mark's", fileUrl: null },
           q2: { answer: "false", fileUrl: null },
@@ -274,7 +274,7 @@ describe("registrationSummary", () => {
       registrationSummary(
         collects(),
         stored({
-          selectedDays: [DAYS[0]],
+          selectedDays: [DAYS[0]!],
           responses: { gone: { answer: "x", fileUrl: null } },
         })
       )

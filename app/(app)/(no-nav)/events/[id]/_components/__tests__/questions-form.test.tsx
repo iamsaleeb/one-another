@@ -8,15 +8,14 @@ import { QuestionsForm } from "../questions-form";
 jest.mock("next-auth/react", () => ({ useSession: () => ({ data: null }) }));
 jest.mock("@vercel/blob/client", () => ({ upload: jest.fn() }));
 
-const question = (over: Partial<Question>): Question =>
-  ({
-    id: "q1",
-    type: "YES_NO",
-    label: "Do you need a lift?",
-    required: false,
-    options: [],
-    ...over,
-  }) as Question;
+const question = (over: Partial<Question>): Question => ({
+  id: "q1",
+  type: "YES_NO",
+  label: "Do you need a lift?",
+  required: false,
+  options: [],
+  ...over,
+});
 
 function Form({ question: q }: { question: Question }) {
   const form = useForm<RegistrationFormValues>();

@@ -228,7 +228,7 @@ describe("removing an Event", () => {
     const [news] = await prisma.notification.findMany({
       where: { type: "CHURCH_NEW_EVENTS" },
     });
-    const { events } = news.data as { events: Array<{ title: string }> };
+    const { events } = news!.data as { events: Array<{ title: string }> };
     expect(events.map((e) => e.title)).toEqual(["Bible Night"]);
   });
 

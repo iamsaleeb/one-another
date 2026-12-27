@@ -130,7 +130,7 @@ function morphRadius(name: string, from: string | undefined, to: string) {
   const transition = (
     document as Document & { activeViewTransition?: ViewTransition | null }
   ).activeViewTransition;
-  transition?.finished.finally(() => animation.cancel());
+  void transition?.finished.finally(() => animation.cancel());
 }
 
 const middle = ({ top, bottom }: Frame) => `50% ${(top + bottom) / 2}px`;

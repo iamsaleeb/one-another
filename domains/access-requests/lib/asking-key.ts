@@ -12,7 +12,7 @@ export function askingKey(request: Asking): string {
 
 // The asking a key names, or null if it names none.
 export function parseAskingKey(key: string): Asking | null {
-  const match = /^([^:]+):(\d+)$/.exec(key);
-  if (!match) return null;
-  return { id: match[1], updatedAt: new Date(Number(match[2])) };
+  const [, id, time] = /^([^:]+):(\d+)$/.exec(key) ?? [];
+  if (!id || !time) return null;
+  return { id, updatedAt: new Date(Number(time)) };
 }

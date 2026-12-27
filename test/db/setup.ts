@@ -3,10 +3,10 @@ import { assertTestDb } from "./urls";
 
 // Every db test starts from empty tables.
 beforeEach(async () => {
-  const [{ db }] = await prisma.$queryRaw<
+  const [row] = await prisma.$queryRaw<
     Array<{ db: string }>
   >`SELECT current_database() AS db`;
-  assertTestDb(db);
+  assertTestDb(row!.db);
 
   const tables = await prisma.$queryRaw<Array<{ tablename: string }>>`
     SELECT tablename FROM pg_tables

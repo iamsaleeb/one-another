@@ -93,7 +93,7 @@ async function myEventsPage(
       ...event,
       isRegistered: attendees.length > 0,
     })),
-    nextCursor: hasMore ? rows[PAGE_SIZE - 1].id : null,
+    nextCursor: hasMore ? (rows[PAGE_SIZE - 1]?.id ?? null) : null,
   };
 }
 
@@ -149,7 +149,7 @@ export async function getFollowedChurchEventsPaged(
   const hasMore = rows.length > PAGE_SIZE;
   return {
     items: hasMore ? rows.slice(0, PAGE_SIZE) : rows,
-    nextCursor: hasMore ? rows[PAGE_SIZE - 1].id : null,
+    nextCursor: hasMore ? (rows[PAGE_SIZE - 1]?.id ?? null) : null,
   };
 }
 
@@ -173,7 +173,7 @@ export async function getOtherChurchEventsPaged(
     const hasMore = rows.length > PAGE_SIZE;
     return {
       items: hasMore ? rows.slice(0, PAGE_SIZE) : rows,
-      nextCursor: hasMore ? rows[PAGE_SIZE - 1].id : null,
+      nextCursor: hasMore ? (rows[PAGE_SIZE - 1]?.id ?? null) : null,
     };
   }
 
@@ -189,7 +189,7 @@ export async function getOtherChurchEventsPaged(
   const hasMore = rows.length > PAGE_SIZE;
   return {
     items: hasMore ? rows.slice(0, PAGE_SIZE) : rows,
-    nextCursor: hasMore ? rows[PAGE_SIZE - 1].id : null,
+    nextCursor: hasMore ? (rows[PAGE_SIZE - 1]?.id ?? null) : null,
   };
 }
 

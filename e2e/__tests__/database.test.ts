@@ -1,7 +1,6 @@
 import { adminUrl, databaseName, e2eDatabaseUrl } from "../database";
 
-const url = (env: Record<string, string>) =>
-  e2eDatabaseUrl(env as unknown as NodeJS.ProcessEnv);
+const url = (env: Record<string, string>) => e2eDatabaseUrl(env);
 
 it("adds _e2e to the dev database's name and keeps the query", () => {
   expect(

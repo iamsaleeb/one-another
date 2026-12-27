@@ -39,10 +39,10 @@ export const platformAdmin = (): Grants => grants({ isPlatformAdmin: true });
 // mock "@/domains/roles/lib/get-ability" with jest.fn() getAbility and
 // getSessionUserId.
 export function signInAs(userId: string | null, userGrants: Grants = grants()) {
-  const m = jest.requireMock("@/domains/roles/lib/get-ability") as {
+  const m = jest.requireMock<{
     getAbility: jest.Mock;
     getSessionUserId: jest.Mock;
-  };
+  }>("@/domains/roles/lib/get-ability");
   m.getSessionUserId.mockResolvedValue(userId);
   m.getAbility.mockResolvedValue(buildAbility(userId ? userGrants : null));
 }
@@ -50,7 +50,7 @@ export function signInAs(userId: string | null, userGrants: Grants = grants()) {
 // Evaluates a Prisma `where` (including CASL accessibleBy output) in JS.
 function matchesWhere(where: object | undefined, row: object): boolean {
   if (!where) return true;
-  return Boolean(prismaQuery(where as Record<string, unknown>)(row));
+  return Boolean(prismaQuery(where)(row));
 }
 
 function notFound(): Error {

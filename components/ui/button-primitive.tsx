@@ -5,10 +5,10 @@ import { Button as AnimateButton } from "@animate-ui/react/primitives/buttons/bu
 
 const REACT_LAZY_TYPE = Symbol.for("react.lazy");
 
-type LazyNode = {
+interface LazyNode {
   $$typeof: symbol;
   _payload: PromiseLike<React.ReactNode>;
-};
+}
 
 function isLazyNode(node: unknown): node is LazyNode {
   if (typeof node !== "object" || node === null) return false;

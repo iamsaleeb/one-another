@@ -18,7 +18,7 @@ test("an admin approves a request to help, then takes the access back", async ({
     openAs("churchAdmin"),
   ]);
 
-  await openEvent(member, title);
+  await openEvent(member, title!);
   const helpOut = member.getByRole("menuitem", { name: "Help out" });
   await tapUntil(member.getByRole("button", { name: "More options" }), helpOut);
   await helpOut.click();
@@ -31,7 +31,7 @@ test("an admin approves a request to help, then takes the access back", async ({
     member.getByRole("button", { name: "Cancel request" })
   ).toBeVisible();
 
-  await openEvent(admin, title);
+  await openEvent(admin, title!);
   const manage = admin.getByRole("menuitem", { name: /^Manage helpers/ });
   await tapUntil(admin.getByRole("button", { name: "More options" }), manage);
   await manage.click();

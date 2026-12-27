@@ -89,7 +89,7 @@ describe("passionWeekRows", () => {
 describe("PassionWeekForm", () => {
   it("saves only the services given a time", async () => {
     open([saved("d1")]);
-    setStart(services(/Palm Sunday/, /Evening Pascha/)[0], "18:00");
+    setStart(services(/Palm Sunday/, /Evening Pascha/)[0]!, "18:00");
     await submit();
     await waitFor(() =>
       expect(push).toHaveBeenCalledWith("/churches/c1/services")
@@ -117,10 +117,12 @@ describe("PassionWeekForm", () => {
       })
     );
     const [, second] = services(/Good Friday/, /Good Friday Prayers/);
-    expect(within(second).getByLabelText("Start")).toHaveValue("");
-    setStart(second, "10:00");
+    expect(within(second!).getByLabelText("Start")).toHaveValue("");
+    setStart(second!, "10:00");
     // Two of a service need telling apart, so these are there to fill in.
-    await userEvent.click(within(second).getByRole("button", { name: "Kids" }));
+    await userEvent.click(
+      within(second!).getByRole("button", { name: "Kids" })
+    );
     await submit();
     await waitFor(() => expect(save).toHaveBeenCalled());
     expect(
@@ -159,7 +161,7 @@ describe("PassionWeekForm", () => {
     );
     const [added] = services(/Easter Sunday/, /./);
     await choose("Service", "Vespers");
-    setStart(added, "17:00");
+    setStart(added!, "17:00");
     await submit();
     await waitFor(() => expect(save).toHaveBeenCalled());
     expect(save.mock.calls[0][1].services).toEqual([
@@ -173,12 +175,12 @@ describe("PassionWeekForm", () => {
     });
     open();
     const [pascha] = services(/Palm Sunday/, /Evening Pascha/);
-    setStart(pascha, "18:00");
+    setStart(pascha!, "18:00");
     await submit();
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "That service is already listed."
     );
-    expect(within(pascha).getByLabelText("Start")).toHaveValue("18:00");
+    expect(within(pascha!).getByLabelText("Start")).toHaveValue("18:00");
     expect(push).not.toHaveBeenCalled();
   });
 });

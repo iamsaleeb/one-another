@@ -34,13 +34,14 @@ async function fired(key: string, statuses: Array<"PENDING" | "SENT">) {
     where: { type_key: { type: "EVENT_CANCELLED", key } },
     data: { firedAt: new Date(), enqueuedAt: ENQUEUED },
   });
-  const users = statuses.map((_, i) => `u${i + 1}`);
-  await Promise.all(users.map((id) => makeUser(id)));
+  const users = await Promise.all(
+    statuses.map((_, i) => makeUser(`u${i + 1}`))
+  );
   return Promise.all(
     statuses.map((status, i) =>
       prisma.notification.create({
         data: {
-          userId: users[i],
+          userId: users[i]!.id,
           triggerId: t.id,
           generation: t.generation,
           type: t.type,
@@ -360,8 +361,8 @@ describe("withdraw", () => {
 
     const status = async (id: string) =>
       (await prisma.delivery.findUniqueOrThrow({ where: { id } })).status;
-    expect(await status(pending.deliveries[0].id)).toBe("WITHDRAWN");
-    expect(await status(sent.deliveries[0].id)).toBe("SENT");
+    expect(await status(pending!.deliveries[0]!.id)).toBe("WITHDRAWN");
+    expect(await status(sent!.deliveries[0]!.id)).toBe("SENT");
     // The inbox items stay.
     expect(await prisma.notification.count()).toBe(2);
   });
@@ -378,7 +379,7 @@ describe("withdraw", () => {
     expect(
       (
         await prisma.delivery.findUniqueOrThrow({
-          where: { id: old.deliveries[0].id },
+          where: { id: old!.deliveries[0]!.id },
         })
       ).status
     ).toBe("PENDING");

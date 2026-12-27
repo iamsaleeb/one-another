@@ -381,7 +381,7 @@ export async function seedAccess(prisma: PrismaClient) {
       data: {
         type: n.type,
         key: n.key,
-        data: n.data as Prisma.InputJsonValue,
+        data: n.data,
         fireAt: n.at,
         enqueuedAt: n.at,
         firedAt: n.at,

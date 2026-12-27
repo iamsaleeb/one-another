@@ -102,7 +102,7 @@ describe("reporting content", () => {
   ] as const)("takes a report of a %s", async (type, id, name) => {
     expect(await submitReport(about(type, id), member)).toEqual({});
     const [report] = await reports();
-    expect(report.snapshot).toMatchObject({ name });
+    expect(report!.snapshot).toMatchObject({ name });
   });
 
   it("finds nothing its reporter can't see", async () => {
@@ -327,7 +327,7 @@ describe("telling platform admins", () => {
     await send();
     const told = await prisma.notification.findMany();
     expect(told.map((n) => n.userId)).toEqual(["root"]);
-    expect(told[0].data).toEqual({
+    expect(told[0]!.data).toEqual({
       name: "Youth Night",
       url: "/manage/reports/event/e1",
     });

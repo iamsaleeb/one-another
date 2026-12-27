@@ -16,7 +16,8 @@ export function uploadPathname(
 export function uploadOwner(pathname: string): string | null {
   const segments = pathname.replace(/^\//, "").split("/");
   const [variant, userId, ...rest] = segments;
-  if (!["profile", "cover", "response"].includes(variant)) return null;
+  if (!variant || !["profile", "cover", "response"].includes(variant))
+    return null;
   if (!userId || rest.length === 0) return null;
   if (segments.some((s) => s === "." || s === "..")) return null;
   return userId;

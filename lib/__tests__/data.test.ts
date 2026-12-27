@@ -522,14 +522,14 @@ describe("getEventAttendees", () => {
       {
         id: "ea-1",
         selectedDays: [],
-        user: sampleAttendees[0].user,
+        user: sampleAttendees[0]!.user,
         phones: [{ id: "r-1", answer: "+61400000000" }],
         answerCount: 2,
       },
       {
         id: "ea-2",
         selectedDays: [],
-        user: sampleAttendees[1].user,
+        user: sampleAttendees[1]!.user,
         phones: [],
         answerCount: 0,
       },
@@ -664,7 +664,7 @@ describe("getMyEventsPaged", () => {
       { ...pagedEvent, attendees: [{ id: "a1" }] },
     ]);
     const result = await getMyEventsPaged("user-1", null);
-    expect(result.items[0].isRegistered).toBe(true);
+    expect(result.items[0]!.isRegistered).toBe(true);
     expect(mockEventFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
         include: expect.objectContaining({

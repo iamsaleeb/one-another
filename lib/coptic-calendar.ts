@@ -47,7 +47,9 @@ const WEEKDAYS: DayOfWeek[] = [
 ];
 
 export function weekdayOf(day: string): DayOfWeek {
-  return WEEKDAYS[new Date(`${day}T00:00:00Z`).getUTCDay()];
+  const weekday = WEEKDAYS[new Date(`${day}T00:00:00Z`).getUTCDay()];
+  if (!weekday) throw new Error(`Not a day: "${day}"`);
+  return weekday;
 }
 
 // Easter Sunday: the Julian calendar's, plus the 13 days between it and ours,

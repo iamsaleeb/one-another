@@ -60,13 +60,9 @@ export function NotificationSettings({ types, preferences }: Props) {
       updateOptimistic({
         type,
         enabled,
-        config: currentConfig as Record<string, unknown> | undefined,
+        config: currentConfig,
       });
-      await updateNotificationPreferenceAction(
-        type,
-        enabled,
-        currentConfig as Record<string, unknown> | undefined
-      );
+      await updateNotificationPreferenceAction(type, enabled, currentConfig);
     });
   }
 
@@ -132,8 +128,8 @@ export function NotificationSettings({ types, preferences }: Props) {
                 <NativeSelect
                   id={`notify-${key}-hours`}
                   value={
-                    (pref.config as { hoursBeforeEvent: number } | undefined)
-                      ?.hoursBeforeEvent ?? typeConfig.hoursBeforeEvent.default
+                    pref.config?.hoursBeforeEvent ??
+                    typeConfig.hoursBeforeEvent.default
                   }
                   onChange={(e) =>
                     handleConfigChange(

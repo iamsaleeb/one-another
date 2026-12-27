@@ -113,9 +113,9 @@ describe("fanOut", () => {
         expect.objectContaining({ channel: "PUSH", status: "PENDING" }),
       ]);
     }
-    const deliveryIds = notifications.map((n) => n.deliveries[0].id);
+    const deliveryIds = notifications.map((n) => n.deliveries[0]!.id);
     expect(pushed).toHaveLength(1);
-    expect([...pushed[0].deliveryIds].sort()).toEqual(deliveryIds.sort());
+    expect([...pushed[0]!.deliveryIds].sort()).toEqual(deliveryIds.sort());
     expect((await triggerRow(t.id)).firedAt).toEqual(NOW);
     for (const id of ["u1", "u2", "u3"])
       expect(revalidateTag).toHaveBeenCalledWith(`user-notifications-${id}`, {

@@ -1,6 +1,6 @@
 "use client";
 
-import * as React from "react";
+import type * as React from "react";
 import { AutoHeight } from "@animate-ui/react/primitives/effects/auto-height";
 import { Drawer as DrawerPrimitive } from "@animate-ui/react/primitives/radix-ui/drawer";
 

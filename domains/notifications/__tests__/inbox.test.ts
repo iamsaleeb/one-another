@@ -120,7 +120,7 @@ describe("getInboxNotifications", () => {
   it("serializes null readAt as null", async () => {
     mockFindMany.mockResolvedValue([row()]);
 
-    expect((await list())[0].readAt).toBeNull();
+    expect((await list())[0]!.readAt).toBeNull();
   });
 
   it("skips and logs a row whose snapshot does not parse", async () => {

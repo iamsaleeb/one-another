@@ -100,7 +100,7 @@ describe("NotificationSettings", () => {
     expected.forEach(([heading, labels], i) => {
       expect(groups[i]).toHaveAccessibleName(heading);
       for (const label of labels)
-        expect(within(groups[i]).getByText(label)).toBeInTheDocument();
+        expect(within(groups[i]!).getByText(label)).toBeInTheDocument();
     });
   });
 
@@ -161,7 +161,7 @@ describe("NotificationSettings", () => {
     render({ preferences: enabledPreferences });
 
     const switches = screen.getAllByRole("switch");
-    await user.click(switches[1]);
+    await user.click(switches[1]!);
 
     expect(mockUpdatePreference).toHaveBeenCalled();
   });

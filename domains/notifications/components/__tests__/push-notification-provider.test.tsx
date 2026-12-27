@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { render, waitFor } from "@testing-library/react";
 import { PushNotificationProvider } from "@/domains/notifications/components/push-notification-provider";
 
 const mockRemoveHandle = jest.fn();
@@ -32,9 +32,9 @@ jest.mock("sonner", () => ({
   toast: jest.fn(),
 }));
 
-const { Capacitor } = jest.requireMock("@capacitor/core") as {
+const { Capacitor } = jest.requireMock<{
   Capacitor: { isNativePlatform: jest.Mock; getPlatform: jest.Mock };
-};
+}>("@capacitor/core");
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -170,7 +170,7 @@ describe("PushNotificationProvider", () => {
       Capacitor.getPlatform.mockReturnValue(platform);
       mockCheckPermissions.mockResolvedValue({ receive: "granted" });
       mockRegister.mockResolvedValue(undefined);
-      global.fetch = jest.fn().mockResolvedValue({ ok: true } as Response);
+      global.fetch = jest.fn().mockResolvedValue({ ok: true });
 
       render(<PushNotificationProvider />);
       await new Promise((resolve) => setTimeout(resolve, 0));
@@ -178,10 +178,8 @@ describe("PushNotificationProvider", () => {
       const registrationCall = mockAddListener.mock.calls.find(
         ([event]) => event === "registration"
       );
-      const callback = registrationCall?.[1] as (t: {
-        value: string;
-      }) => Promise<void>;
-      await callback({ value: "fcm-token-123" });
+      const callback = registrationCall?.[1] as (t: { value: string }) => void;
+      callback({ value: "fcm-token-123" });
 
       expect(global.fetch).toHaveBeenCalledWith("/api/push/register-token", {
         method: "POST",
@@ -204,7 +202,7 @@ describe("PushNotificationProvider", () => {
       status: 401,
       statusText: "Unauthorized",
       text: jest.fn().mockResolvedValue('{"error":"Unauthorized"}'),
-    } as unknown as Response);
+    });
 
     render(<PushNotificationProvider />);
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -212,17 +210,17 @@ describe("PushNotificationProvider", () => {
     const registrationCall = mockAddListener.mock.calls.find(
       ([event]) => event === "registration"
     );
-    const callback = registrationCall?.[1] as (t: {
-      value: string;
-    }) => Promise<void>;
-    await callback({ value: "android-fcm-token" });
+    const callback = registrationCall?.[1] as (t: { value: string }) => void;
+    callback({ value: "android-fcm-token" });
 
-    expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining("401"));
+    await waitFor(() =>
+      expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining("401"))
+    );
     consoleSpy.mockRestore();
   });
 
   it("shows a toast when a foreground notification is received", async () => {
-    const { toast } = jest.requireMock("sonner") as { toast: jest.Mock };
+    const { toast } = jest.requireMock<{ toast: jest.Mock }>("sonner");
     Capacitor.isNativePlatform.mockReturnValue(true);
     mockCheckPermissions.mockResolvedValue({ receive: "granted" });
     mockRegister.mockResolvedValue(undefined);

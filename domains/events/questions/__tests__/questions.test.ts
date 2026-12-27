@@ -146,8 +146,8 @@ describe("syncEventQuestions", () => {
       order: number;
       label: string;
     }>;
-    expect(created[0].order).toBe(0);
-    expect(created[1].order).toBe(1);
-    expect(created[2].order).toBe(2);
+    expect(created[0]!.order).toBe(0);
+    expect(created[1]!.order).toBe(1);
+    expect(created[2]!.order).toBe(2);
   });
 });

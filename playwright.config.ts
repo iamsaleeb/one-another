@@ -12,7 +12,8 @@ const PHONES: Record<string, string> = {
   chromium: "Pixel 7",
   webkit: "iPhone 15",
 };
-if (!Object.hasOwn(PHONES, BROWSER))
+const PHONE = Object.hasOwn(PHONES, BROWSER) ? PHONES[BROWSER] : undefined;
+if (!PHONE)
   throw new Error(`E2E_BROWSER must be chromium or webkit, not "${BROWSER}"`);
 
 export default defineConfig({
@@ -35,7 +36,7 @@ export default defineConfig({
   ],
   // The app ships only inside a phone's shell.
   use: {
-    ...devices[PHONES[BROWSER]],
+    ...devices[PHONE],
     locale: "en-AU",
     timezoneId: "Australia/Sydney",
     baseURL: BASE_URL,

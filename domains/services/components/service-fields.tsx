@@ -25,6 +25,9 @@ import { canRun, endsNextDay } from "../schedule";
 // The fields every service form shares. `prefix` is where the service sits in
 // the form: "" on its own, "services.3." for one of a list.
 
+// Every field here holds text, whichever form it is in.
+type TextValues = Record<string, string | undefined>;
+
 interface FieldsProps {
   prefix: string;
 }
@@ -43,7 +46,7 @@ export function SelectField({
   label: string;
   groups: readonly OptionGroup[];
 }) {
-  const { control } = useFormContext();
+  const { control } = useFormContext<TextValues>();
   const id = useId();
   return (
     <Controller
@@ -83,7 +86,7 @@ export function ServiceNameField({
 }: FieldsProps & {
   names: readonly OptionGroup[];
 }) {
-  const { control } = useFormContext();
+  const { control } = useFormContext<TextValues>();
   const name = useWatch({ control, name: `${prefix}name` });
   const customNameId = useId();
   const customName = `${prefix}customName`;
@@ -113,7 +116,7 @@ export function ServiceNameField({
 }
 
 function TimeField({ name, label }: { name: string; label: string }) {
-  const { control } = useFormContext();
+  const { control } = useFormContext<TextValues>();
   const id = useId();
   return (
     <Controller
@@ -140,7 +143,7 @@ function TimeField({ name, label }: { name: string; label: string }) {
 const NO_LANGUAGE = "NONE";
 
 function LanguageField({ name }: { name: string }) {
-  const { control } = useFormContext();
+  const { control } = useFormContext<TextValues>();
   const id = useId();
   return (
     <Controller
@@ -174,7 +177,7 @@ function LanguageField({ name }: { name: string }) {
 }
 
 function NoteField({ name }: { name: string }) {
-  const { control } = useFormContext();
+  const { control } = useFormContext<TextValues>();
   const id = useId();
   return (
     <Controller
@@ -211,7 +214,7 @@ function NoteField({ name }: { name: string }) {
 }
 
 export function ServiceTimeFields({ prefix }: FieldsProps) {
-  const { control } = useFormContext();
+  const { control } = useFormContext<TextValues>();
   const [start, end] = useWatch({
     control,
     name: [`${prefix}startTime`, `${prefix}endTime`],

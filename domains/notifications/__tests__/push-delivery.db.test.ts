@@ -108,8 +108,8 @@ describe("deliverPush", () => {
     });
 
     expect(pushes).toHaveLength(1);
-    expect([...pushes[0].tokens].sort()).toEqual(["u1-phone", "u1-tablet"]);
-    expect(pushes[0].message).toEqual({
+    expect([...pushes[0]!.tokens].sort()).toEqual(["u1-phone", "u1-tablet"]);
+    expect(pushes[0]!.message).toEqual({
       title: "Sunday Worship",
       body: "Cancelled",
       data: {

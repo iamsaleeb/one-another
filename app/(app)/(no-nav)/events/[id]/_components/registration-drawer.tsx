@@ -68,9 +68,9 @@ interface RegistrationDrawerProps {
 }
 
 function abbreviateName(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length < 2) return parts[0] ?? name;
-  return `${parts[0]} ${parts[parts.length - 1][0]}.`;
+  const [first = name, ...rest] = name.trim().split(/\s+/);
+  const last = rest.at(-1);
+  return last ? `${first} ${last.charAt(0)}.` : first;
 }
 
 export function RegistrationDrawer({
@@ -117,7 +117,7 @@ export function RegistrationDrawer({
 
   // Clamped, in case questions are removed while the drawer is open.
   const currentIndex = Math.min(stepIndex, steps.length - 1);
-  const step = steps[currentIndex];
+  const step = steps[currentIndex] ?? steps[0];
   const isLastStep = currentIndex === steps.length - 1;
   const selectedDays = useWatch({
     control: form.control,

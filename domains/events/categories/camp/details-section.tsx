@@ -14,7 +14,7 @@ function formatCampDate(isoDate: string): string {
 
 function formatAgendaTime(time?: string): string | null {
   if (!time) return null;
-  const [h, m] = time.split(":").map(Number);
+  const [h = 0, m = 0] = time.split(":").map(Number);
   const period = h >= 12 ? "PM" : "AM";
   const hour = h % 12 || 12;
   return `${hour}:${String(m).padStart(2, "0")} ${period}`;

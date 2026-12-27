@@ -357,7 +357,7 @@ describe("CHURCH_NEW_EVENTS", () => {
       timezone: "Australia/Sydney",
       newSeries: null,
     };
-    expect(note.data).toEqual({
+    expect(note!.data).toEqual({
       churchId: "c1",
       churchName: "Church c1",
       events: [
@@ -384,10 +384,10 @@ describe("CHURCH_NEW_EVENTS", () => {
     await fire("CHURCH_NEW_EVENTS");
 
     const [note] = await notes();
-    expect(note.data).toMatchObject({
+    expect(note!.data).toMatchObject({
       events: [{ id: first, newSeries: { id: "s1", title: "Series s1" } }],
     });
-    expect((note.data as { events: unknown[] }).events).toHaveLength(1);
+    expect((note!.data as { events: unknown[] }).events).toHaveLength(1);
 
     // A session published after the notice went out is no news to the Church.
     await publish({ seriesId: "s1" });
@@ -404,7 +404,7 @@ describe("CHURCH_NEW_EVENTS", () => {
     await fire("CHURCH_NEW_EVENTS");
 
     const [note] = await notes();
-    expect(note.data).toMatchObject({
+    expect(note!.data).toMatchObject({
       events: [{ id: second, newSeries: { id: "s1", title: "Series s1" } }],
     });
   });
@@ -427,8 +427,8 @@ describe("CHURCH_NEW_EVENTS", () => {
     await fire("CHURCH_NEW_EVENTS");
 
     const [note] = await notes();
-    expect(note.data).toMatchObject({ events: [{ id: kept }] });
-    expect((note.data as { events: unknown[] }).events).toHaveLength(1);
+    expect(note!.data).toMatchObject({ events: [{ id: kept }] });
+    expect((note!.data as { events: unknown[] }).events).toHaveLength(1);
   });
 
   it("says nothing when every new Event is cancelled", async () => {
@@ -491,7 +491,7 @@ describe("EVENT_REGISTRATIONS", () => {
 
     expect(await told("EVENT_REGISTRATIONS")).toEqual(["lead"]);
     const [note] = await notes();
-    expect(note.data).toEqual({
+    expect(note!.data).toEqual({
       eventId: "r1",
       eventTitle: "Youth Night",
       joined: ["Mark Girgis", "Sara Hanna"],
@@ -510,7 +510,7 @@ describe("EVENT_REGISTRATIONS", () => {
     await fire("EVENT_REGISTRATIONS");
 
     const [, second] = await notes();
-    expect(second.data).toMatchObject({
+    expect(second!.data).toMatchObject({
       joined: ["Someone"],
       joinedCount: 1,
       goingCount: 2,
@@ -534,7 +534,7 @@ describe("EVENT_REGISTRATIONS", () => {
     expect(await told("EVENT_REGISTRATIONS")).toEqual(["lead"]);
     const [note] = await notes();
     const { render, snapshot } = definitionOf("EVENT_REGISTRATIONS");
-    expect(render(snapshot.parse(note.data)).body).toBe(
+    expect(render(snapshot.parse(note!.data)).body).toBe(
       "Mark Girgis and 2 others registered · 3 going"
     );
   });

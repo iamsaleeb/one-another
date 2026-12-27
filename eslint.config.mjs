@@ -1,6 +1,7 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
+import jsxA11y from "eslint-plugin-jsx-a11y";
 
 const TAILWIND_COLOURS =
   "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
@@ -121,9 +122,70 @@ const eslintConfig = defineConfig([
       // Prefer template literals over string concatenation
       "prefer-template": "warn",
 
-      // Prevent importing the same module twice in one file
-      "no-duplicate-imports": "error",
+      // Prevent importing the same module twice in one file, except once for
+      // its types: a default import can't be marked `type` beside a value
+      "no-duplicate-imports": ["error", { allowSeparateTypeImports: true }],
     },
+  },
+
+  // ── Type-aware rules ────────────────────────────────────────────────────────
+  // These read TypeScript's types, so they catch what syntax alone can't.
+  {
+    files: ["**/*.ts", "**/*.tsx"],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      // A promise nobody awaits loses its error. Write `void` to mean it
+      "@typescript-eslint/no-floating-promises": "error",
+
+      // Async functions where the caller ignores the promise. JSX handlers
+      // such as onClick and onSubmit are allowed: that is how React uses them
+      "@typescript-eslint/no-misused-promises": [
+        "error",
+        { checksVoidReturn: { attributes: false } },
+      ],
+
+      // `any` from a library or JSON switches off checking wherever it spreads
+      "@typescript-eslint/no-unsafe-argument": "error",
+      "@typescript-eslint/no-unsafe-assignment": "error",
+      "@typescript-eslint/no-unsafe-call": "error",
+      "@typescript-eslint/no-unsafe-member-access": "error",
+      "@typescript-eslint/no-unsafe-return": "error",
+
+      // A new union member must be handled in every switch, or by its default
+      "@typescript-eslint/switch-exhaustiveness-check": [
+        "error",
+        { considerDefaultExhaustiveForUnions: true },
+      ],
+
+      "@typescript-eslint/no-deprecated": "error",
+      "@typescript-eslint/no-unnecessary-type-assertion": "error",
+    },
+  },
+  {
+    // Mocks and parsed responses are `any` by nature.
+    files: ["**/__tests__/**", "**/__mocks__/**", "test/**", "e2e/**"],
+    rules: {
+      "@typescript-eslint/no-unsafe-argument": "off",
+      "@typescript-eslint/no-unsafe-assignment": "off",
+      "@typescript-eslint/no-unsafe-call": "off",
+      "@typescript-eslint/no-unsafe-member-access": "off",
+      "@typescript-eslint/no-unsafe-return": "off",
+      // `!` on something missing fails the test, which is what we want.
+      "@typescript-eslint/no-non-null-assertion": "off",
+    },
+  },
+
+  // ── Accessibility ───────────────────────────────────────────────────────────
+  // eslint-config-next registers the plugin but turns on only six of its rules.
+  {
+    files: ["**/*.tsx"],
+    ignores: ["**/__tests__/**"],
+    rules: jsxA11y.flatConfigs.recommended.rules,
   },
 
   // ── Theme ───────────────────────────────────────────────────────────────────
@@ -253,8 +315,6 @@ const eslintConfig = defineConfig([
     "e2e/.auth/**",
     // Prisma generated client
     "node_modules/**",
-    // shadcn/ui primitives — third-party generated components, not authored by us
-    "components/ui/**",
     // Animate UI icons, as downloaded. page-transition.tsx is linted: we changed it
     "components/animate-ui/icons/**",
     // Android/native build output

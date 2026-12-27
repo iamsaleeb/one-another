@@ -77,7 +77,7 @@ it("opens blank for the next special service", async () => {
   const form = <SpecialServiceForm churchId="c1" today="2026-12-26" />;
   const { rerender } = render(<Activity mode="visible">{form}</Activity>);
   await choose("Service", "Kiahk Praises (7 & 4)");
-  type(start()[0], "19:00");
+  type(start()[0]!, "19:00");
   await press("Add service");
   await waitFor(() => expect(push).toHaveBeenCalled());
 
@@ -89,7 +89,7 @@ it("opens blank for the next special service", async () => {
 it("opens blank for the next weekly service", async () => {
   const form = <WeeklyServiceForm churchId="c1" />;
   const { rerender } = render(<Activity mode="visible">{form}</Activity>);
-  type(start()[0], "08:00");
+  type(start()[0]!, "08:00");
   await press("Add service");
   await waitFor(() => expect(push).toHaveBeenCalled());
   reopen(rerender, form);
@@ -99,7 +99,7 @@ it("opens blank for the next weekly service", async () => {
 it("keeps what was typed but not saved", () => {
   const form = <WeeklyServiceForm churchId="c1" />;
   const { rerender } = render(<Activity mode="visible">{form}</Activity>);
-  type(start()[0], "08:00");
+  type(start()[0]!, "08:00");
   reopen(rerender, form);
   expect(start()[0]).toHaveValue("08:00");
 });
@@ -117,7 +117,7 @@ it("keeps what was typed when one of its dates is cancelled", () => {
     />
   );
   const { rerender } = render(form([]));
-  type(start()[0], "17:00");
+  type(start()[0]!, "17:00");
   rerender(form([{ date: "2027-01-03" }]));
   expect(start()[0]).toHaveValue("17:00");
 });

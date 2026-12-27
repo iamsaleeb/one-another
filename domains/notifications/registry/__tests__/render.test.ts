@@ -271,6 +271,20 @@ describe("render", () => {
     });
   });
 
+  it("CONTENT_REMOVED", () => {
+    expect(
+      definitionOf("CONTENT_REMOVED").render({
+        name: "Youth Night",
+        reason: "Not a real event",
+        url: "/events/e1",
+      })
+    ).toEqual({
+      title: "Youth Night",
+      body: "Removed: Not a real event",
+      url: "/events/e1",
+    });
+  });
+
   it("NUDGE_SAVED_NOT_JOINED", () => {
     expect(
       definitionOf("NUDGE_SAVED_NOT_JOINED").render({ ...event, ...when })

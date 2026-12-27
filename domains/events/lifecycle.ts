@@ -18,7 +18,10 @@ import {
   type WriteOptions,
 } from "@/domains/roles/lib/scoped-writes";
 import { grantCreator } from "@/domains/roles/access";
-import { syncReminderTriggers } from "@/domains/notifications/reminders";
+import {
+  reminderKeys,
+  syncReminderTriggers,
+} from "@/domains/notifications/reminders";
 import { trigger, withdraw } from "@/domains/notifications/triggers";
 import { categoryChoiceError, getCategory } from "./categories";
 import {
@@ -28,7 +31,12 @@ import {
 import { todayIn } from "./categories/season";
 import { checkDetails, readDetails } from "./categories/details";
 import { hasEnded, hasHappened } from "./lib/timing";
-import { isPubliclyVisible } from "./lib/visibility";
+import {
+  isPubliclyVisible,
+  isRemoved,
+  REMOVED,
+  type RemovableEvent,
+} from "./lib/visibility";
 import { lockedQuestionsError, syncEventQuestions } from "./questions/dal";
 import { checkAnswers, saveAnswers } from "./questions/responses";
 import type { ResponseInput } from "./questions/validations";
@@ -45,6 +53,9 @@ export type LifecycleError =
   { error: string } | { fieldErrors: Record<string, string[]> };
 
 type Done = Record<string, never>;
+
+// What a change made in its caller's transaction does once that has committed.
+export type AfterCommit = () => void;
 
 function failed<T extends object>(
   result: T | LifecycleError
@@ -223,8 +234,15 @@ function scopedTo(ability: AppAbility, action: Action, id: string) {
   return scopedToType(ability, action, "Event", id);
 }
 
+// What tells whether an Event is removed.
+const REMOVABLE = {
+  removedAt: true,
+  series: { select: { removedAt: true } },
+} satisfies Prisma.EventSelect;
+
 // Loads an Event the Ability may act on, telling "missing" apart from
-// "forbidden" only after the scoped read has failed.
+// "forbidden" only after the scoped read has failed. One that was removed can't
+// be changed by anyone who runs it.
 async function findForAction<S extends Prisma.EventSelect>(
   db: Db,
   ability: AppAbility,
@@ -234,9 +252,12 @@ async function findForAction<S extends Prisma.EventSelect>(
 ): Promise<Prisma.EventGetPayload<{ select: S }> | { error: string }> {
   const event = await db.event.findFirst({
     where: scopedTo(ability, action, id),
-    select,
+    select: { ...select, ...REMOVABLE },
   });
-  if (event) return event as Prisma.EventGetPayload<{ select: S }>;
+  if (event)
+    return isRemoved(event as unknown as RemovableEvent)
+      ? { error: REMOVED }
+      : (event as unknown as Prisma.EventGetPayload<{ select: S }>);
   return missingOrForbidden(await db.event.count({ where: { id } }), "Event");
 }
 
@@ -293,6 +314,8 @@ async function recordChurchEvent(
   });
 }
 
+const registrationsKey = (eventId: string) => `registrations:${eventId}`;
+const changedKey = (eventId: string) => `changed:${eventId}`;
 const cancelledKey = (eventId: string) => `cancelled:${eventId}`;
 
 // Tells those who run the Event who has registered, an hour after the first of
@@ -305,7 +328,7 @@ async function recordRegistration(db: Db, eventId: string): Promise<Date> {
   const since = new Date();
   await trigger(db, {
     type: "EVENT_REGISTRATIONS",
-    key: `registrations:${eventId}`,
+    key: registrationsKey(eventId),
     data: { eventId, since: since.toISOString() },
     fireAt: new Date(since.getTime() + REGISTRATIONS_WINDOW_MS),
   });
@@ -380,7 +403,7 @@ async function recordChange(
   await trigger(db, {
     actorId,
     type: "EVENT_CHANGED",
-    key: `changed:${eventId}`,
+    key: changedKey(eventId),
     data: { eventId, before: was },
     fireAt: new Date(Date.now() + CHANGE_WINDOW_MS),
   });
@@ -401,9 +424,15 @@ async function syncSavedNudge(db: Db, eventId: string) {
       datetime: true,
       cancelledAt: true,
       requiresRegistration: true,
+      ...REMOVABLE,
     },
   });
-  if (!event.datetime || event.cancelledAt || !event.requiresRegistration)
+  if (
+    !event.datetime ||
+    event.cancelledAt ||
+    isRemoved(event) ||
+    !event.requiresRegistration
+  )
     return withdraw(db, { type, key });
 
   const eventDatetime = event.datetime.toISOString();
@@ -425,6 +454,32 @@ async function syncSavedNudge(db: Db, eventId: string) {
     data: { eventId, eventDatetime },
     fireAt,
   });
+}
+
+const removedKey = (eventId: string) => `removed:EVENT:${eventId}`;
+
+// These Events have been removed: nothing still to be said about them is. Only
+// a cancellation is left to go out, as that is how an Audience is told (see
+// Removed in GLOSSARY.md).
+async function silence(
+  db: Db,
+  events: Array<{ id: string; seriesId: string | null }>
+) {
+  const ids = events.map((e) => e.id);
+  const unsaid: Array<Parameters<typeof withdraw>[1]> = [
+    { type: "EVENT_REMINDER", key: ids.flatMap(reminderKeys) },
+    { type: "NUDGE_SAVED_NOT_JOINED", key: ids.map(savedNudgeKey) },
+    { type: "EVENT_CHANGED", key: ids.map(changedKey) },
+    { type: "EVENT_BACK_ON", key: ids.map(backOnKey) },
+    { type: "EVENT_REGISTRATIONS", key: ids.map(registrationsKey) },
+    {
+      type: "NEW_SERIES_SESSION",
+      key: events.flatMap(({ id, seriesId }) =>
+        seriesId ? [seriesSessionKey(seriesId, id)] : []
+      ),
+    },
+  ];
+  for (const notice of unsaid) await withdraw(db, notice);
 }
 
 const DRAFT_NUDGE_QUIET_MS = 3 * 24 * 60 * 60_000;
@@ -462,11 +517,14 @@ interface Stale extends Pick<Home, "churchId" | "seriesId"> {
   isDraft?: boolean;
   // The Event joined or left the public Church lists.
   listsChanged?: boolean;
+  // It was removed or restored.
+  removalChanged?: boolean;
 }
 
 function invalidate(...events: Stale[]) {
   const tags = new Set<string>();
-  for (const { id, churchId, seriesId, isDraft, listsChanged } of events) {
+  for (const event of events) {
+    const { id, churchId, seriesId, isDraft } = event;
     tags.add(`event-${id}`);
     tags.add(`event-questions-${id}`);
     // Public pages show published Events only, and drafts auto-save as they
@@ -475,7 +533,8 @@ function invalidate(...events: Stale[]) {
 
     tags.add("events-list");
     tags.add(`church-${churchId}`);
-    if (listsChanged) tags.add("churches");
+    if (event.listsChanged || event.removalChanged) tags.add("churches");
+    if (event.removalChanged) tags.add("sitemap");
     if (seriesId) tags.add("series").add(`series-${seriesId}`);
   }
   tags.forEach((tag) => updateTag(tag));
@@ -509,6 +568,8 @@ export async function createEvent(
         )
       )
         return { error: "Unauthorised." };
+      if (seriesId && (await seriesRemoved(tx, seriesId)))
+        return { error: REMOVED };
 
       const publishedAt = isDraft ? null : new Date();
       const { id } = await tx.event.create({
@@ -883,6 +944,14 @@ async function lockEvent(tx: Db, id: string) {
   await tx.$queryRaw`SELECT 1 FROM events WHERE id = ${id} FOR UPDATE`;
 }
 
+// Read under a lock, so a session is never added to a Series while it is being
+// removed.
+async function seriesRemoved(tx: Db, id: string): Promise<boolean> {
+  const [series] = await tx.$queryRaw<Array<{ removedAt: Date | null }>>`
+    SELECT removed_at AS "removedAt" FROM series WHERE id = ${id} FOR SHARE`;
+  return !!series?.removedAt;
+}
+
 // The days an Attendee comes to. An Event open to partial days keeps only the
 // chosen days inside it, and needs at least one; otherwise there are none to
 // keep, so a registration from before partial days were turned off loses its.
@@ -1090,8 +1159,6 @@ export async function unsaveEventForUser(
 // so it only runs inside one, and returns what to invalidate once that
 // commits.
 
-type AfterCommit = () => void;
-
 // The Organiser is about to be deleted: its Events stay, hosted by the
 // Church itself. Their Audience and notifications don't change.
 export async function organiserDeleted(
@@ -1143,4 +1210,110 @@ export async function seriesDeleted(
   await tx.event.updateMany({ where: { seriesId }, data: { seriesId: null } });
 
   return () => invalidate(...events.map((e) => ({ ...e, seriesId })));
+}
+
+// ---------------------------------------------------------------------------
+// Removing and restoring (see Removed in GLOSSARY.md)
+//
+// Trusted: moderation has already checked that a platform admin is acting.
+// Each takes its transaction, as the reports it answers change with it, and
+// returns what to do once that commits.
+
+export interface Removal {
+  reason: string;
+  byId: string;
+}
+
+export const ALREADY_REMOVED = "This has already been removed.";
+export const NOT_REMOVED = "This hasn't been removed.";
+
+// Loads a published Event under its lock.
+async function lockPublished(tx: Db, id: string) {
+  await lockEvent(tx, id);
+  const event = await tx.event.findUnique({
+    where: { id },
+    select: { churchId: true, seriesId: true, isDraft: true, removedAt: true },
+  });
+  return event && !event.isDraft ? event : null;
+}
+
+export async function removeEvent(
+  tx: Db,
+  id: string,
+  { reason, byId }: Removal
+): Promise<{ error: string } | AfterCommit> {
+  const event = await lockPublished(tx, id);
+  if (!event) return { error: "Event not found." };
+  if (event.removedAt) return { error: ALREADY_REMOVED };
+
+  await tx.event.update({
+    where: { id },
+    data: { removedAt: new Date(), removedById: byId, removalReason: reason },
+  });
+  await silence(tx, [{ id, seriesId: event.seriesId }]);
+  await trigger(tx, {
+    actorId: byId,
+    type: "CONTENT_REMOVED",
+    key: removedKey(id),
+    data: { type: "EVENT", id },
+  });
+  return () => invalidate({ id, ...event, removalChanged: true });
+}
+
+// Its reminders still to come go out after all. Nothing else is said again.
+export async function restoreEvent(
+  tx: Db,
+  id: string
+): Promise<{ error: string } | AfterCommit> {
+  const event = await lockPublished(tx, id);
+  if (!event) return { error: "Event not found." };
+  if (!event.removedAt) return { error: NOT_REMOVED };
+
+  await tx.event.update({
+    where: { id },
+    data: { removedAt: null, removedById: null, removalReason: null },
+  });
+  await syncReminderTriggers(tx, id);
+  await syncSavedNudge(tx, id);
+  await withdraw(tx, { type: "CONTENT_REMOVED", key: removedKey(id) });
+  return () => invalidate({ id, ...event, removalChanged: true });
+}
+
+const publishedSessions = (tx: Db, seriesId: string) =>
+  tx.event.findMany({
+    where: { seriesId, isDraft: false },
+    select: {
+      id: true,
+      churchId: true,
+      seriesId: true,
+      isDraft: true,
+      datetime: true,
+    },
+  });
+
+// The Series has just been removed, and its sessions with it.
+export async function sessionsRemoved(
+  tx: Db,
+  seriesId: string
+): Promise<AfterCommit> {
+  const events = await publishedSessions(tx, seriesId);
+  await silence(tx, events);
+  return () =>
+    invalidate(...events.map((e) => ({ ...e, removalChanged: true })));
+}
+
+// The Series has just been restored, and with it every session not removed for
+// itself.
+export async function sessionsRestored(
+  tx: Db,
+  seriesId: string
+): Promise<AfterCommit> {
+  const events = await publishedSessions(tx, seriesId);
+  for (const event of events) {
+    if (hasHappened(event)) continue;
+    await syncReminderTriggers(tx, event.id);
+    await syncSavedNudge(tx, event.id);
+  }
+  return () =>
+    invalidate(...events.map((e) => ({ ...e, removalChanged: true })));
 }

@@ -108,21 +108,11 @@ export async function reviewerIds(
   return admins.map((a) => a.userId);
 }
 
-// Who hears how an Event is going: everyone with a Grant on it or its Series.
-// An Event with no such team falls to its Organiser's admins, then to its
-// Church's.
-export async function runnerIds(db: Db, eventId: string): Promise<string[]> {
-  const event = await db.event.findUnique({
-    where: { id: eventId },
-    select: { seriesId: true, organiserId: true, churchId: true },
-  });
-  if (!event) return [];
-  const { seriesId, organiserId, churchId } = event;
-  const tiers: Prisma.GrantWhereInput[] = [
-    { OR: onAnyOf({ eventId, seriesId }) },
-    ...(organiserId ? [{ organiserId, role: "ORGANISER_ADMIN" as const }] : []),
-    { churchId, role: "CHURCH_ADMIN" },
-  ];
+// The first of these that finds any Grant: whose they are.
+async function firstHolders(
+  db: Db,
+  tiers: Prisma.GrantWhereInput[]
+): Promise<string[]> {
   for (const where of tiers) {
     const grants = await db.grant.findMany({
       where,
@@ -132,4 +122,44 @@ export async function runnerIds(db: Db, eventId: string): Promise<string[]> {
     if (grants.length > 0) return grants.map((g) => g.userId);
   }
   return [];
+}
+
+// An Organiser's admins if there is one, then its Church's.
+const adminTiers = ({
+  organiserId,
+  churchId,
+}: {
+  organiserId: string | null;
+  churchId: string;
+}): Prisma.GrantWhereInput[] => [
+  ...(organiserId ? [{ organiserId, role: "ORGANISER_ADMIN" as const }] : []),
+  { churchId, role: "CHURCH_ADMIN" },
+];
+
+// Who hears how an Event is going: everyone with a Grant on it or its Series.
+// An Event with no such team falls to its Organiser's admins, then to its
+// Church's.
+export async function runnerIds(db: Db, eventId: string): Promise<string[]> {
+  const event = await db.event.findUnique({
+    where: { id: eventId },
+    select: { seriesId: true, organiserId: true, churchId: true },
+  });
+  if (!event) return [];
+  return firstHolders(db, [
+    { OR: onAnyOf({ eventId, seriesId: event.seriesId }) },
+    ...adminTiers(event),
+  ]);
+}
+
+// The same for a Series.
+export async function seriesRunnerIds(
+  db: Db,
+  seriesId: string
+): Promise<string[]> {
+  const series = await db.series.findUnique({
+    where: { id: seriesId },
+    select: { organiserId: true, churchId: true },
+  });
+  if (!series) return [];
+  return firstHolders(db, [{ seriesId }, ...adminTiers(series)]);
 }

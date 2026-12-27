@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { Db } from "@/lib/db";
+import { isRemoved } from "@/domains/events/lib/visibility";
 import {
   churchSubject,
   eventSubject,
@@ -50,3 +51,26 @@ export async function subjectOf(db: Db, r: AccessResource) {
 }
 
 export type Subject = NonNullable<Awaited<ReturnType<typeof subjectOf>>>;
+
+// Whether it was removed (see Removed in GLOSSARY.md). Only an Event or a
+// Series can be.
+export async function isResourceRemoved(
+  db: Db,
+  { type, id }: AccessResource
+): Promise<boolean> {
+  if (type === "EVENT") {
+    const event = await db.event.findUnique({
+      where: { id },
+      select: { removedAt: true, series: { select: { removedAt: true } } },
+    });
+    return !!event && isRemoved(event);
+  }
+  if (type === "SERIES") {
+    const series = await db.series.findUnique({
+      where: { id },
+      select: { removedAt: true },
+    });
+    return !!series?.removedAt;
+  }
+  return false;
+}

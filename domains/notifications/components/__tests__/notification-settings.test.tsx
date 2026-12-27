@@ -29,6 +29,7 @@ const enabledPreferences: NotificationPreferenceMap = {
   NUDGE_DRAFT_UNPUBLISHED: { enabled: true, config: undefined },
   NUDGE_REQUESTS_WAITING: { enabled: true, config: undefined },
   NUDGE_GET_STARTED: { enabled: true, config: undefined },
+  CONTENT_REMOVED: { enabled: true, config: undefined },
 };
 
 // What the page passes: the registry's list.
@@ -111,7 +112,7 @@ describe("NotificationSettings", () => {
   it("renders a switch for each notification type", () => {
     render({ preferences: enabledPreferences });
 
-    expect(screen.getAllByRole("switch")).toHaveLength(15);
+    expect(screen.getAllByRole("switch")).toHaveLength(16);
   });
 
   it("renders the timing select when EVENT_REMINDER is enabled", () => {

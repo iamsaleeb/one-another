@@ -16,6 +16,9 @@ export function isRemoved(event: RemovableEvent): boolean {
   return !!event.removedAt || !!event.series?.removedAt;
 }
 
+// Refuses a change to removed content by those who run it.
+export const REMOVED = "This has been removed by 1Another.";
+
 // Not removed, as a database filter. Sets neither OR nor AND: callers put
 // their own beside it.
 export const notRemoved = {

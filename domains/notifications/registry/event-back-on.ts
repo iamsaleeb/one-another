@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { audienceIds } from "@/domains/events/audience";
 import { formatInZone } from "@/lib/datetime";
+import { isPubliclyVisible } from "@/domains/events/lib/visibility";
 import { defineNotification } from "./define";
 
 const data = z.object({ eventId: z.string() });
@@ -24,12 +25,14 @@ export const eventBackOn = defineNotification({
       select: {
         title: true,
         isDraft: true,
+        removedAt: true,
+        series: { select: { removedAt: true } },
         cancelledAt: true,
         datetime: true,
         timezone: true,
       },
     });
-    return event && !event.isDraft && !event.cancelledAt
+    return event && isPubliclyVisible(event) && !event.cancelledAt
       ? {
           eventId,
           eventTitle: event.title,

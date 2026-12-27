@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { audienceIds } from "@/domains/events/audience";
 import { formatInZone } from "@/lib/datetime";
+import { isPubliclyVisible } from "@/domains/events/lib/visibility";
 import { defineNotification } from "./define";
 
 // What a change to is worth telling, as it stood before the first save of the
@@ -42,6 +43,8 @@ export const eventChanged = defineNotification({
       select: {
         title: true,
         isDraft: true,
+        removedAt: true,
+        series: { select: { removedAt: true } },
         cancelledAt: true,
         datetime: true,
         endDatetime: true,
@@ -49,7 +52,7 @@ export const eventChanged = defineNotification({
         location: true,
       },
     });
-    if (!event || event.isDraft || event.cancelledAt) return null;
+    if (!event || !isPubliclyVisible(event) || event.cancelledAt) return null;
 
     const datetime = event.datetime?.toISOString() ?? null;
     const end = event.endDatetime?.toISOString() ?? null;

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Db } from "@/lib/db";
 import { runnerIds } from "@/domains/roles/reviewers";
+import { isPubliclyVisible } from "@/domains/events/lib/visibility";
 import { defineNotification } from "./define";
 
 const data = z.object({ eventId: z.string(), since: z.iso.datetime() });
@@ -43,9 +44,15 @@ export const eventRegistrations = defineNotification({
   async snapshotFor(db, { eventId, since }) {
     const event = await db.event.findUnique({
       where: { id: eventId },
-      select: { title: true, isDraft: true, cancelledAt: true },
+      select: {
+        title: true,
+        isDraft: true,
+        removedAt: true,
+        series: { select: { removedAt: true } },
+        cancelledAt: true,
+      },
     });
-    if (!event || event.isDraft || event.cancelledAt) return null;
+    if (!event || !isPubliclyVisible(event) || event.cancelledAt) return null;
 
     const joined = await joinedSince(db, eventId, since);
     if (joined.length === 0) return null;

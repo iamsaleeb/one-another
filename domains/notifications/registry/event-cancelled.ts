@@ -21,7 +21,9 @@ export const eventCancelled = defineNotification({
       where: { id: eventId },
       select: { title: true, cancellationReason: true, isDraft: true },
     });
-    // A draft's title and reason are private to its team.
+    // A draft's title and reason are private to its team. Unlike other types,
+    // this one is still said of a removed Event: cancelling first is how its
+    // Audience hears that it isn't happening.
     return event && !event.isDraft
       ? {
           eventId,

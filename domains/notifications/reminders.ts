@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { Db } from "@/lib/db";
+import { isPubliclyVisible } from "@/domains/events/lib/visibility";
 import { trigger, withdraw } from "./triggers";
 
 // The hours before an Event that a reminder can go out, one trigger each.
@@ -8,6 +9,10 @@ import { trigger, withdraw } from "./triggers";
 export const REMINDER_OFFSETS = [1, 2, 4, 24] as const;
 
 const HOUR = 60 * 60_000;
+
+// Every reminder trigger an Event can have.
+export const reminderKeys = (eventId: string) =>
+  REMINDER_OFFSETS.map((hours) => `${eventId}:${hours}`);
 
 // Makes an Event's reminder triggers match it after any change to the Event:
 // one per offset still to come while it is live, none otherwise. One that has
@@ -21,13 +26,21 @@ export async function syncReminderTriggers(
 ): Promise<void> {
   const event = await tx.event.findUnique({
     where: { id: eventId },
-    select: { datetime: true, isDraft: true, cancelledAt: true },
+    select: {
+      datetime: true,
+      isDraft: true,
+      cancelledAt: true,
+      removedAt: true,
+      series: { select: { removedAt: true } },
+    },
   });
   const start =
-    event && !event.isDraft && !event.cancelledAt ? event.datetime : null;
+    event && isPubliclyVisible(event) && !event.cancelledAt
+      ? event.datetime
+      : null;
 
   const keyOf = (hours: number) => `${eventId}:${hours}`;
-  const keys = REMINDER_OFFSETS.map(keyOf);
+  const keys = reminderKeys(eventId);
   if (!start) {
     await withdraw(tx, { type: "EVENT_REMINDER", key: keys });
     return;

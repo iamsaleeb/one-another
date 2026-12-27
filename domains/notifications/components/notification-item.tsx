@@ -2,6 +2,7 @@ import Link from "next/link";
 import { type ElementType } from "react";
 import type { NotificationType } from "@prisma/client";
 import {
+  Ban,
   Bell,
   Bookmark,
   CalendarCheck,
@@ -46,6 +47,7 @@ const TYPE_ICON: Record<NotificationType, ElementType> = {
   NUDGE_DRAFT_UNPUBLISHED: FilePen,
   NUDGE_REQUESTS_WAITING: Hourglass,
   NUDGE_GET_STARTED: Church,
+  CONTENT_REMOVED: Ban,
 };
 
 function getHref(data: unknown): string | null {

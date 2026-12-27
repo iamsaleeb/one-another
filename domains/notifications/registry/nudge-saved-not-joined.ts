@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { formatInZone } from "@/lib/datetime";
+import { isPubliclyVisible } from "@/domains/events/lib/visibility";
 import { defineNotification } from "./define";
 
 const data = z.object({
@@ -23,6 +24,8 @@ export const nudgeSavedNotJoined = defineNotification({
       where: { id: eventId },
       select: {
         isDraft: true,
+        removedAt: true,
+        series: { select: { removedAt: true } },
         cancelledAt: true,
         datetime: true,
         requiresRegistration: true,
@@ -33,7 +36,7 @@ export const nudgeSavedNotJoined = defineNotification({
     // A trigger for a start the Event no longer has says nothing.
     if (
       !event ||
-      event.isDraft ||
+      !isPubliclyVisible(event) ||
       event.cancelledAt ||
       !event.requiresRegistration ||
       event.datetime?.getTime() !== Date.parse(eventDatetime) ||

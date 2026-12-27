@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { formatInZone } from "@/lib/datetime";
+import { isPubliclyVisible } from "@/domains/events/lib/visibility";
 import { defineNotification } from "./define";
 
 const data = z.object({ seriesId: z.string(), eventId: z.string() });
@@ -32,10 +33,17 @@ export const newSeriesSession = defineNotification({
       }),
       db.event.findUnique({
         where: { id: eventId },
-        select: { title: true, datetime: true, timezone: true },
+        select: {
+          title: true,
+          datetime: true,
+          timezone: true,
+          isDraft: true,
+          removedAt: true,
+          series: { select: { removedAt: true } },
+        },
       }),
     ]);
-    return series && event
+    return series && event && isPubliclyVisible(event)
       ? {
           seriesId,
           seriesTitle: series.name,

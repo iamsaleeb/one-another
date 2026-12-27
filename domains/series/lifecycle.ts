@@ -14,7 +14,18 @@ import {
   scopedTo as scopedToType,
   type WriteOptions,
 } from "@/domains/roles/lib/scoped-writes";
-import { seriesDeleted, type LifecycleError } from "@/domains/events/lifecycle";
+import {
+  ALREADY_REMOVED,
+  NOT_REMOVED,
+  seriesDeleted,
+  sessionsRemoved,
+  sessionsRestored,
+  type AfterCommit,
+  type LifecycleError,
+  type Removal,
+} from "@/domains/events/lifecycle";
+import { REMOVED } from "@/domains/events/lib/visibility";
+import { trigger, withdraw } from "@/domains/notifications/triggers";
 import { grantCreator } from "@/domains/roles/access";
 import { categoryChoiceError } from "@/domains/events/categories";
 import { todayIn } from "@/domains/events/categories/season";
@@ -50,7 +61,8 @@ function scopedTo(ability: AppAbility, action: Action, id: string) {
 }
 
 // Loads a Series the Ability may act on, telling "missing" apart from
-// "forbidden" only after the scoped read has failed.
+// "forbidden" only after the scoped read has failed. One that was removed can't
+// be changed by anyone who runs it.
 async function findForAction(
   db: Db,
   ability: AppAbility,
@@ -59,10 +71,17 @@ async function findForAction(
 ): Promise<{ churchId: string; category: string } | { error: string }> {
   const series = await db.series.findFirst({
     where: scopedTo(ability, action, id),
-    select: { churchId: true, category: true },
+    select: { churchId: true, category: true, removedAt: true },
   });
+  if (series?.removedAt) return { error: REMOVED };
   if (series) return series;
   return missingOrForbidden(await db.series.count({ where: { id } }), "Series");
+}
+
+// Taken before reading a Series to change it, so the read sees a removal that
+// was under way.
+async function lockSeries(tx: Db, id: string) {
+  await tx.$queryRaw`SELECT 1 FROM series WHERE id = ${id} FOR UPDATE`;
 }
 
 // ---------------------------------------------------------------------------
@@ -73,11 +92,14 @@ interface Stale {
   churchIds: string[];
   // The Series joined or left the public lists.
   listsChanged?: boolean;
+  // It was removed or restored.
+  removalChanged?: boolean;
 }
 
-function invalidate({ id, churchIds, listsChanged }: Stale) {
+function invalidate({ id, churchIds, listsChanged, removalChanged }: Stale) {
   const tags = new Set(["series", `series-${id}`]);
-  if (listsChanged) {
+  if (removalChanged) tags.add("sitemap");
+  if (listsChanged || removalChanged) {
     tags.add("events-list");
     tags.add("churches");
   }
@@ -176,6 +198,7 @@ export async function saveSeries(
   const { ability } = await resolveWrite(opts);
 
   const result = await prisma.$transaction(async (tx) => {
+    await lockSeries(tx, id);
     const existing = await findForAction(tx, ability, "update", id);
     if ("error" in existing) return existing;
     // Keeping its Category is always allowed; changing to one needs it open.
@@ -205,6 +228,7 @@ export async function deleteSeries(
   const { ability } = await resolveWrite(opts);
 
   const result = await prisma.$transaction(async (tx) => {
+    await lockSeries(tx, id);
     const series = await findForAction(tx, ability, "delete", id);
     if ("error" in series) return series;
 
@@ -226,6 +250,12 @@ export async function followSeries(
 ): Promise<{ error: string } | Done> {
   const { userId } = await resolveWrite(opts);
   if (!userId) return { error: SIGNED_OUT };
+
+  const series = await prisma.series.findUnique({
+    where: { id: seriesId },
+    select: { removedAt: true },
+  });
+  if (!series || series.removedAt) return { error: "Series not found." };
 
   try {
     // Following puts the user in the Audience of every session to come.
@@ -258,4 +288,65 @@ export async function unfollowSeries(
 
   invalidateFollowing(seriesId, userId);
   return {};
+}
+
+// ---------------------------------------------------------------------------
+// Removing and restoring (see Removed in GLOSSARY.md). Trusted, and in the
+// caller's transaction, as for an Event.
+
+const removedKey = (seriesId: string) => `removed:SERIES:${seriesId}`;
+
+async function lockForRemoval(tx: Db, id: string) {
+  await lockSeries(tx, id);
+  return tx.series.findUnique({
+    where: { id },
+    select: { churchId: true, removedAt: true },
+  });
+}
+
+// Its sessions go with it, though they keep no mark of their own.
+export async function removeSeries(
+  tx: Db,
+  id: string,
+  { reason, byId }: Removal
+): Promise<{ error: string } | AfterCommit> {
+  const series = await lockForRemoval(tx, id);
+  if (!series) return { error: "Series not found." };
+  if (series.removedAt) return { error: ALREADY_REMOVED };
+
+  await tx.series.update({
+    where: { id },
+    data: { removedAt: new Date(), removedById: byId, removalReason: reason },
+  });
+  const sessionsAfterCommit = await sessionsRemoved(tx, id);
+  await trigger(tx, {
+    actorId: byId,
+    type: "CONTENT_REMOVED",
+    key: removedKey(id),
+    data: { type: "SERIES", id },
+  });
+  return () => {
+    sessionsAfterCommit();
+    invalidate({ id, churchIds: [series.churchId], removalChanged: true });
+  };
+}
+
+export async function restoreSeries(
+  tx: Db,
+  id: string
+): Promise<{ error: string } | AfterCommit> {
+  const series = await lockForRemoval(tx, id);
+  if (!series) return { error: "Series not found." };
+  if (!series.removedAt) return { error: NOT_REMOVED };
+
+  await tx.series.update({
+    where: { id },
+    data: { removedAt: null, removedById: null, removalReason: null },
+  });
+  const sessionsAfterCommit = await sessionsRestored(tx, id);
+  await withdraw(tx, { type: "CONTENT_REMOVED", key: removedKey(id) });
+  return () => {
+    sessionsAfterCommit();
+    invalidate({ id, churchIds: [series.churchId], removalChanged: true });
+  };
 }

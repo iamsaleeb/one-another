@@ -77,6 +77,29 @@ export async function choose(page: Page, field: string, option: RegExp) {
   await page.getByRole("option", { name: option }).click();
 }
 
+// Creates a Series, and returns the address of its page, which is then open.
+export async function createSeries(page: Page, name: string): Promise<string> {
+  await startNew(page, "Series");
+  await page.getByRole("textbox", { name: "Name" }).fill(name);
+  await page
+    .getByRole("textbox", { name: "Description" })
+    .fill("Written by a browser test.");
+  await choose(page, "Category", /^Bible Study$/);
+  await choose(page, "Church", /^St\. Mary/);
+  await choose(page, "Cadence", /^Weekly$/);
+  await page.getByRole("textbox", { name: "Location" }).fill("Parish hall");
+  await page.getByRole("button", { name: "Create Series" }).click();
+  await page.getByRole("heading", { level: 1, name }).waitFor();
+  return page.url();
+}
+
+// From a Series' page to an empty form for a session of it. The heading is the
+// form's own: while it loads, the page says "Create Event".
+export async function startSession(page: Page): Promise<void> {
+  await page.getByRole("link", { name: "Add Session" }).click();
+  await page.getByRole("heading", { level: 1, name: "Add Session" }).waitFor();
+}
+
 interface NewEvent {
   title: string;
   // Asked of everyone who registers. Without one, there is no registration.

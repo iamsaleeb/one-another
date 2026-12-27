@@ -8,7 +8,6 @@ import { isPubliclyVisible } from "@/domains/events/lib/visibility";
 import type { AppAbility } from "@/domains/roles/lib/ability";
 import {
   requestKey,
-  resourceColumn,
   type AccessResource,
 } from "@/domains/roles/lib/roles";
 import { subjectOf } from "@/domains/roles/lib/subject";

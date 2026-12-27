@@ -34,3 +34,13 @@ export const submitReportSchema = reportFormSchema
   });
 
 export type SubmitReportInput = z.output<typeof submitReportSchema>;
+
+export const removalFormSchema = z.object({
+  reason: text(LIMITS.message).min(1, "Say why it is being removed"),
+});
+
+export type RemovalFormValues = z.infer<typeof removalFormSchema>;
+
+export const removeReportedSchema = removalFormSchema.extend({
+  target: targetSchema,
+});

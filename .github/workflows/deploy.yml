@@ -83,6 +83,16 @@ jobs:
       promote: true
     secrets: inherit
 
+  # After the deploy, so a failed build leaves the site live
+  android:
+    name: Android app
+    needs: [verify, deploy]
+    uses: ./.github/workflows/build-android.yml
+    with:
+      environment: production
+      ref: ${{ needs.verify.outputs.sha }}
+    secrets: inherit
+
   summary:
     name: Summary
     runs-on: ubuntu-latest

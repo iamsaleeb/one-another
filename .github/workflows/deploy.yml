@@ -20,11 +20,6 @@ permissions:
   contents: read
   checks: read
 
-# One production deploy at a time, and never cut one off halfway
-concurrency:
-  group: deploy-production
-  cancel-in-progress: false
-
 env:
   VERSION: ${{ inputs.version }}
   GH_TOKEN: ${{ github.token }}
@@ -71,6 +66,11 @@ jobs:
   deploy:
     name: Deploy
     needs: verify
+    # One at a time, and never cut one off halfway. On this job only, so the
+    # next deploy doesn't wait for the app build.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
     uses: ./.github/workflows/deploy-to-vercel.yml
     with:
       environment: production

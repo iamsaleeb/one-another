@@ -59,6 +59,12 @@ jobs:
             echo "::error::$(git rev-parse HEAD) is not on master"
             exit 1
           fi
+          # It would carry the last release's version, and Play takes each once
+          if [ -z "$(git tag --points-at HEAD)" ]; then
+            WARNING="Not a release: don't upload this build to Google Play"
+            echo "::warning::$WARNING"
+            echo "**$WARNING**" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       # Before the build, which without a key would quietly make unsigned files
       - name: Check the signing key is set

@@ -1,0 +1,153 @@
+name: Build Android
+
+# Builds the signed Android app for one site, to download from the run page.
+# Called after each staging and production deploy, or by hand from master to
+# retry. Uploading to Google Play is done by hand.
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: staging or production
+        required: true
+        type: string
+      ref:
+        description: Commit to build; the one that triggered the run if empty
+        default: ""
+        type: string
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Site the app opens
+        required: true
+        type: choice
+        options: [staging, production]
+      ref:
+        description: Release tag or commit to build; the latest if empty
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    # Named explicitly for pipefail
+    shell: bash
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The Play upload key has its own environment: `production` asks for an
+    # approval, which the deploy before this already had.
+    environment: ${{ inputs.environment == 'production' && 'production-android' || 'staging' }}
+    env:
+      ENVIRONMENT: ${{ inputs.environment }}
+      SITE: ${{ inputs.environment == 'production' && 'https://www.one-another.app' || 'https://staging.one-another.app' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          # All history, to check that the commit is on master
+          fetch-depth: 0
+
+      - name: Check it is from master
+        if: inputs.environment == 'production'
+        run: |
+          if ! git merge-base --is-ancestor HEAD origin/master; then
+            echo "::error::$(git rev-parse HEAD) is not on master"
+            exit 1
+          fi
+
+      # Before the build, which without a key would quietly make unsigned files
+      - name: Check the signing key is set
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          MISSING=""
+          for NAME in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD; do
+            [ -n "${!NAME}" ] || MISSING="$MISSING $NAME"
+          done
+          if [ -n "$MISSING" ]; then
+            echo "::error::The GitHub environment for $ENVIRONMENT is missing:$MISSING"
+            exit 1
+          fi
+
+      - uses: ./.github/actions/setup
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Point the app at its site
+        env:
+          NODE_ENV: production
+        run: |
+          CAP_SERVER_URL="$SITE" npx cap sync android
+          URL=$(jq -r .server.url android/app/src/main/assets/capacitor.config.json)
+          if [ "$URL" != "$SITE" ]; then
+            echo "::error::The app would open $URL, not $SITE"
+            exit 1
+          fi
+
+      - name: Build
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/upload.jks
+        run: |
+          # PowerShell can add a BOM or a line ending when it sets the secret
+          base64 --decode --ignore-garbage <<< "$ANDROID_KEYSTORE_BASE64" > "$ANDROID_KEYSTORE_FILE"
+          trap 'rm -f "$ANDROID_KEYSTORE_FILE"' EXIT
+          TASKS="assembleRelease"
+          if [ "$ENVIRONMENT" = production ]; then
+            TASKS="$TASKS bundleRelease"
+          else
+            ANDROID_VERSION_SUFFIX="-$ENVIRONMENT.$(git rev-parse --short HEAD)"
+            export ANDROID_VERSION_SUFFIX
+          fi
+          # Unquoted on purpose, to split the tasks
+          ./gradlew --parallel $TASKS
+
+      - name: Check the signatures and name the files
+        id: files
+        working-directory: android/app/build/outputs
+        run: |
+          VERSION=$(jq -r '.elements[0].versionName' apk/release/output-metadata.json)
+          NAME="$RUNNER_TEMP/one-another-$VERSION"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs apk/release/app-release.apk
+          mv apk/release/app-release.apk "$NAME.apk"
+          echo "apk=$NAME.apk" >> "$GITHUB_OUTPUT"
+          echo "**$VERSION** opens $SITE. Download it under Artifacts, below." >> "$GITHUB_STEP_SUMMARY"
+          if [ "$ENVIRONMENT" = production ]; then
+            # Read the text: jarsigner exits 0 for an unsigned file too
+            RESULT=$(jarsigner -verify bundle/release/app-release.aab)
+            if ! grep -q "jar verified" <<< "$RESULT"; then
+              echo "::error::The AAB is not signed"
+              exit 1
+            fi
+            mv bundle/release/app-release.aab "$NAME.aab"
+            echo "aab=$NAME.aab" >> "$GITHUB_OUTPUT"
+            echo "Upload the .aab to Google Play; the .apk is for installing directly." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # `archive: false` serves the file itself rather than a zip, and names
+      # the artifact after it.
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.files.outputs.apk }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@v7
+        if: inputs.environment == 'production'
+        with:
+          path: ${{ steps.files.outputs.aab }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 90

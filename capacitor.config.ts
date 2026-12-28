@@ -12,6 +12,13 @@ const isDev = process.env.NODE_ENV !== "production";
 const serverUrl =
   process.env.CAP_SERVER_URL ?? (isDev ? "http://192.168.0.3:3000" : undefined);
 
+// Without one, the app would be built to open an empty page.
+if (!serverUrl) {
+  throw new Error(
+    "Set CAP_SERVER_URL: a production app needs the address of its server"
+  );
+}
+
 // Shown by the native shell when the server can't be reached. A file in
 // `webDir`, so it's bundled with the app and works with no connection.
 const errorPath = "offline.html";
@@ -19,21 +26,19 @@ const errorPath = "offline.html";
 // Android only gives the native bridge to pages matching `server.url` exactly,
 // so a query (a Vercel share token) would leave every plugin unavailable.
 // Allowing the host itself restores it.
-const { host, search } = new URL(serverUrl ?? "https://localhost");
+const { host, search } = new URL(serverUrl);
 
 const config: CapacitorConfig = {
   appId: "com.oneanother.app",
   appName: "1Another",
   webDir: "public",
-  server: serverUrl
-    ? {
-        url: serverUrl,
-        // Plain HTTP is only for a local dev server; use https otherwise.
-        cleartext: serverUrl.startsWith("http://"),
-        errorPath,
-        ...(search && { allowNavigation: [host] }),
-      }
-    : undefined,
+  server: {
+    url: serverUrl,
+    // Plain HTTP is only for a local dev server; use https otherwise.
+    cleartext: serverUrl.startsWith("http://"),
+    errorPath,
+    ...(search && { allowNavigation: [host] }),
+  },
   plugins: {
     SystemBars: {
       // app/layout.tsx sets `viewport-fit=cover`; saying so up front saves

@@ -15,7 +15,7 @@ const CONFIRM_PHRASE = "delete my account";
 
 const schema = z.object({
   confirm: z.string().refine((v) => v.toLowerCase() === CONFIRM_PHRASE, {
-    message: `Type "${CONFIRM_PHRASE}" exactly to confirm`,
+    error: `Type "${CONFIRM_PHRASE}" exactly to confirm`,
   }),
 });
 

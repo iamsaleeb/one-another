@@ -40,7 +40,7 @@ export function DetailItem({
 // An optional time of day (HH:MM) at `name` on the Event form, for an item
 // in a list of Category details.
 export function OptionalTimeField({ name }: { name: string }) {
-  const { control } = useFormContext();
+  const { control } = useFormContext<Record<string, string | undefined>>();
   return (
     <Controller
       control={control}

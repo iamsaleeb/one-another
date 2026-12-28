@@ -229,8 +229,9 @@ export async function getReportDetail(
     }),
     currentOf(target),
   ]);
-  if (reports.length === 0) return null;
-  const newest = reports[0].snapshot as unknown as ReportSnapshot;
+  const [latest] = reports;
+  if (!latest) return null;
+  const newest = latest.snapshot as unknown as ReportSnapshot;
 
   return {
     target,

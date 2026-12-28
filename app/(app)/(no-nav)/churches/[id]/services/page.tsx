@@ -70,7 +70,8 @@ export default async function ServicesPage({ params }: Props) {
     })),
   ].sort(
     (a, b) =>
-      a.dates[0].localeCompare(b.dates[0]) || byStart(a.service, b.service)
+      (a.dates[0] ?? "").localeCompare(b.dates[0] ?? "") ||
+      byStart(a.service, b.service)
   );
   const days = Object.entries(DAY_LABELS)
     .map(([day, label]) => ({
@@ -111,6 +112,7 @@ export default async function ServicesPage({ params }: Props) {
             <ListCard>
               {special.map(({ service, repeats, dates, notOn }) => {
                 const [next, ...later] = dates;
+                if (!next) return null;
                 const cancelled = dates.filter((date) => notOn.includes(date));
                 const from = showsFrom(next);
                 return (

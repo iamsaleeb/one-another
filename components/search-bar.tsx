@@ -133,7 +133,7 @@ export function SearchBar({
     router.push(buildUrl(overrides));
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.SubmitEvent) {
     e.preventDefault();
     setOpen(false);
     handleNavigate();
@@ -231,7 +231,7 @@ export function SearchBar({
               )}
               {type && type !== "all" && (
                 <ActivePill
-                  label={TYPE_LABELS[type]}
+                  label={TYPE_LABELS[type] ?? type}
                   onRemove={() => {
                     setType("all");
                     handleNavigate({ type: "all" });

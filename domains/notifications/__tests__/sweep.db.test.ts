@@ -96,7 +96,7 @@ describe("sweep", () => {
     ]);
     // A new claim, so the queue does not drop it as a repeat of the lost one.
     const fireAt = at(-20 * MINUTE).toISOString();
-    expect(sent[0].opts.idempotencyKey).toBe(
+    expect(sent[0]!.opts.idempotencyKey).toBe(
       `${t.id}:0:${fireAt}:${NOW.toISOString()}`
     );
   });
@@ -183,7 +183,7 @@ describe("sweep", () => {
     expect((await sweep(transport, NOW)).repushed).toBe(2);
 
     expect(pushed).toHaveLength(1);
-    expect(pushed[0].deliveryIds.sort()).toEqual([stuck, expired].sort());
+    expect(pushed[0]!.deliveryIds.sort()).toEqual([stuck, expired].sort());
   });
 
   it("re-sends them in batches of 100", async () => {

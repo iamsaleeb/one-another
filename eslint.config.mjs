@@ -1,6 +1,9 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
+import prettier from "eslint-config-prettier/flat";
+import jsxA11y from "eslint-plugin-jsx-a11y";
+import tseslint from "typescript-eslint";
 
 const TAILWIND_COLOURS =
   "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
@@ -47,6 +50,24 @@ const eslintConfig = defineConfig([
   // typescript:      @typescript-eslint/recommended rules via typescript parser
   ...nextVitals,
   ...nextTs,
+
+  // ── Type-aware presets ──────────────────────────────────────────────────────
+  // typescript-eslint's own, which read TypeScript's types and so catch what
+  // syntax alone can't. Before our rules, so that ours win. next's typescript
+  // config has only the rules that need no types.
+  {
+    files: ["**/*.ts", "**/*.tsx"],
+    extends: [
+      tseslint.configs.recommendedTypeChecked,
+      tseslint.configs.stylisticTypeChecked,
+    ],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+  },
 
   // ── Best-practice overrides & additions ─────────────────────────────────────
   {
@@ -121,9 +142,73 @@ const eslintConfig = defineConfig([
       // Prefer template literals over string concatenation
       "prefer-template": "warn",
 
-      // Prevent importing the same module twice in one file
-      "no-duplicate-imports": "error",
+      // Prevent importing the same module twice in one file, except once for
+      // its types: a default import can't be marked `type` beside a value
+      "no-duplicate-imports": ["error", { allowSeparateTypeImports: true }],
     },
+  },
+
+  // ── Type-aware rules ────────────────────────────────────────────────────────
+  // Where we differ from the presets above, or go further.
+  {
+    files: ["**/*.ts", "**/*.tsx"],
+    rules: {
+      // Async functions where the caller ignores the promise. JSX handlers
+      // such as onClick and onSubmit are allowed: that is how React uses them
+      "@typescript-eslint/no-misused-promises": [
+        "error",
+        { checksVoidReturn: { attributes: false } },
+      ],
+
+      // Off: an async function without `await` is often the shape a caller or
+      // an interface asks for
+      "@typescript-eslint/require-await": "off",
+
+      // `||` stays for text and flags: a field left empty is "", which has to
+      // count as missing, and `??` would keep it
+      "@typescript-eslint/prefer-nullish-coalescing": [
+        "error",
+        { ignorePrimitives: { string: true, boolean: true } },
+      ],
+
+      // Off: it asks for the `!` that no-non-null-assertion bans
+      "@typescript-eslint/non-nullable-type-assertion-style": "off",
+
+      // Off: ours are no-ops on purpose, such as an unsubscribe with nothing
+      // to undo
+      "@typescript-eslint/no-empty-function": "off",
+
+      // A new union member must be handled in every switch, or by its default
+      "@typescript-eslint/switch-exhaustiveness-check": [
+        "error",
+        { considerDefaultExhaustiveForUnions: true },
+      ],
+
+      "@typescript-eslint/no-deprecated": "error",
+    },
+  },
+  {
+    // Mocks and parsed responses are `any` by nature.
+    files: ["**/__tests__/**", "**/__mocks__/**", "test/**", "e2e/**"],
+    rules: {
+      "@typescript-eslint/no-unsafe-argument": "off",
+      "@typescript-eslint/no-unsafe-assignment": "off",
+      "@typescript-eslint/no-unsafe-call": "off",
+      "@typescript-eslint/no-unsafe-member-access": "off",
+      "@typescript-eslint/no-unsafe-return": "off",
+      // expect(mock.method) only looks at the mock.
+      "@typescript-eslint/unbound-method": "off",
+      // `!` on something missing fails the test, which is what we want.
+      "@typescript-eslint/no-non-null-assertion": "off",
+    },
+  },
+
+  // ── Accessibility ───────────────────────────────────────────────────────────
+  // eslint-config-next registers the plugin but turns on only six of its rules.
+  {
+    files: ["**/*.tsx"],
+    ignores: ["**/__tests__/**"],
+    rules: jsxA11y.flatConfigs.recommended.rules,
   },
 
   // ── Theme ───────────────────────────────────────────────────────────────────
@@ -235,6 +320,9 @@ const eslintConfig = defineConfig([
     },
   },
 
+  // Turns off any rule that would argue with Prettier. Last, to have the say.
+  prettier,
+
   // ── Ignored paths ────────────────────────────────────────────────────────────
   // Override default ignores of eslint-config-next.
   globalIgnores([
@@ -253,8 +341,6 @@ const eslintConfig = defineConfig([
     "e2e/.auth/**",
     // Prisma generated client
     "node_modules/**",
-    // shadcn/ui primitives — third-party generated components, not authored by us
-    "components/ui/**",
     // Animate UI icons, as downloaded. page-transition.tsx is linted: we changed it
     "components/animate-ui/icons/**",
     // Android/native build output

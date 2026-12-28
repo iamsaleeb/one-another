@@ -27,7 +27,7 @@ it.each(Object.entries(ICONS))("gives %s its own icon", (type, icon) => {
     <NotificationItem
       notification={{
         id: "n1",
-        type: type as NotificationType,
+        type: type,
         title: "Title",
         body: "Body",
         data: {},

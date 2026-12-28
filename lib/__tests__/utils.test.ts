@@ -12,7 +12,7 @@ describe("cn", () => {
   it("omits falsy values", () => {
     expect(cn("foo", false && "bar", "baz")).toBe("foo baz");
     expect(cn("foo", undefined, null, "bar")).toBe("foo bar");
-    expect(cn("foo", false, 0 as unknown as string, "bar")).toBe("foo bar");
+    expect(cn("foo", false, 0, "bar")).toBe("foo bar");
   });
 
   it("deduplicates conflicting Tailwind utilities (tailwind-merge)", () => {

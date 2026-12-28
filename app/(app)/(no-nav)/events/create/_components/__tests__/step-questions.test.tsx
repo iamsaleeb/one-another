@@ -63,7 +63,7 @@ describe("StepQuestions", () => {
     render(<Step answeredIds={[]} />);
 
     expect(screen.getByRole("alert")).toHaveTextContent(/already registered/);
-    await userEvent.click(button(/^Remove question/)[0]);
+    await userEvent.click(button(/^Remove question/)[0]!);
 
     expect(screen.getByText("No questions added yet.")).toBeInTheDocument();
   });

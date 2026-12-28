@@ -41,7 +41,9 @@ export const RESOURCE_IDS_SELECT = {
 // or an Organiser has a team, who create Events and Series there, and Admins,
 // who also run it. A Series or an Event has Managers, Editors and Helpers, on
 // it alone (a Series role reaching every session in it).
-export const ROLES: { [T in ResourceType]: ReadonlyArray<RoleOn<T>> } = {
+export const ROLES: {
+  [T in ResourceType]: readonly [RoleOn<T>, ...Array<RoleOn<T>>];
+} = {
   CHURCH: ["CHURCH_TEAM", "CHURCH_ADMIN"],
   ORGANISER: ["ORGANISER_TEAM", "ORGANISER_ADMIN"],
   SERIES: ["SERIES_HELPER", "SERIES_EDITOR", "SERIES_MANAGER"],
@@ -98,7 +100,7 @@ export function lowestRole<T extends ResourceType>(type: T): RoleOn<T> {
 
 // The highest: what the creator of an Event or a Series gets on it.
 export function highestRole<T extends ResourceType>(type: T): RoleOn<T> {
-  return ROLES[type][ROLES[type].length - 1];
+  return ROLES[type].at(-1) ?? ROLES[type][0];
 }
 
 // The foreign key a Grant or an Access request on this resource sets.
@@ -111,9 +113,10 @@ export function resourceColumn({ type, id }: AccessResource) {
 // The id of the one resource a Grant or an Access request is on.
 export function resourceIdOf(row: ResourceIds): string {
   const ids = COLUMNS.flatMap((column) => row[column] ?? []);
-  if (ids.length !== 1)
+  const [id] = ids;
+  if (!id || ids.length !== 1)
     throw new Error(`Expected one resource id, found ${ids.length}`);
-  return ids[0];
+  return id;
 }
 
 // The resource ids set among `ids`, each as a filter: "on any of these".

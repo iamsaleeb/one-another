@@ -2,6 +2,7 @@ import NextAuth from "next-auth";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import Credentials from "next-auth/providers/credentials";
 import { prisma } from "@/lib/db";
+import { withFreshUser } from "@/domains/auth/lib/fresh-token";
 import { signInWithCode } from "@/domains/auth/lib/sign-in-with-code";
 import { currentSignInRequest } from "@/domains/auth/lib/sign-in-request";
 import { authConfig } from "./auth.config";
@@ -28,20 +29,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   ],
   callbacks: {
     ...authConfig.callbacks,
-    async jwt({ token, user, trigger, session }) {
-      if (trigger === "update") {
-        if (session?.onboardingCompleted !== undefined)
-          token.onboardingCompleted = session.onboardingCompleted;
-        if (session?.name !== undefined) token.name = session.name;
-        if (session?.image !== undefined) token.picture = session.image;
-        return token;
-      }
-
+    async jwt({ token, user, trigger }) {
       const now = Math.floor(Date.now() / 1000);
-      // Grants are never stored in the token (ADR 0001); only profile flags.
+      // Grants are never stored in the token (ADR 0001); only the profile.
       // `iat` can't time this: the proxy re-signs the token on every request.
       const shouldRefresh =
         !!user ||
+        // The browser says the profile changed.
+        trigger === "update" ||
         token.onboardingCompleted === undefined ||
         now - (token.checkedAt ?? 0) > USER_RECHECK_SECONDS;
 
@@ -55,19 +50,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           .emailVerified;
       }
 
-      if (shouldRefresh && token.id) {
-        const freshUser = await prisma.user.findUnique({
-          where: { id: token.id },
-          select: { onboardingCompleted: true, emailVerified: true },
-        });
-        // The account was deleted (e.g. from another device): sign out.
-        if (!freshUser) return null;
-        token.onboardingCompleted = freshUser.onboardingCompleted;
-        token.isEmailVerified = !!freshUser.emailVerified;
-        token.checkedAt = now;
-      }
-
-      return token;
+      // Null, which signs out, when the account was deleted (e.g. from another
+      // device).
+      return shouldRefresh ? withFreshUser(token, now) : token;
     },
     async session({ session, token }) {
       if (session.user) {

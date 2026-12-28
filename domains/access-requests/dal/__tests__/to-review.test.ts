@@ -34,7 +34,7 @@ beforeEach(() => {
 
 // The levels a where asks about, by the relation each one filters on.
 const levels = (where: { AND: Array<{ OR: object[] }> }) =>
-  where.AND[1].OR.map((b) => Object.keys(b)[0]);
+  where.AND[1]!.OR.map((b) => Object.keys(b)[0]);
 
 describe("Access requests to review", () => {
   it("asks for pending requests on all four levels for a Church admin, not their own", async () => {

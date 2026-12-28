@@ -139,7 +139,7 @@ function isTyped({ type }: Question): boolean {
 export function registrationSteps({
   days,
   questions,
-}: Collects): RegistrationStep[] {
+}: Collects): [RegistrationStep, ...RegistrationStep[]] {
   const screens: Question[][] = [];
   for (const q of questions) {
     const last = screens.at(-1);
@@ -152,7 +152,8 @@ export function registrationSteps({
     questions: shown,
   }));
   if (days.length > 0) return [{ kind: "days" }, ...steps];
-  return steps.length > 0 ? steps : [{ kind: "questions", questions: [] }];
+  const [first = { kind: "questions", questions: [] }, ...rest] = steps;
+  return [first, ...rest];
 }
 
 // The form's values for a stored Registration, or for a new one, which starts

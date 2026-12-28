@@ -1,4 +1,4 @@
-import React from "react";
+import type React from "react";
 import { renderToString } from "react-dom/server";
 import { render, screen } from "@testing-library/react";
 import Link from "next/link";

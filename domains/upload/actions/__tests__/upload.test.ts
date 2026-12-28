@@ -1,14 +1,14 @@
-jest.mock("@vercel/blob", () => ({ del: jest.fn() }));
+jest.mock("../../lib/delete-uploads", () => ({ deleteUploads: jest.fn() }));
 jest.mock("@/domains/roles/lib/get-ability", () => ({
   getAbility: jest.fn(),
   getSessionUserId: jest.fn(),
 }));
 
-import { del } from "@vercel/blob";
+import { deleteUploads } from "../../lib/delete-uploads";
 import { deleteUploadedFileAction } from "../upload";
 import { grants, signInAs } from "@/domains/roles/testing";
 
-const mockDel = del as jest.Mock;
+const mockDel = deleteUploads as jest.Mock;
 const HOST = "https://abc-123.public.blob.vercel-storage.com";
 const OWN = `${HOST}/cover/u1/cover-AbC123.jpg`;
 
@@ -20,13 +20,13 @@ beforeEach(() => {
 describe("deleteUploadedFileAction", () => {
   it("lets a user delete a blob they uploaded", async () => {
     await deleteUploadedFileAction(OWN);
-    expect(mockDel).toHaveBeenCalledWith(OWN);
+    expect(mockDel).toHaveBeenCalledWith("u1", [OWN]);
   });
 
   it("handles an encoded pathname", async () => {
     const url = `${HOST}/profile/u1/my%20photo.jpg`;
     await deleteUploadedFileAction(url);
-    expect(mockDel).toHaveBeenCalledWith(url);
+    expect(mockDel).toHaveBeenCalledWith("u1", [url]);
   });
 
   it("ignores guests", async () => {
@@ -44,8 +44,7 @@ describe("deleteUploadedFileAction", () => {
     expect(mockDel).not.toHaveBeenCalled();
   });
 
-  // A Server Action's arguments are whatever the client sends, and del()
-  // takes a list.
+  // A Server Action's arguments are whatever the client sends.
   it("refuses a list, which could carry another user's blob", async () => {
     const list = [OWN, `${HOST}/cover/u2/theirs.jpg`];
     await deleteUploadedFileAction(list as unknown as string);

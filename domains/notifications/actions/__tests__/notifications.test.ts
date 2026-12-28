@@ -207,7 +207,7 @@ describe("updateNotificationPreferenceAction", () => {
     const result = await updateNotificationPreferenceAction(
       type as never,
       enabled as never,
-      config as never
+      config
     );
 
     expect(result.error).toBe("Invalid notification preference");

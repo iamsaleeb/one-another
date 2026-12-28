@@ -30,7 +30,7 @@ jest.mock("@/components/photo-upload-field", () => ({
   ),
 }));
 
-test("the session gets what was saved, not what was edited during the save", async () => {
+test("saves what was submitted, not what was edited during the save", async () => {
   let finishSave = () => {};
   jest.mocked(completeOnboardingAction).mockReturnValue(
     new Promise((resolve) => {
@@ -59,9 +59,6 @@ test("the session gets what was saved, not what was edited during the save", asy
   expect(completeOnboardingAction).toHaveBeenCalledWith(
     expect.objectContaining({ name: "Nora Newcomer", image: "/first.jpg" })
   );
-  expect(update).toHaveBeenCalledWith({
-    onboardingCompleted: true,
-    name: "Nora Newcomer",
-    image: "/first.jpg",
-  });
+  // The session then re-reads the stored profile.
+  expect(update).toHaveBeenCalledWith({});
 });

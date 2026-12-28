@@ -233,7 +233,7 @@ export function QuestionsForm({
                         onChange={(e) => {
                           const file = e.target.files?.[0];
                           if (file)
-                            handleFileSelect(q.id, file, field.onChange);
+                            void handleFileSelect(q.id, file, field.onChange);
                           e.target.value = "";
                         }}
                       />

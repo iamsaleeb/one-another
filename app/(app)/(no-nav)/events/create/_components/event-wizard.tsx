@@ -384,7 +384,7 @@ export function EventWizard({
       <WizardProgress
         currentStep={currentStep + 1}
         totalSteps={activeSteps.length}
-        stepLabel={activeSteps[currentStep].label}
+        stepLabel={activeSteps[currentStep]?.label ?? ""}
       />
 
       <div className="flex flex-col items-center gap-1">

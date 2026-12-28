@@ -309,7 +309,7 @@ describe("attendEvent on an Event that requires registration", () => {
     ).toEqual({});
 
     const [attendee] = await attendees();
-    expect(attendee.responses).toEqual([
+    expect(attendee!.responses).toEqual([
       expect.objectContaining({ questionId: "q1", answer: null, fileUrl: own }),
     ]);
   });
@@ -385,7 +385,7 @@ describe("attendEvent on an Event that requires registration", () => {
       as("u1")
     );
     const [attendee] = await attendees();
-    expect(attendee.responses).toEqual([
+    expect(attendee!.responses).toEqual([
       expect.objectContaining({ answer: "Hi", fileUrl: null }),
     ]);
   });
@@ -462,7 +462,7 @@ describe("attendEvent on an Event that requires registration", () => {
       );
 
       const [attendee] = await attendees();
-      expect(attendee.selectedDays).toEqual(["2030-06-01", "2030-06-03"]);
+      expect(attendee!.selectedDays).toEqual(["2030-06-01", "2030-06-03"]);
     });
 
     it("takes the camp's days in its timezone", async () => {
@@ -480,7 +480,7 @@ describe("attendEvent on an Event that requires registration", () => {
       );
 
       const [attendee] = await attendees();
-      expect(attendee.selectedDays).toEqual(["2030-06-01", "2030-06-04"]);
+      expect(attendee!.selectedDays).toEqual(["2030-06-01", "2030-06-04"]);
     });
 
     it("refuses when no chosen day is inside the camp", async () => {
@@ -505,7 +505,7 @@ describe("attendEvent on an Event that requires registration", () => {
       ).toEqual({});
 
       const [attendee] = await attendees();
-      expect(attendee.selectedDays).toEqual([]);
+      expect(attendee!.selectedDays).toEqual([]);
     });
   });
 
@@ -514,7 +514,7 @@ describe("attendEvent on an Event that requires registration", () => {
     await attendEvent("e1", { selectedDays: ["2030-06-02"] }, as("u1"));
 
     const [attendee] = await attendees();
-    expect(attendee.selectedDays).toEqual([]);
+    expect(attendee!.selectedDays).toEqual([]);
   });
 });
 

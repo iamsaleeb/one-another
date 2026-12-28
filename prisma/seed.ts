@@ -14,7 +14,7 @@ const prisma = new PrismaClient({ adapter });
 function future(days: number, time = "10:00"): Date {
   const d = new Date();
   d.setDate(d.getDate() + days);
-  const [h, m] = time.split(":").map(Number);
+  const [h = 0, m = 0] = time.split(":").map(Number);
   d.setHours(h, m, 0, 0);
   return d;
 }
@@ -31,7 +31,7 @@ function hoursAfter(start: Date, hours: number): Date {
 function futureDate(days: number): string {
   const d = new Date();
   d.setDate(d.getDate() + days);
-  return d.toISOString().split("T")[0];
+  return d.toISOString().slice(0, 10);
 }
 
 async function main() {
@@ -151,13 +151,12 @@ async function main() {
   });
   await prisma.passionWeekService.createMany({
     data: PASSION_WEEK_DAYS.flatMap(({ day, services }) =>
-      services.map((name) => ({
-        churchId: stMary.id,
-        day,
-        name,
-        startTime: passionTimes[name][0],
-        endTime: passionTimes[name][1],
-      }))
+      services.map((name) => {
+        const times = passionTimes[name];
+        if (!times) throw new Error(`No times for ${name}`);
+        const [startTime, endTime] = times;
+        return { churchId: stMary.id, day, name, startTime, endTime };
+      })
     ),
   });
 

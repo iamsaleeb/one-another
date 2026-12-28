@@ -83,7 +83,7 @@ describe("dispatchPending", () => {
 
     await dispatchPending(transport, NOW);
 
-    expect(sent[0].opts.delaySeconds).toBe(2);
+    expect(sent[0]!.opts.delaySeconds).toBe(2);
   });
 
   it.each([6.5, 8])("leaves one %s days out for a later run", async (days) => {
@@ -165,7 +165,7 @@ describe("dispatchPending", () => {
     for (let i = 0; i < 25; i++)
       triggers.push(await make(`e${i}`, { fireAt: at(i * 1000) }));
     const [bad, ...rest] = triggers;
-    const { transport, sent } = fakeTransport((id) => id === bad.id);
+    const { transport, sent } = fakeTransport((id) => id === bad!.id);
     const error = jest.spyOn(console, "error").mockImplementation(() => {});
     // The database refuses to unmark it.
     await prisma.$executeRawUnsafe(`
@@ -195,7 +195,7 @@ describe("dispatchPending", () => {
       rest.map((t) => t.id).sort()
     );
     expect(error).toHaveBeenCalledWith(
-      `Failed to unmark notification trigger ${bad.id}:`,
+      `Failed to unmark notification trigger ${bad!.id}:`,
       expect.anything()
     );
   });

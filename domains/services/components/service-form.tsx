@@ -21,7 +21,7 @@ export function ServiceForm<Values extends FieldValues, Context, Output>({
   children,
 }: {
   form: UseFormReturn<Values, Context, Output>;
-  onSubmit: React.FormEventHandler;
+  onSubmit: React.SubmitEventHandler;
   className?: string;
   children: React.ReactNode;
 }) {

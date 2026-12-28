@@ -20,11 +20,11 @@ export function getInitials(
   email?: string | null
 ): string {
   if (name) {
-    const parts = name.trim().split(/\s+/);
-    if (parts.length >= 2)
-      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    const [first = "", ...rest] = name.trim().split(/\s+/);
+    const last = rest.at(-1);
+    if (last) return (first.charAt(0) + last.charAt(0)).toUpperCase();
     return name.slice(0, 2).toUpperCase();
   }
-  if (email) return email[0].toUpperCase();
+  if (email) return email.charAt(0).toUpperCase();
   return "?";
 }

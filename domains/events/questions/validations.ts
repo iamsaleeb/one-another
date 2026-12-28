@@ -78,7 +78,7 @@ export const questionFormSchema = z
     (q) =>
       q.type !== QuestionType.MULTIPLE_CHOICE ||
       q.options.some((o) => o.value.trim().length > 0),
-    { path: ["options"], message: "Add at least one option" }
+    { path: ["options"], error: "Add at least one option" }
   );
 
 export type QuestionFormInput = z.infer<typeof questionFormSchema>;

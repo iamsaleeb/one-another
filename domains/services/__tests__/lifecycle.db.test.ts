@@ -124,15 +124,15 @@ describe("who may change services", () => {
       await deleteWeeklyService("w1", who()),
       await cancelWeeklyDate(
         "w1",
-        cancellableDates("SUNDAY", today())[1],
+        cancellableDates("SUNDAY", today())[1]!,
         who()
       ),
-      await restoreWeeklyDate("w1", date, who()),
+      await restoreWeeklyDate("w1", date!, who()),
       await createFeastService("c1", feast, who()),
       await saveFeastService("f1", feast, who()),
       await deleteFeastService("f1", who()),
-      await cancelFeastDate("f1", laterDate, who()),
-      await restoreFeastDate("f1", feastDate, who()),
+      await cancelFeastDate("f1", laterDate!, who()),
+      await restoreFeastDate("f1", feastDate!, who()),
       await createDatedService("c1", { ...fields, date: date2 }, who()),
       await saveDatedService("d1", { ...fields, date: date2 }, who()),
       await deleteDatedService("d1", who()),
@@ -206,7 +206,7 @@ describe("weekly services", () => {
   it("lose their cancelled dates when they move to another day", async () => {
     await makeWeeklyService("w1", "c1");
     const [date] = cancellableDates("SUNDAY", today());
-    await cancelWeeklyDate("w1", date, admin());
+    await cancelWeeklyDate("w1", date!, admin());
     const cancelled = () => prisma.weeklyServiceCancellation.count();
 
     await saveWeeklyService("w1", { ...weekly, day: "SUNDAY" }, admin());
@@ -218,13 +218,13 @@ describe("weekly services", () => {
   it("are cancelled for one of their next dates, and put back", async () => {
     await makeWeeklyService("w1", "c1");
     const [date] = cancellableDates("SUNDAY", today());
-    expect(await cancelWeeklyDate("w1", date, admin())).toEqual({});
-    expect(await cancelWeeklyDate("w1", date, admin())).toEqual({});
+    expect(await cancelWeeklyDate("w1", date!, admin())).toEqual({});
+    expect(await cancelWeeklyDate("w1", date!, admin())).toEqual({});
     expect(await prisma.weeklyServiceCancellation.count()).toBe(1);
-    expect(await cancelWeeklyDate("w1", addDays(date, 1), admin())).toEqual({
+    expect(await cancelWeeklyDate("w1", addDays(date!, 1), admin())).toEqual({
       error: "Pick one of its next dates.",
     });
-    expect(await restoreWeeklyDate("w1", date, admin())).toEqual({});
+    expect(await restoreWeeklyDate("w1", date!, admin())).toEqual({});
     expect(await prisma.weeklyServiceCancellation.count()).toBe(0);
   });
 });
@@ -235,7 +235,7 @@ describe("feasts", () => {
 
   it("are created, edited and deleted, refreshing the Church's page", async () => {
     expect(await createFeastService("c1", feast, admin())).toEqual({});
-    const [{ id }] = await saved();
+    const id = (await saved())[0]!.id;
     expect(
       await saveFeastService(id, { ...feast, startTime: "20:00" }, admin())
     ).toEqual({});
@@ -252,23 +252,23 @@ describe("feasts", () => {
   it("are cancelled for one of their next dates, and put back", async () => {
     await makeFeastService("f1", "c1");
     const [date] = nextFeastDates(feast, now());
-    expect(await cancelFeastDate("f1", date, admin())).toEqual({});
-    expect(await cancelFeastDate("f1", date, admin())).toEqual({});
-    expect((await saved())[0].cancellations).toHaveLength(1);
-    expect(await cancelFeastDate("f1", addDays(date, 1), admin())).toEqual({
+    expect(await cancelFeastDate("f1", date!, admin())).toEqual({});
+    expect(await cancelFeastDate("f1", date!, admin())).toEqual({});
+    expect((await saved())[0]!.cancellations).toHaveLength(1);
+    expect(await cancelFeastDate("f1", addDays(date!, 1), admin())).toEqual({
       error: "Pick one of its next dates.",
     });
-    expect(await restoreFeastDate("f1", date, admin())).toEqual({});
-    expect((await saved())[0].cancellations).toEqual([]);
+    expect(await restoreFeastDate("f1", date!, admin())).toEqual({});
+    expect((await saved())[0]!.cancellations).toEqual([]);
   });
 
   it("lose their cancelled dates when they become another feast", async () => {
     await makeFeastService("f1", "c1");
-    await cancelFeastDate("f1", nextFeastDates(feast, now())[0], admin());
+    await cancelFeastDate("f1", nextFeastDates(feast, now())[0]!, admin());
     await saveFeastService("f1", { ...feast, note: "Kids" }, admin());
-    expect((await saved())[0].cancellations).toHaveLength(1);
+    expect((await saved())[0]!.cancellations).toHaveLength(1);
     await saveFeastService("f1", { ...feast, name: "EPIPHANY" }, admin());
-    expect((await saved())[0].cancellations).toEqual([]);
+    expect((await saved())[0]!.cancellations).toEqual([]);
   });
 });
 

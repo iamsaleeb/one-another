@@ -52,7 +52,8 @@ export function EditProfileForm({ defaultValues }: EditProfileFormProps) {
         return;
       }
 
-      await update({ name: values.name, image: values.image ?? null });
+      // The session re-reads the saved profile. It only does so when sent data.
+      await update({});
       router.push("/profile", { transitionTypes: ["nav-back"] });
     });
   }

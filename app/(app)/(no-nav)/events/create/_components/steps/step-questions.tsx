@@ -20,7 +20,6 @@ import { QuestionDrawer } from "./question-drawer";
 import {
   READY_MADE_QUESTIONS,
   TYPE_LABELS,
-  type QuestionType,
   type QuestionInput,
   type LibraryItem,
 } from "@/domains/events/questions/validations";
@@ -105,9 +104,7 @@ export function StepQuestions({
                 <ItemContent>
                   <ItemTitle className="line-clamp-2">{field.label}</ItemTitle>
                   <div className="flex items-center gap-1.5">
-                    <Badge variant="secondary">
-                      {TYPE_LABELS[field.type as QuestionType]}
-                    </Badge>
+                    <Badge variant="secondary">{TYPE_LABELS[field.type]}</Badge>
                     {field.required && (
                       <Badge variant="outline">Required</Badge>
                     )}
@@ -155,9 +152,7 @@ export function StepQuestions({
           setDrawerOpen(o);
           if (!o) setEditingIndex(null);
         }}
-        initial={
-          editingIndex !== null ? (fields[editingIndex] as QuestionInput) : null
-        }
+        initial={editingIndex !== null ? fields[editingIndex] : null}
         libraryItems={libraryItems}
         optionalOnly={hasAttendees}
         onSave={handleSave}

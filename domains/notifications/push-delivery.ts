@@ -122,7 +122,7 @@ export async function deliverPush(
         }),
         sendTimeoutMs
       );
-      results.forEach((r, i) => r === "stale" && stale.add(tokens[i]));
+      tokens.forEach((token, i) => results[i] === "stale" && stale.add(token));
       // Some device got it, or none of them exists any more.
       if (results.includes("failed") && !results.includes("ok"))
         throw new Error("no device accepted the push");
@@ -170,12 +170,13 @@ export async function deliverPush(
       ).map((d) => d.id)
     );
     const batch = slice.filter((d) => live.has(d.id));
-    const outcomes = await Promise.all(batch.map(deliver));
+    const outcomes = await Promise.all(
+      batch.map(async (d) => ({ d, outcome: await deliver(d) }))
+    );
 
     const idsOf = (kind: Outcome["kind"]) =>
-      batch.filter((_, j) => outcomes[j].kind === kind).map((d) => d.id);
-    const failures = batch.flatMap((d, j) => {
-      const o = outcomes[j];
+      outcomes.filter((o) => o.outcome.kind === kind).map((o) => o.d.id);
+    const failures = outcomes.flatMap(({ d, outcome: o }) => {
       if (o.kind !== "retry" && o.kind !== "poison") return [];
       const giveUp = o.kind === "poison" || d.attempts >= MAX_ATTEMPTS;
       if (giveUp && o.kind === "retry")
@@ -200,7 +201,7 @@ export async function deliverPush(
     counts.sent += sent;
     counts.skipped += skipped;
     failures.forEach((f, j) => {
-      counts[f.giveUp ? "failed" : "retry"] += failed[j];
+      counts[f.giveUp ? "failed" : "retry"] += failed[j] ?? 0;
     });
   }
 

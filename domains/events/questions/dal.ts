@@ -46,7 +46,10 @@ async function matchStored(
   ];
   const matched = questions.map((question) => {
     const i = left.findIndex((s) => sameQuestion(s, question));
-    return { question, storedId: i < 0 ? null : left.splice(i, 1)[0].id };
+    return {
+      question,
+      storedId: i < 0 ? null : (left.splice(i, 1)[0]?.id ?? null),
+    };
   });
   return {
     matched,

@@ -54,7 +54,7 @@ export async function sweep(
   );
   let repushed = 0;
   results.forEach((r, i) => {
-    if (r.status === "fulfilled") repushed += batches[i].length;
+    if (r.status === "fulfilled") repushed += batches[i]?.length ?? 0;
     else console.error("[sweep] Failed to re-send a push batch:", r.reason);
   });
 

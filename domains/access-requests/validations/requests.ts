@@ -10,7 +10,7 @@ const RoleSchema = z.enum(ALL_ROLES);
 export function approveFormSchema(resourceType: ResourceType) {
   return z.object({
     role: RoleSchema.refine((role) => rank(resourceType, role) >= 0, {
-      message: "Pick one of the roles offered.",
+      error: "Pick one of the roles offered.",
     }),
   });
 }

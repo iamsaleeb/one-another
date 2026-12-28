@@ -1,9 +1,8 @@
-import { AbilityBuilder, subject } from "@casl/ability";
+import { AbilityBuilder, subject, type ForcedSubject } from "@casl/ability";
 import {
   createPrismaAbility,
   type PrismaAbility,
   type PrismaQuery,
-  type Subjects,
 } from "@casl/prisma";
 import type {
   Church,
@@ -35,13 +34,16 @@ export type Action =
   | "create_series"
   | "manage";
 
+interface Models {
+  Event: Event;
+  Series: Series;
+  Organiser: Organiser;
+  Church: Church;
+}
+
 type AppSubjects =
-  | Subjects<{
-      Event: Event;
-      Series: Series;
-      Organiser: Organiser;
-      Church: Church;
-    }>
+  | keyof Models
+  | { [K in keyof Models]: Models[K] & ForcedSubject<K> }[keyof Models]
   | "all";
 
 export type AppAbility = PrismaAbility<[Action, AppSubjects], PrismaQuery>;

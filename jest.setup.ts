@@ -18,7 +18,10 @@ if (typeof window !== "undefined") {
     onchange: null,
     addEventListener() {},
     removeEventListener() {},
+    // Deprecated, but the type still asks for them.
+    // eslint-disable-next-line @typescript-eslint/no-deprecated
     addListener() {},
+    // eslint-disable-next-line @typescript-eslint/no-deprecated
     removeListener() {},
     dispatchEvent: () => false,
   });

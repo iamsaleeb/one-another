@@ -52,7 +52,7 @@ export function InfiniteEventList({
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (!entry.isIntersecting || loadingRef.current || !cursorRef.current)
+        if (!entry?.isIntersecting || loadingRef.current || !cursorRef.current)
           return;
         loadingRef.current = true;
         const currentCursor = cursorRef.current;

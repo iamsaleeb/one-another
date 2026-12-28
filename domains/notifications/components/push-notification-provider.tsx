@@ -8,6 +8,30 @@ import { toast } from "sonner";
 import { isAppPath } from "@/lib/app-path";
 import { rememberDeviceToken } from "../lib/device-token";
 
+async function registerToken(fcmToken: string) {
+  const platform = Capacitor.getPlatform();
+  try {
+    // The FCM registration token on both platforms. iOS gets an APNs
+    // token natively; AppDelegate.swift swaps it for the FCM token
+    // through Firebase before Capacitor fires this event.
+    const res = await fetch("/api/push/register-token", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: fcmToken, platform }),
+    });
+    if (res.ok) {
+      rememberDeviceToken(fcmToken);
+    } else {
+      const body = await res.text().catch(() => "(unreadable)");
+      console.error(
+        `Failed to register push token: ${res.status} ${res.statusText} — ${body}`
+      );
+    }
+  } catch (err) {
+    console.error("Failed to register push token:", err);
+  }
+}
+
 export function PushNotificationProvider() {
   const router = useRouter();
 
@@ -28,29 +52,7 @@ export function PushNotificationProvider() {
       handles.push(
         await PushNotifications.addListener(
           "registration",
-          async ({ value: fcmToken }) => {
-            const platform = Capacitor.getPlatform();
-            try {
-              // The FCM registration token on both platforms. iOS gets an APNs
-              // token natively; AppDelegate.swift swaps it for the FCM token
-              // through Firebase before Capacitor fires this event.
-              const res = await fetch("/api/push/register-token", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ token: fcmToken, platform }),
-              });
-              if (res.ok) {
-                rememberDeviceToken(fcmToken);
-              } else {
-                const body = await res.text().catch(() => "(unreadable)");
-                console.error(
-                  `Failed to register push token: ${res.status} ${res.statusText} — ${body}`
-                );
-              }
-            } catch (err) {
-              console.error("Failed to register push token:", err);
-            }
-          }
+          ({ value }) => void registerToken(value)
         )
       );
 
@@ -77,7 +79,8 @@ export function PushNotificationProvider() {
         await PushNotifications.addListener(
           "pushNotificationActionPerformed",
           (notification) => {
-            const data = notification.notification.data;
+            const data = notification.notification.data as
+              { url?: unknown } | undefined;
             if (isAppPath(data?.url)) router.push(data.url);
           }
         )
@@ -86,10 +89,12 @@ export function PushNotificationProvider() {
       await PushNotifications.register();
     }
 
-    init();
+    init().catch((err: unknown) =>
+      console.error("Failed to set up push notifications:", err)
+    );
 
     return () => {
-      handles.forEach((h) => h.remove());
+      handles.forEach((h) => void h.remove());
     };
   }, [router]);
 

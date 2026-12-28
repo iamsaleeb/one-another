@@ -28,7 +28,7 @@ export function showsHost(target: HostTarget | undefined): boolean {
   const options = hostOptions(target);
   return (
     options.length > 1 ||
-    (options.length === 1 && options[0].value !== CHURCH_ITSELF)
+    (options.length === 1 && options[0]?.value !== CHURCH_ITSELF)
   );
 }
 
@@ -46,7 +46,7 @@ export function settleHost(
     !options.some((o) => o.value === (current ?? CHURCH_ITSELF))
   ) {
     const mine = target?.organisers.filter((o) => o.mine) ?? [];
-    if (mine.length === 1) return mine[0].id;
+    if (mine[0] && mine.length === 1) return mine[0].id;
     if (target?.hostsDirectly) return null;
     const first = target?.organisers[0];
     return first ? first.id : null;

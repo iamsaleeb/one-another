@@ -44,7 +44,7 @@ export async function getManageableEventsPaged(
   const hasMore = rows.length > PAGE_SIZE;
   return {
     items: hasMore ? rows.slice(0, PAGE_SIZE) : rows,
-    nextCursor: hasMore ? rows[PAGE_SIZE - 1].id : null,
+    nextCursor: hasMore ? (rows[PAGE_SIZE - 1]?.id ?? null) : null,
   };
 }
 

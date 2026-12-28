@@ -14,17 +14,17 @@ export function BackButtonProvider() {
     let handle: PluginListenerHandle | undefined;
     let removed = false;
 
-    App.addListener("backButton", ({ canGoBack }) => {
+    void App.addListener("backButton", ({ canGoBack }) => {
       if (canGoBack) window.history.back();
-      else App.exitApp();
+      else void App.exitApp();
     }).then((h) => {
-      if (removed) h.remove();
+      if (removed) void h.remove();
       else handle = h;
     });
 
     return () => {
       removed = true;
-      handle?.remove();
+      void handle?.remove();
     };
   }, []);
 

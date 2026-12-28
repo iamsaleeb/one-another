@@ -63,7 +63,7 @@ describe("Inbox", () => {
     await markNotificationsRead("u1");
 
     expect(await getCachedUnreadCount("u1")).toBe(0);
-    expect((await list())[0].readAt).not.toBeNull();
+    expect((await list())[0]!.readAt).not.toBeNull();
   });
 
   it("keeps listing one withdrawn after fan-out", async () => {

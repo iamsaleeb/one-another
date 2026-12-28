@@ -40,7 +40,7 @@ const eventFields = z.object({
   price: z
     .string()
     .refine((v) => v === "" || /^\d+(\.\d{1,2})?$/.test(v), {
-      message: "Price must be a valid amount (e.g. 10 or 10.50)",
+      error: "Price must be a valid amount (e.g. 10 or 10.50)",
     })
     .transform((v) => (v === "" ? undefined : v))
     .optional(),

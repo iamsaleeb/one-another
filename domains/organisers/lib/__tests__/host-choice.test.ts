@@ -71,7 +71,7 @@ describe("settleHost", () => {
   it("defaults to the user's only own Organiser, even when they may host as the Church", () => {
     const leader: HostTarget = {
       ...big,
-      organisers: [big.organisers[0], { ...big.organisers[1], mine: true }],
+      organisers: [big.organisers[0]!, { ...big.organisers[1]!, mine: true }],
     };
     expect(settleHost(leader, undefined)).toBe("o2");
   });
@@ -87,7 +87,7 @@ describe("settleHost", () => {
   it("keeps the Church itself when the user chose it", () => {
     const leader: HostTarget = {
       ...big,
-      organisers: [{ ...big.organisers[0], mine: true }],
+      organisers: [{ ...big.organisers[0]!, mine: true }],
     };
     expect(settleHost(leader, null)).toBeNull();
   });

@@ -28,14 +28,14 @@ beforeEach(() => {
 
 it("goes back while the WebView has history", () => {
   render(<BackButtonProvider />);
-  listeners[0]({ canGoBack: true });
+  listeners[0]!({ canGoBack: true });
   expect(back).toHaveBeenCalled();
   expect(App.exitApp).not.toHaveBeenCalled();
 });
 
 it("exits the app when there is nowhere to go back to", () => {
   render(<BackButtonProvider />);
-  listeners[0]({ canGoBack: false });
+  listeners[0]!({ canGoBack: false });
   expect(App.exitApp).toHaveBeenCalled();
   expect(back).not.toHaveBeenCalled();
 });

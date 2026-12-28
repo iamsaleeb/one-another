@@ -516,8 +516,8 @@ describe("saveEvent", () => {
           "e1",
           {
             responses: [
-              { questionId: first.id, answer: "Nuts" },
-              { questionId: second.id, answer: "" },
+              { questionId: first!.id, answer: "Nuts" },
+              { questionId: second!.id, answer: "" },
             ],
           },
           as("u2")
@@ -560,7 +560,7 @@ describe("saveEvent", () => {
           await tx.eventAttendeeResponse.create({
             data: {
               eventAttendeeId: a.id,
-              questionId: question.id,
+              questionId: question!.id,
               answer: "None",
             },
           });
@@ -707,9 +707,9 @@ describe("saveEvent", () => {
     });
 
     it("changing draft state needs publish, not just update", async () => {
-      const updateOnly = createPrismaAbility([
+      const updateOnly = createPrismaAbility<AppAbility>([
         { action: "update", subject: "Event" },
-      ]) as AppAbility;
+      ]);
 
       expect(
         await saveEvent("e1", input({ seriesId: "s1", isDraft: false }), {

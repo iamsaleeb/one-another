@@ -1,4 +1,5 @@
-import React, { Activity } from "react";
+import type React from "react";
+import { Activity } from "react";
 import {
   act,
   fireEvent,
@@ -90,6 +91,7 @@ function redirectError(): unknown {
   } catch (error) {
     return error;
   }
+  throw new Error("redirect() didn't throw");
 }
 
 async function expectSubmitFailure(error: unknown) {

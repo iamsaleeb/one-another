@@ -30,7 +30,11 @@ export const firebaseSender: PushSender = {
     const { messaging } = getFirebaseAdmin();
     const results: TokenResult[] = [];
     for (let i = 0; i < tokens.length; i += FCM_BATCH_SIZE) {
+      // The replacement takes Firebase installation ids, but devices register
+      // with FCM tokens.
+      // eslint-disable-next-line @typescript-eslint/no-deprecated
       const response = await messaging.sendEachForMulticast({
+        // eslint-disable-next-line @typescript-eslint/no-deprecated
         tokens: tokens.slice(i, i + FCM_BATCH_SIZE),
         notification: { title, body },
         data,

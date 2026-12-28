@@ -201,12 +201,9 @@ export function OnboardingWizard({ callbackUrl }: { callbackUrl?: string }) {
         );
         return;
       }
-      // The session is what shows the name and photo, so it needs them too.
-      await update({
-        onboardingCompleted: true,
-        name: values.name.trim(),
-        image: values.image || null,
-      });
+      // The session shows the name and photo, so it re-reads what was saved. It
+      // only does so when sent data.
+      await update({});
       router.push(safeCallback);
     } finally {
       submittingRef.current = false;
@@ -239,7 +236,7 @@ export function OnboardingWizard({ callbackUrl }: { callbackUrl?: string }) {
       <WizardProgress
         currentStep={currentStep + 1}
         totalSteps={STEPS.length}
-        stepLabel={STEPS[currentStep].label}
+        stepLabel={STEPS[currentStep]?.label ?? ""}
       />
 
       <FormProvider {...form}>

@@ -100,7 +100,7 @@ export const churchNewEvents = defineNotification({
   render: ({ churchId, churchName, events }) => {
     const [first] = events;
     const title = churchName;
-    if (events.length > 1)
+    if (!first || events.length > 1)
       return {
         title,
         body: `${events.length} new events`,

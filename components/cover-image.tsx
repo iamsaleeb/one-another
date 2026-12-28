@@ -40,7 +40,7 @@ export function CoverImage({
           fill
           className="object-cover"
           sizes={sizes}
-          priority={priority}
+          preload={priority}
           placeholder="blur"
           blurDataURL={PLACEHOLDER}
         />

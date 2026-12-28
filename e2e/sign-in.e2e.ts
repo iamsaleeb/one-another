@@ -21,7 +21,7 @@ function tapVerifyWhenItComesBack() {
   new MutationObserver(() => {
     const verify = [...document.querySelectorAll("button")].find(
       // Only what a person could tap: Next keeps left pages hidden.
-      (b) => /^Verify/.test(b.textContent ?? "") && b.checkVisibility()
+      (b) => b.textContent?.startsWith("Verify") && b.checkVisibility()
     );
     if (!verify) return;
     if (verify.disabled) seen.busy = true;

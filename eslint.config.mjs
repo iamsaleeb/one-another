@@ -1,7 +1,9 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
+import prettier from "eslint-config-prettier/flat";
 import jsxA11y from "eslint-plugin-jsx-a11y";
+import tseslint from "typescript-eslint";
 
 const TAILWIND_COLOURS =
   "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
@@ -48,6 +50,24 @@ const eslintConfig = defineConfig([
   // typescript:      @typescript-eslint/recommended rules via typescript parser
   ...nextVitals,
   ...nextTs,
+
+  // ── Type-aware presets ──────────────────────────────────────────────────────
+  // typescript-eslint's own, which read TypeScript's types and so catch what
+  // syntax alone can't. Before our rules, so that ours win. next's typescript
+  // config has only the rules that need no types.
+  {
+    files: ["**/*.ts", "**/*.tsx"],
+    extends: [
+      tseslint.configs.recommendedTypeChecked,
+      tseslint.configs.stylisticTypeChecked,
+    ],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+  },
 
   // ── Best-practice overrides & additions ─────────────────────────────────────
   {
@@ -129,19 +149,10 @@ const eslintConfig = defineConfig([
   },
 
   // ── Type-aware rules ────────────────────────────────────────────────────────
-  // These read TypeScript's types, so they catch what syntax alone can't.
+  // Where we differ from the presets above, or go further.
   {
     files: ["**/*.ts", "**/*.tsx"],
-    languageOptions: {
-      parserOptions: {
-        projectService: true,
-        tsconfigRootDir: import.meta.dirname,
-      },
-    },
     rules: {
-      // A promise nobody awaits loses its error. Write `void` to mean it
-      "@typescript-eslint/no-floating-promises": "error",
-
       // Async functions where the caller ignores the promise. JSX handlers
       // such as onClick and onSubmit are allowed: that is how React uses them
       "@typescript-eslint/no-misused-promises": [
@@ -149,12 +160,23 @@ const eslintConfig = defineConfig([
         { checksVoidReturn: { attributes: false } },
       ],
 
-      // `any` from a library or JSON switches off checking wherever it spreads
-      "@typescript-eslint/no-unsafe-argument": "error",
-      "@typescript-eslint/no-unsafe-assignment": "error",
-      "@typescript-eslint/no-unsafe-call": "error",
-      "@typescript-eslint/no-unsafe-member-access": "error",
-      "@typescript-eslint/no-unsafe-return": "error",
+      // Off: an async function without `await` is often the shape a caller or
+      // an interface asks for
+      "@typescript-eslint/require-await": "off",
+
+      // `||` stays for text and flags: a field left empty is "", which has to
+      // count as missing, and `??` would keep it
+      "@typescript-eslint/prefer-nullish-coalescing": [
+        "error",
+        { ignorePrimitives: { string: true, boolean: true } },
+      ],
+
+      // Off: it asks for the `!` that no-non-null-assertion bans
+      "@typescript-eslint/non-nullable-type-assertion-style": "off",
+
+      // Off: ours are no-ops on purpose, such as an unsubscribe with nothing
+      // to undo
+      "@typescript-eslint/no-empty-function": "off",
 
       // A new union member must be handled in every switch, or by its default
       "@typescript-eslint/switch-exhaustiveness-check": [
@@ -163,7 +185,6 @@ const eslintConfig = defineConfig([
       ],
 
       "@typescript-eslint/no-deprecated": "error",
-      "@typescript-eslint/no-unnecessary-type-assertion": "error",
     },
   },
   {
@@ -175,6 +196,8 @@ const eslintConfig = defineConfig([
       "@typescript-eslint/no-unsafe-call": "off",
       "@typescript-eslint/no-unsafe-member-access": "off",
       "@typescript-eslint/no-unsafe-return": "off",
+      // expect(mock.method) only looks at the mock.
+      "@typescript-eslint/unbound-method": "off",
       // `!` on something missing fails the test, which is what we want.
       "@typescript-eslint/no-non-null-assertion": "off",
     },
@@ -296,6 +319,9 @@ const eslintConfig = defineConfig([
       "@typescript-eslint/no-require-imports": "off",
     },
   },
+
+  // Turns off any rule that would argue with Prettier. Last, to have the say.
+  prettier,
 
   // ── Ignored paths ────────────────────────────────────────────────────────────
   // Override default ignores of eslint-config-next.

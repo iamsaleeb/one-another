@@ -9,7 +9,7 @@ export default function PrivacyPage() {
     <article className="prose prose-sm max-w-none">
       <h1 className="mb-1 text-2xl font-bold">Privacy Policy</h1>
       <p className="text-muted-foreground mb-8 text-sm">
-        Effective date: 27 December 2026
+        Effective date: 28 December 2026
       </p>
 
       <p>
@@ -194,6 +194,10 @@ export default function PrivacyPage() {
           the church or group. They are no longer linked to you
         </li>
         <li>Reports you made, without a link to your account</li>
+        <li>
+          Reports about events, series, or groups you added, with a copy of what
+          was reported, including its photo
+        </li>
         <li>
           Your name in notifications others have already received, and
           information that people running events have already downloaded

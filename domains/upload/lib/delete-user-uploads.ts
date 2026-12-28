@@ -1,11 +1,17 @@
-import { del, list } from "@vercel/blob";
+import { list } from "@vercel/blob";
 import { prisma } from "@/lib/db";
-import { uploadPathname, type UploadVariant } from "./paths";
+import { deleteUploads } from "./delete-uploads";
+import {
+  canonicalUploadUrl,
+  uploadPathname,
+  type UploadVariant,
+} from "./paths";
 
 const VARIANTS: UploadVariant[] = ["profile", "cover", "response"];
 
 // Removes the blobs a deleted user uploaded. Covers still shown on an Event,
-// Series or Church stay, because those outlive the account. Call it after the
+// Series, Organiser or Church stay, because those outlive the account, and so
+// do photos that Reports hold. Call it after the
 // user row is gone, so their registration answers no longer point at blobs.
 export async function deleteUserUploads(userId: string): Promise<void> {
   const urls: string[] = [];
@@ -27,10 +33,14 @@ export async function deleteUserUploads(userId: string): Promise<void> {
   const inUse = await Promise.all([
     prisma.event.findMany({ where, select }),
     prisma.series.findMany({ where, select }),
+    prisma.organiser.findMany({ where, select }),
     prisma.church.findMany({ where, select }),
   ]);
   const keep = new Set(inUse.flat().map((r) => r.photoUrl));
 
   const doomed = urls.filter((url) => !keep.has(url));
-  if (doomed.length > 0) await del(doomed);
+  await deleteUploads(
+    userId,
+    doomed.map((url) => canonicalUploadUrl(url) ?? url)
+  );
 }

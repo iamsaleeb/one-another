@@ -1,18 +1,21 @@
-jest.mock("@vercel/blob", () => ({ list: jest.fn(), del: jest.fn() }));
+jest.mock("@vercel/blob", () => ({ list: jest.fn() }));
+jest.mock("../delete-uploads", () => ({ deleteUploads: jest.fn() }));
 jest.mock("@/lib/db", () => ({
   prisma: {
     event: { findMany: jest.fn() },
     series: { findMany: jest.fn() },
+    organiser: { findMany: jest.fn() },
     church: { findMany: jest.fn() },
   },
 }));
 
-import { del, list } from "@vercel/blob";
+import { list } from "@vercel/blob";
 import { prisma } from "@/lib/db";
+import { deleteUploads } from "../delete-uploads";
 import { deleteUserUploads } from "../delete-user-uploads";
 
 const mockList = list as jest.Mock;
-const mockDel = del as jest.Mock;
+const mockDel = deleteUploads as jest.Mock;
 const url = (path: string) =>
   `https://x.public.blob.vercel-storage.com/${path}`;
 
@@ -20,6 +23,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   (prisma.event.findMany as jest.Mock).mockResolvedValue([]);
   (prisma.series.findMany as jest.Mock).mockResolvedValue([]);
+  (prisma.organiser.findMany as jest.Mock).mockResolvedValue([]);
   (prisma.church.findMany as jest.Mock).mockResolvedValue([]);
 });
 
@@ -43,7 +47,7 @@ it("deletes the user's blobs but keeps covers still in use", async () => {
 
   await deleteUserUploads("u1");
 
-  expect(mockDel).toHaveBeenCalledWith([
+  expect(mockDel).toHaveBeenCalledWith("u1", [
     url("profile/u1/a.jpg"),
     url("cover/u1/old.jpg"),
   ]);

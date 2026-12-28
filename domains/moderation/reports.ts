@@ -13,6 +13,8 @@ import {
   resolveWrite,
   type WriteOptions,
 } from "@/domains/roles/lib/scoped-writes";
+import { lockUploads } from "@/domains/upload/lib/delete-uploads";
+import { canonicalUploadUrl, uploadUrlOwner } from "@/domains/upload/lib/paths";
 import type { ReportSnapshot, ReportTarget } from "./lib/targets";
 import type { SubmitReportInput } from "./validations/reports";
 
@@ -142,6 +144,20 @@ async function snapshotOf(
   );
 }
 
+// The snapshot with its photo safe from its uploader, who can't delete what a
+// Report holds (see deleteUploads).
+async function holdPhoto(
+  tx: Db,
+  snapshot: ReportSnapshot
+): Promise<ReportSnapshot> {
+  const photoUrl = snapshot.photoUrl && canonicalUploadUrl(snapshot.photoUrl);
+  const owner = photoUrl && uploadUrlOwner(photoUrl);
+  // Not an upload of ours, so nobody here can delete it.
+  if (!owner) return snapshot;
+  await lockUploads(tx, owner);
+  return { ...snapshot, photoUrl };
+}
+
 type Submitted = { error: string } | Record<string, never>;
 
 export async function submitReport(
@@ -179,6 +195,7 @@ export async function submitReport(
     });
     if (today >= DAILY_LIMIT) return { error: TOO_MANY };
 
+    const snapshot = await holdPhoto(tx, found);
     const waiting = await tx.report.count({
       where: { ...about, status: "OPEN" },
     });
@@ -186,7 +203,7 @@ export async function submitReport(
       data: {
         ...about,
         ...said,
-        snapshot: found as unknown as Prisma.InputJsonValue,
+        snapshot: snapshot as unknown as Prisma.InputJsonValue,
         reporterId: userId,
         reportedUserId: target.type === "USER" ? target.id : null,
       },

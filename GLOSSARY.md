@@ -71,7 +71,7 @@ _Avoid_: attendees (when meaning everyone notified), subscribers
 ## Moderation
 
 **Report**:
-A signed-in user telling platform admins that an Event, Series, Organiser, Church or person shouldn't be here, with a reason and perhaps a note. It keeps what its target said at the time, since that may be edited or deleted afterwards. A person is reported from where they were seen: among those running or asking to help with something, or an Event's Attendees. Reporting the same target again changes the open Report. Platform admins review all of a target's open Reports together: they dismiss them, mark them handled, or, for an Event or Series, make it Removed. Only platform admins see who reported.
+A signed-in user telling platform admins that an Event, Series, Organiser, Church or person shouldn't be here, with a reason and perhaps a note. It keeps what its target said at the time, since that may be edited or deleted afterwards, and its photo can't be deleted by whoever uploaded it. A person is reported from where they were seen: among those running or asking to help with something, or an Event's Attendees. Reporting the same target again changes the open Report. Platform admins review all of a target's open Reports together: they dismiss them, mark them handled, or, for an Event or Series, make it Removed. Only platform admins see who reported.
 _Avoid_: flag, complaint
 
 **Removed**:

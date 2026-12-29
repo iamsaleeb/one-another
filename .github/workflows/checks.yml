@@ -120,6 +120,29 @@ jobs:
             exit 1
           fi
 
+  # The build of build-android.yml, but unsigned: a PR's code must not see the
+  # signing key. Any PR can break it, such as one updating a Capacitor package.
+  android:
+    name: Android build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+      - name: Point the app at staging
+        run: npx cap sync android
+        env:
+          NODE_ENV: production
+          CAP_SERVER_URL: https://staging.one-another.app
+      - name: Build
+        working-directory: android
+        run: ./gradlew --parallel assembleRelease
+
   migrate-check:
     name: Migration check
     runs-on: ubuntu-latest
@@ -180,7 +203,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     if: always()
-    needs: [format, lint, typecheck, audit, test, build, migrate-check, e2e]
+    needs:
+      [format, lint, typecheck, audit, test, build, android, migrate-check, e2e]
     steps:
       - name: Fail unless every check succeeded
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')

@@ -235,6 +235,9 @@ builds without going live, smoke tests that build, then promotes it.
   can't be rolled back to the one before.
 - **Never seed production:** the seed creates demo users.
 
+Staging and production deploys then build the Android app: see
+[Android builds](#android-builds).
+
 ## Project Structure
 
 ```
@@ -356,10 +359,36 @@ npx cap sync ios
 npx cap open ios
 ```
 
-Development builds load the server set by `server.url` in `capacitor.config.ts`. Production builds have no server yet, so they need `CAP_SERVER_URL` too. To point a build somewhere else, such as your machine's local IP address or a Vercel preview, set `CAP_SERVER_URL` when syncing:
+Development builds load the server set by `server.url` in `capacitor.config.ts`. Production builds (`NODE_ENV=production`) refuse to sync without `CAP_SERVER_URL`. To point a build somewhere else, such as your machine's local IP address or a Vercel preview, set `CAP_SERVER_URL` when syncing:
 
 ```bash
 CAP_SERVER_URL="http://192.168.0.10:3000" npx cap sync android
 ```
 
 For a local IP address, also add the host to `allowedDevOrigins` in `next.config.ts`. Otherwise the page loads but buttons don't respond.
+
+Syncing against an `http://` address changes `AndroidManifest.xml` and adds `network_security_config.xml`, to allow plain HTTP. Don't commit either.
+
+### Android builds
+
+`build-android.yml` builds the signed app after each deploy. Download it from the run's page on GitHub, under **Artifacts**, within 90 days.
+
+| After a deploy to | Run            | Files                                                   |
+| ----------------- | -------------- | ------------------------------------------------------- |
+| Staging           | CI             | `.apk` that opens staging                               |
+| Production        | Release Please | `.aab` for Google Play, and an `.apk` of the same build |
+
+- **Install an APK:** open it on the phone and allow installs from that source. Staging and production share an app ID but not a key, so uninstall one before installing the other.
+- **Publish:** upload the `.aab` in Play Console. Never upload a staging build.
+- **Retry a failed build:** run the "Build Android" workflow from `master`, with the release tag for production. It doesn't deploy the site again.
+- **Version:** comes from `package.json`. The version code is `major * 1000000 + minor * 1000 + patch`, so 0.20.0 is 20000. Play accepts each code once, so replacing an uploaded build takes a new release.
+
+The signing keys are secrets of the GitHub environments `staging` and `production` (limited to `master`). To set one up, run this in PowerShell, outside the repo, for each environment with its own key:
+
+```powershell
+keytool -genkeypair -keystore staging.jks -storetype PKCS12 -alias upload -keyalg RSA -keysize 4096 -validity 10000
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\staging.jks")) | gh secret set ANDROID_KEYSTORE_BASE64 --env staging --repo iamsaleeb/one-another
+gh secret set ANDROID_KEYSTORE_PASSWORD --env staging --repo iamsaleeb/one-another
+```
+
+**Keep the `production` key and its password somewhere safe outside GitHub.** GitHub never shows a secret again, and Play takes only uploads signed with this key until Google resets it.

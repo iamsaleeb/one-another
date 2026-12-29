@@ -47,3 +47,12 @@ jobs:
       # how production will run it. The seed then replaces that data.
       demo: true
     secrets: inherit
+
+  # After the deploy, so a failed build leaves the site live
+  android:
+    name: Android app
+    needs: deploy
+    uses: ./.github/workflows/build-android.yml
+    with:
+      environment: staging
+    secrets: inherit

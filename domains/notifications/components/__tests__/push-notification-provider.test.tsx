@@ -156,6 +156,24 @@ describe("PushNotificationProvider", () => {
     expect(mockRegister).toHaveBeenCalledTimes(1);
   });
 
+  it("tries again on return to the app until the server has the device", async () => {
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
+    global.fetch = jest
+      .fn()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue({ ok: true });
+    await renderProvider("u1");
+    await fire("registration", { value: "fid-123" });
+    expect(error).toHaveBeenCalled();
+
+    await fire("appStateChange", { isActive: true });
+    expect(mockRegister).toHaveBeenCalledTimes(2);
+
+    await fire("registration", { value: "fid-123" });
+    await fire("appStateChange", { isActive: true });
+    expect(mockRegister).toHaveBeenCalledTimes(2);
+  });
+
   it("stops listening on unmount, even before it has started", async () => {
     mockCheckPermissions.mockResolvedValue({ receive: "granted" });
     const { unmount } = render(<PushNotificationProvider userId="u1" />);

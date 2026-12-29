@@ -305,7 +305,7 @@ Each type is defined in `domains/notifications/registry/`.
 
 1. Create a Firebase project at [console.firebase.google.com](https://console.firebase.google.com).
 2. Add Android and iOS apps using bundle ID `com.oneanother.app`.
-3. Download `google-services.json` (Android) and `GoogleService-Info.plist` (iOS) and place them in the respective native project directories.
+3. Download `google-services.json` (Android) and `GoogleService-Info.plist` (iOS) and place them in the respective native project directories. In Xcode, add the iOS file to the App target, and add the **Push Notifications** capability to it: without the capability an iPhone can't register for pushes.
 4. Generate a service account key: **Project Settings → Service Accounts → Generate new private key**.
 5. Add the three `FIREBASE_*` variables from the downloaded JSON to `.env.local`.
 

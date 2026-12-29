@@ -128,11 +128,17 @@ export function EventActionBar({
     startTransition(async () => {
       setChoice(next);
       const steps: Array<() => Promise<{ error?: string }>> = [];
+      // Whether this saves anything new, rather than only removing.
+      let saves = false;
       // Save before unfollowing, so this session's reminder never lapses.
-      if (next === "one" && !isRegistered && !isSaved)
+      if (next === "one" && !isRegistered && !isSaved) {
+        saves = true;
         steps.push(() => saveEventAction(eventId));
-      if (next === "all" && series && !isFollowingSeries)
+      }
+      if (next === "all" && series && !isFollowingSeries) {
+        saves = true;
         steps.push(() => followSeriesAction(series.id));
+      }
       if (next !== "all" && series && isFollowingSeries)
         steps.push(() => unfollowSeriesAction(series.id));
       if (next !== "one" && isSaved)
@@ -146,7 +152,7 @@ export function EventActionBar({
           break;
         }
       }
-      if (next !== "none" && !refused) offerPush();
+      if (saves && !refused) offerPush();
       // Within the transition, so the optimistic state holds until the
       // refreshed page arrives.
       startTransition(() => router.refresh());

@@ -8,7 +8,8 @@ import { isSnoozed, snooze } from "./snooze";
 // that depends on it. The phone decides: this is only what it last said.
 
 // "unknown" on the web, on the server, and until the phone has first answered.
-// "prompt" means the system has never been answered. "prompt-with-rationale"
+// "prompt" means the system can be asked: it was never answered, or on Android
+// pushes were allowed and later turned off in the phone's settings. "prompt-with-rationale"
 // is Android after one refusal: the system can be asked once more. "denied"
 // can only be changed in the phone's settings.
 export type PushPermission = PermissionState | "unknown";

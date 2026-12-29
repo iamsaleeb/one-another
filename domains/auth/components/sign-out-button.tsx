@@ -4,7 +4,7 @@ import { useTransition } from "react";
 import { LogOut } from "lucide-react";
 import { Item, ItemContent, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { Spinner } from "@/components/ui/spinner";
-import { takeDeviceId } from "@/domains/notifications/lib/device-id";
+import { storedDeviceId } from "@/domains/notifications/lib/device-id";
 import { signOutAction } from "../actions/auth";
 
 // Signs out and withdraws this device from pushes, so a shared device stops
@@ -19,7 +19,7 @@ export function SignOutButton() {
         disabled={isPending}
         onClick={() =>
           startTransition(async () => {
-            await signOutAction(takeDeviceId());
+            await signOutAction(storedDeviceId());
           })
         }
       >

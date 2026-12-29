@@ -12,12 +12,11 @@ export function rememberDeviceId(fid: string): void {
   }
 }
 
-// Returns the stored id and forgets it.
-export function takeDeviceId(): string | undefined {
+// Kept after reading: signing out can fail and be tried again. The id belongs to
+// the app's install, so whoever registers next stores the same one.
+export function storedDeviceId(): string | undefined {
   try {
-    const fid = localStorage.getItem(KEY) ?? undefined;
-    localStorage.removeItem(KEY);
-    return fid;
+    return localStorage.getItem(KEY) ?? undefined;
   } catch {
     return undefined;
   }

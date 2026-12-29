@@ -15,7 +15,8 @@ import {
 } from "../lib/push-permission";
 import { PushDrawer } from "./push-drawer";
 
-async function sendDevice(fid: string) {
+// Whether the server now has the device.
+async function sendDevice(fid: string): Promise<boolean> {
   const platform = Capacitor.getPlatform();
   try {
     const res = await fetch("/api/push/register-device", {
@@ -25,15 +26,22 @@ async function sendDevice(fid: string) {
     });
     if (res.ok) {
       rememberDeviceId(fid);
-    } else {
-      const body = await res.text().catch(() => "(unreadable)");
-      console.error(
-        `Failed to register push device: ${res.status} ${res.statusText} — ${body}`
-      );
+      return true;
     }
+    const body = await res.text().catch(() => "(unreadable)");
+    console.error(
+      `Failed to register push device: ${res.status} ${res.statusText} — ${body}`
+    );
   } catch (err) {
     console.error("Failed to register push device:", err);
   }
+  return false;
+}
+
+function register() {
+  AppPush.register().catch((err: unknown) =>
+    console.error("Push registration error:", err)
+  );
 }
 
 function readPermission() {
@@ -57,12 +65,24 @@ export function PushNotificationProvider({
   const router = useRouter();
   const canRegister = usePushPermission() === "granted" && userId !== null;
   const listening = useRef<Promise<unknown>>(Promise.resolve());
+  // Whether the server has this device for this user.
+  const registered = useRef(false);
 
   // Firebase can report an id on its own at launch, whoever is there. It is
   // sent every time, even unchanged, as Firebase advises: an earlier attempt
   // may have failed.
   const handleRegistration = useEffectEvent((fid: string) => {
-    if (canRegister) void sendDevice(fid);
+    if (!canRegister) return;
+    void sendDevice(fid).then((sent) => {
+      if (sent) registered.current = true;
+    });
+  });
+
+  // Permission may have been changed in the phone's settings, and an earlier
+  // registration may have failed, such as with no connection.
+  const handleReturn = useEffectEvent(() => {
+    readPermission();
+    if (canRegister && !registered.current) register();
   });
 
   const handleTap = useEffectEvent((data: { url?: unknown } | undefined) => {
@@ -93,9 +113,8 @@ export function PushNotificationProvider({
         ({ notification }) =>
           handleTap(notification.data as { url?: unknown } | undefined)
       ),
-      // Permission may have been changed in the phone's settings.
       App.addListener("appStateChange", ({ isActive }) => {
-        if (isActive) readPermission();
+        if (isActive) handleReturn();
       }),
     ];
     listening.current = Promise.all(handles);
@@ -118,9 +137,14 @@ export function PushNotificationProvider({
   useEffect(() => {
     if (!canRegister) return;
     let cancelled = false;
-    listening.current
-      .then(() => (cancelled ? undefined : AppPush.register()))
-      .catch((err: unknown) => console.error("Push registration error:", err));
+    registered.current = false;
+    // If listening failed, that is already logged, and no id could arrive.
+    listening.current.then(
+      () => {
+        if (!cancelled) register();
+      },
+      () => {}
+    );
     return () => {
       cancelled = true;
     };

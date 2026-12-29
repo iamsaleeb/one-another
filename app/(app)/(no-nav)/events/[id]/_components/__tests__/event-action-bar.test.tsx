@@ -29,9 +29,10 @@ jest.mock("@/domains/events/actions/save", () => ({
   unsaveEventAction: (...args: unknown[]) => mockUnsave(...args),
 }));
 const mockFollowSeries = jest.fn();
+const mockUnfollowSeries = jest.fn();
 jest.mock("@/domains/series/actions/series", () => ({
   followSeriesAction: (...args: unknown[]) => mockFollowSeries(...args),
-  unfollowSeriesAction: jest.fn(),
+  unfollowSeriesAction: (...args: unknown[]) => mockUnfollowSeries(...args),
 }));
 const mockOfferPush = jest.fn();
 jest.mock("@/domains/notifications/lib/push-permission", () => ({
@@ -96,6 +97,7 @@ interface BarProps {
   requiresRegistration?: boolean;
   isSaved?: boolean;
   series?: { id: string; name: string } | null;
+  isFollowingSeries?: boolean;
 }
 
 const bar = ({
@@ -106,6 +108,7 @@ const bar = ({
   requiresRegistration = true,
   isSaved = false,
   series = null,
+  isFollowingSeries = false,
 }: BarProps = {}) => (
   <EventActionBar
     eventId="ev-1"
@@ -115,7 +118,7 @@ const bar = ({
     registration={registration}
     isSaved={isSaved}
     series={series}
-    isFollowingSeries={false}
+    isFollowingSeries={isFollowingSeries}
     userName="Sam Lee"
     profilePhone={profilePhone}
     capacity={10}
@@ -391,6 +394,7 @@ describe("EventActionBar — offering pushes", () => {
     mockSave.mockResolvedValue({});
     mockUnsave.mockResolvedValue({});
     mockFollowSeries.mockResolvedValue({});
+    mockUnfollowSeries.mockResolvedValue({});
     mockUnattend.mockResolvedValue({});
   });
 
@@ -473,6 +477,23 @@ describe("EventActionBar — offering pushes", () => {
 
     await waitFor(() => expect(mockOfferPush).toHaveBeenCalledTimes(1));
     expect(mockFollowSeries).toHaveBeenCalledWith("s1");
+  });
+
+  it("does not when all sessions are cut down to one already joined", async () => {
+    mockSelectSupport();
+    renderBar({
+      registration: EMPTY,
+      series: { id: "s1", name: "Bible Study" },
+      isFollowingSeries: true,
+    });
+
+    await click("Save options: all sessions saved");
+    await userEvent.click(
+      await screen.findByRole("menuitemradio", { name: "This session" })
+    );
+
+    await waitFor(() => expect(mockUnfollowSeries).toHaveBeenCalledWith("s1"));
+    expect(mockOfferPush).not.toHaveBeenCalled();
   });
 
   it("does not when the save is refused", async () => {

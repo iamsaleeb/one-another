@@ -1,14 +1,20 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { Capacitor, type PluginListenerHandle } from "@capacitor/core";
+import { App } from "@capacitor/app";
+import { Capacitor } from "@capacitor/core";
 import { PushNotifications } from "@capacitor/push-notifications";
 import { toast } from "sonner";
 import { isAppPath } from "@/lib/app-path";
+import { AppPush } from "../lib/app-push";
 import { rememberDeviceId } from "../lib/device-id";
+import {
+  refreshPushPermission,
+  usePushPermission,
+} from "../lib/push-permission";
 
-async function registerDevice(fid: string) {
+async function sendDevice(fid: string) {
   const platform = Capacitor.getPlatform();
   try {
     const res = await fetch("/api/push/register-device", {
@@ -29,71 +35,95 @@ async function registerDevice(fid: string) {
   }
 }
 
-export function PushNotificationProvider() {
+function readPermission() {
+  refreshPushPermission().catch((err: unknown) =>
+    console.error("Failed to read push permission:", err)
+  );
+}
+
+interface PushNotificationProviderProps {
+  // Whoever is signed in, from the server, or null for a guest. The browser's
+  // own copy of the session can be out of date just after signing in.
+  userId: string | null;
+}
+
+// Registers this phone for the signed-in user's pushes once they are allowed,
+// and handles the ones that arrive. It never asks for permission itself.
+export function PushNotificationProvider({
+  userId,
+}: PushNotificationProviderProps) {
   const router = useRouter();
+  const canRegister = usePushPermission() === "granted" && userId !== null;
+  const listening = useRef<Promise<unknown>>(Promise.resolve());
+
+  // Firebase can report an id on its own at launch, whoever is there. It is
+  // sent every time, even unchanged, as Firebase advises: an earlier attempt
+  // may have failed.
+  const handleRegistration = useEffectEvent((fid: string) => {
+    if (canRegister) void sendDevice(fid);
+  });
+
+  const handleTap = useEffectEvent((data: { url?: unknown } | undefined) => {
+    if (isAppPath(data?.url)) router.push(data.url);
+  });
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
 
-    const handles: PluginListenerHandle[] = [];
-
-    async function init() {
-      let permStatus = await PushNotifications.checkPermissions();
-
-      if (permStatus.receive === "prompt") {
-        permStatus = await PushNotifications.requestPermissions();
-      }
-
-      if (permStatus.receive !== "granted") return;
-
-      handles.push(
-        await PushNotifications.addListener(
-          "registration",
-          ({ value }) => void registerDevice(value)
-        )
-      );
-
-      handles.push(
-        await PushNotifications.addListener("registrationError", (err) => {
-          console.error("Push registration error:", err.error);
-        })
-      );
-
-      handles.push(
-        await PushNotifications.addListener(
-          "pushNotificationReceived",
-          (notification) => {
-            // Show an in-app toast when a notification arrives while the app
-            // is in the foreground (iOS suppresses system banners in this case)
-            toast(notification.title ?? "Notification", {
-              description: notification.body,
-            });
-          }
-        )
-      );
-
-      handles.push(
-        await PushNotifications.addListener(
-          "pushNotificationActionPerformed",
-          (notification) => {
-            const data = notification.notification.data as
-              { url?: unknown } | undefined;
-            if (isAppPath(data?.url)) router.push(data.url);
-          }
-        )
-      );
-
-      await PushNotifications.register();
-    }
-
-    init().catch((err: unknown) =>
+    const handles = [
+      PushNotifications.addListener("registration", ({ value }) =>
+        handleRegistration(value)
+      ),
+      PushNotifications.addListener("registrationError", ({ error }) => {
+        console.error("Push registration error:", error);
+      }),
+      // The system shows no banner while the app is open.
+      PushNotifications.addListener(
+        "pushNotificationReceived",
+        (notification) => {
+          toast(notification.title ?? "Notification", {
+            description: notification.body,
+          });
+        }
+      ),
+      PushNotifications.addListener(
+        "pushNotificationActionPerformed",
+        ({ notification }) =>
+          handleTap(notification.data as { url?: unknown } | undefined)
+      ),
+      // Permission may have been changed in the phone's settings.
+      App.addListener("appStateChange", ({ isActive }) => {
+        if (isActive) readPermission();
+      }),
+    ];
+    listening.current = Promise.all(handles);
+    listening.current.catch((err: unknown) =>
       console.error("Failed to set up push notifications:", err)
     );
+    readPermission();
 
     return () => {
-      handles.forEach((h) => void h.remove());
+      handles.forEach(
+        (handle) =>
+          void handle.then(
+            (h) => h.remove(),
+            () => {}
+          )
+      );
     };
-  }, [router]);
+  }, []);
+
+  useEffect(() => {
+    if (!canRegister) return;
+    let cancelled = false;
+    listening.current
+      .then(() => (cancelled ? undefined : AppPush.register()))
+      .catch((err: unknown) => console.error("Push registration error:", err));
+    return () => {
+      cancelled = true;
+    };
+    // userId: a different user takes the device over.
+  }, [canRegister, userId]);
 
   return null;
 }

@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import {
   BottomNavigation,
   BottomNavigationHighlight,
@@ -15,6 +14,7 @@ import { CalendarDays } from "@/components/animate-ui/icons/calendar-days";
 import { House } from "@/components/animate-ui/icons/house";
 import { LayoutDashboard } from "@/components/animate-ui/icons/layout-dashboard";
 import { Users } from "@/components/animate-ui/icons/users";
+import { useShownPathname } from "@/hooks/use-shown-address";
 import { cn } from "@/lib/utils";
 import { MANAGE_ROUTES, isInManage } from "@/lib/manage-routes";
 import { useInboxRead } from "@/domains/notifications/components/inbox-read-provider";
@@ -50,7 +50,7 @@ export function BottomNav({
   unreadCount = 0,
   needsAttention = false,
 }: BottomNavProps) {
-  const pathname = usePathname();
+  const pathname = useShownPathname();
   const { markingAllRead } = useInboxRead();
 
   // The tab just tapped, shown as active while its screen loads. The route

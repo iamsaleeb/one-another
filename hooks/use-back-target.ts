@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useParams } from "next/navigation";
+import { useShownPathname } from "@/hooks/use-shown-address";
 import { MANAGE_ROUTES, isManageScreen } from "@/lib/manage-routes";
 
 // Where the top bar's back arrow goes: back through history, to a fixed
@@ -8,8 +8,7 @@ import { MANAGE_ROUTES, isManageScreen } from "@/lib/manage-routes";
 export type BackTarget = { kind: "history" } | { kind: "link"; href: string };
 
 export function useBackTarget(): BackTarget | null {
-  const pathname = usePathname();
-  const params = useParams();
+  const pathname = useShownPathname();
 
   // Screens under the Manage hub always lead back to it, however they were
   // reached (a redirect after a delete, a notification, a shared link).
@@ -17,16 +16,11 @@ export function useBackTarget(): BackTarget | null {
     return { kind: "link", href: MANAGE_ROUTES.hub };
 
   const isDetailPage =
-    (pathname.startsWith("/events/") ||
-      pathname.startsWith("/churches/") ||
-      pathname.startsWith("/organisers/") ||
-      pathname.startsWith("/series/")) &&
-    (params?.id ?? null) !== null;
-  const isCreatePage =
-    pathname === "/events/create" || pathname === "/series/create";
+    pathname.startsWith("/events/") ||
+    pathname.startsWith("/churches/") ||
+    pathname.startsWith("/organisers/") ||
+    pathname.startsWith("/series/");
   const isProfilePage = pathname.startsWith("/profile");
 
-  return isDetailPage || isCreatePage || isProfilePage
-    ? { kind: "history" }
-    : null;
+  return isDetailPage || isProfilePage ? { kind: "history" } : null;
 }

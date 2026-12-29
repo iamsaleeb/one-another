@@ -55,7 +55,8 @@ jobs:
       - name: Check it is from master
         if: inputs.environment == 'production'
         run: |
-          if ! git merge-base --is-ancestor HEAD origin/master; then
+          # In full: a tag named origin/master would win over the short name
+          if ! git merge-base --is-ancestor HEAD refs/remotes/origin/master; then
             echo "::error::$(git rev-parse HEAD) is not on master"
             exit 1
           fi

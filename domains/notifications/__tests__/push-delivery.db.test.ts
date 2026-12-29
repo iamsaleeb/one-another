@@ -6,24 +6,24 @@ import { metric } from "@vercel/functions";
 import { prisma } from "@/lib/db";
 import { makeUser } from "@/test/db/factories";
 import { deliverPush, MAX_ATTEMPTS } from "../push-delivery";
-import type { PushMessage, PushSender, TokenResult } from "../push";
+import type { PushMessage, PushSender, DeviceResult } from "../push";
 
 const NOW = new Date("2030-06-01T08:00:00.000Z");
 const later = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
 
-// Records every push; each token answers as `answer` says.
+// Records every push; each device answers as `answer` says.
 function fakeSender(
-  answer: (token: string) => TokenResult | "throw" = () => "ok",
+  answer: (fid: string) => DeviceResult | "throw" = () => "ok",
   delayMs = 0
 ) {
-  const pushes: Array<{ tokens: string[]; message: PushMessage }> = [];
+  const pushes: Array<{ fids: string[]; message: PushMessage }> = [];
   const sender: PushSender = {
-    async send(tokens, message) {
+    async send(fids, message) {
       if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
-      const results = tokens.map(answer);
+      const results = fids.map(answer);
       if (results.includes("throw")) throw new Error("FCM down");
-      pushes.push({ tokens, message });
-      return results as TokenResult[];
+      pushes.push({ fids, message });
+      return results as DeviceResult[];
     },
   };
   return { sender, pushes };
@@ -78,9 +78,9 @@ async function pending(
   return { notificationId: notification.id, id: `d${n}` };
 }
 
-function token(userId: string, value = `${userId}-phone`) {
-  return prisma.pushToken.create({
-    data: { userId, token: value, platform: "ios" },
+function device(userId: string, value = `${userId}-phone`) {
+  return prisma.pushDevice.create({
+    data: { userId, fid: value, platform: "ios" },
   });
 }
 
@@ -93,12 +93,12 @@ beforeEach(async () => {
   jest.clearAllMocks();
   seq = 0;
   await Promise.all(["u1", "u2"].map((id) => makeUser(id)));
-  await token("u1");
+  await device("u1");
 });
 
 describe("deliverPush", () => {
-  it("pushes once to all the user's tokens and marks it sent", async () => {
-    await token("u1", "u1-tablet");
+  it("pushes once to all the user's devices and marks it sent", async () => {
+    await device("u1", "u1-tablet");
     const d = await pending("u1");
     const { sender, pushes } = fakeSender();
 
@@ -108,7 +108,7 @@ describe("deliverPush", () => {
     });
 
     expect(pushes).toHaveLength(1);
-    expect([...pushes[0]!.tokens].sort()).toEqual(["u1-phone", "u1-tablet"]);
+    expect([...pushes[0]!.fids].sort()).toEqual(["u1-phone", "u1-tablet"]);
     expect(pushes[0]!.message).toEqual({
       title: "Sunday Worship",
       body: "Cancelled",
@@ -290,12 +290,12 @@ describe("deliverPush", () => {
   it("keeps a delivery withdrawn mid-send withdrawn", async () => {
     const d = await pending("u1");
     const sender: PushSender = {
-      async send(tokens) {
+      async send(fids) {
         await prisma.delivery.update({
           where: { id: d.id },
           data: { status: "WITHDRAWN" },
         });
-        return tokens.map(() => "ok" as const);
+        return fids.map(() => "ok" as const);
       },
     };
 
@@ -311,13 +311,13 @@ describe("deliverPush", () => {
     const { sender: ok } = fakeSender();
     let pushed = 0;
     const sender: PushSender = {
-      async send(tokens, message) {
+      async send(fids, message) {
         if (pushed++ === 0)
           await prisma.delivery.update({
             where: { id: last.id },
             data: { status: "WITHDRAWN" },
           });
-        return ok.send(tokens, message);
+        return ok.send(fids, message);
       },
     };
 
@@ -332,9 +332,9 @@ describe("deliverPush", () => {
     expect((await row(last.id)).status).toBe("WITHDRAWN");
   });
 
-  it("counts a push as sent when any device got it, and prunes dead tokens", async () => {
-    await token("u1", "u1-old");
-    await token("u1", "u1-broken");
+  it("counts a push as sent when any device got it, and prunes dead devices", async () => {
+    await device("u1", "u1-old");
+    await device("u1", "u1-broken");
     const d = await pending("u1");
     const { sender } = fakeSender((t) =>
       t === "u1-old" ? "stale" : t === "u1-broken" ? "failed" : "ok"
@@ -342,20 +342,20 @@ describe("deliverPush", () => {
 
     expect((await deliverPush([d.id], sender, NOW)).sent).toBe(1);
     expect(
-      (await prisma.pushToken.findMany({ orderBy: { token: "asc" } })).map(
-        (t) => t.token
+      (await prisma.pushDevice.findMany({ orderBy: { fid: "asc" } })).map(
+        (t) => t.fid
       )
     ).toEqual(["u1-broken", "u1-phone"]);
   });
 
-  it("counts a push as sent when every token is gone", async () => {
+  it("counts a push as sent when every device is gone", async () => {
     const d = await pending("u1");
 
     expect(
       (await deliverPush([d.id], fakeSender(() => "stale").sender, NOW)).sent
     ).toBe(1);
     expect((await row(d.id)).status).toBe("SENT");
-    expect(await prisma.pushToken.count()).toBe(0);
+    expect(await prisma.pushDevice.count()).toBe(0);
   });
 
   it("pushes once when called twice with the same ids", async () => {

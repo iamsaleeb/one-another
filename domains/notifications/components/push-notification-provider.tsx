@@ -6,29 +6,26 @@ import { Capacitor, type PluginListenerHandle } from "@capacitor/core";
 import { PushNotifications } from "@capacitor/push-notifications";
 import { toast } from "sonner";
 import { isAppPath } from "@/lib/app-path";
-import { rememberDeviceToken } from "../lib/device-token";
+import { rememberDeviceId } from "../lib/device-id";
 
-async function registerToken(fcmToken: string) {
+async function registerDevice(fid: string) {
   const platform = Capacitor.getPlatform();
   try {
-    // The FCM registration token on both platforms. iOS gets an APNs
-    // token natively; AppDelegate.swift swaps it for the FCM token
-    // through Firebase before Capacitor fires this event.
-    const res = await fetch("/api/push/register-token", {
+    const res = await fetch("/api/push/register-device", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token: fcmToken, platform }),
+      body: JSON.stringify({ fid, platform }),
     });
     if (res.ok) {
-      rememberDeviceToken(fcmToken);
+      rememberDeviceId(fid);
     } else {
       const body = await res.text().catch(() => "(unreadable)");
       console.error(
-        `Failed to register push token: ${res.status} ${res.statusText} — ${body}`
+        `Failed to register push device: ${res.status} ${res.statusText} — ${body}`
       );
     }
   } catch (err) {
-    console.error("Failed to register push token:", err);
+    console.error("Failed to register push device:", err);
   }
 }
 
@@ -52,7 +49,7 @@ export function PushNotificationProvider() {
       handles.push(
         await PushNotifications.addListener(
           "registration",
-          ({ value }) => void registerToken(value)
+          ({ value }) => void registerDevice(value)
         )
       );
 

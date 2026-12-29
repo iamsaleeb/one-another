@@ -3,9 +3,10 @@ import { z } from "zod";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 
-const registerTokenSchema = z.object({
-  // FCM tokens run to about 200 characters; anything far longer isn't one.
-  token: z.string().min(1).max(512),
+const registerDeviceSchema = z.object({
+  // A Firebase installation id. Firebase says to treat it as opaque, so this
+  // only refuses what is far too long to be one.
+  fid: z.string().min(1).max(512),
   platform: z.enum(["android", "ios"]),
 });
 
@@ -22,17 +23,17 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const parsed = registerTokenSchema.safeParse(body);
+  const parsed = registerDeviceSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   }
 
-  const { token, platform } = parsed.data;
+  const { fid, platform } = parsed.data;
 
-  await prisma.pushToken.upsert({
-    where: { token },
+  await prisma.pushDevice.upsert({
+    where: { fid },
     update: { userId: session.user.id, platform },
-    create: { token, platform, userId: session.user.id },
+    create: { fid, platform, userId: session.user.id },
   });
 
   return NextResponse.json({ ok: true });

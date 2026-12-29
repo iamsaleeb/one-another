@@ -127,14 +127,14 @@ export async function verifyOtpAction(
   return {};
 }
 
-// `pushToken` is this device's push token, if it has one: the device stops
-// getting the user's notifications once they have signed out of it. Their
-// other devices keep theirs.
-export async function signOutAction(pushToken?: string) {
+// `fid` is this device's Firebase installation id, if it has registered for
+// pushes: the device stops getting the user's notifications once they have
+// signed out of it. Their other devices keep theirs.
+export async function signOutAction(fid?: string) {
   const session = await auth();
-  if (session?.user?.id && typeof pushToken === "string" && pushToken) {
-    await prisma.pushToken.deleteMany({
-      where: { token: pushToken, userId: session.user.id },
+  if (session?.user?.id && typeof fid === "string" && fid) {
+    await prisma.pushDevice.deleteMany({
+      where: { fid, userId: session.user.id },
     });
   }
   await signOut({ redirectTo: "/login" });

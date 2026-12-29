@@ -4,7 +4,7 @@
 
 jest.mock("@/auth", () => ({ auth: jest.fn() }));
 jest.mock("@/lib/db", () => ({
-  prisma: { pushToken: { upsert: jest.fn() } },
+  prisma: { pushDevice: { upsert: jest.fn() } },
 }));
 
 import { NextRequest } from "next/server";
@@ -13,10 +13,10 @@ import { prisma } from "@/lib/db";
 import { POST } from "../route";
 
 const mockAuth = auth as jest.Mock;
-const mockUpsert = prisma.pushToken.upsert as jest.Mock;
+const mockUpsert = prisma.pushDevice.upsert as jest.Mock;
 
 function makeRequest(body: unknown) {
-  return new NextRequest("http://localhost/api/push/register-token", {
+  return new NextRequest("http://localhost/api/push/register-device", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: typeof body === "string" ? body : JSON.stringify(body),
@@ -29,15 +29,15 @@ beforeEach(() => {
   mockUpsert.mockResolvedValue({});
 });
 
-describe("POST /api/push/register-token", () => {
+describe("POST /api/push/register-device", () => {
   it("returns 401 when there is no session", async () => {
     mockAuth.mockResolvedValue(null);
-    const res = await POST(makeRequest({ token: "tok", platform: "android" }));
+    const res = await POST(makeRequest({ fid: "fid", platform: "android" }));
     expect(res.status).toBe(401);
   });
 
   it("returns 400 for malformed JSON", async () => {
-    const req = new NextRequest("http://localhost/api/push/register-token", {
+    const req = new NextRequest("http://localhost/api/push/register-device", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: "{not valid json",
@@ -48,34 +48,34 @@ describe("POST /api/push/register-token", () => {
     expect(json.error).toBe("Invalid JSON");
   });
 
-  it("returns 400 when token is missing", async () => {
+  it("returns 400 when the FID is missing", async () => {
     const res = await POST(makeRequest({ platform: "android" }));
     expect(res.status).toBe(400);
   });
 
-  it("returns 400 when the token is too long to be one", async () => {
+  it("returns 400 when the FID is too long to be one", async () => {
     const res = await POST(
-      makeRequest({ token: "t".repeat(513), platform: "android" })
+      makeRequest({ fid: "f".repeat(513), platform: "android" })
     );
     expect(res.status).toBe(400);
     expect(mockUpsert).not.toHaveBeenCalled();
   });
 
   it("returns 400 when platform is invalid", async () => {
-    const res = await POST(makeRequest({ token: "tok", platform: "web" }));
+    const res = await POST(makeRequest({ fid: "fid", platform: "web" }));
     expect(res.status).toBe(400);
   });
 
-  it("upserts the token and returns 200 for a valid android request", async () => {
+  it("upserts the device and returns 200 for a valid android request", async () => {
     const res = await POST(
-      makeRequest({ token: "tok-android", platform: "android" })
+      makeRequest({ fid: "fid-android", platform: "android" })
     );
     expect(res.status).toBe(200);
     expect(mockUpsert).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { token: "tok-android" },
+        where: { fid: "fid-android" },
         create: expect.objectContaining({
-          token: "tok-android",
+          fid: "fid-android",
           platform: "android",
           userId: "user-1",
         }),
@@ -83,14 +83,14 @@ describe("POST /api/push/register-token", () => {
     );
   });
 
-  it("upserts the token and returns 200 for a valid ios request", async () => {
-    const res = await POST(makeRequest({ token: "tok-ios", platform: "ios" }));
+  it("upserts the device and returns 200 for a valid ios request", async () => {
+    const res = await POST(makeRequest({ fid: "fid-ios", platform: "ios" }));
     expect(res.status).toBe(200);
     expect(mockUpsert).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { token: "tok-ios" },
+        where: { fid: "fid-ios" },
         create: expect.objectContaining({
-          token: "tok-ios",
+          fid: "fid-ios",
           platform: "ios",
           userId: "user-1",
         }),

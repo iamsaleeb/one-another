@@ -164,7 +164,7 @@ describe("PushNotificationProvider", () => {
   });
 
   it.each(["android", "ios"])(
-    "registers the token from the registration event on %s",
+    "registers the id from the registration event on %s",
     async (platform) => {
       Capacitor.isNativePlatform.mockReturnValue(true);
       Capacitor.getPlatform.mockReturnValue(platform);
@@ -179,17 +179,17 @@ describe("PushNotificationProvider", () => {
         ([event]) => event === "registration"
       );
       const callback = registrationCall?.[1] as (t: { value: string }) => void;
-      callback({ value: "fcm-token-123" });
+      callback({ value: "fid-123" });
 
-      expect(global.fetch).toHaveBeenCalledWith("/api/push/register-token", {
+      expect(global.fetch).toHaveBeenCalledWith("/api/push/register-device", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: "fcm-token-123", platform }),
+        body: JSON.stringify({ fid: "fid-123", platform }),
       });
     }
   );
 
-  it("logs an error with status and body when token registration returns a non-ok response", async () => {
+  it("logs an error with status and body when device registration returns a non-ok response", async () => {
     const consoleSpy = jest
       .spyOn(console, "error")
       .mockImplementation(() => {});
@@ -211,7 +211,7 @@ describe("PushNotificationProvider", () => {
       ([event]) => event === "registration"
     );
     const callback = registrationCall?.[1] as (t: { value: string }) => void;
-    callback({ value: "android-fcm-token" });
+    callback({ value: "fid-123" });
 
     await waitFor(() =>
       expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining("401"))

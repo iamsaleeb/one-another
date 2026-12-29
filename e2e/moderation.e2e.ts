@@ -1,9 +1,9 @@
+import { publishEvent } from "./event-form";
 import { expect, test } from "./fixtures";
 import type { Page } from "@playwright/test";
 import {
   createSeries,
   newTitle,
-  publishEvent,
   startNew,
   startSession,
   tapUntil,

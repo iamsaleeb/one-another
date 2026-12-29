@@ -1,11 +1,6 @@
+import { publishEvent } from "./event-form";
 import { expect, test } from "./fixtures";
-import {
-  createSeries,
-  newTitle,
-  publishEvent,
-  startSession,
-  tapUntil,
-} from "./steps";
+import { createSeries, newTitle, startSession, tapUntil } from "./steps";
 
 test("a member who saves a Series gets its sessions in My Events", async ({
   openAs,

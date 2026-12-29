@@ -5,6 +5,7 @@ import {
   expect,
   test as base,
   type BrowserContext,
+  type BrowserContextOptions,
   type Page,
 } from "@playwright/test";
 import { sessionFile, type Account } from "./accounts";
@@ -41,7 +42,10 @@ function expectNoErrors(errors: string[]) {
 }
 
 interface Fixtures {
-  openAs: (who: Account | "guest") => Promise<Page>;
+  openAs: (
+    who: Account | "guest",
+    options?: Pick<BrowserContextOptions, "timezoneId">
+  ) => Promise<Page>;
 }
 
 export const test = base.extend<Fixtures>({
@@ -57,11 +61,12 @@ export const test = base.extend<Fixtures>({
     const contexts: BrowserContext[] = [];
     const watched: string[][] = [];
 
-    await provide(async (who) => {
+    await provide(async (who, options) => {
       // The project's settings apply to these contexts too.
-      const context = await browser.newContext(
-        who === "guest" ? {} : { storageState: sessionFile(who) }
-      );
+      const context = await browser.newContext({
+        ...options,
+        ...(who === "guest" ? {} : { storageState: sessionFile(who) }),
+      });
       contexts.push(context);
       watched.push(watchErrors(context));
       await stubVercelScripts(context);

@@ -3,6 +3,10 @@ export const ACCOUNTS = {
   member: "user2@example.com",
   churchTeam: "churchteam@example.com",
   churchAdmin: "churchadmin3@example.com",
+  organiserAdmin: "sundayschool@example.com",
+  organiserTeam: "youthteam@example.com",
+  seriesManager: "seriesmanager@example.com",
+  seriesEditor: "serieseditor@example.com",
   platformAdmin: "platformadmin@example.com",
 } as const;
 

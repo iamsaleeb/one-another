@@ -100,70 +100,48 @@ export async function startSession(page: Page): Promise<void> {
   await page.getByRole("heading", { level: 1, name: "Add Session" }).waitFor();
 }
 
-interface NewEvent {
-  title: string;
-  // Asked of everyone who registers. Without one, there is no registration.
-  question?: string;
-  // Added from a Series, which decides the Church.
-  inSeries?: boolean;
+// Opens an Event from Manage, where a draft can be reached.
+export async function openInManage(page: Page, title: string): Promise<void> {
+  await page.goto("/manage/events");
+  const card = page.getByRole("link", { name: title });
+  // The list loads more as it is scrolled.
+  await expect(async () => {
+    await page.getByRole("main").getByRole("link").last().hover();
+    await expect(card).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 25_000 });
+  await card.click();
+  await page.getByRole("heading", { level: 1, name: title }).waitFor();
 }
 
-// Fills in the Event wizard, which the caller has opened, and publishes.
-// Returns the address of the Event's page, which is then open.
-export async function publishEvent(
+// Registers for the Event whose page is open. `answers` are typed ones, by
+// question.
+export async function register(
   page: Page,
-  { title, question, inSeries }: NewEvent
-): Promise<string> {
-  const next = page.getByRole("button", { name: "Next", exact: true });
-  await page.getByRole("textbox", { name: "Title" }).fill(title);
-  await page
-    .getByRole("textbox", { name: "Description" })
-    .fill("Written by a browser test.");
-  await choose(page, "Category", /^Bible Study$/);
-  if (!inSeries) await choose(page, "Church", /^St\. Mary/);
-  await next.click();
-
-  // In the browser's time zone, which needn't be this machine's.
-  const date = await page.evaluate(() => {
-    const day = new Date();
-    day.setDate(day.getDate() + 30);
-    // en-CA writes YYYY-MM-DD.
-    return day.toLocaleDateString("en-CA");
-  });
-  // Date and time inputs have no role.
-  const field = (label: string) =>
-    page.getByLabel(label, { exact: true }).filter({ visible: true });
-  await field("Start Date").fill(date);
-  await field("Start Time").fill("18:00");
-  await field("End Date").fill(date);
-  await field("End Time").fill("20:00");
-  await page.getByRole("textbox", { name: "Location" }).fill("Parish hall");
-  await next.click();
-
-  const registration = page.getByRole("switch", {
-    name: "Requires Registration",
-  });
-  await registration.waitFor();
-  if (question) await registration.click();
-  await next.click();
-
-  if (question) {
-    await page.getByRole("button", { name: "Add question" }).click();
-    const drawer = page.getByRole("dialog", { name: "Add question" });
-    await drawer.getByRole("textbox", { name: "Question" }).fill(question);
-    await drawer.getByRole("button", { name: "Add question" }).click();
-    await drawer.waitFor({ state: "hidden" });
-    await next.click();
-  }
-
-  await page.getByRole("button", { name: "Publish Event" }).click();
-  await page
-    .getByRole("alertdialog", { name: "Publish this event?" })
-    .getByRole("button", { name: "Publish", exact: true })
-    .click();
-  await expect(page).toHaveURL(/\/events\/(?!create)[^/]+$/);
+  title: string,
+  answers: Record<string, string> = {}
+): Promise<void> {
+  const form = page.getByRole("dialog", { name: `Register for ${title}` });
+  await tapUntil(
+    page.getByRole("button", { name: "Register", exact: true }),
+    form
+  );
+  for (const [question, answer] of Object.entries(answers))
+    await form.getByRole("textbox", { name: question }).fill(answer);
+  await form.getByRole("button", { name: "Register" }).click();
+  // Disabled until the server answers.
   await expect(
-    page.getByRole("heading", { level: 1, name: title })
-  ).toBeVisible();
-  return page.url();
+    page.getByRole("button", { name: "Registered", exact: true })
+  ).toBeEnabled();
+}
+
+// Someone new, on Home. For tests that change the person: their Inbox, whom
+// they follow, their settings.
+export async function newPerson(
+  openAs: (who: "guest") => Promise<Page>,
+  name: string
+): Promise<Page> {
+  const page = await openAs("guest");
+  const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  await signUp(page, `person-${id}@example.com`, name);
+  return page;
 }

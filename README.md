@@ -383,7 +383,7 @@ Syncing against an `http://` address changes `AndroidManifest.xml` and adds `net
 - **Retry a failed build:** run the "Build Android" workflow from `master`, with the release tag for production. It doesn't deploy the site again.
 - **Version:** comes from `package.json`. The version code is `major * 1000000 + minor * 1000 + patch`, so 0.20.0 is 20000. Play accepts each code once, so replacing an uploaded build takes a new release.
 
-The signing keys are secrets of the GitHub environments `staging` and `production-android` (limited to `master`). To set one up, run this in PowerShell, outside the repo, for each environment with its own key:
+The signing keys are secrets of the GitHub environments `staging` and `production` (limited to `master`). To set one up, run this in PowerShell, outside the repo, for each environment with its own key:
 
 ```powershell
 keytool -genkeypair -keystore staging.jks -storetype PKCS12 -alias upload -keyalg RSA -keysize 4096 -validity 10000
@@ -391,4 +391,4 @@ keytool -genkeypair -keystore staging.jks -storetype PKCS12 -alias upload -keyal
 gh secret set ANDROID_KEYSTORE_PASSWORD --env staging --repo iamsaleeb/one-another
 ```
 
-**Keep the `production-android` key and its password somewhere safe outside GitHub.** GitHub never shows a secret again, and Play takes only uploads signed with this key until Google resets it.
+**Keep the `production` key and its password somewhere safe outside GitHub.** GitHub never shows a secret again, and Play takes only uploads signed with this key until Google resets it.

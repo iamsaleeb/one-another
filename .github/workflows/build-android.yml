@@ -39,9 +39,7 @@ jobs:
     name: Build
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # The Play upload key has its own environment: `production` asks for an
-    # approval, which the deploy before this already had.
-    environment: ${{ inputs.environment == 'production' && 'production-android' || 'staging' }}
+    environment: ${{ inputs.environment }}
     env:
       ENVIRONMENT: ${{ inputs.environment }}
       SITE: ${{ inputs.environment == 'production' && 'https://www.one-another.app' || 'https://staging.one-another.app' }}
@@ -78,7 +76,7 @@ jobs:
             [ -n "${!NAME}" ] || MISSING="$MISSING $NAME"
           done
           if [ -n "$MISSING" ]; then
-            echo "::error::The GitHub environment for $ENVIRONMENT is missing:$MISSING"
+            echo "::error::The GitHub environment $ENVIRONMENT is missing:$MISSING"
             exit 1
           fi
 

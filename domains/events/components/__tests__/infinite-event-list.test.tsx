@@ -252,11 +252,16 @@ describe("InfiniteEventList", () => {
     ]);
   });
 
-  it("drops a page that was asked for before the refresh", async () => {
+  describe("a page asked for before a refresh", () => {
     const answers: Array<(page: Awaited<ReturnType<LoadMoreFn>>) => void> = [];
     const loadMore = jest.fn(
       () => new Promise<Awaited<ReturnType<LoadMoreFn>>>((r) => answers.push(r))
     );
+    const answer = (id: string, nextCursor: string | null) =>
+      act(async () => {
+        answers.shift()!({ items: [makeItem(id)], nextCursor });
+        await Promise.resolve();
+      });
     const list = () => (
       <InfiniteEventList
         initialItems={[makeItem("1")]}
@@ -264,20 +269,30 @@ describe("InfiniteEventList", () => {
         loadMore={loadMore}
       />
     );
-    const { rerender } = render(list());
-    scrollToEnd();
-    rerender(list());
-    await act(async () => {
-      answers[0]!({ items: [makeItem("old")], nextCursor: null });
-      await Promise.resolve();
-    });
-    expect(titles()).toEqual(["Event 1"]);
+    beforeEach(() => answers.splice(0));
 
-    scrollToEnd();
-    await act(async () => {
-      answers[1]!({ items: [makeItem("new")], nextCursor: null });
-      await Promise.resolve();
+    it("still shows when it is the first, as nothing would ask again", async () => {
+      const { rerender } = render(list());
+      scrollToEnd();
+      rerender(list());
+      await answer("2", null);
+      expect(titles()).toEqual(["Event 1", "Event 2"]);
     });
-    expect(titles()).toEqual(["Event 1", "Event new"]);
+
+    it("is dropped when the pages before it are loaded again", async () => {
+      const { rerender } = render(list());
+      scrollToEnd();
+      await answer("2", "cursor-2");
+      scrollToEnd();
+      rerender(list());
+      await answer("3 old", null);
+      expect(titles()).toEqual(["Event 1", "Event 2"]);
+      await answer("2 new", "cursor-2");
+      expect(titles()).toEqual(["Event 1", "Event 2 new"]);
+      // The end of the list may still be in view, so it is watched afresh.
+      scrollToEnd();
+      await answer("3", null);
+      expect(titles()).toEqual(["Event 1", "Event 2 new", "Event 3"]);
+    });
   });
 });

@@ -32,10 +32,9 @@ export function InfiniteEventList({
   const sentinelRef = useRef<HTMLDivElement>(null);
   const loadingRef = useRef(false);
   const cursorRef = useRef(initialCursor);
-  // Goes up with each fresh first page, so a page asked for before it is
-  // dropped.
+  // Goes up when pages start over, so one asked for before that is dropped.
   const refreshRef = useRef(0);
-  const shownRef = useRef({ initialItems, extraCount: 0 });
+  const shownRef = useRef({ initialItems, initialCursor, extraCount: 0 });
 
   // React-idiomatic way to reset accumulated state when the server provides a
   // fresh first page (preferred over useEffect per react.dev/learn/you-might-not-need-an-effect).
@@ -53,12 +52,16 @@ export function InfiniteEventList({
   // loaded again, as many as were shown. An Event in them may have been changed
   // or deleted, and starting over would lose the user's place.
   useEffect(() => {
-    const { initialItems: before, extraCount } = shownRef.current;
-    shownRef.current = { initialItems, extraCount: extraItems.length };
-    if (before === initialItems) return;
+    const before = shownRef.current;
+    const extraCount = extraItems.length;
+    shownRef.current = { initialItems, initialCursor, extraCount };
+    if (before.initialItems === initialItems) return;
+    const restarted = before.initialCursor !== initialCursor;
+    // Nothing to load again, and a page on its way still follows this one.
+    if (!restarted && extraCount === 0) return;
     const refresh = ++refreshRef.current;
     loadingRef.current = false;
-    if (extraCount === 0 || extraItems.length === 0) return;
+    if (restarted) return;
 
     loadingRef.current = true;
     startTransition(async () => {
@@ -106,7 +109,9 @@ export function InfiniteEventList({
 
     observer.observe(sentinel);
     return () => observer.unobserve(sentinel);
-  }, [cursor, loadMore]);
+    // extraItems: the end may still be in view after a page is added, which only
+    // a new observer reports.
+  }, [cursor, extraItems, loadMore]);
 
   const items = [...initialItems, ...extraItems];
 

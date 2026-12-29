@@ -10,7 +10,7 @@ import {
   type Resolver,
 } from "react-hook-form";
 import { useEventAutoSave } from "./use-event-auto-save";
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { CloudUpload, CircleAlert } from "lucide-react";
@@ -253,6 +253,13 @@ export function EventWizard({
 
   const handleBack = () => setStepIndex(Math.max(0, currentStep - 1));
 
+  // The request never got an answer. What was entered stays, to save again.
+  const handleUnreached = (error: unknown) => {
+    // A redirect, such as to sign in, also arrives as an error.
+    unstable_rethrow(error);
+    toast.error("Check your connection and try again.");
+  };
+
   const handleSaveDraft = async () => {
     setIsSaving(true);
     try {
@@ -271,6 +278,8 @@ export function EventWizard({
       setDraftId(result.eventId);
       form.setValue("isDraft", true, { shouldDirty: false });
       toast.success("Draft saved");
+    } catch (error) {
+      handleUnreached(error);
     } finally {
       setIsSaving(false);
     }
@@ -318,6 +327,8 @@ export function EventWizard({
         `/events/${id}`,
         published ? { transitionTypes: ["nav-back"] } : undefined
       );
+    } catch (error) {
+      handleUnreached(error);
     } finally {
       setIsPublishing(false);
     }

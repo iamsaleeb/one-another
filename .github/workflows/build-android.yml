@@ -50,8 +50,8 @@ jobs:
           # All history, to check that the commit is on master
           fetch-depth: 0
 
+      # Before running any of its code, which will be given the signing key
       - name: Check it is from master
-        if: inputs.environment == 'production'
         run: |
           # In full: a tag named origin/master would win over the short name
           if ! git merge-base --is-ancestor HEAD refs/remotes/origin/master; then
@@ -59,7 +59,7 @@ jobs:
             exit 1
           fi
           # It would carry the last release's version, and Play takes each once
-          if [ -z "$(git tag --points-at HEAD)" ]; then
+          if [ "$ENVIRONMENT" = production ] && [ -z "$(git tag --points-at HEAD)" ]; then
             WARNING="Not a release: don't upload this build to Google Play"
             echo "::warning::$WARNING"
             echo "**$WARNING**" >> "$GITHUB_STEP_SUMMARY"

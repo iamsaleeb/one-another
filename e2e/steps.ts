@@ -145,3 +145,25 @@ export async function newPerson(
   await signUp(page, `person-${id}@example.com`, name);
   return page;
 }
+
+// Cancels the Event at `event`, whose page is then open.
+export async function cancelEvent(
+  page: Page,
+  event: string,
+  reason: string
+): Promise<void> {
+  await page.goto(event);
+  const dialog = page.getByRole("dialog", { name: "Cancel event" });
+  await tapUntil(page.getByRole("button", { name: "Cancel event" }), dialog);
+  await dialog.getByRole("textbox", { name: "Reason" }).fill(reason);
+  await dialog.getByRole("button", { name: "Cancel event" }).click();
+  await expect(shownText(page, "This event has been cancelled.")).toBeVisible();
+}
+
+// Whether the server says there is nothing at `path` for whoever is signed in.
+// Asked for, not opened: a page found missing once it is streaming makes React
+// log an error, which fails the test. Its status is 200 by then.
+export async function isMissing(page: Page, path: string): Promise<boolean> {
+  const sent = await (await page.request.get(path)).text();
+  return sent.includes("NEXT_HTTP_ERROR_FALLBACK;404");
+}

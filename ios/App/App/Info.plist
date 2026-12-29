@@ -47,6 +47,8 @@
     <true/>
     <key>FirebaseAppDelegateProxyEnabled</key>
     <false/>
+    <key>FirebaseMessagingInstallationIdEnabled</key>
+    <true/>
     <key>UIApplicationSceneManifest</key>
     <dict>
       <key>UIApplicationSupportsMultipleScenes</key>

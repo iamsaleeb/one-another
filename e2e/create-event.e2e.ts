@@ -126,6 +126,41 @@ test("tapping Publish twice makes one Event", async ({ openAs }) => {
   await expect(page.getByRole("link", { name: title })).toHaveCount(1);
 });
 
+test("publishing while the draft is still being saved makes one Event", async ({
+  openAs,
+}) => {
+  const title = newTitle("Slow");
+  const page = await openAs("churchTeam");
+  await startNew(page, "Event");
+  // A slow connection: the form's first save of itself is answered only after
+  // Publish is tapped.
+  let answer = () => {};
+  const tapped = new Promise<void>((resolve) => (answer = resolve));
+  let held = false;
+  await page.route("**/events/create*", async (route) => {
+    if (route.request().method() === "POST" && !held) {
+      held = true;
+      await tapped;
+    }
+    await route.fallback();
+  });
+  await fillToReview(page, { title });
+  await expect.poll(() => held).toBe(true);
+  await (await askToPublish(page)).click();
+  await expect(page.getByRole("button", { name: /Publishing/ })).toBeVisible();
+  answer();
+  await published(page, title);
+
+  // Where a second one, a draft, would show to its author.
+  await page.goto("/manage/events");
+  const cards = page.getByRole("link", { name: title });
+  await expect(async () => {
+    await page.getByRole("main").getByRole("link").last().hover();
+    await expect(cards).not.toHaveCount(0, { timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
+  await expect(cards).toHaveCount(1);
+});
+
 test("going back from Review keeps what was entered", async ({ openAs }) => {
   const page = await openAs("churchTeam");
   const back = page.getByRole("button", { name: "Back", exact: true });

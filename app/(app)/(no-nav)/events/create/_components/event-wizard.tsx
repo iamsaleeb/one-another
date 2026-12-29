@@ -148,13 +148,18 @@ export function EventWizard({
   // its Category, and its edits go live only when saved on the Review step.
   const published = defaultValues?.isDraft === false;
 
-  const { draftId, setDraftId, autoSaveStatus, autoSaveError, markPublished } =
-    useEventAutoSave({
-      form,
-      initialDraftId: eventId,
-      enabled: !published,
-      isBusy: isSaving || isPublishing,
-    });
+  const {
+    setDraftId,
+    settledDraftId,
+    autoSaveStatus,
+    autoSaveError,
+    markPublished,
+  } = useEventAutoSave({
+    form,
+    initialDraftId: eventId,
+    enabled: !published,
+    isBusy: isSaving || isPublishing,
+  });
   const hasUnsavedEdits = form.formState.isDirty;
   const category = useWatch({ control: form.control, name: "category" });
   const requiresRegistration = useWatch({
@@ -263,7 +268,7 @@ export function EventWizard({
   const handleSaveDraft = async () => {
     setIsSaving(true);
     try {
-      const result = await saveDraftAction(draftId, {
+      const result = await saveDraftAction(await settledDraftId(), {
         ...buildData(),
         isDraft: true,
       });
@@ -288,7 +293,7 @@ export function EventWizard({
   const handlePublish = async () => {
     setIsPublishing(true);
     try {
-      let id = draftId;
+      let id = await settledDraftId();
       if (!id) {
         // Edge case: user reaches publish before auto-save has fired
         const draft = await saveDraftAction(undefined, {

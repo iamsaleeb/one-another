@@ -25,6 +25,7 @@ interface UseEventAutoSaveOptions {
 export interface UseEventAutoSaveResult {
   draftId: string | undefined;
   setDraftId: (id: string) => void;
+  settledDraftId: () => Promise<string | undefined>;
   autoSaveStatus: AutoSaveStatus;
   autoSaveError: string | undefined;
   markPublished: () => void;
@@ -52,6 +53,8 @@ export function useEventAutoSave({
   const [autoSaveError, setAutoSaveError] = useState<string | undefined>();
 
   // Refs so the async closure always reads latest values
+  // Written only where a draft is saved, never from a render: one that began
+  // before the save was answered can finish after it, and would lose the id.
   const draftIdRef = useRef(initialDraftId);
   const isBusyRef = useRef(isBusy);
   const isDirtyRef = useRef(false);
@@ -76,7 +79,6 @@ export function useEventAutoSave({
   // Sync refs after commit — refs must not be written during render.
   // Layout effect so they're current before any passive effect below runs.
   useLayoutEffect(() => {
-    draftIdRef.current = draftId;
     isBusyRef.current = isBusy;
     isDirtyRef.current = isDirty;
   });
@@ -92,6 +94,16 @@ export function useEventAutoSave({
     setDraftIdState(id);
     setAutoSaveError(undefined);
     setAutoSaveStatus((s) => (s === "error" ? "idle" : s));
+  };
+
+  // The draft to write to, for a manual save. It waits for an auto-save that is
+  // under way: that may be creating the draft, and without its id the manual
+  // save would create a second one.
+  const settledDraftId = async () => {
+    // Auto-save stands aside from now, not from the next render.
+    isBusyRef.current = true;
+    while (autoSaveInFlightRef.current) await inFlightSaveRef.current;
+    return draftIdRef.current;
   };
 
   const markPublished = () => {
@@ -143,7 +155,7 @@ export function useEventAutoSave({
         hasPendingRef.current = true;
         return;
       }
-      if (!isDirtyRef.current) return;
+      if (!isDirtyRef.current || publishedRef.current) return;
 
       const data = form.getValues();
       if (
@@ -221,5 +233,12 @@ export function useEventAutoSave({
     };
   }, []);
 
-  return { draftId, setDraftId, autoSaveStatus, autoSaveError, markPublished };
+  return {
+    draftId,
+    setDraftId,
+    settledDraftId,
+    autoSaveStatus,
+    autoSaveError,
+    markPublished,
+  };
 }

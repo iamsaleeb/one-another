@@ -1,9 +1,10 @@
 import { render, screen, act, waitFor } from "@testing-library/react";
 import { InfiniteEventList } from "@/domains/events/components/infinite-event-list";
-import type { EventCardItem } from "@/lib/types/pagination";
+import type { EventCardItem, LoadMoreFn } from "@/lib/types/pagination";
 
 // Mock EventCard to keep tests simple
 jest.mock("@/domains/events/components/event-card", () => ({
+  EventCardSkeleton: () => <div data-testid="skeleton" />,
   EventCard: ({ event }: { event: { title: string } }) => (
     <div data-testid="event-card">{event.title}</div>
   ),
@@ -198,5 +199,85 @@ describe("InfiniteEventList", () => {
       ]);
     });
     expect(loadMore).toHaveBeenCalledTimes(1);
+  });
+
+  const scrollToEnd = () =>
+    act(() => {
+      intersectionCallback([
+        { isIntersecting: true } as IntersectionObserverEntry,
+      ]);
+    });
+  const titles = () =>
+    screen.queryAllByTestId("event-card").map((card) => card.textContent);
+
+  // Next keeps a list that was left, scrolled as it was. An Event deleted or
+  // changed meanwhile refreshes the first page, which arrives as new props.
+  it("loads its further pages again when the first page is refreshed", async () => {
+    const pages: Record<
+      string,
+      { items: EventCardItem[]; nextCursor: string | null }
+    > = {
+      "cursor-1": {
+        items: [makeItem("2"), makeItem("3")],
+        nextCursor: "cursor-3",
+      },
+      "cursor-3": { items: [makeItem("4")], nextCursor: null },
+    };
+    const loadMore = jest.fn((cursor: string | null) =>
+      Promise.resolve(pages[cursor ?? ""]!)
+    );
+    const list = () => (
+      <InfiniteEventList
+        initialItems={[makeItem("1")]}
+        initialCursor="cursor-1"
+        loadMore={loadMore}
+      />
+    );
+    const { rerender } = render(list());
+    scrollToEnd();
+    await waitFor(() =>
+      expect(titles()).toEqual(["Event 1", "Event 2", "Event 3"])
+    );
+
+    pages["cursor-1"] = { items: [makeItem("3")], nextCursor: "cursor-3" };
+    rerender(list());
+    // As far as it was scrolled, without the one that is gone.
+    await waitFor(() =>
+      expect(titles()).toEqual(["Event 1", "Event 3", "Event 4"])
+    );
+    expect(loadMore.mock.calls).toEqual([
+      ["cursor-1"],
+      ["cursor-1"],
+      ["cursor-3"],
+    ]);
+  });
+
+  it("drops a page that was asked for before the refresh", async () => {
+    const answers: Array<(page: Awaited<ReturnType<LoadMoreFn>>) => void> = [];
+    const loadMore = jest.fn(
+      () => new Promise<Awaited<ReturnType<LoadMoreFn>>>((r) => answers.push(r))
+    );
+    const list = () => (
+      <InfiniteEventList
+        initialItems={[makeItem("1")]}
+        initialCursor="cursor-1"
+        loadMore={loadMore}
+      />
+    );
+    const { rerender } = render(list());
+    scrollToEnd();
+    rerender(list());
+    await act(async () => {
+      answers[0]!({ items: [makeItem("old")], nextCursor: null });
+      await Promise.resolve();
+    });
+    expect(titles()).toEqual(["Event 1"]);
+
+    scrollToEnd();
+    await act(async () => {
+      answers[1]!({ items: [makeItem("new")], nextCursor: null });
+      await Promise.resolve();
+    });
+    expect(titles()).toEqual(["Event 1", "Event new"]);
   });
 });

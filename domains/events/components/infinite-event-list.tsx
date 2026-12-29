@@ -32,6 +32,10 @@ export function InfiniteEventList({
   const sentinelRef = useRef<HTMLDivElement>(null);
   const loadingRef = useRef(false);
   const cursorRef = useRef(initialCursor);
+  // Goes up with each fresh first page, so a page asked for before it is
+  // dropped.
+  const refreshRef = useRef(0);
+  const shownRef = useRef({ initialItems, extraCount: 0 });
 
   // React-idiomatic way to reset accumulated state when the server provides a
   // fresh first page (preferred over useEffect per react.dev/learn/you-might-not-need-an-effect).
@@ -45,6 +49,36 @@ export function InfiniteEventList({
     cursorRef.current = cursor;
   }, [cursor]);
 
+  // A fresh first page that ends where the last one did: the pages after it are
+  // loaded again, as many as were shown. An Event in them may have been changed
+  // or deleted, and starting over would lose the user's place.
+  useEffect(() => {
+    const { initialItems: before, extraCount } = shownRef.current;
+    shownRef.current = { initialItems, extraCount: extraItems.length };
+    if (before === initialItems) return;
+    const refresh = ++refreshRef.current;
+    loadingRef.current = false;
+    if (extraCount === 0 || extraItems.length === 0) return;
+
+    loadingRef.current = true;
+    startTransition(async () => {
+      const items: EventCardItem[] = [];
+      let next = initialCursor;
+      while (next && items.length < extraCount) {
+        const page = await loadMore(next);
+        if (refresh !== refreshRef.current) return;
+        items.push(...page.items);
+        next = page.nextCursor;
+      }
+      cursorRef.current = next;
+      loadingRef.current = false;
+      startTransition(() => {
+        setExtraItems(items);
+        setCursor(next);
+      });
+    });
+  }, [initialItems, initialCursor, extraItems, loadMore]);
+
   useEffect(() => {
     if (!cursor) return;
     const sentinel = sentinelRef.current;
@@ -55,13 +89,16 @@ export function InfiniteEventList({
         if (!entry?.isIntersecting || loadingRef.current || !cursorRef.current)
           return;
         loadingRef.current = true;
-        const currentCursor = cursorRef.current;
+        const refresh = refreshRef.current;
         startTransition(async () => {
-          const result = await loadMore(currentCursor);
-          setExtraItems((prev) => [...prev, ...result.items]);
-          setCursor(result.nextCursor);
+          const result = await loadMore(cursorRef.current);
+          if (refresh !== refreshRef.current) return;
           cursorRef.current = result.nextCursor;
           loadingRef.current = false;
+          startTransition(() => {
+            setExtraItems((prev) => [...prev, ...result.items]);
+            setCursor(result.nextCursor);
+          });
         });
       },
       { threshold: 0.1 }

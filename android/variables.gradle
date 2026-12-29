@@ -14,4 +14,7 @@ ext {
     androidxEspressoCoreVersion = '3.7.0'
     cordovaAndroidVersion = '15.1.0'
     androidxWindowVersion = '1.5.1'
+    // Also read by @capacitor/push-notifications, whose default is too old for
+    // installation ids.
+    firebaseMessagingVersion = '25.1.3'
 }

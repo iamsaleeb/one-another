@@ -53,9 +53,9 @@ export default function PrivacyPage() {
           asking to help
         </li>
         <li>
-          <strong>Device and technical data:</strong> a push notification token
-          if you allow notifications, your IP address, which we use to limit
-          sign-in attempts, and your time zone
+          <strong>Device and technical data:</strong> an ID for this app on your
+          phone if you allow notifications, so we can send them, your IP
+          address, which we use to limit sign-in attempts, and your time zone
         </li>
         <li>
           <strong>Usage data:</strong> the pages people visit and how quickly

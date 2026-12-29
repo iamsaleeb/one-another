@@ -8,6 +8,8 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // Before super.onCreate(), which loads the plugins.
+        registerPlugin(AppPushPlugin.class);
         // Draw behind the status and navigation bars on every Android
         // version, not just 15+. SystemBars (insetsHandling "native") needs
         // this, and then hands the real insets to env(safe-area-inset-*) in

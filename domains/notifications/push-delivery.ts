@@ -82,16 +82,16 @@ export async function deliverPush(
   if (claimed.length === 0) return counts;
 
   const userIds = [...new Set(claimed.map((d) => d.userId))];
-  const [disabled, tokenRows] = await Promise.all([
+  const [disabled, devices] = await Promise.all([
     pushDisabled(prisma, claimed),
-    prisma.pushToken.findMany({
+    prisma.pushDevice.findMany({
       where: { userId: { in: userIds } },
-      select: { userId: true, token: true },
+      select: { userId: true, fid: true },
     }),
   ]);
-  const tokensByUser = new Map<string, string[]>();
-  for (const { userId, token } of tokenRows) {
-    tokensByUser.set(userId, [...(tokensByUser.get(userId) ?? []), token]);
+  const fidsByUser = new Map<string, string[]>();
+  for (const { userId, fid } of devices) {
+    fidsByUser.set(userId, [...(fidsByUser.get(userId) ?? []), fid]);
   }
 
   const stale = new Set<string>();
@@ -104,10 +104,10 @@ export async function deliverPush(
       console.error(`[push-delivery] delivery ${d.id}: ${error}`);
       return { kind: "poison", error };
     }
-    const tokens = tokensByUser.get(d.userId) ?? [];
+    const fids = fidsByUser.get(d.userId) ?? [];
     if (
       disabled.has(`${d.userId}:${d.type}`) ||
-      tokens.length === 0 ||
+      fids.length === 0 ||
       definition.stillRelevant?.(snapshot.data, now) === false
     ) {
       return { kind: "skipped" };
@@ -115,14 +115,14 @@ export async function deliverPush(
     const { title, body, url } = definition.render(snapshot.data);
     try {
       const results = await withTimeout(
-        sender.send(tokens, {
+        sender.send(fids, {
           title,
           body,
           data: { url, type: d.type, notificationId: d.notificationId },
         }),
         sendTimeoutMs
       );
-      tokens.forEach((token, i) => results[i] === "stale" && stale.add(token));
+      fids.forEach((fid, i) => results[i] === "stale" && stale.add(fid));
       // Some device got it, or none of them exists any more.
       if (results.includes("failed") && !results.includes("ok"))
         throw new Error("no device accepted the push");
@@ -206,7 +206,7 @@ export async function deliverPush(
   }
 
   if (stale.size > 0) {
-    await prisma.pushToken.deleteMany({ where: { token: { in: [...stale] } } });
+    await prisma.pushDevice.deleteMany({ where: { fid: { in: [...stale] } } });
   }
 
   for (const [outcome, count] of Object.entries(counts))

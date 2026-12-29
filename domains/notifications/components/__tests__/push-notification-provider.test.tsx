@@ -1,245 +1,275 @@
-import { render, waitFor } from "@testing-library/react";
-import { PushNotificationProvider } from "@/domains/notifications/components/push-notification-provider";
+import { act, render } from "@testing-library/react";
 
-const mockRemoveHandle = jest.fn();
-const mockCheckPermissions = jest.fn();
-const mockRequestPermissions = jest.fn();
-const mockAddListener = jest.fn();
-const mockRegister = jest.fn();
-const mockRouterPush = jest.fn();
-
+const mockIsNative = jest.fn();
+const mockPlatform = jest.fn();
 jest.mock("@capacitor/core", () => ({
   Capacitor: {
-    isNativePlatform: jest.fn().mockReturnValue(false),
-    getPlatform: jest.fn().mockReturnValue("android"),
+    isNativePlatform: () => mockIsNative(),
+    getPlatform: () => mockPlatform(),
   },
 }));
 
+// What the native side would call, by event name. A listener that was removed
+// is gone from here.
+const listeners = new Map<string, (event: unknown) => void>();
+const mockAddListener = jest.fn(
+  async (name: string, listener: (event: unknown) => void) => {
+    listeners.set(name, listener);
+    return { remove: async () => void listeners.delete(name) };
+  }
+);
+
+const mockCheckPermissions = jest.fn();
+const mockRequestPermissions = jest.fn();
 jest.mock("@capacitor/push-notifications", () => ({
   PushNotifications: {
-    checkPermissions: (...args: unknown[]) => mockCheckPermissions(...args),
-    requestPermissions: (...args: unknown[]) => mockRequestPermissions(...args),
-    addListener: (...args: unknown[]) => mockAddListener(...args),
-    register: (...args: unknown[]) => mockRegister(...args),
+    checkPermissions: () => mockCheckPermissions(),
+    requestPermissions: () => mockRequestPermissions(),
+    addListener: (name: string, listener: () => void) =>
+      mockAddListener(name, listener),
   },
 }));
 
+jest.mock("@capacitor/app", () => ({
+  App: {
+    addListener: (name: string, listener: () => void) =>
+      mockAddListener(name, listener),
+  },
+}));
+
+const mockRegister = jest.fn();
+jest.mock("../../lib/app-push", () => ({
+  AppPush: { register: () => mockRegister() },
+}));
+
+const mockRouterPush = jest.fn();
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockRouterPush }),
 }));
 
+const mockToast = jest.fn();
 jest.mock("sonner", () => ({
-  toast: jest.fn(),
+  toast: (...args: unknown[]) => mockToast(...args),
 }));
 
-const { Capacitor } = jest.requireMock<{
-  Capacitor: { isNativePlatform: jest.Mock; getPlatform: jest.Mock };
-}>("@capacitor/core");
+import { refreshPushPermission } from "../../lib/push-permission";
+import { PushNotificationProvider } from "../push-notification-provider";
 
-beforeEach(() => {
+const PUSH_EVENTS = [
+  "pushNotificationActionPerformed",
+  "pushNotificationReceived",
+  "registration",
+  "registrationError",
+];
+
+// Lets the listeners attach and the permission be read.
+const settle = () => act(async () => {});
+
+async function renderProvider(userId: string | null, receive = "granted") {
+  mockCheckPermissions.mockResolvedValue({ receive });
+  const view = render(<PushNotificationProvider userId={userId} />);
+  await settle();
+  return view;
+}
+
+const fire = (name: string, event: unknown) =>
+  act(async () => listeners.get(name)?.(event));
+
+beforeEach(async () => {
+  mockIsNative.mockReturnValue(true);
+  // The permission outlives a test, as it does a screen.
+  mockCheckPermissions.mockResolvedValue({ receive: "prompt" });
+  await refreshPushPermission();
   jest.clearAllMocks();
-  Capacitor.isNativePlatform.mockReturnValue(false);
-  // Each addListener call returns a handle with a remove() function
-  mockAddListener.mockResolvedValue({ remove: mockRemoveHandle });
+  listeners.clear();
+  mockPlatform.mockReturnValue("android");
+  mockRegister.mockResolvedValue(undefined);
+  global.fetch = jest.fn().mockResolvedValue({ ok: true });
 });
 
 describe("PushNotificationProvider", () => {
-  it("renders nothing (returns null)", () => {
-    const { container } = render(<PushNotificationProvider />);
+  it("does nothing on the web", async () => {
+    mockIsNative.mockReturnValue(false);
 
-    expect(container.firstChild).toBeNull();
-  });
+    await renderProvider("u1");
 
-  it("does not initialize push notifications when running on web", () => {
-    Capacitor.isNativePlatform.mockReturnValue(false);
-
-    render(<PushNotificationProvider />);
-
+    expect(mockAddListener).not.toHaveBeenCalled();
     expect(mockCheckPermissions).not.toHaveBeenCalled();
     expect(mockRegister).not.toHaveBeenCalled();
   });
 
-  it("checks permissions when running on a native platform", async () => {
-    Capacitor.isNativePlatform.mockReturnValue(true);
-    mockCheckPermissions.mockResolvedValue({ receive: "granted" });
-    mockRegister.mockResolvedValue(undefined);
+  it.each(["prompt", "prompt-with-rationale", "denied", "granted"])(
+    "never asks on open when permission is %s",
+    async (receive) => {
+      await renderProvider("u1", receive);
 
-    render(<PushNotificationProvider />);
+      expect(mockRequestPermissions).not.toHaveBeenCalled();
+      expect(mockRegister).toHaveBeenCalledTimes(receive === "granted" ? 1 : 0);
+    }
+  );
 
-    await new Promise((resolve) => setTimeout(resolve, 0));
-
-    expect(mockCheckPermissions).toHaveBeenCalled();
-  });
-
-  it("registers for push notifications when permissions are already granted", async () => {
-    Capacitor.isNativePlatform.mockReturnValue(true);
-    mockCheckPermissions.mockResolvedValue({ receive: "granted" });
-    mockRegister.mockResolvedValue(undefined);
-
-    render(<PushNotificationProvider />);
-
-    await new Promise((resolve) => setTimeout(resolve, 0));
-
-    expect(mockRegister).toHaveBeenCalled();
-    expect(mockRequestPermissions).not.toHaveBeenCalled();
-  });
-
-  it("registers all four listeners when permissions are granted", async () => {
-    Capacitor.isNativePlatform.mockReturnValue(true);
-    mockCheckPermissions.mockResolvedValue({ receive: "granted" });
-    mockRegister.mockResolvedValue(undefined);
-
-    render(<PushNotificationProvider />);
-
-    await new Promise((resolve) => setTimeout(resolve, 0));
-
-    expect(mockAddListener).toHaveBeenCalledTimes(4);
-    expect(mockAddListener).toHaveBeenCalledWith(
-      "registration",
-      expect.any(Function)
-    );
-    expect(mockAddListener).toHaveBeenCalledWith(
-      "registrationError",
-      expect.any(Function)
-    );
-    expect(mockAddListener).toHaveBeenCalledWith(
-      "pushNotificationReceived",
-      expect.any(Function)
-    );
-    expect(mockAddListener).toHaveBeenCalledWith(
-      "pushNotificationActionPerformed",
-      expect.any(Function)
-    );
-  });
-
-  it('requests permissions when status is "prompt" before registering', async () => {
-    Capacitor.isNativePlatform.mockReturnValue(true);
-    mockCheckPermissions.mockResolvedValue({ receive: "prompt" });
-    mockRequestPermissions.mockResolvedValue({ receive: "granted" });
-    mockRegister.mockResolvedValue(undefined);
-
-    render(<PushNotificationProvider />);
-
-    await new Promise((resolve) => setTimeout(resolve, 0));
-
-    expect(mockRequestPermissions).toHaveBeenCalled();
-    expect(mockRegister).toHaveBeenCalled();
-  });
-
-  it("does not register when permissions are denied", async () => {
-    Capacitor.isNativePlatform.mockReturnValue(true);
-    mockCheckPermissions.mockResolvedValue({ receive: "denied" });
-
-    render(<PushNotificationProvider />);
-
-    await new Promise((resolve) => setTimeout(resolve, 0));
+  it("does not register a guest", async () => {
+    await renderProvider(null);
 
     expect(mockRegister).not.toHaveBeenCalled();
   });
 
-  it("does not register when permission request is denied after prompt", async () => {
-    Capacitor.isNativePlatform.mockReturnValue(true);
-    mockCheckPermissions.mockResolvedValue({ receive: "prompt" });
-    mockRequestPermissions.mockResolvedValue({ receive: "denied" });
+  it("listens before it registers", async () => {
+    let listening: string[] = [];
+    mockRegister.mockImplementation(async () => {
+      listening = [...listeners.keys()];
+    });
 
-    render(<PushNotificationProvider />);
+    await renderProvider("u1");
 
-    await new Promise((resolve) => setTimeout(resolve, 0));
-
-    expect(mockRegister).not.toHaveBeenCalled();
+    expect(listening).toEqual(expect.arrayContaining(PUSH_EVENTS));
   });
 
-  it("calls remove() on each individual listener handle on unmount", async () => {
-    Capacitor.isNativePlatform.mockReturnValue(true);
+  it("listens without permission", async () => {
+    await renderProvider("u1", "prompt");
+
+    expect([...listeners.keys()]).toEqual(expect.arrayContaining(PUSH_EVENTS));
+  });
+
+  // Review Focus 1.
+  it("registers again for whoever signs in, without a restart", async () => {
+    const { rerender } = await renderProvider(null);
+
+    rerender(<PushNotificationProvider userId="u1" />);
+    await settle();
+    expect(mockRegister).toHaveBeenCalledTimes(1);
+
+    rerender(<PushNotificationProvider userId="u2" />);
+    await settle();
+    expect(mockRegister).toHaveBeenCalledTimes(2);
+  });
+
+  // Review Focus 2.
+  it("registers on returning from the phone's settings with permission", async () => {
+    await renderProvider("u1", "denied");
     mockCheckPermissions.mockResolvedValue({ receive: "granted" });
-    mockRegister.mockResolvedValue(undefined);
 
-    const { unmount } = render(<PushNotificationProvider />);
+    await fire("appStateChange", { isActive: false });
+    expect(mockRegister).not.toHaveBeenCalled();
+    await fire("appStateChange", { isActive: true });
 
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(mockRegister).toHaveBeenCalledTimes(1);
+  });
+
+  it("tries again on return to the app until the server has the device", async () => {
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
+    global.fetch = jest
+      .fn()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue({ ok: true });
+    await renderProvider("u1");
+    await fire("registration", { value: "fid-123" });
+    expect(error).toHaveBeenCalled();
+
+    await fire("appStateChange", { isActive: true });
+    expect(mockRegister).toHaveBeenCalledTimes(2);
+
+    await fire("registration", { value: "fid-123" });
+    await fire("appStateChange", { isActive: true });
+    expect(mockRegister).toHaveBeenCalledTimes(2);
+  });
+
+  it("stops listening on unmount, even before it has started", async () => {
+    mockCheckPermissions.mockResolvedValue({ receive: "granted" });
+    const { unmount } = render(<PushNotificationProvider userId="u1" />);
+
     unmount();
+    await settle();
 
-    // One remove() call per registered listener handle (4 listeners)
-    expect(mockRemoveHandle).toHaveBeenCalledTimes(4);
+    expect(mockAddListener).toHaveBeenCalled();
+    expect([...listeners.keys()]).toEqual([]);
+    expect(mockRegister).not.toHaveBeenCalled();
   });
 
   it.each(["android", "ios"])(
-    "registers the token from the registration event on %s",
+    "sends the id it is given on %s, every time",
     async (platform) => {
-      Capacitor.isNativePlatform.mockReturnValue(true);
-      Capacitor.getPlatform.mockReturnValue(platform);
-      mockCheckPermissions.mockResolvedValue({ receive: "granted" });
-      mockRegister.mockResolvedValue(undefined);
-      global.fetch = jest.fn().mockResolvedValue({ ok: true });
+      mockPlatform.mockReturnValue(platform);
+      await renderProvider("u1");
 
-      render(<PushNotificationProvider />);
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await fire("registration", { value: "fid-123" });
+      await fire("registration", { value: "fid-123" });
 
-      const registrationCall = mockAddListener.mock.calls.find(
-        ([event]) => event === "registration"
-      );
-      const callback = registrationCall?.[1] as (t: { value: string }) => void;
-      callback({ value: "fcm-token-123" });
-
-      expect(global.fetch).toHaveBeenCalledWith("/api/push/register-token", {
+      expect(global.fetch).toHaveBeenCalledTimes(2);
+      expect(global.fetch).toHaveBeenCalledWith("/api/push/register-device", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: "fcm-token-123", platform }),
+        body: JSON.stringify({ fid: "fid-123", platform }),
       });
     }
   );
 
-  it("logs an error with status and body when token registration returns a non-ok response", async () => {
-    const consoleSpy = jest
-      .spyOn(console, "error")
-      .mockImplementation(() => {});
-    Capacitor.isNativePlatform.mockReturnValue(true);
-    Capacitor.getPlatform.mockReturnValue("android");
-    mockCheckPermissions.mockResolvedValue({ receive: "granted" });
-    mockRegister.mockResolvedValue(undefined);
-    global.fetch = jest.fn().mockResolvedValue({
-      ok: false,
-      status: 401,
-      statusText: "Unauthorized",
-      text: jest.fn().mockResolvedValue('{"error":"Unauthorized"}'),
-    });
+  // Review Focus 3: Android can report an id at launch, whoever is there.
+  it.each([
+    ["a guest", null, "granted"],
+    ["someone who hasn't allowed pushes", "u1", "prompt"],
+  ])("does not send the id of %s", async (_, userId, receive) => {
+    await renderProvider(userId, receive);
 
-    render(<PushNotificationProvider />);
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await fire("registration", { value: "fid-123" });
 
-    const registrationCall = mockAddListener.mock.calls.find(
-      ([event]) => event === "registration"
-    );
-    const callback = registrationCall?.[1] as (t: { value: string }) => void;
-    callback({ value: "android-fcm-token" });
-
-    await waitFor(() =>
-      expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining("401"))
-    );
-    consoleSpy.mockRestore();
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 
-  it("shows a toast when a foreground notification is received", async () => {
-    const { toast } = jest.requireMock<{ toast: jest.Mock }>("sonner");
-    Capacitor.isNativePlatform.mockReturnValue(true);
-    mockCheckPermissions.mockResolvedValue({ receive: "granted" });
-    mockRegister.mockResolvedValue(undefined);
+  describe("when something fails", () => {
+    let error: jest.SpyInstance;
+    beforeEach(() => {
+      error = jest.spyOn(console, "error").mockImplementation(() => {});
+    });
 
-    render(<PushNotificationProvider />);
+    it("logs why the server refused the device", async () => {
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: false,
+        status: 401,
+        statusText: "Unauthorized",
+        text: async () => '{"error":"Unauthorized"}',
+      });
+      await renderProvider("u1");
 
-    await new Promise((resolve) => setTimeout(resolve, 0));
+      await fire("registration", { value: "fid-123" });
 
-    // Find and invoke the pushNotificationReceived callback
-    const receivedCall = mockAddListener.mock.calls.find(
-      ([event]) => event === "pushNotificationReceived"
-    );
-    const callback = receivedCall?.[1] as (n: {
-      title: string;
-      body: string;
-    }) => void;
-    callback({ title: "Event Reminder", body: "Starts in 2 hours" });
+      expect(error).toHaveBeenCalledWith(expect.stringContaining("401"));
+    });
 
-    expect(toast).toHaveBeenCalledWith("Event Reminder", {
+    it("logs that the server couldn't be reached", async () => {
+      const failure = new Error("offline");
+      global.fetch = jest.fn().mockRejectedValue(failure);
+      await renderProvider("u1");
+
+      await fire("registration", { value: "fid-123" });
+
+      expect(error).toHaveBeenCalledWith(
+        "Failed to register push device:",
+        failure
+      );
+    });
+
+    it("logs that the phone couldn't register", async () => {
+      const failure = new Error("no Play services");
+      mockRegister.mockRejectedValue(failure);
+
+      await renderProvider("u1");
+      await fire("registrationError", { error: "no APNs" });
+
+      expect(error).toHaveBeenCalledWith("Push registration error:", failure);
+      expect(error).toHaveBeenCalledWith("Push registration error:", "no APNs");
+    });
+  });
+
+  it("shows a toast for a push received while the app is open", async () => {
+    await renderProvider("u1");
+
+    await fire("pushNotificationReceived", {
+      title: "Event Reminder",
+      body: "Starts in 2 hours",
+    });
+
+    expect(mockToast).toHaveBeenCalledWith("Event Reminder", {
       description: "Starts in 2 hours",
     });
   });
@@ -248,17 +278,9 @@ describe("PushNotificationProvider", () => {
     ["its url", { url: "/events/e1" }, ["/events/e1"]],
     ["nothing without a url", { eventId: "e1", seriesId: "s1" }, null],
   ])("opens %s when a push is tapped", async (_, data, pushed) => {
-    Capacitor.isNativePlatform.mockReturnValue(true);
-    mockCheckPermissions.mockResolvedValue({ receive: "granted" });
-    mockRegister.mockResolvedValue(undefined);
+    await renderProvider("u1");
 
-    render(<PushNotificationProvider />);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-
-    const tapped = mockAddListener.mock.calls.find(
-      ([event]) => event === "pushNotificationActionPerformed"
-    )?.[1] as (n: { notification: { data: object } }) => void;
-    tapped({ notification: { data } });
+    await fire("pushNotificationActionPerformed", { notification: { data } });
 
     expect(mockRouterPush.mock.calls).toEqual(pushed ? [pushed] : []);
   });

@@ -16,7 +16,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <TopNavServer />
         </Suspense>
         {children}
-        <PushNotificationProvider />
+        <Suspense>
+          <PushNotificationServer />
+        </Suspense>
         <Suspense>
           <BackButtonProvider />
         </Suspense>
@@ -36,6 +38,11 @@ function TopNavFallback() {
       </div>
     </header>
   );
+}
+
+async function PushNotificationServer() {
+  const session = await auth();
+  return <PushNotificationProvider userId={session?.user?.id ?? null} />;
 }
 
 async function TopNavServer() {

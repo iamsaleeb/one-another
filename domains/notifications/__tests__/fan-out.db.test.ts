@@ -371,10 +371,10 @@ describe("fanOut", () => {
   // Review Focus 2.
   it("pushes nothing once a fired cancellation is withdrawn", async () => {
     const t = await cancelled(["u1", "u2"]);
-    await prisma.pushToken.createMany({
+    await prisma.pushDevice.createMany({
       data: ["u1", "u2"].map((userId) => ({
         userId,
-        token: `${userId}-phone`,
+        fid: `${userId}-phone`,
         platform: "ios",
       })),
     });
@@ -384,9 +384,9 @@ describe("fanOut", () => {
     await withdraw(prisma, { type: "EVENT_CANCELLED", key: "e1" });
     const pushes: string[][] = [];
     const sender: PushSender = {
-      async send(tokens) {
-        pushes.push(tokens);
-        return tokens.map(() => "ok" as const);
+      async send(fids) {
+        pushes.push(fids);
+        return fids.map(() => "ok" as const);
       },
     };
     const counts = await deliverPush(

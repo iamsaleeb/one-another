@@ -259,7 +259,7 @@ app/
     queues/       # Private queue consumers for notification triggers and pushes
     upload/       # POST — generate Vercel Blob client upload token
     push/
-      register-token/  # POST — upsert device FCM token for authenticated user
+      register-device/ # POST — upsert device installation id for authenticated user
 domains/
   notifications/  # Triggers, type registry, delivery, preferences and their UI
 lib/
@@ -280,11 +280,12 @@ Push notifications are delivered via [Firebase Cloud Messaging (FCM)](https://fi
 
 ### How it works
 
-1. **Token registration** — When the app opens on a native device, `PushNotificationProvider` requests permission and registers with FCM. The FCM token is sent to `/api/push/register-token` and stored in the `PushToken` table.
-2. **Triggers** — When something happens, or falls due later, the change that causes it records a `NotificationTrigger` row in the same database transaction. A reminder is a trigger with a future time.
-3. **Fan-out** — The trigger goes on the `notification-triggers` [Vercel Queues](https://vercel.com/docs/queues) topic, delayed until it is due. Its consumer works out who should hear, adds an inbox item for each of them and puts their pushes on the `notification-push` topic.
-4. **Delivery** — The `notification-push` consumer checks the user's opt-out preferences and sends via `firebase-admin` `sendEachForMulticast`, retrying failures.
-5. **Stale token cleanup** — Tokens that FCM rejects as invalid or unregistered are automatically deleted from the database.
+1. **Permission** — The app never asks on opening. After someone registers for or saves an event, saves a series or follows a church, `PushDrawer` offers pushes, and only its "Turn on" opens the system dialog, which an iPhone shows once ever. While pushes are off, `PushOffCard` in the inbox and in **Profile → Notifications** turns them on, through the phone's settings if need be.
+2. **Device registration** — Once pushes are allowed, `PushNotificationProvider` registers the signed-in user's device with FCM. Its [Firebase installation ID](https://firebase.google.com/docs/cloud-messaging/migrate/tokens-to-fids) (FID) is sent to `/api/push/register-device` and stored in the `PushDevice` table. `@capacitor/push-notifications` only knows FCM tokens, so our own small native plugin, `AppPush`, does the registering.
+3. **Triggers** — When something happens, or falls due later, the change that causes it records a `NotificationTrigger` row in the same database transaction. A reminder is a trigger with a future time.
+4. **Fan-out** — The trigger goes on the `notification-triggers` [Vercel Queues](https://vercel.com/docs/queues) topic, delayed until it is due. Its consumer works out who should hear, adds an inbox item for each of them and puts their pushes on the `notification-push` topic.
+5. **Delivery** — The `notification-push` consumer checks the user's opt-out preferences and sends via `firebase-admin` `sendEachForMulticast`, retrying failures.
+6. **Stale device cleanup** — Devices whose FID FCM no longer knows, such as after an uninstall, are deleted from the database.
 
 The consumers are `app/api/queues/*`, declared as triggers in `vercel.json`.
 
@@ -304,7 +305,7 @@ Each type is defined in `domains/notifications/registry/`.
 
 1. Create a Firebase project at [console.firebase.google.com](https://console.firebase.google.com).
 2. Add Android and iOS apps using bundle ID `com.oneanother.app`.
-3. Download `google-services.json` (Android) and `GoogleService-Info.plist` (iOS) and place them in the respective native project directories.
+3. Download `google-services.json` (Android) and `GoogleService-Info.plist` (iOS) and place them in the respective native project directories. In Xcode, add the iOS file to the App target, and add the **Push Notifications** capability to it: without the capability an iPhone can't register for pushes.
 4. Generate a service account key: **Project Settings → Service Accounts → Generate new private key**.
 5. Add the three `FIREBASE_*` variables from the downloaded JSON to `.env.local`.
 

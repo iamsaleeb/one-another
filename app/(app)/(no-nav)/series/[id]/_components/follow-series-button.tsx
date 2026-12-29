@@ -5,6 +5,7 @@ import { Check } from "@/components/animate-ui/icons/check";
 import { SlidingNumber } from "@animate-ui/react/primitives/texts/sliding-number";
 import { FloatingBar, FloatingBarInfo } from "@/components/floating-bar";
 import { Button } from "@/components/ui/button";
+import { offerPush } from "@/domains/notifications/lib/push-permission";
 import {
   followSeriesAction,
   unfollowSeriesAction,
@@ -35,7 +36,11 @@ export function FollowSeriesButton({
     isPending,
     toggle,
   } = useOptimisticToggle(isFollowing, {
-    on: () => followSeriesAction(seriesId),
+    on: async () => {
+      const result = await followSeriesAction(seriesId);
+      if (!result.error) offerPush();
+      return result;
+    },
     off: () => unfollowSeriesAction(seriesId),
   });
   const displayCount =

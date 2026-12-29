@@ -23,7 +23,7 @@ model User {
   eventAttendances        EventAttendee[]
   notifications           Notification[]
   notificationPreferences NotificationPreference[]
-  pushTokens              PushToken[]
+  pushDevices             PushDevice[]
   questionLibrary         QuestionLibraryItem[]    @relation("UserQuestionLibrary")
   series                  Series[]                 @relation("UserSeries")
   eventsRemoved           Event[]                  @relation("EventsRemoved")
@@ -461,16 +461,17 @@ model SeriesFollower {
   @@map("series_followers")
 }
 
-model PushToken {
+// A phone that gets its user's pushes, by its Firebase installation id (FID).
+model PushDevice {
   id        String   @id @default(cuid())
   userId    String   @map("user_id")
-  token     String   @unique
+  fid       String   @unique
   platform  String
   updatedAt DateTime @updatedAt @map("updated_at")
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, platform])
-  @@map("push_tokens")
+  @@map("push_devices")
 }
 
 model NotificationPreference {

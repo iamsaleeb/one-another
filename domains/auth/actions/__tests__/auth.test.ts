@@ -25,7 +25,7 @@ jest.mock("@/lib/db", () => ({
       upsert: jest.fn(),
       delete: jest.fn(),
     },
-    pushToken: { deleteMany: jest.fn() },
+    pushDevice: { deleteMany: jest.fn() },
     church: { findMany: jest.fn().mockResolvedValue([]) },
     $transaction: jest.fn(),
   },
@@ -433,21 +433,21 @@ describe("signOutAction", () => {
     expect(mockSignOut).toHaveBeenCalledWith({ redirectTo: "/login" });
   });
 
-  it("withdraws this device's push token for the signed-in user", async () => {
+  it("withdraws this device for the signed-in user", async () => {
     mockAuth.mockResolvedValue({ user: { id: "u1" } });
     mockSignOut.mockResolvedValue(undefined);
-    await signOutAction("device-token");
-    expect(prisma.pushToken.deleteMany).toHaveBeenCalledWith({
-      where: { token: "device-token", userId: "u1" },
+    await signOutAction("fid-1");
+    expect(prisma.pushDevice.deleteMany).toHaveBeenCalledWith({
+      where: { fid: "fid-1", userId: "u1" },
     });
     expect(mockSignOut).toHaveBeenCalledWith({ redirectTo: "/login" });
   });
 
-  it("touches no token without one", async () => {
+  it("withdraws no device without an id", async () => {
     mockAuth.mockResolvedValue({ user: { id: "u1" } });
     mockSignOut.mockResolvedValue(undefined);
     await signOutAction();
-    expect(prisma.pushToken.deleteMany).not.toHaveBeenCalled();
+    expect(prisma.pushDevice.deleteMany).not.toHaveBeenCalled();
   });
 });
 

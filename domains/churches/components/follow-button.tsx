@@ -7,6 +7,7 @@ import {
   followChurchAction,
   unfollowChurchAction,
 } from "@/domains/churches/actions/churches";
+import { offerPush } from "@/domains/notifications/lib/push-permission";
 import { useOptimisticToggle } from "@/hooks/use-optimistic-toggle";
 
 interface FollowButtonProps {
@@ -30,7 +31,11 @@ export function FollowButton({
     isPending,
     toggle,
   } = useOptimisticToggle(isFollowing, {
-    on: () => followChurchAction(churchId),
+    on: async () => {
+      const result = await followChurchAction(churchId);
+      if (!result.error) offerPush();
+      return result;
+    },
     off: () => unfollowChurchAction(churchId),
   });
 

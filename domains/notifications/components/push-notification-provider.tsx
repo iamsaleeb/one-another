@@ -13,6 +13,7 @@ import {
   refreshPushPermission,
   usePushPermission,
 } from "../lib/push-permission";
+import { PushDrawer } from "./push-drawer";
 
 async function sendDevice(fid: string) {
   const platform = Capacitor.getPlatform();
@@ -48,7 +49,8 @@ interface PushNotificationProviderProps {
 }
 
 // Registers this phone for the signed-in user's pushes once they are allowed,
-// and handles the ones that arrive. It never asks for permission itself.
+// and handles the ones that arrive. It never asks for permission itself: the
+// drawer does, after offerPush().
 export function PushNotificationProvider({
   userId,
 }: PushNotificationProviderProps) {
@@ -125,5 +127,5 @@ export function PushNotificationProvider({
     // userId: a different user takes the device over.
   }, [canRegister, userId]);
 
-  return null;
+  return userId === null ? null : <PushDrawer />;
 }

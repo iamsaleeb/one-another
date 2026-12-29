@@ -32,6 +32,7 @@ import {
   registerEventAction,
   unattendEventAction,
 } from "@/domains/events/actions/attendance";
+import { offerPush } from "@/domains/notifications/lib/push-permission";
 import {
   registrationFormSchema,
   type RegistrationFormValues,
@@ -205,6 +206,7 @@ export function RegistrationDrawer({
         if (isNew) onOpenChange(true);
       } else {
         handleOpenChange(false);
+        if (isNew) offerPush();
       }
     });
   }

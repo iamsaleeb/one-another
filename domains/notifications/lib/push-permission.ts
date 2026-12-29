@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { Capacitor, type PermissionState } from "@capacitor/core";
 import { PushNotifications } from "@capacitor/push-notifications";
 import { AppPush } from "./app-push";
+import { isSnoozed, snooze } from "./snooze";
 
 // Whether this phone lets the app show pushes, shared by everything on screen
 // that depends on it. The phone decides: this is only what it last said.
@@ -13,11 +14,17 @@ import { AppPush } from "./app-push";
 export type PushPermission = PermissionState | "unknown";
 
 let permission: PushPermission = "unknown";
+// Whether the drawer that offers to turn pushes on is open.
+let offered = false;
 const subscribers = new Set<() => void>();
+
+function changed() {
+  subscribers.forEach((notify) => notify());
+}
 
 function set(next: PushPermission): PushPermission {
   permission = next;
-  subscribers.forEach((notify) => notify());
+  changed();
   return next;
 }
 
@@ -54,4 +61,33 @@ export async function turnOnPush(): Promise<void> {
   } catch (err) {
     console.error("Failed to turn on pushes:", err);
   }
+}
+
+const OFFER_AGAIN_DAYS = 14;
+
+// Offers pushes to someone who has just done something worth hearing about.
+// Does nothing on the web, once the system has been answered, or while put off.
+export function offerPush(): void {
+  if (permission !== "prompt" || isSnoozed("push-drawer")) return;
+  offered = true;
+  changed();
+}
+
+// Closing puts the next offer off, however it was closed. After "Turn on" that
+// only matters if the system dialog was left without an answer.
+function closeOffer(): void {
+  offered = false;
+  snooze("push-drawer", OFFER_AGAIN_DAYS);
+  changed();
+}
+
+export function usePushOffer(): { offered: boolean; close: () => void } {
+  return {
+    offered: useSyncExternalStore(
+      subscribe,
+      () => offered,
+      () => false
+    ),
+    close: closeOffer,
+  };
 }

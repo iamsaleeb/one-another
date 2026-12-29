@@ -21,6 +21,11 @@ jest.mock("sonner", () => ({
   toast: { error: (...args: unknown[]) => mockToastError(...args) },
 }));
 
+const mockOfferPush = jest.fn();
+jest.mock("@/domains/notifications/lib/push-permission", () => ({
+  offerPush: () => mockOfferPush(),
+}));
+
 import { FollowButton } from "../follow-button";
 
 beforeEach(() => {
@@ -144,5 +149,37 @@ describe("FollowButton — optimistic", () => {
     expect(
       await screen.findByRole("button", { name: /^follow$/i })
     ).toHaveAttribute("aria-pressed", "false");
+  });
+});
+
+describe("FollowButton — offering pushes", () => {
+  const click = async (isFollowing: boolean) => {
+    render(
+      <FollowButton
+        churchId="ch-1"
+        isFollowing={isFollowing}
+        isAuthenticated={true}
+        loginUrl={LOGIN_URL}
+      />
+    );
+    await userEvent.click(screen.getByRole("button"));
+  };
+
+  it("offers them once the church is followed", async () => {
+    await click(false);
+    expect(mockOfferPush).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not on unfollowing", async () => {
+    await click(true);
+    expect(mockUnfollowChurchAction).toHaveBeenCalled();
+    expect(mockOfferPush).not.toHaveBeenCalled();
+  });
+
+  it("does not when the follow is refused", async () => {
+    mockFollowChurchAction.mockResolvedValue({ error: "Church not found." });
+    await click(false);
+    expect(mockToastError).toHaveBeenCalled();
+    expect(mockOfferPush).not.toHaveBeenCalled();
   });
 });

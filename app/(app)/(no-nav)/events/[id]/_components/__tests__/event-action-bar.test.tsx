@@ -4,6 +4,7 @@ import type {
   Collects,
   StoredRegistration,
 } from "@/domains/events/registration/rules";
+import { mockSelectSupport } from "@/test/radix";
 import { EventActionBar } from "../event-action-bar";
 
 jest.mock("next/navigation", () => ({
@@ -21,13 +22,20 @@ jest.mock("@/domains/events/actions/attendance", () => ({
   registerEventAction: (...args: unknown[]) => mockRegister(...args),
   unattendEventAction: (...args: unknown[]) => mockUnattend(...args),
 }));
+const mockSave = jest.fn();
+const mockUnsave = jest.fn();
 jest.mock("@/domains/events/actions/save", () => ({
-  saveEventAction: jest.fn(),
-  unsaveEventAction: jest.fn(),
+  saveEventAction: (...args: unknown[]) => mockSave(...args),
+  unsaveEventAction: (...args: unknown[]) => mockUnsave(...args),
 }));
+const mockFollowSeries = jest.fn();
 jest.mock("@/domains/series/actions/series", () => ({
-  followSeriesAction: jest.fn(),
+  followSeriesAction: (...args: unknown[]) => mockFollowSeries(...args),
   unfollowSeriesAction: jest.fn(),
+}));
+const mockOfferPush = jest.fn();
+jest.mock("@/domains/notifications/lib/push-permission", () => ({
+  offerPush: () => mockOfferPush(),
 }));
 
 // vaul needs layout APIs jsdom lacks; an open drawer is just its content.
@@ -85,6 +93,9 @@ interface BarProps {
   registration?: StoredRegistration | null;
   profilePhone?: string;
   isCancelled?: boolean;
+  requiresRegistration?: boolean;
+  isSaved?: boolean;
+  series?: { id: string; name: string } | null;
 }
 
 const bar = ({
@@ -92,15 +103,18 @@ const bar = ({
   registration = null,
   profilePhone,
   isCancelled,
+  requiresRegistration = true,
+  isSaved = false,
+  series = null,
 }: BarProps = {}) => (
   <EventActionBar
     eventId="ev-1"
     eventTitle="Youth Night"
-    requiresRegistration={true}
+    requiresRegistration={requiresRegistration}
     collects={collects}
     registration={registration}
-    isSaved={false}
-    series={null}
+    isSaved={isSaved}
+    series={series}
     isFollowingSeries={false}
     userName="Sam Lee"
     profilePhone={profilePhone}
@@ -358,5 +372,127 @@ describe("EventActionBar — a Registration's details and answers", () => {
     await click("Register");
 
     expect(screen.getByLabelText("Phone number")).toHaveValue("0400 000 000");
+  });
+});
+
+describe("EventActionBar — offering pushes", () => {
+  const click = (name: string | RegExp) =>
+    userEvent.click(screen.getByRole("button", { name }));
+  const register = async () => {
+    await click("Register");
+    await userEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Register",
+      })
+    );
+  };
+
+  beforeEach(() => {
+    mockSave.mockResolvedValue({});
+    mockUnsave.mockResolvedValue({});
+    mockFollowSeries.mockResolvedValue({});
+    mockUnattend.mockResolvedValue({});
+  });
+
+  it("offers them once a registration is accepted", async () => {
+    const pending = deferred<object>();
+    mockRegister.mockReturnValue(pending.promise);
+    renderBar();
+
+    await register();
+    expect(mockOfferPush).not.toHaveBeenCalled();
+    await act(async () => pending.resolve({ success: true }));
+
+    expect(mockOfferPush).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not when registering is refused", async () => {
+    mockRegister.mockResolvedValue({ error: "This event is full." });
+    renderBar();
+
+    await register();
+
+    expect(await screen.findByText("This event is full.")).toBeInTheDocument();
+    expect(mockOfferPush).not.toHaveBeenCalled();
+  });
+
+  it("does not on changing or cancelling a registration", async () => {
+    mockRegister.mockResolvedValue({ success: true });
+    renderBar({
+      collects: {
+        ...NOTHING,
+        questions: [
+          {
+            id: "phone",
+            type: "PHONE",
+            label: "Phone number",
+            options: [],
+            required: false,
+          },
+        ],
+      },
+      registration: EMPTY,
+    });
+
+    await click(/registered/i);
+    await click("Edit registration");
+    await click("Save changes");
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    );
+    expect(mockRegister).toHaveBeenCalledTimes(1);
+
+    await click(/registered/i);
+    await click("Cancel registration");
+    await waitFor(() => expect(mockUnattend).toHaveBeenCalledTimes(1));
+
+    expect(mockOfferPush).not.toHaveBeenCalled();
+  });
+
+  it("offers them once an Event is saved", async () => {
+    renderBar({ requiresRegistration: false });
+
+    await click("Save");
+
+    expect(mockSave).toHaveBeenCalledWith("ev-1");
+    await waitFor(() => expect(mockOfferPush).toHaveBeenCalledTimes(1));
+  });
+
+  it("offers them once every session is saved", async () => {
+    // The menu needs the same of jsdom.
+    mockSelectSupport();
+    renderBar({
+      requiresRegistration: false,
+      series: { id: "s1", name: "Bible Study" },
+    });
+
+    await click("Save");
+    await userEvent.click(
+      await screen.findByRole("menuitemradio", { name: /All sessions/ })
+    );
+
+    await waitFor(() => expect(mockOfferPush).toHaveBeenCalledTimes(1));
+    expect(mockFollowSeries).toHaveBeenCalledWith("s1");
+  });
+
+  it("does not when the save is refused", async () => {
+    mockSave.mockResolvedValue({ error: "Event not found." });
+    renderBar({ requiresRegistration: false });
+
+    await click("Save");
+
+    await waitFor(() =>
+      expect(mockToastError).toHaveBeenCalledWith("Event not found.")
+    );
+    expect(mockOfferPush).not.toHaveBeenCalled();
+  });
+
+  it("does not when a save is removed", async () => {
+    renderBar({ requiresRegistration: false, isSaved: true });
+
+    await click("Saved");
+
+    await waitFor(() => expect(mockUnsave).toHaveBeenCalledWith("ev-1"));
+    expect(mockOfferPush).not.toHaveBeenCalled();
   });
 });

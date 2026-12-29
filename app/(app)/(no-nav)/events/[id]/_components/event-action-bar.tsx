@@ -22,6 +22,7 @@ import {
   saveEventAction,
   unsaveEventAction,
 } from "@/domains/events/actions/save";
+import { offerPush } from "@/domains/notifications/lib/push-permission";
 import {
   followSeriesAction,
   unfollowSeriesAction,
@@ -136,13 +137,16 @@ export function EventActionBar({
         steps.push(() => unfollowSeriesAction(series.id));
       if (next !== "one" && isSaved)
         steps.push(() => unsaveEventAction(eventId));
+      let refused = false;
       for (const step of steps) {
         const result = await step();
         if (result.error) {
           toast.error(result.error);
+          refused = true;
           break;
         }
       }
+      if (next !== "none" && !refused) offerPush();
       // Within the transition, so the optimistic state holds until the
       // refreshed page arrives.
       startTransition(() => router.refresh());

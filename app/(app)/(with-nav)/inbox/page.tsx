@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { PageHeader } from "@/components/page-header";
+import { PushOffCard } from "@/domains/notifications/components/push-off-card";
 import {
   getInboxNotifications,
   INBOX_PAGE_SIZE,
@@ -24,6 +25,7 @@ export default async function InboxPage() {
   return (
     <div className="flex flex-col">
       <PageHeader title="Inbox" />
+      <PushOffCard dismissible className="mx-4 mb-4" />
       <InboxTabs initialNotifications={items} nextCursor={nextCursor} />
     </div>
   );

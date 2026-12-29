@@ -25,6 +25,7 @@ import { getCategoryUi } from "@/domains/events/categories/ui";
 interface StepReviewProps {
   onPublish: () => void;
   onSaveDraft: () => void;
+  onBack: () => void;
   isPublishing: boolean;
   isSaving: boolean;
   published?: boolean;
@@ -37,6 +38,7 @@ interface StepReviewProps {
 export function StepReview({
   onPublish,
   onSaveDraft,
+  onBack,
   isPublishing,
   isSaving,
   published,
@@ -243,6 +245,15 @@ export function StepReview({
             {isSaving ? "Saving..." : "Save Draft"}
           </Button>
         )}
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full"
+          onClick={onBack}
+          disabled={isDisabled}
+        >
+          Back
+        </Button>
       </div>
     </div>
   );

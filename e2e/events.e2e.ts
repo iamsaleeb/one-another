@@ -96,6 +96,43 @@ test("a guest sees an edit to a published Event", async ({ openAs }) => {
   await expect(guest.getByText("Parish hall")).toHaveCount(0);
 });
 
+test("going back from Review keeps what was entered", async ({ openAs }) => {
+  const page = await openAs("churchTeam");
+  const next = page.getByRole("button", { name: "Next", exact: true });
+  const back = page.getByRole("button", { name: "Back", exact: true });
+  const field = (label: string) =>
+    page.getByLabel(label, { exact: true }).filter({ visible: true });
+  await startNew(page, "Event");
+  await page.getByRole("textbox", { name: "Title" }).fill(newTitle("Back"));
+  await page.getByRole("textbox", { name: "Description" }).fill("A test.");
+  await choose(page, "Category", /^Bible Study$/);
+  await choose(page, "Church", /^St\. Mary/);
+  await next.click();
+  const date = await page.evaluate(() => {
+    const day = new Date();
+    day.setDate(day.getDate() + 30);
+    return day.toLocaleDateString("en-CA");
+  });
+  await field("Start Date").fill(date);
+  await field("Start Time").fill("18:00");
+  await field("End Date").fill(date);
+  await field("End Time").fill("20:00");
+  await page.getByRole("textbox", { name: "Location" }).fill("Parish hall");
+  await next.click();
+  await page.getByRole("switch", { name: "Requires Registration" }).waitFor();
+  await next.click();
+  await page.getByRole("button", { name: "Publish Event" }).waitFor();
+
+  await back.click();
+  await page.getByRole("switch", { name: "Requires Registration" }).waitFor();
+  await back.click();
+  await expect(field("Start Time")).toHaveValue("18:00");
+  await expect(field("End Time")).toHaveValue("20:00");
+  await expect(page.getByRole("textbox", { name: "Location" })).toHaveValue(
+    "Parish hall"
+  );
+});
+
 test("a draft waits for its author, and no one else sees it", async ({
   openAs,
 }) => {

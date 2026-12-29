@@ -366,6 +366,7 @@ export function EventWizard({
           <StepReview
             onPublish={handlePublish}
             onSaveDraft={handleSaveDraft}
+            onBack={handleBack}
             isPublishing={isPublishing}
             isSaving={isSaving}
             published={published}

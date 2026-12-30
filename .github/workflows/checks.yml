@@ -177,18 +177,15 @@ jobs:
         # A share of the tests each. WebKit is about twice as slow, so it gets
         # twice the machines
         include:
-          - { browser: webkit, shard: 1, of: 1 }
-          - { browser: webkit, shard: 2, of: 1 }
-          - { browser: webkit, shard: 3, of: 1 }
-          - { browser: webkit, shard: 4, of: 1 }
-          - { browser: webkit, shard: 5, of: 1 }
-          - { browser: webkit, shard: 6, of: 1 }
-          - { browser: webkit, shard: 7, of: 1 }
-          - { browser: webkit, shard: 8, of: 1 }
-          - { browser: webkit, shard: 9, of: 1 }
-          - { browser: webkit, shard: 10, of: 1 }
-          - { browser: webkit, shard: 11, of: 1 }
-          - { browser: webkit, shard: 12, of: 1 }
+          - { browser: chromium, shard: 1, of: 3 }
+          - { browser: chromium, shard: 2, of: 3 }
+          - { browser: chromium, shard: 3, of: 3 }
+          - { browser: webkit, shard: 1, of: 6 }
+          - { browser: webkit, shard: 2, of: 6 }
+          - { browser: webkit, shard: 3, of: 6 }
+          - { browser: webkit, shard: 4, of: 6 }
+          - { browser: webkit, shard: 5, of: 6 }
+          - { browser: webkit, shard: 6, of: 6 }
     # Each part creates, seeds and builds against its own database, ci_e2e
     services:
       postgres: *postgres
@@ -204,7 +201,7 @@ jobs:
         # GitHub's machines have all that Chromium needs, but not WebKit
         run: npx playwright install ${{ matrix.browser == 'webkit' && '--with-deps' || '' }} ${{ matrix.browser }}
       - name: Run browser tests
-        run: npm run test:e2e -- typeloss --repeat-each=5
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/${{ matrix.of }}
         env:
           E2E_BROWSER: ${{ matrix.browser }}
       - name: Upload Playwright report

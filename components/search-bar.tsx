@@ -181,6 +181,8 @@ export function SearchBar({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onFocus={() => setOpen(true)}
+                // Sending a search closes the filters, but the box keeps focus.
+                onClick={() => setOpen(true)}
                 placeholder="Search events & churches…"
               />
               <InputGroupAddon align="inline-end">

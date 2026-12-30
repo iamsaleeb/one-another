@@ -40,7 +40,8 @@ export default defineConfig({
     locale: "en-AU",
     timezoneId: "Australia/Sydney",
     baseURL: BASE_URL,
-    trace: "on-first-retry",
+    // Of the failure itself: one that is rare seldom happens again on the retry.
+    trace: "retain-on-failure",
   },
   webServer: {
     command: `npm run start -- --port ${PORT}`,

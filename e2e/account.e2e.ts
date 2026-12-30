@@ -96,9 +96,11 @@ test("notification settings are kept", async ({ openAs }) => {
     await expect(setting(name)).toBeChecked();
     await saved(person, async () => {
       await expect(async () => {
-        await setting(name).click({ timeout: 1000 });
-        await expect(setting(name)).not.toBeChecked({ timeout: 1000 });
-      }).toPass({ timeout: 15_000 });
+        // Long enough for a slow browser: a tap that lands after its limit is
+        // made again, which turns the setting back on.
+        await setting(name).click({ timeout: 5000 });
+        await expect(setting(name)).not.toBeChecked({ timeout: 5000 });
+      }).toPass({ timeout: 20_000 });
     });
   }
   await person.reload();

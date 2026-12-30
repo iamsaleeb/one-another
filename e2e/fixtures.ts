@@ -6,6 +6,7 @@ import {
   test as base,
   type BrowserContext,
   type BrowserContextOptions,
+  type ConsoleMessage,
   type Page,
 } from "@playwright/test";
 import { sessionFile, type Account } from "./accounts";
@@ -16,12 +17,25 @@ import { sessionFile, type Account } from "./accounts";
 const LEFT_EARLY =
   "Load failed. Read more at https://errors.authjs.dev#autherror";
 
+// Someone who hasn't finished onboarding is sent back to it from everywhere, and
+// so are the links Next preloads. It expects a part of the page it asked for,
+// drops the 404 it gets, and loads that page when it is opened.
+const PRELOAD_SENT_TO_ONBOARDING = /\/onboarding\?callbackUrl=[^&]*&_rsc=/;
+
+function isExpected(message: ConsoleMessage): boolean {
+  return (
+    message.text().endsWith(LEFT_EARLY) ||
+    (message.text().startsWith("Failed to load resource") &&
+      PRELOAD_SENT_TO_ONBOARDING.test(message.location().url))
+  );
+}
+
 // Console errors and uncaught errors from every page of the context, as they
 // happen.
 export function watchErrors(context: BrowserContext): string[] {
   const errors: string[] = [];
   context.on("console", (message) => {
-    if (message.type() === "error" && !message.text().endsWith(LEFT_EARLY))
+    if (message.type() === "error" && !isExpected(message))
       errors.push(`${message.page()?.url()}: ${message.text()}`);
   });
   context.on("weberror", (webError) => {

@@ -167,3 +167,49 @@ export async function isMissing(page: Page, path: string): Promise<boolean> {
   const sent = await (await page.request.get(path)).text();
   return sent.includes("NEXT_HTTP_ERROR_FALLBACK;404");
 }
+
+// Whether the server sends whoever is signed in from `path` on to `to`. Asked
+// for, not opened: leaving a page as it loads makes WebKit log the requests it
+// drops, which fails the test.
+export async function isSentOn(
+  page: Page,
+  path: string,
+  to: string
+): Promise<boolean> {
+  const sent = await (await page.request.get(path)).text();
+  return sent.includes(`NEXT_REDIRECT;replace;${new URL(to).pathname};`);
+}
+
+// Opens a tab of the page, and waits for what it holds.
+export async function openTab(page: Page, name: string): Promise<Locator> {
+  const panel = page.getByRole("tabpanel", { name });
+  await tapUntil(page.getByRole("tab", { name }), panel);
+  return panel;
+}
+
+export async function openChurch(page: Page, name: RegExp): Promise<void> {
+  await page.goto("/churches");
+  await page.getByRole("main").getByRole("link", { name }).click();
+  await page.getByRole("heading", { level: 1, name }).waitFor();
+}
+
+// From the menu of the page that is open.
+export async function chooseMore(page: Page, name: string | RegExp) {
+  const item = page.getByRole("menuitem", { name });
+  await tapUntil(page.getByRole("button", { name: "More options" }), item);
+  await item.click();
+}
+
+// Asks to help with what is at `address`.
+export async function askToHelp(page: Page, address: string): Promise<void> {
+  await page.goto(address);
+  await chooseMore(page, "Help out");
+  await page
+    .getByRole("dialog", { name: "Help out" })
+    .getByRole("button", { name: "Send request" })
+    .click();
+  // Shown once the server answers with a pending request.
+  await expect(
+    page.getByRole("button", { name: "Cancel request" })
+  ).toBeVisible();
+}

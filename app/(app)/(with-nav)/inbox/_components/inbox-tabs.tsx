@@ -18,10 +18,10 @@ export function InboxTabs({
 }) {
   const [active, setActive] = useState<InboxFilter>("all");
 
-  // Key resets NotificationList state when the server delivers refreshed data
-  // (e.g. after markReadAction + router.refresh() changes readAt values).
-  // Changes on item count changes or when the first item's readAt flips.
-  const listKey = `${initialNotifications.length}-${initialNotifications[0]?.readAt ?? "unread"}`;
+  // Starts the list over when a new notification arrives. Not when these are
+  // marked read, which the list shows by itself: that comes back just after the
+  // Inbox opens, and new links would lose a tap being made on the old ones.
+  const listKey = `${initialNotifications.length}-${initialNotifications[0]?.id}`;
 
   return (
     <Tabs

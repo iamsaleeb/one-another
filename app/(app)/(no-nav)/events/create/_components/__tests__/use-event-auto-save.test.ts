@@ -203,6 +203,21 @@ describe("useEventAutoSave", () => {
     ).resolves.toBe("d1");
   });
 
+  it("doesn't hold up a manual save after a date it can't read", async () => {
+    const { result } = renderWithForm({
+      initialDraftId: "d1",
+      formDefaults: { date: "", time: "10:00" },
+    });
+    await act(async () => {
+      // What a date field gives for a year typed with too many digits.
+      result.current.form.setValue("date" as "title", "275761-01-01", {
+        shouldDirty: true,
+      });
+    });
+    await waitFor(() => expect(result.current.autoSaveStatus).toBe("error"));
+    await expect(result.current.settledDraftId()).resolves.toBe("d1");
+  });
+
   it("never auto-saves once published", async () => {
     const { result, unmount } = renderWithForm({
       initialDraftId: "d1",

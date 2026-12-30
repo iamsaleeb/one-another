@@ -2,6 +2,7 @@
 
 import { Controller, FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { unreached } from "@/lib/unreached";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Input } from "@/components/ui/input";
@@ -73,7 +74,10 @@ export function EditSeriesForm({
   const onSubmit = form.handleSubmit(async (data) => {
     // The zone whose calendar decides whether its Category is in Season.
     const timezone = browserTimeZone();
-    const result = await updateSeriesAction(series.id, { ...data, timezone });
+    const result = await updateSeriesAction(series.id, {
+      ...data,
+      timezone,
+    }).catch(unreached);
     if (result?.error) {
       form.setError("root", { message: result.error });
     }

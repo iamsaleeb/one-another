@@ -2,6 +2,7 @@
 
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { unreached } from "@/lib/unreached";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Input } from "@/components/ui/input";
@@ -43,9 +44,10 @@ export function OrganiserForm({ churchId, organiser }: OrganiserFormProps) {
   const { isSubmitting } = form.formState;
 
   const onSubmit = form.handleSubmit(async (data) => {
-    const result = organiser
-      ? await updateOrganiserAction(organiser.id, data)
-      : await createOrganiserAction({ ...data, churchId: churchId ?? "" });
+    const saved = organiser
+      ? updateOrganiserAction(organiser.id, data)
+      : createOrganiserAction({ ...data, churchId: churchId ?? "" });
+    const result = await saved.catch(unreached);
     if (result?.error) form.setError("root", { message: result.error });
     Object.entries(result?.fieldErrors ?? {}).forEach(([field, msgs]) =>
       form.setError(field as keyof OrganiserInput, { message: msgs[0] })

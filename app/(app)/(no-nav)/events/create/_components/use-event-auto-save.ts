@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 import { saveDraftAction } from "@/domains/events/actions/crud";
+import { UNREACHED } from "@/lib/unreached";
 import { withInstants } from "./with-instants";
 import type {
   CreateEventInput,
@@ -116,8 +117,10 @@ export function useEventAutoSave({
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
-    async function save(payload: SaveDraftInput) {
+    async function save(data: SaveDraftInput) {
       try {
+        // Inside the try, as it throws on a date it can't read.
+        const payload = withInstants(data);
         const result = await saveDraftAction(draftIdRef.current, payload);
         if ("eventId" in result) {
           const created = !draftIdRef.current;
@@ -141,7 +144,7 @@ export function useEventAutoSave({
           lastErrorRef.current = saveErrorMessage(result);
         }
       } catch {
-        lastErrorRef.current = "Check your connection and try again.";
+        lastErrorRef.current = UNREACHED;
       }
       if (lastErrorRef.current && !cancelled) {
         setAutoSaveError(lastErrorRef.current);
@@ -173,7 +176,7 @@ export function useEventAutoSave({
         clearTimeout(savedResetTimerRef.current);
       }
 
-      inFlightSaveRef.current = save(withInstants(data)).finally(() => {
+      inFlightSaveRef.current = save(data).finally(() => {
         autoSaveInFlightRef.current = false;
         // Trailing save: a change arrived while we were in-flight — persist
         // it now, even if the page has since been left.

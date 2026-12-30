@@ -10,7 +10,7 @@ import {
   type Resolver,
 } from "react-hook-form";
 import { useEventAutoSave } from "./use-event-auto-save";
-import { unstable_rethrow, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { CloudUpload, CircleAlert } from "lucide-react";
@@ -28,6 +28,7 @@ import {
   saveEventEditsAction,
 } from "@/domains/events/actions/crud";
 import { localInputsToUtcDate, utcIsoToLocalInputs } from "@/lib/datetime";
+import { unreached } from "@/lib/unreached";
 import { withInstants } from "./with-instants";
 import { WizardProgress } from "./wizard-progress";
 import { StepBasics } from "./steps/step-basics";
@@ -260,9 +261,7 @@ export function EventWizard({
 
   // The request never got an answer. What was entered stays, to save again.
   const handleUnreached = (error: unknown) => {
-    // A redirect, such as to sign in, also arrives as an error.
-    unstable_rethrow(error);
-    toast.error("Check your connection and try again.");
+    toast.error(unreached(error).error);
   };
 
   const handleSaveDraft = async () => {

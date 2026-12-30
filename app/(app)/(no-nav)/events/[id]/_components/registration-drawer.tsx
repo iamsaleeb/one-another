@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useForm, useWatch, Controller, type FieldPath } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
+import { unreached } from "@/lib/unreached";
 import { Check } from "@/components/animate-ui/icons/check";
 import { ChoiceCard } from "@/components/choice-card";
 import { SectionLabel } from "@/components/section-label";
@@ -183,7 +184,7 @@ export function RegistrationDrawer({
     handleOpenChange(false);
     startUnattendTransition(async () => {
       onOptimisticRegistered?.(false);
-      const result = await unattendEventAction(eventId);
+      const result = await unattendEventAction(eventId).catch(unreached);
       if (result.error) toast.error(result.error);
     });
   }
@@ -198,7 +199,7 @@ export function RegistrationDrawer({
     if (isNew) onOpenChange(false);
     startTransition(async () => {
       if (isNew) onOptimisticRegistered?.(true);
-      const result = await registerEventAction(eventId, data);
+      const result = await registerEventAction(eventId, data).catch(unreached);
       if (result.error) {
         setServerError(result.error);
         setStepIndex(0);

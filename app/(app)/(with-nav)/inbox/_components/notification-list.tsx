@@ -50,7 +50,7 @@ export function NotificationList({
     notifications,
     allRead
   );
-  const { showAllRead: clearInboxDot } = useInboxRead();
+  const { showAllRead: clearInboxDot, navReady } = useInboxRead();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   // Its own transition, so marking read never shows as "Loading..." on the
@@ -83,8 +83,8 @@ export function NotificationList({
   });
 
   useEffect(() => {
-    if (hasUnread && filter === "all") markAllRead();
-  }, [hasUnread, filter]);
+    if (navReady && hasUnread && filter === "all") markAllRead();
+  }, [navReady, hasUnread, filter]);
 
   function handleLoadMore() {
     if (!nextCursor) return;

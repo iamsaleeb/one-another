@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   BottomNavigation,
@@ -51,7 +51,9 @@ export function BottomNav({
   needsAttention = false,
 }: BottomNavProps) {
   const pathname = useShownPathname();
-  const { markingAllRead } = useInboxRead();
+  const { markingAllRead, onNavReady } = useInboxRead();
+  // Effects run once it has hydrated.
+  useEffect(onNavReady, [onNavReady]);
 
   // The tab just tapped, shown as active while its screen loads. The route
   // takes over as soon as it changes.

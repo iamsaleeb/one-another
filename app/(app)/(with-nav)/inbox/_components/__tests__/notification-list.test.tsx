@@ -1,5 +1,7 @@
 import { render, screen, act, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { BottomNav } from "@/components/bottom-nav";
+import { InboxReadProvider } from "@/domains/notifications/components/inbox-read-provider";
 import { Tabs } from "@/components/ui/tabs";
 import { NotificationList as TabPanels } from "../notification-list";
 import type { InboxFilter } from "../types";
@@ -11,6 +13,8 @@ import {
 const mockRefresh = jest.fn();
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: mockRefresh }),
+  usePathname: () => "/inbox",
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 jest.mock("@/domains/notifications/actions/notifications", () => ({
@@ -73,6 +77,31 @@ describe("NotificationList", () => {
       await waitFor(() => {
         expect(mockMarkReadAction).toHaveBeenCalled();
       });
+    });
+
+    // Its dot goes as they are marked, which must not change the bar's HTML
+    // before React has taken it over.
+    it("waits for the bottom nav to be ready", async () => {
+      const list = (
+        <NotificationList
+          initialNotifications={[unreadNotification]}
+          nextCursor={null}
+          filter="all"
+        />
+      );
+      const { rerender } = render(
+        <InboxReadProvider>{list}</InboxReadProvider>
+      );
+      await act(async () => {});
+      expect(mockMarkReadAction).not.toHaveBeenCalled();
+
+      rerender(
+        <InboxReadProvider>
+          {list}
+          <BottomNav isAuthenticated unreadCount={1} />
+        </InboxReadProvider>
+      );
+      await waitFor(() => expect(mockMarkReadAction).toHaveBeenCalledTimes(1));
     });
 
     it("does not call markReadAction when all notifications are already read", async () => {

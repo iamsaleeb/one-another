@@ -252,6 +252,61 @@ describe("InfiniteEventList", () => {
     ]);
   });
 
+  describe("without a connection", () => {
+    const loadMore = jest.fn<ReturnType<LoadMoreFn>, Parameters<LoadMoreFn>>();
+    const list = () => (
+      <InfiniteEventList
+        initialItems={[makeItem("1")]}
+        initialCursor="cursor-1"
+        loadMore={loadMore}
+      />
+    );
+    beforeEach(() => {
+      loadMore.mockReset();
+      jest.spyOn(console, "error").mockImplementation(() => {});
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    it("keeps what it shows, and loads more when scrolled again", async () => {
+      loadMore.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+      loadMore.mockResolvedValueOnce({
+        items: [makeItem("2")],
+        nextCursor: null,
+      });
+      render(list());
+      scrollToEnd();
+      await waitFor(() => expect(console.error).toHaveBeenCalled());
+      expect(titles()).toEqual(["Event 1"]);
+      scrollToEnd();
+      await waitFor(() => expect(titles()).toEqual(["Event 1", "Event 2"]));
+    });
+
+    it("keeps its further pages when they can't be loaded again", async () => {
+      loadMore.mockResolvedValueOnce({
+        items: [makeItem("2")],
+        nextCursor: "cursor-2",
+      });
+      const { rerender } = render(list());
+      scrollToEnd();
+      await waitFor(() => expect(titles()).toEqual(["Event 1", "Event 2"]));
+
+      loadMore.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+      rerender(list());
+      await waitFor(() => expect(console.error).toHaveBeenCalled());
+      expect(titles()).toEqual(["Event 1", "Event 2"]);
+
+      loadMore.mockResolvedValueOnce({
+        items: [makeItem("3")],
+        nextCursor: null,
+      });
+      scrollToEnd();
+      await waitFor(() =>
+        expect(titles()).toEqual(["Event 1", "Event 2", "Event 3"])
+      );
+      expect(loadMore).toHaveBeenLastCalledWith("cursor-2");
+    });
+  });
+
   describe("a page asked for before a refresh", () => {
     const answers: Array<(page: Awaited<ReturnType<LoadMoreFn>>) => void> = [];
     const loadMore = jest.fn(

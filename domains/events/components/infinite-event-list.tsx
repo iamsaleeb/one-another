@@ -1,11 +1,24 @@
 "use client";
 
 import { useState, useEffect, useRef, useTransition } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { CalendarDays } from "lucide-react";
 import { EventCard, EventCardSkeleton } from "./event-card";
 import { SectionHeading } from "@/components/section-heading";
 import { EmptyState } from "@/components/empty-state";
 import type { EventCardItem, LoadMoreFn } from "@/lib/types/pagination";
+
+// What is shown stays when more can't be loaded, such as with no connection;
+// scrolling to the end again asks again.
+async function tryLoad(loadMore: LoadMoreFn, cursor: string | null) {
+  try {
+    return await loadMore(cursor);
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error("[InfiniteEventList] loadMore failed:", error);
+    return null;
+  }
+}
 
 interface InfiniteEventListProps {
   initialItems: EventCardItem[];
@@ -68,8 +81,12 @@ export function InfiniteEventList({
       const items: EventCardItem[] = [];
       let next = initialCursor;
       while (next && items.length < extraCount) {
-        const page = await loadMore(next);
+        const page = await tryLoad(loadMore, next);
         if (refresh !== refreshRef.current) return;
+        if (!page) {
+          loadingRef.current = false;
+          return;
+        }
         items.push(...page.items);
         next = page.nextCursor;
       }
@@ -94,10 +111,11 @@ export function InfiniteEventList({
         loadingRef.current = true;
         const refresh = refreshRef.current;
         startTransition(async () => {
-          const result = await loadMore(cursorRef.current);
+          const result = await tryLoad(loadMore, cursorRef.current);
           if (refresh !== refreshRef.current) return;
-          cursorRef.current = result.nextCursor;
           loadingRef.current = false;
+          if (!result) return;
+          cursorRef.current = result.nextCursor;
           startTransition(() => {
             setExtraItems((prev) => [...prev, ...result.items]);
             setCursor(result.nextCursor);

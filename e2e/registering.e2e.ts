@@ -3,6 +3,7 @@ import { localDate, publishEvent, type EventInput } from "./event-form";
 import { expect, test } from "./fixtures";
 import {
   cancelEvent,
+  newPerson,
   newTitle,
   openEvent,
   register,
@@ -251,10 +252,9 @@ test("a guest who taps Register comes back after signing in", async ({
 
 test("a member saves an Event, then doesn't", async ({ openAs }) => {
   const title = newTitle("Saved");
-  const [team, member] = await Promise.all([
-    openAs("churchTeam"),
-    openAs("member"),
-  ]);
+  const team = await openAs("churchTeam");
+  // Someone new, as My Events shows only the first of many.
+  const member = await newPerson(openAs, "Sherine Fahim");
   const event = await newEvent(team, { title });
   const mine = member.getByRole("main").getByRole("link", { name: title });
   await member.goto(event);

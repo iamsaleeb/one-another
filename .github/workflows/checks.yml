@@ -167,16 +167,22 @@ jobs:
             --exit-code
 
   e2e:
-    name: Browser tests (${{ matrix.browser }}, ${{ matrix.shard }}/2)
+    name: Browser tests (${{ matrix.browser }}, ${{ matrix.shard }}/${{ matrix.of }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       # One part failing says nothing about the others
       fail-fast: false
       matrix:
-        browser: [chromium, webkit]
-        # Half of the tests each
-        shard: [1, 2]
+        # A share of the tests each. WebKit is about twice as slow, so it gets
+        # twice the machines
+        include:
+          - { browser: chromium, shard: 1, of: 2 }
+          - { browser: chromium, shard: 2, of: 2 }
+          - { browser: webkit, shard: 1, of: 4 }
+          - { browser: webkit, shard: 2, of: 4 }
+          - { browser: webkit, shard: 3, of: 4 }
+          - { browser: webkit, shard: 4, of: 4 }
     # Each part creates, seeds and builds against its own database, ci_e2e
     services:
       postgres: *postgres
@@ -186,7 +192,7 @@ jobs:
       - name: Install the browser
         run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Run browser tests
-        run: npm run test:e2e -- --shard=${{ matrix.shard }}/2
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/${{ matrix.of }}
         env:
           E2E_BROWSER: ${{ matrix.browser }}
       - name: Upload Playwright report

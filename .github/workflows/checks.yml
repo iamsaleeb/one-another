@@ -167,7 +167,7 @@ jobs:
             --exit-code
 
   e2e:
-    name: Browser tests (${{ matrix.browser }}, ${{ matrix.shard }}/${{ matrix.of }}, run ${{ matrix.run }})
+    name: Browser tests (${{ matrix.browser }}, ${{ matrix.shard }}/${{ matrix.of }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -177,162 +177,21 @@ jobs:
         # A share of the tests each. WebKit is about twice as slow, so it gets
         # twice the machines
         include:
-          - { browser: chromium, shard: 1, of: 3, run: 1 }
-          - { browser: chromium, shard: 2, of: 3, run: 1 }
-          - { browser: chromium, shard: 3, of: 3, run: 1 }
-          - { browser: webkit, shard: 1, of: 6, run: 1 }
-          - { browser: webkit, shard: 2, of: 6, run: 1 }
-          - { browser: webkit, shard: 3, of: 6, run: 1 }
-          - { browser: webkit, shard: 4, of: 6, run: 1 }
-          - { browser: webkit, shard: 5, of: 6, run: 1 }
-          - { browser: webkit, shard: 6, of: 6, run: 1 }
-          - { browser: chromium, shard: 1, of: 2, run: 1 }
-          - { browser: chromium, shard: 2, of: 2, run: 1 }
-          - { browser: webkit, shard: 1, of: 4, run: 1 }
-          - { browser: webkit, shard: 2, of: 4, run: 1 }
-          - { browser: webkit, shard: 3, of: 4, run: 1 }
-          - { browser: webkit, shard: 4, of: 4, run: 1 }
-          - { browser: chromium, shard: 1, of: 3, run: 2 }
-          - { browser: chromium, shard: 2, of: 3, run: 2 }
-          - { browser: chromium, shard: 3, of: 3, run: 2 }
-          - { browser: webkit, shard: 1, of: 6, run: 2 }
-          - { browser: webkit, shard: 2, of: 6, run: 2 }
-          - { browser: webkit, shard: 3, of: 6, run: 2 }
-          - { browser: webkit, shard: 4, of: 6, run: 2 }
-          - { browser: webkit, shard: 5, of: 6, run: 2 }
-          - { browser: webkit, shard: 6, of: 6, run: 2 }
-          - { browser: chromium, shard: 1, of: 2, run: 2 }
-          - { browser: chromium, shard: 2, of: 2, run: 2 }
-          - { browser: webkit, shard: 1, of: 4, run: 2 }
-          - { browser: webkit, shard: 2, of: 4, run: 2 }
-          - { browser: webkit, shard: 3, of: 4, run: 2 }
-          - { browser: webkit, shard: 4, of: 4, run: 2 }
-          - { browser: chromium, shard: 1, of: 3, run: 3 }
-          - { browser: chromium, shard: 2, of: 3, run: 3 }
-          - { browser: chromium, shard: 3, of: 3, run: 3 }
-          - { browser: webkit, shard: 1, of: 6, run: 3 }
-          - { browser: webkit, shard: 2, of: 6, run: 3 }
-          - { browser: webkit, shard: 3, of: 6, run: 3 }
-          - { browser: webkit, shard: 4, of: 6, run: 3 }
-          - { browser: webkit, shard: 5, of: 6, run: 3 }
-          - { browser: webkit, shard: 6, of: 6, run: 3 }
-          - { browser: chromium, shard: 1, of: 2, run: 3 }
-          - { browser: chromium, shard: 2, of: 2, run: 3 }
-          - { browser: webkit, shard: 1, of: 4, run: 3 }
-          - { browser: webkit, shard: 2, of: 4, run: 3 }
-          - { browser: webkit, shard: 3, of: 4, run: 3 }
-          - { browser: webkit, shard: 4, of: 4, run: 3 }
-          - { browser: chromium, shard: 1, of: 3, run: 4 }
-          - { browser: chromium, shard: 2, of: 3, run: 4 }
-          - { browser: chromium, shard: 3, of: 3, run: 4 }
-          - { browser: webkit, shard: 1, of: 6, run: 4 }
-          - { browser: webkit, shard: 2, of: 6, run: 4 }
-          - { browser: webkit, shard: 3, of: 6, run: 4 }
-          - { browser: webkit, shard: 4, of: 6, run: 4 }
-          - { browser: webkit, shard: 5, of: 6, run: 4 }
-          - { browser: webkit, shard: 6, of: 6, run: 4 }
-          - { browser: chromium, shard: 1, of: 2, run: 4 }
-          - { browser: chromium, shard: 2, of: 2, run: 4 }
-          - { browser: webkit, shard: 1, of: 4, run: 4 }
-          - { browser: webkit, shard: 2, of: 4, run: 4 }
-          - { browser: webkit, shard: 3, of: 4, run: 4 }
-          - { browser: webkit, shard: 4, of: 4, run: 4 }
-          - { browser: chromium, shard: 1, of: 3, run: 5 }
-          - { browser: chromium, shard: 2, of: 3, run: 5 }
-          - { browser: chromium, shard: 3, of: 3, run: 5 }
-          - { browser: webkit, shard: 1, of: 6, run: 5 }
-          - { browser: webkit, shard: 2, of: 6, run: 5 }
-          - { browser: webkit, shard: 3, of: 6, run: 5 }
-          - { browser: webkit, shard: 4, of: 6, run: 5 }
-          - { browser: webkit, shard: 5, of: 6, run: 5 }
-          - { browser: webkit, shard: 6, of: 6, run: 5 }
-          - { browser: chromium, shard: 1, of: 2, run: 5 }
-          - { browser: chromium, shard: 2, of: 2, run: 5 }
-          - { browser: webkit, shard: 1, of: 4, run: 5 }
-          - { browser: webkit, shard: 2, of: 4, run: 5 }
-          - { browser: webkit, shard: 3, of: 4, run: 5 }
-          - { browser: webkit, shard: 4, of: 4, run: 5 }
-          - { browser: chromium, shard: 1, of: 3, run: 6 }
-          - { browser: chromium, shard: 2, of: 3, run: 6 }
-          - { browser: chromium, shard: 3, of: 3, run: 6 }
-          - { browser: webkit, shard: 1, of: 6, run: 6 }
-          - { browser: webkit, shard: 2, of: 6, run: 6 }
-          - { browser: webkit, shard: 3, of: 6, run: 6 }
-          - { browser: webkit, shard: 4, of: 6, run: 6 }
-          - { browser: webkit, shard: 5, of: 6, run: 6 }
-          - { browser: webkit, shard: 6, of: 6, run: 6 }
-          - { browser: chromium, shard: 1, of: 2, run: 6 }
-          - { browser: chromium, shard: 2, of: 2, run: 6 }
-          - { browser: webkit, shard: 1, of: 4, run: 6 }
-          - { browser: webkit, shard: 2, of: 4, run: 6 }
-          - { browser: webkit, shard: 3, of: 4, run: 6 }
-          - { browser: webkit, shard: 4, of: 4, run: 6 }
-          - { browser: chromium, shard: 1, of: 3, run: 7 }
-          - { browser: chromium, shard: 2, of: 3, run: 7 }
-          - { browser: chromium, shard: 3, of: 3, run: 7 }
-          - { browser: webkit, shard: 1, of: 6, run: 7 }
-          - { browser: webkit, shard: 2, of: 6, run: 7 }
-          - { browser: webkit, shard: 3, of: 6, run: 7 }
-          - { browser: webkit, shard: 4, of: 6, run: 7 }
-          - { browser: webkit, shard: 5, of: 6, run: 7 }
-          - { browser: webkit, shard: 6, of: 6, run: 7 }
-          - { browser: chromium, shard: 1, of: 2, run: 7 }
-          - { browser: chromium, shard: 2, of: 2, run: 7 }
-          - { browser: webkit, shard: 1, of: 4, run: 7 }
-          - { browser: webkit, shard: 2, of: 4, run: 7 }
-          - { browser: webkit, shard: 3, of: 4, run: 7 }
-          - { browser: webkit, shard: 4, of: 4, run: 7 }
-          - { browser: chromium, shard: 1, of: 3, run: 8 }
-          - { browser: chromium, shard: 2, of: 3, run: 8 }
-          - { browser: chromium, shard: 3, of: 3, run: 8 }
-          - { browser: webkit, shard: 1, of: 6, run: 8 }
-          - { browser: webkit, shard: 2, of: 6, run: 8 }
-          - { browser: webkit, shard: 3, of: 6, run: 8 }
-          - { browser: webkit, shard: 4, of: 6, run: 8 }
-          - { browser: webkit, shard: 5, of: 6, run: 8 }
-          - { browser: webkit, shard: 6, of: 6, run: 8 }
-          - { browser: chromium, shard: 1, of: 2, run: 8 }
-          - { browser: chromium, shard: 2, of: 2, run: 8 }
-          - { browser: webkit, shard: 1, of: 4, run: 8 }
-          - { browser: webkit, shard: 2, of: 4, run: 8 }
-          - { browser: webkit, shard: 3, of: 4, run: 8 }
-          - { browser: webkit, shard: 4, of: 4, run: 8 }
-          - { browser: chromium, shard: 1, of: 3, run: 9 }
-          - { browser: chromium, shard: 2, of: 3, run: 9 }
-          - { browser: chromium, shard: 3, of: 3, run: 9 }
-          - { browser: webkit, shard: 1, of: 6, run: 9 }
-          - { browser: webkit, shard: 2, of: 6, run: 9 }
-          - { browser: webkit, shard: 3, of: 6, run: 9 }
-          - { browser: webkit, shard: 4, of: 6, run: 9 }
-          - { browser: webkit, shard: 5, of: 6, run: 9 }
-          - { browser: webkit, shard: 6, of: 6, run: 9 }
-          - { browser: chromium, shard: 1, of: 2, run: 9 }
-          - { browser: chromium, shard: 2, of: 2, run: 9 }
-          - { browser: webkit, shard: 1, of: 4, run: 9 }
-          - { browser: webkit, shard: 2, of: 4, run: 9 }
-          - { browser: webkit, shard: 3, of: 4, run: 9 }
-          - { browser: webkit, shard: 4, of: 4, run: 9 }
-          - { browser: chromium, shard: 1, of: 3, run: 10 }
-          - { browser: chromium, shard: 2, of: 3, run: 10 }
-          - { browser: chromium, shard: 3, of: 3, run: 10 }
-          - { browser: webkit, shard: 1, of: 6, run: 10 }
-          - { browser: webkit, shard: 2, of: 6, run: 10 }
-          - { browser: webkit, shard: 3, of: 6, run: 10 }
-          - { browser: webkit, shard: 4, of: 6, run: 10 }
-          - { browser: webkit, shard: 5, of: 6, run: 10 }
-          - { browser: webkit, shard: 6, of: 6, run: 10 }
-          - { browser: chromium, shard: 1, of: 2, run: 10 }
-          - { browser: chromium, shard: 2, of: 2, run: 10 }
-          - { browser: webkit, shard: 1, of: 4, run: 10 }
-          - { browser: webkit, shard: 2, of: 4, run: 10 }
-          - { browser: webkit, shard: 3, of: 4, run: 10 }
-          - { browser: webkit, shard: 4, of: 4, run: 10 }
-          - { browser: webkit, shard: 1, of: 1, run: camp1, only: "create-event -g Camp --repeat-each=12" }
-          - { browser: webkit, shard: 1, of: 1, run: camp2, only: "create-event -g Camp --repeat-each=12" }
-          - { browser: webkit, shard: 1, of: 1, run: camp3, only: "create-event -g Camp --repeat-each=12" }
-          - { browser: webkit, shard: 1, of: 1, run: camp4, only: "create-event -g Camp --repeat-each=12" }
-          - { browser: webkit, shard: 1, of: 1, run: camp5, only: "create-event -g Camp --repeat-each=12" }
-          - { browser: webkit, shard: 1, of: 1, run: camp6, only: "create-event -g Camp --repeat-each=12" }
+          - { browser: chromium, shard: 1, of: 3 }
+          - { browser: chromium, shard: 2, of: 3 }
+          - { browser: chromium, shard: 3, of: 3 }
+          - { browser: webkit, shard: 1, of: 6 }
+          - { browser: webkit, shard: 2, of: 6 }
+          - { browser: webkit, shard: 3, of: 6 }
+          - { browser: webkit, shard: 4, of: 6 }
+          - { browser: webkit, shard: 5, of: 6 }
+          - { browser: webkit, shard: 6, of: 6 }
+          - { browser: chromium, shard: 1, of: 2 }
+          - { browser: chromium, shard: 2, of: 2 }
+          - { browser: webkit, shard: 1, of: 4 }
+          - { browser: webkit, shard: 2, of: 4 }
+          - { browser: webkit, shard: 3, of: 4 }
+          - { browser: webkit, shard: 4, of: 4 }
     # Each part creates, seeds and builds against its own database, ci_e2e
     services:
       postgres: *postgres
@@ -342,7 +201,7 @@ jobs:
       - name: Install the browser
         run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Run browser tests
-        run: npm run test:e2e -- --shard=${{ matrix.shard }}/${{ matrix.of }} ${{ matrix.only }}
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/${{ matrix.of }}
         env:
           E2E_BROWSER: ${{ matrix.browser }}
       - name: Upload Playwright report
@@ -350,7 +209,7 @@ jobs:
         # A failed run is the one worth opening
         if: always()
         with:
-          name: playwright-report-${{ matrix.browser }}-${{ matrix.shard }}-${{ matrix.run }}
+          name: playwright-report-${{ matrix.browser }}-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7
 

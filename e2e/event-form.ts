@@ -76,8 +76,10 @@ export async function onStep(page: Page, step: Step): Promise<void> {
   await expect(progress(page)).toHaveText(new RegExp(`— ${step}$`));
 }
 
-// Taps Next until the form is on `step`. The first tap can come before React is
-// listening, so it is made again until the form moves on.
+// Taps Next until the form is on `step`. A tap can come before React is
+// listening, or while the card still grows from the last change, which moves the
+// button away under it. So it is made again, but only if the form hasn't moved on
+// in a time that is long for the slowest browser.
 export async function goToStep(page: Page, step: Step): Promise<void> {
   await expect(async () => {
     for (;;) {
@@ -86,9 +88,9 @@ export async function goToStep(page: Page, step: Step): Promise<void> {
       await page
         .getByRole("button", { name: "Next", exact: true })
         .click({ timeout: 1000 });
-      await expect(progress(page)).not.toHaveText(shown, { timeout: 2000 });
+      await expect(progress(page)).not.toHaveText(shown, { timeout: 5000 });
     }
-  }).toPass({ timeout: 20_000 });
+  }).toPass({ timeout: 25_000 });
 }
 
 // YYYY-MM-DD in the browser's time zone, which needn't be this machine's.
@@ -186,11 +188,9 @@ export async function fillToReview(
     input.registration ?? (spots !== undefined || questions.length > 0);
 
   await fillBasics(page, input);
-  await next(page);
-  await onStep(page, "When & Where");
+  await goToStep(page, "When & Where");
   await fillWhenWhere(page, input);
-  await next(page);
-  await onStep(page, "Registration");
+  await goToStep(page, "Registration");
   if (price) await textbox(page, "Price (optional)").fill(price);
   // A Camp's is always on.
   if (registers && !isCamp) await registrationSwitch(page).click();
@@ -200,21 +200,18 @@ export async function fillToReview(
     await page
       .getByRole("switch", { name: "Allow partial attendance" })
       .click();
-  await next(page);
   if (registers || isCamp) {
-    await onStep(page, "Questions");
+    await goToStep(page, "Questions");
     for (const question of questions) await addQuestion(page, question);
-    await next(page);
   }
   if (isCamp) {
-    await onStep(page, "Camp Details");
+    await goToStep(page, "Camp Details");
     for (const [i, title] of agenda.entries()) {
       await page.getByRole("button", { name: "Add Agenda Item" }).click();
       await textbox(page, "Title").nth(i).fill(title);
     }
-    await next(page);
   }
-  await onStep(page, "Review");
+  await goToStep(page, "Review");
 }
 
 // The dialog's button, which is what publishes.

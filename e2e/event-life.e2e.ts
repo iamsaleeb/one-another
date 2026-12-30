@@ -3,7 +3,6 @@ import { expect, test } from "./fixtures";
 import {
   cancelEvent,
   isMissing,
-  isSentOn,
   newPerson,
   newTitle,
   openEvent,
@@ -100,5 +99,6 @@ test("an Event that has started can't be changed", async ({ openAs }) => {
   await expect(shownText(admin, "Fellowship Hall")).toBeVisible();
   await expect(edit).toHaveCount(0);
   await expect(cancel).toHaveCount(0);
-  expect(await isSentOn(admin, `${event}/edit`, event)).toBe(true);
+  await admin.goto(`${event}/edit`);
+  await expect(admin).toHaveURL(event);
 });

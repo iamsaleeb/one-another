@@ -10,12 +10,18 @@ import {
 } from "@playwright/test";
 import { sessionFile, type Account } from "./accounts";
 
+// Auth.js asks for the session on every page, and logs an error when the page is
+// left before the answer. Only WebKit still passes that on. "Load failed" is a
+// request that got no answer: one the server refused reads differently.
+const LEFT_EARLY =
+  "Load failed. Read more at https://errors.authjs.dev#autherror";
+
 // Console errors and uncaught errors from every page of the context, as they
 // happen.
 export function watchErrors(context: BrowserContext): string[] {
   const errors: string[] = [];
   context.on("console", (message) => {
-    if (message.type() === "error")
+    if (message.type() === "error" && !message.text().endsWith(LEFT_EARLY))
       errors.push(`${message.page()?.url()}: ${message.text()}`);
   });
   context.on("weberror", (webError) => {

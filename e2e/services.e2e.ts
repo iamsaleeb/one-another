@@ -1,15 +1,31 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { dayText, field, localDate } from "./event-form";
-import { choose, newTitle, openChurch, tapUntil } from "./steps";
+import { addDays, isInRange, passionWeek } from "../lib/coptic-calendar";
+import { dayText, field } from "./event-form";
+import { choose, newTitle, openChurch, openTab, tapUntil } from "./steps";
 
 // Opens the Church's page at its Services tab.
 async function openServices(page: Page): Promise<void> {
   await openChurch(page, /St\. George/);
-  await tapUntil(
-    page.getByRole("tab", { name: "Services" }),
-    page.getByRole("heading", { name: "Every week" })
-  );
+  await openTab(page, "Services");
+}
+
+// At St. George's, which decides what its page shows.
+const today = () =>
+  // en-CA writes YYYY-MM-DD.
+  new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
+
+// Weekly services are paused in Passion Week, so their times aren't shown.
+function skipInPassionWeek() {
+  const day = today();
+  test.skip(isInRange(passionWeek(day), day), "It is Passion Week");
+}
+
+// A day soon, but not in Passion Week, which shows its services in its own tab.
+function dayOutsidePassionWeek(): string {
+  const day = addDays(today(), 10);
+  const week = passionWeek(day);
+  return isInRange(week, day) ? addDays(week.from, -1) : day;
 }
 
 // Adds a service named `name`, on Sundays at 8:00 am.
@@ -32,6 +48,7 @@ async function addWeekly(admin: Page, name: string): Promise<void> {
 test("an admin adds a weekly service, and members see it", async ({
   openAs,
 }) => {
+  skipInPassionWeek();
   const [admin, member] = await Promise.all([
     openAs("churchAdmin"),
     openAs("member"),
@@ -86,6 +103,7 @@ test("an admin corrects a Passion Week time just after saving it", async ({
 test("a weekly service is changed, skipped once, then deleted", async ({
   openAs,
 }) => {
+  skipInPassionWeek();
   const [admin, member] = await Promise.all([
     openAs("churchAdmin"),
     openAs("member"),
@@ -133,7 +151,7 @@ test("a service on one date shows with its date", async ({ openAs }) => {
     openAs("member"),
   ]);
   const name = newTitle("Vigil");
-  const date = await localDate(admin, 10);
+  const date = dayOutsidePassionWeek();
   await openServices(admin);
   await admin.getByRole("link", { name: "Manage services" }).click();
   await admin.getByRole("link", { name: "Add special service" }).click();

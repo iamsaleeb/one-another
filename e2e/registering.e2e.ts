@@ -179,7 +179,7 @@ test("a spot taken meanwhile is refused", async ({ openAs }) => {
   await register(other, title);
 
   await form.getByRole("button", { name: "Register" }).click();
-  await expect(form.getByRole("alert")).toBeVisible();
+  await expect(form.getByRole("alert")).toContainText("fully booked");
   await member.reload();
   await expect(button(member, "Fully booked")).toBeDisabled();
 });
@@ -305,7 +305,9 @@ test("registering for an Event cancelled meanwhile is refused", async ({
   await cancelEvent(team, event, "The hall is flooded.");
 
   await form.getByRole("button", { name: "Register" }).click();
-  await expect(form.getByRole("alert")).toBeVisible();
+  await expect(form.getByRole("alert")).toContainText(
+    "This event has been cancelled."
+  );
   await member.reload();
   await expect(
     shownText(member, "This event has been cancelled.")

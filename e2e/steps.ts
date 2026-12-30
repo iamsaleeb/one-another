@@ -168,18 +168,6 @@ export async function isMissing(page: Page, path: string): Promise<boolean> {
   return sent.includes("NEXT_HTTP_ERROR_FALLBACK;404");
 }
 
-// Whether the server sends whoever is signed in from `path` on to `to`. Asked
-// for, not opened: leaving a page as it loads makes WebKit log the requests it
-// drops, which fails the test.
-export async function isSentOn(
-  page: Page,
-  path: string,
-  to: string
-): Promise<boolean> {
-  const sent = await (await page.request.get(path)).text();
-  return sent.includes(`NEXT_REDIRECT;replace;${new URL(to).pathname};`);
-}
-
 // Opens a tab of the page, and waits for what it holds.
 export async function openTab(page: Page, name: string): Promise<Locator> {
   const panel = page.getByRole("tabpanel", { name });

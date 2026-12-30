@@ -346,3 +346,19 @@ describe("SearchBar — combined filters", () => {
     expect(mockPush).toHaveBeenCalledWith("/?q=test");
   });
 });
+
+// ─── After a search ────────────────────────────────────────────────────────────
+
+describe("SearchBar — after a search", () => {
+  it("shows the filters again when the search box, still focused, is tapped", async () => {
+    setup();
+    const input = screen.getByPlaceholderText(/search events & churches/i);
+    await userEvent.type(input, "grace{Enter}");
+    await waitFor(() =>
+      expect(screen.queryByText("When")).not.toBeInTheDocument()
+    );
+    expect(input).toHaveFocus();
+    await userEvent.click(input);
+    expect(await screen.findByText("When")).toBeInTheDocument();
+  });
+});

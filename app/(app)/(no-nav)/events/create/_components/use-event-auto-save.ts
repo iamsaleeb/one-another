@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 import { saveDraftAction } from "@/domains/events/actions/crud";
+import { UNREACHED } from "@/lib/unreached";
 import { withInstants } from "./with-instants";
 import type {
   CreateEventInput,
@@ -25,6 +26,7 @@ interface UseEventAutoSaveOptions {
 export interface UseEventAutoSaveResult {
   draftId: string | undefined;
   setDraftId: (id: string) => void;
+  settledDraftId: () => Promise<string | undefined>;
   autoSaveStatus: AutoSaveStatus;
   autoSaveError: string | undefined;
   markPublished: () => void;
@@ -52,6 +54,8 @@ export function useEventAutoSave({
   const [autoSaveError, setAutoSaveError] = useState<string | undefined>();
 
   // Refs so the async closure always reads latest values
+  // Written only where a draft is saved, never from a render: one that began
+  // before the save was answered can finish after it, and would lose the id.
   const draftIdRef = useRef(initialDraftId);
   const isBusyRef = useRef(isBusy);
   const isDirtyRef = useRef(false);
@@ -76,7 +80,6 @@ export function useEventAutoSave({
   // Sync refs after commit — refs must not be written during render.
   // Layout effect so they're current before any passive effect below runs.
   useLayoutEffect(() => {
-    draftIdRef.current = draftId;
     isBusyRef.current = isBusy;
     isDirtyRef.current = isDirty;
   });
@@ -94,6 +97,16 @@ export function useEventAutoSave({
     setAutoSaveStatus((s) => (s === "error" ? "idle" : s));
   };
 
+  // The draft to write to, for a manual save. It waits for an auto-save that is
+  // under way: that may be creating the draft, and without its id the manual
+  // save would create a second one.
+  const settledDraftId = async () => {
+    // Auto-save stands aside from now, not from the next render.
+    isBusyRef.current = true;
+    while (autoSaveInFlightRef.current) await inFlightSaveRef.current;
+    return draftIdRef.current;
+  };
+
   const markPublished = () => {
     publishedRef.current = true;
   };
@@ -104,8 +117,10 @@ export function useEventAutoSave({
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
-    async function save(payload: SaveDraftInput) {
+    async function save(data: SaveDraftInput) {
       try {
+        // Inside the try, as it throws on a date it can't read.
+        const payload = withInstants(data);
         const result = await saveDraftAction(draftIdRef.current, payload);
         if ("eventId" in result) {
           const created = !draftIdRef.current;
@@ -129,7 +144,7 @@ export function useEventAutoSave({
           lastErrorRef.current = saveErrorMessage(result);
         }
       } catch {
-        lastErrorRef.current = "Check your connection and try again.";
+        lastErrorRef.current = UNREACHED;
       }
       if (lastErrorRef.current && !cancelled) {
         setAutoSaveError(lastErrorRef.current);
@@ -143,7 +158,7 @@ export function useEventAutoSave({
         hasPendingRef.current = true;
         return;
       }
-      if (!isDirtyRef.current) return;
+      if (!isDirtyRef.current || publishedRef.current) return;
 
       const data = form.getValues();
       if (
@@ -161,7 +176,7 @@ export function useEventAutoSave({
         clearTimeout(savedResetTimerRef.current);
       }
 
-      inFlightSaveRef.current = save(withInstants(data)).finally(() => {
+      inFlightSaveRef.current = save(data).finally(() => {
         autoSaveInFlightRef.current = false;
         // Trailing save: a change arrived while we were in-flight — persist
         // it now, even if the page has since been left.
@@ -221,5 +236,12 @@ export function useEventAutoSave({
     };
   }, []);
 
-  return { draftId, setDraftId, autoSaveStatus, autoSaveError, markPublished };
+  return {
+    draftId,
+    setDraftId,
+    settledDraftId,
+    autoSaveStatus,
+    autoSaveError,
+    markPublished,
+  };
 }

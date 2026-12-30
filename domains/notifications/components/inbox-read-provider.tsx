@@ -6,6 +6,7 @@ import {
   useContext,
   useMemo,
   useOptimistic,
+  useState,
 } from "react";
 
 interface InboxRead {
@@ -14,11 +15,17 @@ interface InboxRead {
   markingAllRead: boolean;
   // A useOptimistic setter: call it inside the transition that marks read.
   showAllRead: () => void;
+  // The bottom nav has hydrated. Marking read before that would change it while
+  // React still matches it to the server's HTML, which has the dot.
+  navReady: boolean;
+  onNavReady: () => void;
 }
 
 const NOT_MARKING: InboxRead = {
   markingAllRead: false,
   showAllRead: () => {},
+  navReady: true,
+  onNavReady: () => {},
 };
 
 const InboxReadContext = createContext<InboxRead>(NOT_MARKING);
@@ -33,9 +40,11 @@ export function InboxReadProvider({ children }: { children: React.ReactNode }) {
     () => setMarkingAllRead(true),
     [setMarkingAllRead]
   );
+  const [navReady, setNavReady] = useState(false);
+  const onNavReady = useCallback(() => setNavReady(true), []);
   const value = useMemo(
-    () => ({ markingAllRead, showAllRead }),
-    [markingAllRead, showAllRead]
+    () => ({ markingAllRead, showAllRead, navReady, onNavReady }),
+    [markingAllRead, showAllRead, navReady, onNavReady]
   );
   return <InboxReadContext value={value}>{children}</InboxReadContext>;
 }

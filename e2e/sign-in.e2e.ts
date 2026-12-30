@@ -3,7 +3,8 @@ import { expect, test } from "./fixtures";
 import { CODE, signIn, signUp } from "./steps";
 
 // The server checks one code per address every 10 seconds, so a retry signs in
-// as someone else. Seeded, onboarded people no other test signs in as.
+// as someone else. Seeded, onboarded people no other test signs in as (though
+// auth.setup.ts does as two of them, long before any retry).
 const DOUBLE_TAP = ["user@example.com", "youthleader@example.com"];
 const SIGN_IN_AGAIN = [
   ["churchadmin1@example.com", "churchadmin2@example.com"],

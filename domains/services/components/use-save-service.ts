@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { FieldValues, Path, UseFormReturn } from "react-hook-form";
+import { unreached } from "@/lib/unreached";
 import type { SaveResult } from "../types";
 
 export const servicesPath = (churchId: string) =>
@@ -41,7 +42,7 @@ export function useSaveService<Values extends FieldValues, Context, Output>(
 ) {
   const router = useRouter();
   return form.handleSubmit(async (data) => {
-    const result = await save(data);
+    const result: SaveResult = await save(data).catch(unreached);
     if (!result.error && !result.fieldErrors) {
       onSaved();
       router.push(servicesPath(churchId));

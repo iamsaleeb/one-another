@@ -1,31 +1,29 @@
 import { renderHook } from "@testing-library/react";
-import { useParams, usePathname } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useBackTarget } from "../use-back-target";
 
 jest.mock("next/navigation", () => ({
   usePathname: jest.fn(),
-  useParams: jest.fn(),
 }));
 
-function at(pathname: string, params: Record<string, string> = {}) {
+function at(pathname: string) {
   jest.mocked(usePathname).mockReturnValue(pathname);
-  jest.mocked(useParams).mockReturnValue(params);
   return renderHook(() => useBackTarget()).result.current;
 }
 
 describe("useBackTarget", () => {
   it.each([
-    ["/events/e1", { id: "e1" }],
-    ["/events/e1/edit", { id: "e1" }],
-    ["/series/s1/helpers", { id: "s1" }],
-    ["/churches/c1/organisers/new", { id: "c1" }],
-    ["/organisers/o1", { id: "o1" }],
-    ["/organisers/o1/edit", { id: "o1" }],
-    ["/organisers/o1/helpers/r1", { id: "o1", requestId: "r1" }],
-    ["/events/create", {}],
-    ["/profile/edit", {}],
-  ])("goes back through history from %s", (pathname, params) => {
-    expect(at(pathname, params)).toEqual({ kind: "history" });
+    ["/events/e1"],
+    ["/events/e1/edit"],
+    ["/series/s1/helpers"],
+    ["/churches/c1/organisers/new"],
+    ["/organisers/o1"],
+    ["/organisers/o1/edit"],
+    ["/organisers/o1/helpers/r1"],
+    ["/events/create"],
+    ["/profile/edit"],
+  ])("goes back through history from %s", (pathname) => {
+    expect(at(pathname)).toEqual({ kind: "history" });
   });
 
   it.each([["/manage/events"], ["/manage/churches"], ["/manage/organisers"]])(

@@ -5,16 +5,37 @@ import {
   expect,
   test as base,
   type BrowserContext,
+  type BrowserContextOptions,
+  type ConsoleMessage,
   type Page,
 } from "@playwright/test";
 import { sessionFile, type Account } from "./accounts";
+
+// Auth.js asks for the session on every page, and logs an error when the page is
+// left before the answer. Only WebKit still passes that on. "Load failed" is a
+// request that got no answer: one the server refused reads differently.
+const LEFT_EARLY =
+  "Load failed. Read more at https://errors.authjs.dev#autherror";
+
+// Someone who hasn't finished onboarding is sent back to it from everywhere, and
+// so are the links Next preloads. It expects a part of the page it asked for,
+// drops the 404 it gets, and loads that page when it is opened.
+const PRELOAD_SENT_TO_ONBOARDING = /\/onboarding\?callbackUrl=[^&]*&_rsc=/;
+
+function isExpected(message: ConsoleMessage): boolean {
+  return (
+    message.text().endsWith(LEFT_EARLY) ||
+    (message.text().startsWith("Failed to load resource") &&
+      PRELOAD_SENT_TO_ONBOARDING.test(message.location().url))
+  );
+}
 
 // Console errors and uncaught errors from every page of the context, as they
 // happen.
 export function watchErrors(context: BrowserContext): string[] {
   const errors: string[] = [];
   context.on("console", (message) => {
-    if (message.type() === "error")
+    if (message.type() === "error" && !isExpected(message))
       errors.push(`${message.page()?.url()}: ${message.text()}`);
   });
   context.on("weberror", (webError) => {
@@ -41,7 +62,10 @@ function expectNoErrors(errors: string[]) {
 }
 
 interface Fixtures {
-  openAs: (who: Account | "guest") => Promise<Page>;
+  openAs: (
+    who: Account | "guest",
+    options?: Pick<BrowserContextOptions, "timezoneId">
+  ) => Promise<Page>;
 }
 
 export const test = base.extend<Fixtures>({
@@ -57,11 +81,12 @@ export const test = base.extend<Fixtures>({
     const contexts: BrowserContext[] = [];
     const watched: string[][] = [];
 
-    await provide(async (who) => {
+    await provide(async (who, options) => {
       // The project's settings apply to these contexts too.
-      const context = await browser.newContext(
-        who === "guest" ? {} : { storageState: sessionFile(who) }
-      );
+      const context = await browser.newContext({
+        ...options,
+        ...(who === "guest" ? {} : { storageState: sessionFile(who) }),
+      });
       contexts.push(context);
       watched.push(watchErrors(context));
       await stubVercelScripts(context);

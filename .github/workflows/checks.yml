@@ -167,24 +167,54 @@ jobs:
             --exit-code
 
   e2e:
-    name: Browser tests (${{ matrix.browser }})
+    name: Browser tests (${{ matrix.browser }}, ${{ matrix.shard }}/${{ matrix.of }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
-      # One browser failing says nothing about the other
+      # One part failing says nothing about the others
       fail-fast: false
       matrix:
-        browser: [chromium, webkit]
-    # The suite creates, seeds and builds against its own database, ci_e2e
+        # A share of the tests each. WebKit is about twice as slow, so it gets
+        # twice the machines
+        include:
+          - { browser: chromium, shard: 1, of: 3 }
+          - { browser: chromium, shard: 2, of: 3 }
+          - { browser: chromium, shard: 3, of: 3 }
+          - { browser: webkit, shard: 1, of: 6 }
+          - { browser: webkit, shard: 2, of: 6 }
+          - { browser: webkit, shard: 3, of: 6 }
+          - { browser: webkit, shard: 4, of: 6 }
+          - { browser: webkit, shard: 5, of: 6 }
+          - { browser: webkit, shard: 6, of: 6 }
+    # Each part creates, seeds and builds against its own database, ci_e2e
     services:
       postgres: *postgres
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
+      # WebKit needs 140 MB of system packages. Ubuntu's server sometimes sends
+      # them so slowly that it takes 10 minutes, so they are kept between runs.
+      # GitHub's machines already have what Chromium needs
+      - name: Keep the packages WebKit needs
+        if: matrix.browser == 'webkit'
+        uses: actions/cache@v6
+        with:
+          path: ~/webkit-packages
+          key: webkit-packages-${{ hashFiles('package-lock.json') }}
+          restore-keys: webkit-packages-
+      - name: Install the packages WebKit needs
+        if: matrix.browser == 'webkit'
+        run: |
+          mkdir -p ~/webkit-packages
+          # apt checks these, and downloads only what is missing or outdated
+          sudo find ~/webkit-packages -name '*.deb' -exec cp -t /var/cache/apt/archives {} +
+          npx playwright install-deps webkit
+          rm -rf ~/webkit-packages/*
+          cp /var/cache/apt/archives/*.deb ~/webkit-packages
       - name: Install the browser
-        run: npx playwright install --with-deps ${{ matrix.browser }}
+        run: npx playwright install ${{ matrix.browser }}
       - name: Run browser tests
-        run: npm run test:e2e
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/${{ matrix.of }}
         env:
           E2E_BROWSER: ${{ matrix.browser }}
       - name: Upload Playwright report
@@ -192,7 +222,7 @@ jobs:
         # A failed run is the one worth opening
         if: always()
         with:
-          name: playwright-report-${{ matrix.browser }}
+          name: playwright-report-${{ matrix.browser }}-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7
 

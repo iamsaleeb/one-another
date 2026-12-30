@@ -157,6 +157,27 @@ describe("EVENT_CHANGED", () => {
     });
   });
 
+  it("a new title from another timezone moves nothing", async () => {
+    const id = await withAudience(await publish());
+
+    await save(id, { title: "Youth Evening", timezone: "Australia/Perth" });
+
+    expect(
+      await prisma.event.findUniqueOrThrow({ where: { id } })
+    ).toMatchObject({ title: "Youth Evening", timezone: "Australia/Sydney" });
+    expect(await changed(id)).toBeNull();
+  });
+
+  it("takes the timezone new times are given in", async () => {
+    const id = await withAudience(await publish());
+
+    await save(id, { datetimeISO: LATER, timezone: "Australia/Perth" });
+
+    expect(
+      await prisma.event.findUniqueOrThrow({ where: { id } })
+    ).toMatchObject({ timezone: "Australia/Perth" });
+  });
+
   it("moving only the end says when it now ends", async () => {
     const id = await withAudience(await publish());
 

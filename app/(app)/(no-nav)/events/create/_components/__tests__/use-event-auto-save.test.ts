@@ -172,6 +172,66 @@ describe("useEventAutoSave", () => {
     await waitFor(() => expect(result.current.autoSaveStatus).toBe("saved"));
   });
 
+  // Publishing or saving by hand before the first auto-save is answered would
+  // otherwise create the Event a second time.
+  it("lets a manual save wait for the draft an auto-save is creating", async () => {
+    let answer!: (v: { eventId: string }) => void;
+    saveDraftAction.mockReturnValue(
+      new Promise((r) => {
+        answer = r;
+      })
+    );
+    const { result } = renderWithForm();
+    await act(async () => {
+      result.current.form.setValue("title", "Vigil", { shouldDirty: true });
+    });
+    await waitFor(() => expect(saveDraftAction).toHaveBeenCalledTimes(1));
+
+    const settled = result.current.settledDraftId();
+    await act(async () => answer({ eventId: "new-draft-123" }));
+    await expect(settled).resolves.toBe("new-draft-123");
+  });
+
+  it("gives a manual save the draft there is, or none", async () => {
+    await expect(
+      renderWithForm().result.current.settledDraftId()
+    ).resolves.toBeUndefined();
+    await expect(
+      renderWithForm({
+        initialDraftId: "d1",
+      }).result.current.settledDraftId()
+    ).resolves.toBe("d1");
+  });
+
+  it("doesn't hold up a manual save after a date it can't read", async () => {
+    const { result } = renderWithForm({
+      initialDraftId: "d1",
+      formDefaults: { date: "", time: "10:00" },
+    });
+    await act(async () => {
+      // What a date field gives for a year typed with too many digits.
+      result.current.form.setValue("date" as "title", "275761-01-01", {
+        shouldDirty: true,
+      });
+    });
+    await waitFor(() => expect(result.current.autoSaveStatus).toBe("error"));
+    await expect(result.current.settledDraftId()).resolves.toBe("d1");
+  });
+
+  it("never auto-saves once published", async () => {
+    const { result, unmount } = renderWithForm({
+      initialDraftId: "d1",
+      debounceMs: 60_000,
+    });
+    await act(async () => {
+      result.current.form.setValue("title", "Vigil", { shouldDirty: true });
+    });
+    act(() => result.current.markPublished());
+    // Leaving saves what still waits to be saved, unless it was published.
+    unmount();
+    expect(saveDraftAction).not.toHaveBeenCalled();
+  });
+
   it("never auto-saves when disabled (a published Event)", async () => {
     const { result } = renderWithForm({
       initialDraftId: "published-1",

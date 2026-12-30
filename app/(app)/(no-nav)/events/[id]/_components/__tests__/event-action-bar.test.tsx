@@ -9,6 +9,7 @@ import { EventActionBar } from "../event-action-bar";
 
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: jest.fn(), refresh: jest.fn() }),
+  unstable_rethrow: jest.fn(),
 }));
 
 const mockToastError = jest.fn();
@@ -168,6 +169,42 @@ describe("EventActionBar — optimistic registration", () => {
     expect(await screen.findByText("This event is full.")).toBeInTheDocument();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(await screen.findByText("7 / 10 spots")).toBeInTheDocument();
+  });
+
+  it("reopens the drawer when registering can't reach the server", async () => {
+    mockRegister.mockRejectedValue(new TypeError("Failed to fetch"));
+    renderBar();
+
+    await userEvent.click(screen.getByRole("button", { name: "Register" }));
+    await userEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Register",
+      })
+    );
+
+    expect(
+      await screen.findByText("Check your connection and try again.")
+    ).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("stays registered when cancelling can't reach the server", async () => {
+    mockUnattend.mockRejectedValue(new TypeError("Failed to fetch"));
+    renderBar({ registration: EMPTY });
+
+    await userEvent.click(screen.getByRole("button", { name: /registered/i }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Cancel registration" })
+    );
+
+    await waitFor(() =>
+      expect(mockToastError).toHaveBeenCalledWith(
+        "Check your connection and try again."
+      )
+    );
+    expect(
+      await screen.findByRole("button", { name: /registered/i })
+    ).toBeEnabled();
   });
 
   it("shows Register again at once when cancelling", async () => {

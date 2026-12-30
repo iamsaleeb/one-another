@@ -1,13 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Suspense } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft } from "lucide-react";
 import { getInitials } from "@/lib/utils";
 import { useBackTarget, type BackTarget } from "@/hooks/use-back-target";
+import {
+  useShownPathname,
+  useShownSearchParams,
+} from "@/hooks/use-shown-address";
 import { Brand } from "@/components/brand";
 import { SearchBar } from "@/components/search-bar";
 import type { WhenFilter, TypeFilter } from "@/lib/types/search";
@@ -30,7 +34,7 @@ interface TopNavProps {
 const SEARCH_SCREENS = ["/", "/churches"];
 
 function SearchBarWithParams() {
-  const searchParams = useSearchParams();
+  const searchParams = useShownSearchParams();
   return (
     <SearchBar
       initialQuery={searchParams.get("q") ?? ""}
@@ -73,7 +77,7 @@ function BackButton({ target }: { target: BackTarget }) {
 }
 
 export function TopNav({ user, actions }: TopNavProps) {
-  const pathname = usePathname();
+  const pathname = useShownPathname();
   const backTarget = useBackTarget();
 
   return (

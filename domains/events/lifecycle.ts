@@ -713,6 +713,17 @@ export async function saveEvent(
       // keeps the stored ones: the edit page sends none when it couldn't
       // read them, so they are never replaced by defaults.
       const { categoryDetails, ...fields } = n.fields;
+      // The zone is the browser's that saves. It says where the times were
+      // entered, so it stays when they do: a new title typed while travelling
+      // must not tell everyone going a new time.
+      const at = (date?: Date | string | null) =>
+        date ? new Date(date).getTime() : null;
+      if (
+        existing.timezone &&
+        at(fields.datetime) === at(existing.datetime) &&
+        at(fields.endDatetime) === at(existing.endDatetime)
+      )
+        fields.timezone = existing.timezone;
       const keepDetails =
         input.details === undefined && fields.category === existing.category;
       // Kept details were never checked here, so publishing checks them as

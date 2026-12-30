@@ -28,6 +28,7 @@ import {
   saveEventEditsAction,
 } from "@/domains/events/actions/crud";
 import { localInputsToUtcDate, utcIsoToLocalInputs } from "@/lib/datetime";
+import { unreached } from "@/lib/unreached";
 import { withInstants } from "./with-instants";
 import { WizardProgress } from "./wizard-progress";
 import { StepBasics } from "./steps/step-basics";
@@ -148,13 +149,18 @@ export function EventWizard({
   // its Category, and its edits go live only when saved on the Review step.
   const published = defaultValues?.isDraft === false;
 
-  const { draftId, setDraftId, autoSaveStatus, autoSaveError, markPublished } =
-    useEventAutoSave({
-      form,
-      initialDraftId: eventId,
-      enabled: !published,
-      isBusy: isSaving || isPublishing,
-    });
+  const {
+    setDraftId,
+    settledDraftId,
+    autoSaveStatus,
+    autoSaveError,
+    markPublished,
+  } = useEventAutoSave({
+    form,
+    initialDraftId: eventId,
+    enabled: !published,
+    isBusy: isSaving || isPublishing,
+  });
   const hasUnsavedEdits = form.formState.isDirty;
   const category = useWatch({ control: form.control, name: "category" });
   const requiresRegistration = useWatch({
@@ -253,10 +259,15 @@ export function EventWizard({
 
   const handleBack = () => setStepIndex(Math.max(0, currentStep - 1));
 
+  // The request never got an answer. What was entered stays, to save again.
+  const handleUnreached = (error: unknown) => {
+    toast.error(unreached(error).error);
+  };
+
   const handleSaveDraft = async () => {
     setIsSaving(true);
     try {
-      const result = await saveDraftAction(draftId, {
+      const result = await saveDraftAction(await settledDraftId(), {
         ...buildData(),
         isDraft: true,
       });
@@ -271,6 +282,8 @@ export function EventWizard({
       setDraftId(result.eventId);
       form.setValue("isDraft", true, { shouldDirty: false });
       toast.success("Draft saved");
+    } catch (error) {
+      handleUnreached(error);
     } finally {
       setIsSaving(false);
     }
@@ -279,7 +292,7 @@ export function EventWizard({
   const handlePublish = async () => {
     setIsPublishing(true);
     try {
-      let id = draftId;
+      let id = await settledDraftId();
       if (!id) {
         // Edge case: user reaches publish before auto-save has fired
         const draft = await saveDraftAction(undefined, {
@@ -318,6 +331,8 @@ export function EventWizard({
         `/events/${id}`,
         published ? { transitionTypes: ["nav-back"] } : undefined
       );
+    } catch (error) {
+      handleUnreached(error);
     } finally {
       setIsPublishing(false);
     }
@@ -366,6 +381,7 @@ export function EventWizard({
           <StepReview
             onPublish={handlePublish}
             onSaveDraft={handleSaveDraft}
+            onBack={handleBack}
             isPublishing={isPublishing}
             isSaving={isSaving}
             published={published}

@@ -187,6 +187,9 @@ only the sign-in tests (after the setup sign-ins), in a visible browser:
 npm run test:e2e -- sign-in --headed
 ```
 
+`E2E_REUSE=1` skips all of that and runs the tests on the last run's database and
+build. Use it only when nothing but `e2e/` has changed.
+
 Set `E2E_BROWSER=webkit` to use WebKit (`npx playwright install webkit` first).
 On Windows, Playwright's WebKit can crash when a page change animates,
 so trust the CI job over a local failure there.
@@ -195,15 +198,15 @@ Tests that sign in or ask to help allow for one retry only, so `--retries` above
 1 and `--repeat-each` fail on them. A run leaves a build made from the test data
 in `.next`, so build again before `npm run start`.
 
-In CI, each `Browser tests` job uploads its report as an artifact,
-`playwright-report-chromium` or `playwright-report-webkit`. Download and unzip it, then open it with:
+In CI, Chromium's tests are split over three jobs, and WebKit's, which is slower,
+over six. Each job uploads its report
+as an artifact, such as `playwright-report-webkit-2`. Download and unzip it, then open it with:
 
 ```bash
 npx playwright show-report path/to/unzipped-folder
 ```
 
-Add a browser test only for a core journey that none covers. Edge cases go in
-Jest.
+Every user journey gets a browser test. Edge cases go in Jest.
 
 ## Deployments
 

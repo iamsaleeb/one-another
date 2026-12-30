@@ -1,19 +1,15 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 
 jest.mock("next/navigation", () => ({
   usePathname: jest.fn(),
   useRouter: jest.fn(),
   useSearchParams: jest.fn(),
-  useParams: jest.fn(),
 }));
 
-import {
-  usePathname,
-  useRouter,
-  useSearchParams,
-  useParams,
-} from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { TopNav } from "@/components/top-nav";
 
 const mockPush = jest.fn();
@@ -22,18 +18,15 @@ const mockBack = jest.fn();
 function setupNavMocks({
   pathname = "/",
   q = "",
-  params = {},
 }: {
   pathname?: string;
   q?: string;
-  params?: Record<string, string>;
 } = {}) {
   (usePathname as jest.Mock).mockReturnValue(pathname);
   (useRouter as jest.Mock).mockReturnValue({ push: mockPush, back: mockBack });
   (useSearchParams as jest.Mock).mockReturnValue({
     get: (key: string) => (key === "q" ? q || null : null),
   });
-  (useParams as jest.Mock).mockReturnValue(params);
 }
 
 beforeEach(() => {
@@ -101,7 +94,7 @@ describe("TopNav — home page", () => {
 
 describe("TopNav — event detail page", () => {
   it("shows back button instead of brand link", () => {
-    setupNavMocks({ pathname: "/events/evt-1", params: { id: "evt-1" } });
+    setupNavMocks({ pathname: "/events/evt-1" });
     render(<TopNav />);
     expect(
       screen.getByRole("button", { name: /go back/i })
@@ -110,7 +103,7 @@ describe("TopNav — event detail page", () => {
   });
 
   it("hides the search bar on detail pages", () => {
-    setupNavMocks({ pathname: "/events/evt-1", params: { id: "evt-1" } });
+    setupNavMocks({ pathname: "/events/evt-1" });
     render(<TopNav />);
     expect(
       screen.queryByPlaceholderText(/search events/i)
@@ -118,7 +111,7 @@ describe("TopNav — event detail page", () => {
   });
 
   it("calls router.back() when the back button is clicked on an event detail", async () => {
-    setupNavMocks({ pathname: "/events/evt-1", params: { id: "evt-1" } });
+    setupNavMocks({ pathname: "/events/evt-1" });
     render(<TopNav />);
     await userEvent.click(screen.getByRole("button", { name: /go back/i }));
     expect(mockBack).toHaveBeenCalled();
@@ -127,7 +120,7 @@ describe("TopNav — event detail page", () => {
 
 describe("TopNav — church detail page", () => {
   it("shows back button on church detail page", () => {
-    setupNavMocks({ pathname: "/churches/ch-1", params: { id: "ch-1" } });
+    setupNavMocks({ pathname: "/churches/ch-1" });
     render(<TopNav />);
     expect(
       screen.getByRole("button", { name: /go back/i })
@@ -135,7 +128,7 @@ describe("TopNav — church detail page", () => {
   });
 
   it("calls router.back() when back button is clicked on church detail", async () => {
-    setupNavMocks({ pathname: "/churches/ch-1", params: { id: "ch-1" } });
+    setupNavMocks({ pathname: "/churches/ch-1" });
     render(<TopNav />);
     await userEvent.click(screen.getByRole("button", { name: /go back/i }));
     expect(mockBack).toHaveBeenCalled();
@@ -192,8 +185,50 @@ describe("TopNav — what each screen gets", () => {
   it("shows its actions beside the profile, but not beside a back arrow", () => {
     const { rerender } = render(<TopNav actions={<button>Create</button>} />);
     expect(screen.getByText("Create")).toBeInTheDocument();
-    setupNavMocks({ pathname: "/events/evt-1", params: { id: "evt-1" } });
+    setupNavMocks({ pathname: "/events/evt-1" });
     rerender(<TopNav actions={<button>Create</button>} />);
     expect(screen.queryByText("Create")).not.toBeInTheDocument();
   });
+});
+
+// The bar can still be waiting to hydrate when someone taps a link. The path
+// is then the new screen's, while the HTML is from the page that was loaded.
+describe("TopNav — hydrating after a tap", () => {
+  // jsdom has no navigation timing.
+  const loadedAt = (address: string) =>
+    Object.assign(performance, {
+      getEntriesByType: () => [{ name: address }],
+    });
+  afterEach(() => {
+    Reflect.deleteProperty(performance, "getEntriesByType");
+    document.body.replaceChildren();
+  });
+
+  async function hydrateAfterTap(from: string, q = "") {
+    setupNavMocks({ pathname: from, q });
+    // Before rendering: this server, unlike a real one, has a window.
+    loadedAt(`http://localhost${from}${q ? `?q=${q}` : ""}`);
+    const container = document.createElement("div");
+    document.body.append(container);
+    container.innerHTML = renderToString(<TopNav />);
+    setupNavMocks({ pathname: "/events/e1" });
+    const onRecoverableError = jest.fn();
+    await act(async () => {
+      hydrateRoot(container, <TopNav />, { onRecoverableError });
+      await Promise.resolve();
+    });
+    return onRecoverableError;
+  }
+
+  it.each([[""], ["youth"]])(
+    "matches the page loaded with search %p, then shows the new screen's bar",
+    async (q) => {
+      const mismatch = await hydrateAfterTap("/", q);
+      expect(mismatch).not.toHaveBeenCalled();
+      expect(
+        screen.getByRole("button", { name: "Go back" })
+      ).toBeInTheDocument();
+      expect(screen.queryByPlaceholderText(/search events/i)).toBeNull();
+    }
+  );
 });

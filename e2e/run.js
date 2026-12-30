@@ -37,13 +37,17 @@ async function main() {
   };
   const run = (command) => execSync(command, { env, stdio: "inherit" });
 
-  process.stdout.write(`e2e: recreating database "${databaseName(url)}"\n`);
-  await recreateDatabase(url);
+  if (process.env.E2E_REUSE === "1") {
+    process.stdout.write("e2e: reusing the last database and build\n");
+  } else {
+    process.stdout.write(`e2e: recreating database "${databaseName(url)}"\n`);
+    await recreateDatabase(url);
 
-  run("npx prisma migrate deploy");
-  // Before the build: /series is prerendered from the database.
-  run("npx prisma db seed");
-  run("npm run build");
+    run("npx prisma migrate deploy");
+    // Before the build: /series is prerendered from the database.
+    run("npx prisma db seed");
+    run("npm run build");
+  }
   // Without a shell, so no argument can be read as shell syntax.
   execFileSync(
     process.execPath,

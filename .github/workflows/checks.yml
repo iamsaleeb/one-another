@@ -186,12 +186,6 @@ jobs:
           - { browser: webkit, shard: 4, of: 6 }
           - { browser: webkit, shard: 5, of: 6 }
           - { browser: webkit, shard: 6, of: 6 }
-          - { browser: chromium, shard: 1, of: 2 }
-          - { browser: chromium, shard: 2, of: 2 }
-          - { browser: webkit, shard: 1, of: 4 }
-          - { browser: webkit, shard: 2, of: 4 }
-          - { browser: webkit, shard: 3, of: 4 }
-          - { browser: webkit, shard: 4, of: 4 }
     # Each part creates, seeds and builds against its own database, ci_e2e
     services:
       postgres: *postgres

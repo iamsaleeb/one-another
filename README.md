@@ -198,7 +198,8 @@ Tests that sign in or ask to help allow for one retry only, so `--retries` above
 1 and `--repeat-each` fail on them. A run leaves a build made from the test data
 in `.next`, so build again before `npm run start`.
 
-In CI, each browser's tests are split over two jobs. Each job uploads its report
+In CI, Chromium's tests are split over two jobs, and WebKit's, which is slower,
+over four. Each job uploads its report
 as an artifact, such as `playwright-report-webkit-2`. Download and unzip it, then open it with:
 
 ```bash

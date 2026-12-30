@@ -167,7 +167,7 @@ jobs:
             --exit-code
 
   e2e:
-    name: Browser tests (${{ matrix.browser }}, ${{ matrix.shard }}/${{ matrix.of }})
+    name: Browser tests (${{ matrix.browser }}, ${{ matrix.shard }}/${{ matrix.of }}, run ${{ matrix.run }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -177,12 +177,66 @@ jobs:
         # A share of the tests each. WebKit is about twice as slow, so it gets
         # twice the machines
         include:
-          - { browser: chromium, shard: 1, of: 2 }
-          - { browser: chromium, shard: 2, of: 2 }
-          - { browser: webkit, shard: 1, of: 4 }
-          - { browser: webkit, shard: 2, of: 4 }
-          - { browser: webkit, shard: 3, of: 4 }
-          - { browser: webkit, shard: 4, of: 4 }
+          - { browser: chromium, shard: 1, of: 2, run: 1 }
+          - { browser: chromium, shard: 2, of: 2, run: 1 }
+          - { browser: webkit, shard: 1, of: 4, run: 1 }
+          - { browser: webkit, shard: 2, of: 4, run: 1 }
+          - { browser: webkit, shard: 3, of: 4, run: 1 }
+          - { browser: webkit, shard: 4, of: 4, run: 1 }
+          - { browser: chromium, shard: 1, of: 2, run: 2 }
+          - { browser: chromium, shard: 2, of: 2, run: 2 }
+          - { browser: webkit, shard: 1, of: 4, run: 2 }
+          - { browser: webkit, shard: 2, of: 4, run: 2 }
+          - { browser: webkit, shard: 3, of: 4, run: 2 }
+          - { browser: webkit, shard: 4, of: 4, run: 2 }
+          - { browser: chromium, shard: 1, of: 2, run: 3 }
+          - { browser: chromium, shard: 2, of: 2, run: 3 }
+          - { browser: webkit, shard: 1, of: 4, run: 3 }
+          - { browser: webkit, shard: 2, of: 4, run: 3 }
+          - { browser: webkit, shard: 3, of: 4, run: 3 }
+          - { browser: webkit, shard: 4, of: 4, run: 3 }
+          - { browser: chromium, shard: 1, of: 2, run: 4 }
+          - { browser: chromium, shard: 2, of: 2, run: 4 }
+          - { browser: webkit, shard: 1, of: 4, run: 4 }
+          - { browser: webkit, shard: 2, of: 4, run: 4 }
+          - { browser: webkit, shard: 3, of: 4, run: 4 }
+          - { browser: webkit, shard: 4, of: 4, run: 4 }
+          - { browser: chromium, shard: 1, of: 2, run: 5 }
+          - { browser: chromium, shard: 2, of: 2, run: 5 }
+          - { browser: webkit, shard: 1, of: 4, run: 5 }
+          - { browser: webkit, shard: 2, of: 4, run: 5 }
+          - { browser: webkit, shard: 3, of: 4, run: 5 }
+          - { browser: webkit, shard: 4, of: 4, run: 5 }
+          - { browser: chromium, shard: 1, of: 2, run: 6 }
+          - { browser: chromium, shard: 2, of: 2, run: 6 }
+          - { browser: webkit, shard: 1, of: 4, run: 6 }
+          - { browser: webkit, shard: 2, of: 4, run: 6 }
+          - { browser: webkit, shard: 3, of: 4, run: 6 }
+          - { browser: webkit, shard: 4, of: 4, run: 6 }
+          - { browser: chromium, shard: 1, of: 2, run: 7 }
+          - { browser: chromium, shard: 2, of: 2, run: 7 }
+          - { browser: webkit, shard: 1, of: 4, run: 7 }
+          - { browser: webkit, shard: 2, of: 4, run: 7 }
+          - { browser: webkit, shard: 3, of: 4, run: 7 }
+          - { browser: webkit, shard: 4, of: 4, run: 7 }
+          - { browser: chromium, shard: 1, of: 2, run: 8 }
+          - { browser: chromium, shard: 2, of: 2, run: 8 }
+          - { browser: webkit, shard: 1, of: 4, run: 8 }
+          - { browser: webkit, shard: 2, of: 4, run: 8 }
+          - { browser: webkit, shard: 3, of: 4, run: 8 }
+          - { browser: webkit, shard: 4, of: 4, run: 8 }
+          - { browser: chromium, shard: 1, of: 2, run: 9 }
+          - { browser: chromium, shard: 2, of: 2, run: 9 }
+          - { browser: webkit, shard: 1, of: 4, run: 9 }
+          - { browser: webkit, shard: 2, of: 4, run: 9 }
+          - { browser: webkit, shard: 3, of: 4, run: 9 }
+          - { browser: webkit, shard: 4, of: 4, run: 9 }
+          - { browser: chromium, shard: 1, of: 2, run: 10 }
+          - { browser: chromium, shard: 2, of: 2, run: 10 }
+          - { browser: webkit, shard: 1, of: 4, run: 10 }
+          - { browser: webkit, shard: 2, of: 4, run: 10 }
+          - { browser: webkit, shard: 3, of: 4, run: 10 }
+          - { browser: webkit, shard: 4, of: 4, run: 10 }
     # Each part creates, seeds and builds against its own database, ci_e2e
     services:
       postgres: *postgres
@@ -200,7 +254,7 @@ jobs:
         # A failed run is the one worth opening
         if: always()
         with:
-          name: playwright-report-${{ matrix.browser }}-${{ matrix.shard }}
+          name: playwright-report-${{ matrix.browser }}-${{ matrix.shard }}-${{ matrix.run }}
           path: playwright-report/
           retention-days: 7
 

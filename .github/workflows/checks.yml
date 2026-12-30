@@ -192,8 +192,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
+      # Ubuntu's package server sometimes stops answering, for up to 14 minutes
+      - name: Don't wait long for packages
+        run: |
+          printf 'Acquire::Retries "5";\nAcquire::http::Timeout "15";\n' |
+            sudo tee /etc/apt/apt.conf.d/99-timeout
       - name: Install the browser
-        run: npx playwright install --with-deps ${{ matrix.browser }}
+        # GitHub's machines have all that Chromium needs, but not WebKit
+        run: npx playwright install ${{ matrix.browser == 'webkit' && '--with-deps' || '' }} ${{ matrix.browser }}
       - name: Run browser tests
         run: npm run test:e2e -- --shard=${{ matrix.shard }}/${{ matrix.of }}
         env:

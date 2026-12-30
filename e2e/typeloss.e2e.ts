@@ -1,7 +1,13 @@
 // Temporary: how often text typed while the first auto-save is answered is lost.
-import { fillBasics, fillEnd, fillStart, goToStep, textbox } from "./event-form";
+import {
+  fillBasics,
+  fillEnd,
+  fillStart,
+  goToStep,
+  textbox,
+} from "./event-form";
 import { test } from "./fixtures";
-import { newTitle } from "./steps";
+import { newTitle, startNew } from "./steps";
 
 for (const how of ["fill", "keys"])
   test(`typing while a save is answered: ${how}`, async ({ openAs }) => {
@@ -39,6 +45,8 @@ for (const how of ["fill", "keys"])
     while (Date.now() < end) {
       let answer = () => {};
       let first = true;
+      let held = () => {};
+      const asked = new Promise<void>((done) => (held = done));
       await page.unroute("**/events/create");
       const saved = new Promise<void>((done) => {
         void page.route("**/events/create", async (route) => {
@@ -46,17 +54,20 @@ for (const how of ["fill", "keys"])
             return route.fallback();
           first = false;
           const response = await route.fetch();
-          await new Promise<void>((go) => (answer = go));
+          await new Promise<void>((go) => {
+            answer = go;
+            held();
+          });
           await route.fulfill({ response });
           done();
         });
       });
-      await page.goto("/events/create");
+      await startNew(page, "Event");
       await fillBasics(page, { title: newTitle("Typing") });
+      await asked;
       await goToStep(page, "When & Where");
       await fillStart(page, { inDays: 30, at: "18:00" });
       await fillEnd(page, { inDays: 30, at: "20:00" });
-      await page.waitForTimeout(1600);
       const location = textbox(page, "Location");
       const wait = Math.random() * 60;
       setTimeout(() => answer(), wait);

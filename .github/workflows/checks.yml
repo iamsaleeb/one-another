@@ -177,6 +177,15 @@ jobs:
         # A share of the tests each. WebKit is about twice as slow, so it gets
         # twice the machines
         include:
+          - { browser: chromium, shard: 1, of: 3 }
+          - { browser: chromium, shard: 2, of: 3 }
+          - { browser: chromium, shard: 3, of: 3 }
+          - { browser: webkit, shard: 1, of: 6 }
+          - { browser: webkit, shard: 2, of: 6 }
+          - { browser: webkit, shard: 3, of: 6 }
+          - { browser: webkit, shard: 4, of: 6 }
+          - { browser: webkit, shard: 5, of: 6 }
+          - { browser: webkit, shard: 6, of: 6 }
           - { browser: chromium, shard: 1, of: 2 }
           - { browser: chromium, shard: 2, of: 2 }
           - { browser: webkit, shard: 1, of: 4 }

@@ -1,8 +1,17 @@
 jest.mock("next/cache", () => ({ cacheTag: jest.fn(), cacheLife: jest.fn() }));
+jest.mock("@/domains/roles/lib/get-ability", () => ({ getAbility: jest.fn() }));
 
 import { prisma } from "@/lib/db";
-import { attend, makeChurch, makeEvent, makeUser } from "@/test/db/factories";
 import {
+  as,
+  attend,
+  makeChurch,
+  makeEvent,
+  makeUser,
+} from "@/test/db/factories";
+import { getManageableEventsPaged } from "../dal/manageable";
+import {
+  getFollowedChurchEventsPaged,
   getMyEventsPaged,
   getMyRegistrationsPaged,
   getOtherChurchEventsPaged,
@@ -56,6 +65,41 @@ it("pages through Events that start at the same time without gaps or repeats", a
   );
 
   expect(seen).toEqual(ids);
+});
+
+it("pages through the Events of other Churches, and of followed ones", async () => {
+  expect(
+    await collect((cursor) => getOtherChurchEventsPaged("u1", cursor))
+  ).toEqual(ids);
+
+  await prisma.churchFollower.create({
+    data: { churchId: "c1", userId: "u1" },
+  });
+  expect(
+    await collect((cursor) => getFollowedChurchEventsPaged("u1", cursor))
+  ).toEqual(ids);
+});
+
+it("pages through registrations", async () => {
+  await prisma.eventAttendee.createMany({
+    data: ids.map((eventId) => ({ eventId, userId: "u1" })),
+  });
+
+  expect(
+    await collect((cursor) => getMyRegistrationsPaged("u1", cursor))
+  ).toEqual(ids);
+});
+
+it("pages through the Events someone runs, undated drafts last", async () => {
+  // First by id, so only its missing date puts it last.
+  await makeEvent({ id: "a", churchId: "c1", isDraft: true });
+  const { ability } = as("u1", {
+    church: [{ churchId: "c1", role: "CHURCH_ADMIN" }],
+  });
+
+  expect(
+    await collect((cursor) => getManageableEventsPaged(cursor, ability))
+  ).toEqual([...ids, "a"]);
 });
 
 it("pages through Events saved at the same time without gaps or repeats", async () => {

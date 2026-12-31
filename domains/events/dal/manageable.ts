@@ -5,11 +5,9 @@ import { accessibleBy } from "@casl/prisma";
 import { prisma } from "@/lib/db";
 import type { AppAbility } from "@/domains/roles/lib/ability";
 import { getAbility } from "@/domains/roles/lib/get-ability";
-import type { EventCardItem } from "@/lib/types/pagination";
+import { pageArgs, toPage, type Page } from "@/domains/events/lib/page";
 import { notHappened } from "@/domains/events/lib/timing";
 import { notRemoved } from "@/domains/events/lib/visibility";
-
-const PAGE_SIZE = 10;
 
 // Events the user holds a role on, at any level of the role cascade, that have
 // not happened: a happened Event is read-only (see GLOSSARY: Happened). Every
@@ -29,23 +27,18 @@ function manageable(ability: AppAbility) {
 export async function getManageableEventsPaged(
   cursor: string | null,
   ability?: AppAbility
-): Promise<{ items: EventCardItem[]; nextCursor: string | null }> {
+): Promise<Page> {
   const resolved = ability ?? (await getAbility());
   const rows = await prisma.event.findMany({
     where: manageable(resolved),
     orderBy: [{ datetime: { sort: "asc", nulls: "last" } }, { id: "asc" }],
-    take: PAGE_SIZE + 1,
-    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    ...pageArgs(cursor),
     include: {
       ...EVENT_CARD_INCLUDE,
       createdBy: { select: { name: true } },
     },
   });
-  const hasMore = rows.length > PAGE_SIZE;
-  return {
-    items: hasMore ? rows.slice(0, PAGE_SIZE) : rows,
-    nextCursor: hasMore ? (rows[PAGE_SIZE - 1]?.id ?? null) : null,
-  };
+  return toPage(rows);
 }
 
 // How many Events the user works on: the length of the full list above.

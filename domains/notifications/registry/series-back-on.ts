@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { seriesAudienceIds } from "@/domains/events/audience";
+import { isListed } from "@/domains/series/lib/visibility";
 import { defineNotification } from "./define";
 
 // The sessions brought back with it.
@@ -22,7 +23,7 @@ export const seriesBackOn = defineNotification({
       where: { id: seriesId },
       select: { name: true, removedAt: true, cancelledAt: true },
     });
-    return series && !series.removedAt && !series.cancelledAt
+    return series && isListed(series)
       ? { seriesId, seriesTitle: series.name }
       : null;
   },

@@ -77,7 +77,7 @@ export default async function SeriesDetailPage({ params }: Props) {
     mayManagePeople,
     mayFollow,
     mayUnfollow,
-    mayAskToHelp,
+    takesHelpers,
   } = seriesDecisions(series, ability);
   if (!mayOpen) notFound();
 
@@ -149,7 +149,7 @@ export default async function SeriesDetailPage({ params }: Props) {
                   myRequest={myAccessRequest ?? null}
                   pendingCount={pendingAccessRequests.length}
                   isApprover={mayManagePeople}
-                  takesHelpers={mayAskToHelp}
+                  takesHelpers={takesHelpers}
                 />
               </>
             )

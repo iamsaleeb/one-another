@@ -17,11 +17,12 @@ export interface SeriesDecisions {
   mayUncancel: boolean;
   mayAddSession: boolean;
   mayManagePeople: boolean;
-  // These three don't look at what the viewer has done: mayUnfollow is "may,
-  // if following". Nor do they ask for a sign-in; that comes with the tap.
+  // These two don't look at what the viewer has done: mayUnfollow is "may, if
+  // following". Nor do they ask for a sign-in; that comes with the tap.
   mayFollow: boolean;
   mayUnfollow: boolean;
-  mayAskToHelp: boolean;
+  // Whether it takes requests to help at all, whoever is looking.
+  takesHelpers: boolean;
 }
 
 type SeriesState = Pick<
@@ -84,6 +85,6 @@ export function seriesDecisions(
     mayFollow: listed,
     // Nobody new can follow a cancelled one, but whoever does may let go of it.
     mayUnfollow: !removed,
-    mayAskToHelp: listed,
+    takesHelpers: listed,
   };
 }

@@ -104,19 +104,17 @@ jobs:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/upload.jks
+          ANDROID_ENVIRONMENT: ${{ inputs.environment }}
         run: |
           # PowerShell can add a BOM or a line ending when it sets the secret
           base64 --decode --ignore-garbage <<< "$ANDROID_KEYSTORE_BASE64" > "$ANDROID_KEYSTORE_FILE"
           trap 'rm -f "$ANDROID_KEYSTORE_FILE"' EXIT
-          TASKS="assembleRelease"
-          if [ "$ENVIRONMENT" = production ]; then
-            TASKS="$TASKS bundleRelease"
-          else
-            ANDROID_VERSION_SUFFIX="-$ENVIRONMENT.$(git rev-parse --short HEAD)"
-            export ANDROID_VERSION_SUFFIX
+          if [ "$ENVIRONMENT" = staging ]; then
+            export ANDROID_VERSION_SUFFIX="-staging.$(git rev-parse --short HEAD)"
+            # Rises with every merge, as Play takes each code once
+            export ANDROID_VERSION_CODE="$(git rev-list --count HEAD)"
           fi
-          # Unquoted on purpose, to split the tasks
-          ./gradlew --parallel $TASKS
+          ./gradlew --parallel assembleRelease bundleRelease
 
       - name: Check the signatures and name the files
         id: files
@@ -129,17 +127,15 @@ jobs:
           mv apk/release/app-release.apk "$NAME.apk"
           echo "apk=$NAME.apk" >> "$GITHUB_OUTPUT"
           echo "**$VERSION** opens $SITE. Download it under Artifacts, below." >> "$GITHUB_STEP_SUMMARY"
-          if [ "$ENVIRONMENT" = production ]; then
-            # Read the text: jarsigner exits 0 for an unsigned file too
-            RESULT=$(jarsigner -verify bundle/release/app-release.aab)
-            if ! grep -q "jar verified" <<< "$RESULT"; then
-              echo "::error::The AAB is not signed"
-              exit 1
-            fi
-            mv bundle/release/app-release.aab "$NAME.aab"
-            echo "aab=$NAME.aab" >> "$GITHUB_OUTPUT"
-            echo "Upload the .aab to Google Play; the .apk is for installing directly." >> "$GITHUB_STEP_SUMMARY"
+          # Read the text: jarsigner exits 0 for an unsigned file too
+          RESULT=$(jarsigner -verify bundle/release/app-release.aab)
+          if ! grep -q "jar verified" <<< "$RESULT"; then
+            echo "::error::The AAB is not signed"
+            exit 1
           fi
+          mv bundle/release/app-release.aab "$NAME.aab"
+          echo "aab=$NAME.aab" >> "$GITHUB_OUTPUT"
+          echo "Upload the .aab to the $ENVIRONMENT app in Google Play; the .apk is for installing directly." >> "$GITHUB_STEP_SUMMARY"
 
       # `archive: false` serves the file itself rather than a zip, and names
       # the artifact after it.
@@ -150,7 +146,6 @@ jobs:
           if-no-files-found: error
           retention-days: 90
       - uses: actions/upload-artifact@v7
-        if: inputs.environment == 'production'
         with:
           path: ${{ steps.files.outputs.aab }}
           archive: false

@@ -1,4 +1,4 @@
-package com.oneanother.app;
+package com.oneanother.mobile;
 
 import android.content.Intent;
 import android.provider.Settings;

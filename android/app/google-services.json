@@ -7,9 +7,9 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:575488789182:android:fef19ae2cf2e4570286cef",
+        "mobilesdk_app_id": "1:575488789182:android:6bce1ce818f24929286cef",
         "android_client_info": {
-          "package_name": "com.oneanother.app"
+          "package_name": "com.oneanother.mobile.staging"
         }
       },
       "oauth_client": [],

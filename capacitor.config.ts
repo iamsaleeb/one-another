@@ -29,7 +29,7 @@ const errorPath = "offline.html";
 const { host, search } = new URL(serverUrl);
 
 const config: CapacitorConfig = {
-  appId: "com.oneanother.app",
+  appId: "com.oneanother.mobile",
   appName: "1Another",
   webDir: "public",
   server: {

@@ -141,7 +141,9 @@ jobs:
           CAP_SERVER_URL: https://staging.one-another.app
       - name: Build
         working-directory: android
-        run: ./gradlew --parallel assembleRelease
+        run: ./gradlew --parallel assembleRelease bundleRelease
+        env:
+          ANDROID_ENVIRONMENT: staging
 
   migrate-check:
     name: Migration check

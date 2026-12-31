@@ -1,4 +1,4 @@
-package com.oneanother.app;
+package com.oneanother.mobile;
 
 import androidx.annotation.NonNull;
 import com.capacitorjs.plugins.pushnotifications.MessagingService;

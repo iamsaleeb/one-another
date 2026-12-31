@@ -307,7 +307,7 @@ Each type is defined in `domains/notifications/registry/`.
 ### Firebase setup
 
 1. Create a Firebase project at [console.firebase.google.com](https://console.firebase.google.com).
-2. Add Android and iOS apps using bundle ID `com.oneanother.app`.
+2. Add Android and iOS apps using bundle ID `com.oneanother.mobile`, and a second Android app, `com.oneanother.mobile.staging`. The one `google-services.json` covers both Android apps.
 3. Download `google-services.json` (Android) and `GoogleService-Info.plist` (iOS) and place them in the respective native project directories. In Xcode, add the iOS file to the App target, and add the **Push Notifications** capability to it: without the capability an iPhone can't register for pushes.
 4. Generate a service account key: **Project Settings → Service Accounts → Generate new private key**.
 5. Add the three `FIREBASE_*` variables from the downloaded JSON to `.env.local`.
@@ -347,7 +347,7 @@ Users can opt out of the push for each notification type at **Profile → Notifi
 
 ## Mobile (Capacitor)
 
-The app is configured as a Capacitor project under the app ID `com.oneanother.app`.
+The app is configured as a Capacitor project under the app ID `com.oneanother.mobile`. Android staging and local builds are a separate app, `com.oneanother.mobile.staging`, named "1Another Staging". Production builds fail until `com.oneanother.mobile` is added to Firebase and `google-services.json`.
 
 **Android:**
 
@@ -379,13 +379,13 @@ Syncing against an `http://` address changes `AndroidManifest.xml` and adds `net
 
 | After a deploy to | Run            | Files                                                   |
 | ----------------- | -------------- | ------------------------------------------------------- |
-| Staging           | CI             | `.apk` that opens staging                               |
+| Staging           | CI             | `.aab` for Google Play, and an `.apk` of the same build |
 | Production        | Release Please | `.aab` for Google Play, and an `.apk` of the same build |
 
-- **Install an APK:** open it on the phone and allow installs from that source. Staging and production share an app ID but not a key, so uninstall one before installing the other.
-- **Publish:** upload the `.aab` in Play Console. Never upload a staging build.
+- **Install an APK:** open it on the phone and allow installs from that source. Staging and production are separate apps, so both can be installed. Google Play signs its copies with a different key, so uninstall one from Play before installing the `.apk` of the same app, and the other way round.
+- **Publish:** upload the `.aab` in Play Console, to the app of the same environment. The staging app is for internal testing only: never promote it to production.
 - **Retry a failed build:** run the "Build Android" workflow from `master`, with the release tag for production. It doesn't deploy the site again.
-- **Version:** comes from `package.json`. The version code is `major * 1000000 + minor * 1000 + patch`, so 0.20.0 is 20000. Play accepts each code once, so replacing an uploaded build takes a new release.
+- **Version:** comes from `package.json`. The version code is `major * 1000000 + minor * 1000 + patch`, so 0.20.0 is 20000. Play accepts each code once, so replacing an uploaded build takes a new release. Staging builds use the number of commits on `master` instead, so each merge can be uploaded.
 
 Both builds refuse a commit that isn't on `master`. The signing keys are secrets of the GitHub environments `staging` and `production`. To set one up, run this in PowerShell, outside the repo, for each environment with its own key:
 

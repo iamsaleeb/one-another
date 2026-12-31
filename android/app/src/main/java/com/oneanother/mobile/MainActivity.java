@@ -1,4 +1,4 @@
-package com.oneanother.app;
+package com.oneanother.mobile;
 
 import android.os.Bundle;
 import android.webkit.CookieManager;

@@ -10,6 +10,7 @@ import { updateTag } from "next/cache";
 import { prisma } from "@/lib/db";
 import {
   attendEvent,
+  cancelEvent,
   createEvent,
   saveEvent,
   uncancelEvent,
@@ -201,6 +202,18 @@ describe("a Series with every kind of session", () => {
     expect(await attendEvent("soon", {}, as("u2"))).toEqual({
       error: "This event has been cancelled.",
     });
+  });
+
+  it("keeps its reason on a session, whoever runs that session", async () => {
+    await cancelSeries("s1", "No leader", admin());
+    const manager = as("u1", {
+      event: [{ eventId: "soon", role: "EVENT_MANAGER" }],
+    });
+
+    expect(await cancelEvent("soon", "Another reason", manager)).toEqual(
+      CANCELLED
+    );
+    expect((await event("soon")).cancellationReason).toBe("No leader");
   });
 
   it("still lets go of followers, saves drafts and runs a Live session", async () => {

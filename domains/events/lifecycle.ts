@@ -807,7 +807,7 @@ export async function cancelEvent(
 
   const result = await prisma.$transaction(
     async (tx): Promise<{ error: string } | Stale> => {
-      await lockEvent(tx, id);
+      const seriesError = await lockSeriesThenEvent(tx, id);
       const event = await findForAction(tx, ability, "cancel", id, {
         churchId: true,
         seriesId: true,
@@ -819,6 +819,8 @@ export async function cancelEvent(
       // Nobody has heard of a draft, so there is nothing to call off.
       if (event.isDraft) return { error: DRAFT_CANCEL };
       if (hasHappened(event)) return { error: HAPPENED };
+      // It was cancelled with its Series, for the Series' reason.
+      if (seriesError) return { error: seriesError };
       const { cancelledAt, ...home } = event;
 
       // Already cancelled: its Audience has heard. Only the reason changes.

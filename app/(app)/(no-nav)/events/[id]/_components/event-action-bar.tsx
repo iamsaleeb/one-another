@@ -59,7 +59,7 @@ interface EventActionBarProps {
   price?: string | null;
   decisions: Pick<
     EventDecisions,
-    "mayJoin" | "mayLeave" | "maySave" | "mayUnsave"
+    "mayJoin" | "mayLeave" | "maySave" | "mayUnsave" | "mayFollowSeries"
   >;
   // Over, having gone ahead: the bar says so.
   isEnded?: boolean;
@@ -75,19 +75,23 @@ export function EventActionBar({
   collects,
   registration,
   isSaved,
-  series,
+  series: partOf,
   isFollowingSeries,
   userName,
   profilePhone,
   capacity,
   spotsUsed,
   price,
-  decisions: { mayJoin, mayLeave, maySave, mayUnsave },
+  decisions: { mayJoin, mayLeave, maySave, mayUnsave, mayFollowSeries },
   isEnded,
   userId,
   attendees,
 }: EventActionBarProps) {
   const isRegistered = registration !== null;
+  // The Series whose sessions can all be saved from here. When it takes nobody
+  // new, only a follower has that choice, to let go of it; to anyone else this
+  // is saved like an Event of its own.
+  const series = mayFollowSeries || isFollowingSeries ? partOf : null;
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [attendeesDrawerOpen, setAttendeesDrawerOpen] = useState(false);
   const router = useRouter();

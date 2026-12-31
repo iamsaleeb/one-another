@@ -62,10 +62,15 @@ test("a member lets go of a saved Event once it is cancelled", async ({
   await expect(
     shownText(member, "This event has been cancelled.")
   ).toBeVisible();
+  // The button goes before the server answers, and leaving the page by then
+  // would drop the request.
   await expect(async () => {
-    if (await button("Saved").isVisible())
-      await button("Saved").click({ timeout: 1000 });
-    await expect(button("Saved")).toHaveCount(0, { timeout: 2000 });
+    await Promise.all([
+      member.waitForResponse((r) => r.request().method() === "POST", {
+        timeout: 5000,
+      }),
+      button("Saved").click({ timeout: 1000 }),
+    ]);
   }).toPass({ timeout: 15_000 });
   await member.reload();
   await expect(

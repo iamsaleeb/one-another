@@ -51,6 +51,11 @@ const states = {
     cancelledAt: hours(-9),
     series: { removedAt: null, cancelledAt: hours(-9) },
   },
+  "a draft in a cancelled Series": {
+    ...upcoming,
+    isDraft: true,
+    series: { removedAt: null, cancelledAt: hours(-9) },
+  },
 } satisfies Record<string, DecidedEvent>;
 
 const role = (fixture: GrantsFixture) => buildAbility(grants(fixture));
@@ -124,8 +129,14 @@ const table: Record<keyof typeof states, Expected> = {
   "cancelled, in a cancelled Series": {
     anyone: ["mayOpen", ...CALLED_OFF],
     helper: ["mayViewResponses"],
-    editor: ["mayEdit"],
+    editor: [],
     manager: ["mayManagePeople"],
+  },
+  "a draft in a cancelled Series": {
+    anyone: [],
+    helper: [],
+    editor: ["mayOpen", "mayEdit", "mayViewResponses"],
+    manager: ["mayDelete", "mayManagePeople"],
   },
   removed: { anyone: [], helper: [], editor: ["mayOpen"], manager: [] },
   "in a removed Series": {

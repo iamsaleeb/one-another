@@ -192,6 +192,10 @@ describe("a Series with every kind of session", () => {
     expect(
       await saveEvent("draft", input({ isDraft: false }), admin())
     ).toEqual(CANCELLED);
+    // Nobody would be told of a session that moved meanwhile.
+    expect(
+      await saveEvent("soon", input({ location: "Elsewhere" }), admin())
+    ).toEqual(CANCELLED);
     expect(await uncancelEvent("soon", admin())).toEqual(CANCELLED);
     expect(await uncancelEvent("earlier", admin())).toEqual(CANCELLED);
     expect(await attendEvent("soon", {}, as("u2"))).toEqual({

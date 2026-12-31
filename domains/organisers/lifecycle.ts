@@ -157,9 +157,10 @@ export async function deleteOrganiser(
     const organiser = await findForAction(tx, ability, "delete", id);
     if ("error" in organiser) return organiser;
 
+    // Series before their Events, the order every lifecycle locks them in.
     const afterCommit = [
-      await handBackEvents(tx, id),
       await handBackSeries(tx, id),
+      await handBackEvents(tx, id),
     ];
     // Its Grants and Access requests cascade.
     await tx.organiser.delete({ where: scopedTo(ability, "delete", id) });

@@ -55,7 +55,11 @@ export function eventDecisions(
 
   return {
     mayOpen: isPublic || ability.can("update", subject),
-    mayEdit: changeable && ability.can("update", subject),
+    // Nobody would be told of a session changed while its Series is cancelled.
+    mayEdit:
+      changeable &&
+      (event.isDraft || !event.series?.cancelledAt) &&
+      ability.can("update", subject),
     // Only a draft is deleted; a published Event is cancelled instead.
     mayDelete: !removed && event.isDraft && ability.can("delete", subject),
     mayCancel:

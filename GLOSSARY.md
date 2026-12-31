@@ -49,7 +49,7 @@ Every change to a Series, and everything that must follow from it: its sessions 
 _Avoid_: series DAL, series cache
 
 **Cancelled Series**:
-A Series that those who run it (its Managers, and the Admins above it) have called off, giving a reason. Every published session that hasn't happened is cancelled with it; one that is Live carries on. Its page stays open to all, saying why, but it leaves the public lists. Nothing about it can be changed, no session can be published in it or brought back alone, and it takes no new followers or requests to help. It can come back, and with it the sessions it took along that haven't started since; one cancelled for itself stays cancelled. A session cancelled with its Series has exactly the Series' cancellation time. Its followers, and the Attendees and savers of those sessions, hear once each, not once per session.
+A Series that those who run it (its Managers, and the Admins above it) have called off, giving a reason. Every published session that hasn't happened is cancelled with it; one that is Live carries on. Its page stays open to all, saying why, but it leaves the public lists. Nothing about it or its published sessions can be changed, no session can be published in it or brought back alone, and it takes no new followers or requests to help. It can come back, and with it the sessions it took along that haven't started since; one cancelled for itself stays cancelled. A session cancelled with its Series has exactly the Series' cancellation time. Its followers, and the Attendees and savers of those sessions, hear once each, not once per session.
 _Avoid_: ended Series, archived Series
 
 **Attendee**:

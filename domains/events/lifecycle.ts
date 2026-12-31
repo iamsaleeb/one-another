@@ -640,8 +640,11 @@ export async function saveEvent(
       // An Event that has happened is read-only (see GLOSSARY.md).
       if (hasHappened(existing)) return { error: HAPPENED };
       if (!existing.isDraft && input.isDraft) return { error: PUBLISHED_DRAFT };
-      if (existing.isDraft && input.isDraft === false) {
-        if (existing.cancelledAt) return { error: CANCELLED };
+      if (!existing.isDraft || input.isDraft === false) {
+        if (existing.isDraft && existing.cancelledAt)
+          return { error: CANCELLED };
+        // In a cancelled Series a draft can wait, but nothing goes public, and
+        // nobody would be told of a session that changed.
         if (seriesError) return { error: seriesError };
       }
 
@@ -1207,6 +1210,10 @@ export async function organiserDeleted(
   tx: Db,
   organiserId: string
 ): Promise<AfterCommit> {
+  // In id order, as when a whole Series changes.
+  await tx.$queryRaw`
+    SELECT 1 FROM events WHERE organiser_id = ${organiserId}
+    ORDER BY id FOR UPDATE`;
   const events = await tx.event.findMany({
     where: { organiserId },
     select: { id: true, churchId: true, seriesId: true },

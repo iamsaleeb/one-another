@@ -1,4 +1,8 @@
-jest.mock("next/cache", () => ({ cacheTag: jest.fn(), cacheLife: jest.fn() }));
+jest.mock("next/cache", () => ({
+  cacheTag: jest.fn(),
+  cacheLife: jest.fn(),
+  updateTag: jest.fn(),
+}));
 jest.mock("@/domains/roles/lib/get-ability", () => ({ getAbility: jest.fn() }));
 
 import { cacheTag } from "next/cache";
@@ -12,6 +16,7 @@ import {
   makeSeries,
   makeUser,
 } from "@/test/db/factories";
+import { cancelSeries } from "@/domains/series/lifecycle";
 import { getManageableEventsPaged } from "../dal/manageable";
 import {
   getFollowedChurchEventsPaged,
@@ -202,16 +207,28 @@ describe("following a Series", () => {
     ]);
   });
 
-  it("shows nothing of a cancelled or removed Series", async () => {
-    await prisma.series.update({
-      where: { id: "s1" },
-      data: { cancelledAt: new Date() },
+  it("shows only the Live session of a cancelled Series", async () => {
+    const live = {
+      datetime: new Date(Date.now() - 3_600_000),
+      endDatetime: new Date(Date.now() + 3_600_000),
+    };
+    await prisma.event.update({ where: { id: "w1" }, data: live });
+    const { ability } = as("u1", {
+      church: [{ churchId: "c1", role: "CHURCH_ADMIN" }],
     });
-    expect(await mine()).toEqual([]);
+    expect(
+      await cancelSeries("s1", "No leader", { ability, userId: "u1" })
+    ).toEqual({});
 
+    expect(await mine()).toEqual([
+      { id: "w1", series: { cadence: "WEEKLY", more: 0 } },
+    ]);
+  });
+
+  it("shows nothing of a removed Series", async () => {
     await prisma.series.update({
       where: { id: "s1" },
-      data: { cancelledAt: null, removedAt: new Date() },
+      data: { removedAt: new Date() },
     });
     expect(await mine()).toEqual([]);
   });

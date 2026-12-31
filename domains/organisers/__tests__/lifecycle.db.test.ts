@@ -10,6 +10,7 @@ import { updateTag } from "next/cache";
 import { prisma } from "@/lib/db";
 import { loadGrants } from "@/domains/roles/lib/grants";
 import { buildAbility, eventSubject } from "@/domains/roles/lib/ability";
+import { cancelSeries } from "@/domains/series/lifecycle";
 import { createOrganiser, deleteOrganiser, saveOrganiser } from "../lifecycle";
 import {
   as,
@@ -166,4 +167,29 @@ describe("deleting an Organiser", () => {
     });
     expect(await prisma.organiser.count()).toBe(1);
   });
+});
+
+it("is deleted while one of its Series is cancelled", async () => {
+  // Each would wait for the other for ever if they locked in different orders.
+  for (let i = 0; i < 20; i++) {
+    const [organiser, series] = [`race${i}`, `rs${i}`];
+    await makeOrganiser(organiser, "c1");
+    await makeSeries(series, "c1", organiser);
+    for (let n = 0; n < 5; n++)
+      await makeEvent({
+        id: `${series}-${n}`,
+        churchId: "c1",
+        organiserId: organiser,
+        seriesId: series,
+        datetime: new Date("2035-06-01T10:00:00.000Z"),
+        endDatetime: new Date("2035-06-01T12:00:00.000Z"),
+      });
+
+    expect(
+      await Promise.all([
+        deleteOrganiser(organiser, admin()),
+        cancelSeries(series, "No leader", admin()),
+      ])
+    ).toEqual([{ churchId: "c1" }, {}]);
+  }
 });

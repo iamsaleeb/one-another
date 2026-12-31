@@ -104,7 +104,8 @@ async function nextFollowedSessions(userId: string) {
     where: {
       ...upcomingPublicEvents(),
       cancelledAt: null,
-      series: { cancelledAt: null, followers: { some: { userId } } },
+      // A cancelled Series still has its Live session, which carries on.
+      series: { followers: { some: { userId } } },
       attendees: { none: { userId } },
       savedBy: { none: { userId } },
     },

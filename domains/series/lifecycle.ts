@@ -95,8 +95,8 @@ async function findForAction(
   return missingOrForbidden(await db.series.count({ where: { id } }), "Series");
 }
 
-// Taken before reading a Series to change it, so the read sees a removal that
-// or cancellation that was under way.
+// Taken before reading a Series to change it, so the read sees a removal or
+// cancellation that was under way.
 async function lockSeries(tx: Db, id: string) {
   await tx.$queryRaw`SELECT 1 FROM series WHERE id = ${id} FOR UPDATE`;
 }

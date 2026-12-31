@@ -1,7 +1,8 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import type { LucideIcon } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import {
@@ -23,8 +24,8 @@ interface ConfirmActionButtonProps {
   title: string;
   description: string;
   destructive?: boolean;
-  // A server action that redirects when it's done.
-  action: () => Promise<void>;
+  // A server action that redirects when it's done, or says why it was refused.
+  action: () => Promise<{ error: string } | void>;
 }
 
 // An icon button that asks before running a server action.
@@ -36,10 +37,19 @@ export function ConfirmActionButton({
   destructive,
   action,
 }: ConfirmActionButtonProps) {
+  const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
 
+  const run = () =>
+    startTransition(async () => {
+      const refused = await action();
+      if (!refused) return;
+      toast.error(refused.error);
+      setOpen(false);
+    });
+
   return (
-    <AlertDialog>
+    <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>
         <Button
           variant={destructive ? "destructive-outline" : "outline"}
@@ -62,7 +72,7 @@ export function ConfirmActionButton({
             onClick={(e) => {
               // Stay open until the action redirects away.
               e.preventDefault();
-              startTransition(action);
+              run();
             }}
           >
             {pending && <Spinner />}

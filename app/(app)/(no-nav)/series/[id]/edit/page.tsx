@@ -16,7 +16,7 @@ export default async function EditSeriesPage({ params }: Props) {
     requireSignedIn(),
   ]);
 
-  if (!series || series.removedAt) notFound();
+  if (!series || series.removedAt || series.cancelledAt) notFound();
   if (!ability.can("update", seriesSubject(series))) notFound();
 
   return (

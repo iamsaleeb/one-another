@@ -160,6 +160,22 @@ export async function cancelEvent(
   await expect(shownText(page, "This event has been cancelled.")).toBeVisible();
 }
 
+// Cancels the Series at `series`, whose page is then open.
+export async function cancelSeries(
+  page: Page,
+  series: string,
+  reason: string
+): Promise<void> {
+  await page.goto(series);
+  const dialog = page.getByRole("dialog", { name: "Cancel series" });
+  await tapUntil(page.getByRole("button", { name: "Cancel series" }), dialog);
+  await dialog.getByRole("textbox", { name: "Reason" }).fill(reason);
+  await dialog.getByRole("button", { name: "Cancel series" }).click();
+  await expect(
+    shownText(page, "This series has been cancelled.")
+  ).toBeVisible();
+}
+
 // Whether the server says there is nothing at `path` for whoever is signed in.
 // Asked for, not opened: a page found missing once it is streaming makes React
 // log an error, which fails the test. Its status is 200 by then.

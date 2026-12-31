@@ -115,6 +115,7 @@ describe("getEventById", () => {
             churchId: true,
             organiserId: true,
             removedAt: true,
+            cancelledAt: true,
             removalReason: true,
           },
         },
@@ -209,7 +210,7 @@ describe("getChurchById", () => {
           include: { organiser: { select: { name: true } } },
         },
         series: {
-          where: { removedAt: null },
+          where: { removedAt: null, cancelledAt: null },
           orderBy: { createdAt: "desc" },
           include: {
             _count: {
@@ -412,7 +413,7 @@ describe("getSeries", () => {
 
     expect(result).toEqual([seriesWithCount]);
     expect(mockSeriesFindMany).toHaveBeenCalledWith({
-      where: { removedAt: null },
+      where: { removedAt: null, cancelledAt: null },
       orderBy: { createdAt: "desc" },
       include: {
         _count: {
@@ -454,7 +455,9 @@ describe("getSeriesById", () => {
           orderBy: { datetime: "asc" },
           include: { organiser: { select: { name: true } } },
         },
-        _count: { select: { followers: true } },
+        _count: {
+          select: { followers: true, events: { where: { isDraft: false } } },
+        },
       },
     });
   });
@@ -616,6 +619,7 @@ describe("getSeriesForEvent", () => {
         id: true,
         name: true,
         removedAt: true,
+        cancelledAt: true,
         organiserId: true,
         organiser: { select: { id: true, name: true } },
         church: { select: { id: true, name: true } },

@@ -25,7 +25,7 @@ export default async function CreateEventPage({ searchParams }: Props) {
     getQuestionLibraryForUser(userId),
   ]);
 
-  if (series?.removedAt) notFound();
+  if (series?.removedAt || series?.cancelledAt) notFound();
 
   // Adding a session needs authority over that Series (Church or Series
   // Grant); a standalone Event needs at least one Church to place it in.

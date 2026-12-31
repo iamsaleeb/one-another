@@ -42,6 +42,38 @@ test("a cancelled Event comes back on", async ({ openAs }) => {
   await expect(notice).toHaveCount(0);
 });
 
+test("a member lets go of a saved Event once it is cancelled", async ({
+  openAs,
+}) => {
+  const [team, member] = await Promise.all([
+    openAs("churchTeam"),
+    openAs("member"),
+  ]);
+  await startNew(team, "Event");
+  const event = await publishEvent(team, { title: newTitle("Let go") });
+  const button = (name: string) =>
+    member.getByRole("button", { name, exact: true });
+  await member.goto(event);
+  await tapUntil(button("Save"), button("Saved"));
+  await expect(button("Saved")).toBeEnabled();
+
+  await cancelEvent(team, event, "No one can lead it.");
+  await member.reload();
+  await expect(
+    shownText(member, "This event has been cancelled.")
+  ).toBeVisible();
+  await expect(async () => {
+    if (await button("Saved").isVisible())
+      await button("Saved").click({ timeout: 1000 });
+    await expect(button("Saved")).toHaveCount(0, { timeout: 2000 });
+  }).toPass({ timeout: 15_000 });
+  await member.reload();
+  await expect(
+    shownText(member, "This event has been cancelled.")
+  ).toBeVisible();
+  await expect(button("Saved")).toHaveCount(0);
+});
+
 test("cancelling reaches the Inbox of who registered", async ({ openAs }) => {
   const title = newTitle("Flooded");
   const team = await openAs("churchTeam");

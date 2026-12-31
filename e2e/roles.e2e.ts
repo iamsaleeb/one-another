@@ -84,7 +84,7 @@ test("a Series' Manager runs it, and creates nothing else", async ({
     manager.getByRole("link", { name: "Add Session" })
   ).toBeVisible();
   await expect(
-    manager.getByRole("button", { name: "Delete series" })
+    manager.getByRole("button", { name: "Cancel series" })
   ).toBeVisible();
   await manager.goto("/");
   await expect(manager.getByRole("tab", { name: "All events" })).toBeVisible();
@@ -94,7 +94,7 @@ test("a Series' Manager runs it, and creates nothing else", async ({
   await cantEdit(manager, ELSEWHERE);
 });
 
-test("a Series' Editor changes it, but can't add to it or delete it", async ({
+test("a Series' Editor changes it, but can't add to it or cancel it", async ({
   openAs,
 }) => {
   const editor = await openAs("seriesEditor");
@@ -104,7 +104,7 @@ test("a Series' Editor changes it, but can't add to it or delete it", async ({
     0
   );
   await expect(
-    editor.getByRole("button", { name: "Delete series" })
+    editor.getByRole("button", { name: /^(Cancel|Delete) series$/ })
   ).toHaveCount(0);
   await cantEdit(editor, ELSEWHERE);
 });

@@ -4,12 +4,8 @@ import { z } from "zod";
 import { idSchema } from "@/lib/validations/id";
 import { redirect } from "next/navigation";
 import { getSessionUserId } from "@/domains/roles/lib/get-ability";
-import {
-  cancelEventSchema,
-  saveDraftSchema,
-  type CancelEventInput,
-  type SaveDraftInput,
-} from "../validations/event";
+import { cancelSchema, type CancelInput } from "@/lib/validations/cancel";
+import { saveDraftSchema, type SaveDraftInput } from "../validations/event";
 import {
   createEvent,
   saveEvent,
@@ -24,12 +20,12 @@ import { MANAGE_ROUTES } from "@/lib/manage-routes";
 // creator sees why it was refused.
 export async function cancelEventAction(
   id: string,
-  data: CancelEventInput
+  data: CancelInput
 ): Promise<ActionResult> {
   idSchema.parse(id);
   if (!(await getSessionUserId())) redirect("/");
 
-  const parsed = cancelEventSchema.safeParse(data);
+  const parsed = cancelSchema.safeParse(data);
   if (!parsed.success)
     return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
 
@@ -39,12 +35,14 @@ export async function cancelEventAction(
   redirect(`/events/${id}`);
 }
 
-export async function uncancelEventAction(id: string): Promise<void> {
+export async function uncancelEventAction(
+  id: string
+): Promise<{ error: string } | void> {
   idSchema.parse(id);
   if (!(await getSessionUserId())) redirect("/");
 
   const result = await uncancelEvent(id);
-  if ("error" in result) redirect(MANAGE_ROUTES.events);
+  if ("error" in result) return { error: result.error };
 
   redirect(`/events/${id}`);
 }
@@ -98,12 +96,14 @@ export async function saveEventEditsAction(
   return { success: true };
 }
 
-export async function deleteEventAction(id: string): Promise<void> {
+export async function deleteEventAction(
+  id: string
+): Promise<{ error: string } | void> {
   idSchema.parse(id);
   if (!(await getSessionUserId())) redirect("/");
 
   const result = await deleteEvent(id);
-  if ("error" in result) redirect(MANAGE_ROUTES.events);
+  if ("error" in result) return { error: result.error };
 
   redirect(MANAGE_ROUTES.events);
 }

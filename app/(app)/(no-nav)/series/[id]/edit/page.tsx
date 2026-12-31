@@ -1,7 +1,8 @@
 import { Card } from "@/components/ui/card";
 import { notFound } from "next/navigation";
 import { getSeriesById } from "@/domains/series/actions/data";
-import { requireSignedIn, seriesSubject } from "@/domains/roles";
+import { seriesDecisions } from "@/domains/series/lib/decisions";
+import { requireSignedIn } from "@/domains/roles";
 import { PageHeader } from "@/components/page-header";
 import { EditSeriesForm } from "./_components/edit-series-form";
 
@@ -16,8 +17,7 @@ export default async function EditSeriesPage({ params }: Props) {
     requireSignedIn(),
   ]);
 
-  if (!series || series.removedAt || series.cancelledAt) notFound();
-  if (!ability.can("update", seriesSubject(series))) notFound();
+  if (!series || !seriesDecisions(series, ability).mayEdit) notFound();
 
   return (
     <div className="mx-auto max-w-lg">

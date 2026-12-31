@@ -8,6 +8,7 @@ import {
   type AccessResource,
 } from "@/domains/roles/lib/roles";
 import { resourceName, reviewerIds, roleOn } from "@/domains/roles/reviewers";
+import { isListed } from "@/domains/series/lib/visibility";
 import { defineNotification } from "./define";
 
 export const nudgeRequestsWaiting = defineNotification({
@@ -46,8 +47,7 @@ export const nudgeRequestsWaiting = defineNotification({
     if (
       request?.status !== "PENDING" ||
       (request.event && !takesHelpers(request.event)) ||
-      request.series?.removedAt ||
-      request.series?.cancelledAt
+      (request.series && !isListed(request.series))
     )
       return [];
     const resource: AccessResource = {

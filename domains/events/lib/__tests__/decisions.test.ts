@@ -51,6 +51,13 @@ const states = {
     cancelledAt: hours(-9),
     series: { removedAt: null, cancelledAt: hours(-9) },
   },
+  // It carries on when the Series is cancelled.
+  "live, in a cancelled Series": {
+    ...upcoming,
+    ...live,
+    series: { removedAt: null, cancelledAt: hours(-0.5) },
+  },
+  "in no Series": { ...upcoming, seriesId: null, series: null },
   "a draft in a cancelled Series": {
     ...upcoming,
     isDraft: true,
@@ -72,6 +79,7 @@ type Decision = keyof EventDecisions;
 type Expected = Record<"anyone" | "helper" | "editor" | "manager", Decision[]>;
 
 const JOINABLE: Decision[] = ["mayJoin", "mayLeave", "maySave", "mayUnsave"];
+const IN_SERIES: Decision[] = [...JOINABLE, "mayFollowSeries"];
 const CALLED_OFF: Decision[] = ["mayLeave", "mayUnsave"];
 
 // What each viewer may do, on top of the ones before them. A platform admin
@@ -90,19 +98,19 @@ const table: Record<keyof typeof states, Expected> = {
     manager: ["mayDelete", "mayUncancel", "mayManagePeople"],
   },
   upcoming: {
-    anyone: ["mayOpen", ...JOINABLE],
+    anyone: ["mayOpen", ...IN_SERIES],
     helper: ["mayViewResponses"],
     editor: ["mayEdit"],
     manager: ["mayCancel", "mayManagePeople"],
   },
   "upcoming, without registration": {
-    anyone: ["mayOpen", "maySave", "mayUnsave"],
+    anyone: ["mayOpen", "maySave", "mayUnsave", "mayFollowSeries"],
     helper: ["mayViewResponses"],
     editor: ["mayEdit"],
     manager: ["mayCancel", "mayManagePeople"],
   },
   live: {
-    anyone: ["mayOpen", ...JOINABLE],
+    anyone: ["mayOpen", ...IN_SERIES],
     helper: ["mayViewResponses"],
     editor: [],
     manager: ["mayManagePeople"],
@@ -131,6 +139,18 @@ const table: Record<keyof typeof states, Expected> = {
     helper: ["mayViewResponses"],
     editor: [],
     manager: ["mayManagePeople"],
+  },
+  "live, in a cancelled Series": {
+    anyone: ["mayOpen", ...JOINABLE],
+    helper: ["mayViewResponses"],
+    editor: [],
+    manager: ["mayManagePeople"],
+  },
+  "in no Series": {
+    anyone: ["mayOpen", ...JOINABLE],
+    helper: ["mayViewResponses"],
+    editor: ["mayEdit"],
+    manager: ["mayCancel", "mayManagePeople"],
   },
   "a draft in a cancelled Series": {
     anyone: [],

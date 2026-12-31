@@ -46,7 +46,7 @@ import { UncancelEventButton } from "./_components/uncancel-event-button";
 import { EventActionBar } from "./_components/event-action-bar";
 import { getProfileUser } from "@/domains/profile/actions/data";
 import { getMySeriesFollow } from "@/domains/series/actions/data";
-import { canOpenSeries } from "@/domains/series/lib/can-open";
+import { mayOpenSeries } from "@/domains/series/lib/decisions";
 import {
   getMyRequestForResource,
   getPendingRequestsForResource,
@@ -218,7 +218,7 @@ export default async function EventDetailPage({ params }: Props) {
           </InfoField>
           {event.series && (
             <InfoField icon={Repeat} label="Part of Series">
-              {canOpenSeries(ability, event.series) ? (
+              {mayOpenSeries(event.series, ability) ? (
                 <TextLink href={`/series/${event.series.id}`}>
                   {event.series.name}
                 </TextLink>
@@ -271,6 +271,7 @@ export default async function EventDetailPage({ params }: Props) {
             mayLeave: decisions.mayLeave,
             maySave: decisions.maySave,
             mayUnsave: decisions.mayUnsave,
+            mayFollowSeries: decisions.mayFollowSeries,
           }}
           isEnded={hasEnded(event) && !event.cancelledAt}
           attendees={attendees}

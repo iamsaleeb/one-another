@@ -15,13 +15,15 @@ export interface EventDecisions {
   mayDelete: boolean;
   mayCancel: boolean;
   mayUncancel: boolean;
-  // These four don't look at what the viewer has done, which changes on the
+  // These five don't look at what the viewer has done, which changes on the
   // screen before the server answers: mayLeave is "may, if registered". Nor
   // do they ask for a sign-in; that comes with the tap.
   mayJoin: boolean;
   mayLeave: boolean;
   maySave: boolean;
   mayUnsave: boolean;
+  // Save every session of its Series, from this one.
+  mayFollowSeries: boolean;
   mayManagePeople: boolean;
   // Who is coming, and their answers.
   mayViewResponses: boolean;
@@ -77,6 +79,10 @@ export function eventDecisions(
     mayLeave: letsGo && event.requiresRegistration,
     maySave: takesPeople,
     mayUnsave: letsGo,
+    // A Live session carries on when its Series is cancelled, but the Series
+    // takes nobody new.
+    mayFollowSeries:
+      takesPeople && event.series !== null && !event.series.cancelledAt,
     mayManagePeople: !removed && ability.can("manage_people", subject),
     mayViewResponses: !removed && ability.can("view_attendees", subject),
   };

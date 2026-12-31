@@ -73,6 +73,7 @@ const END_BEFORE_START = "End must be after the start";
 const HAPPENED = "This event has already happened.";
 const PUBLISHED_DRAFT = "A published event cannot go back to draft.";
 const PUBLISHED_DELETE = "A published event cannot be deleted.";
+const DRAFT_CANCEL = "A draft can't be cancelled. Delete it instead.";
 const UNREADABLE_DETAILS =
   "This event's details are incomplete or couldn't be loaded, so it can't be published.";
 
@@ -642,6 +643,8 @@ export async function saveEvent(
       // An Event that has happened is read-only (see GLOSSARY.md).
       if (hasHappened(existing)) return { error: HAPPENED };
       if (!existing.isDraft && input.isDraft) return { error: PUBLISHED_DRAFT };
+      if (existing.isDraft && input.isDraft === false && existing.cancelledAt)
+        return { error: CANCELLED };
 
       // An Event's Series is fixed when it is created, and its Church,
       // Organiser and Category once it has been published (see Owning
@@ -811,6 +814,8 @@ export async function cancelEvent(
         cancelledAt: true,
       });
       if ("error" in event) return event;
+      // Nobody has heard of a draft, so there is nothing to call off.
+      if (event.isDraft) return { error: DRAFT_CANCEL };
       if (hasHappened(event)) return { error: HAPPENED };
       const { cancelledAt, ...home } = event;
 
@@ -828,7 +833,7 @@ export async function cancelEvent(
         data: { cancelledAt: new Date(), cancellationReason: reason },
       });
       await syncReminderTriggers(tx, id);
-      if (!event.isDraft) await syncSavedNudge(tx, id);
+      await syncSavedNudge(tx, id);
       // Uncancelling does not send it again: "new session" would be stale.
       if (event.seriesId)
         await withdraw(tx, {
@@ -837,8 +842,7 @@ export async function cancelEvent(
         });
       // Cancelled again before "back on" went out: only the cancellation is said.
       await withdraw(tx, { type: "EVENT_BACK_ON", key: backOnKey(id) });
-      // A draft is private: nobody outside its team may hear it was called off.
-      if (!event.isDraft) await recordCancellation(tx, id, userId);
+      await recordCancellation(tx, id, userId);
 
       return { id, ...home };
     },

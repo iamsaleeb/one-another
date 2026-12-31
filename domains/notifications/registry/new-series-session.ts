@@ -38,12 +38,13 @@ export const newSeriesSession = defineNotification({
           datetime: true,
           timezone: true,
           isDraft: true,
+          cancelledAt: true,
           removedAt: true,
           series: { select: { removedAt: true } },
         },
       }),
     ]);
-    return series && event && isPubliclyVisible(event)
+    return series && event && isPubliclyVisible(event) && !event.cancelledAt
       ? {
           seriesId,
           seriesTitle: series.name,

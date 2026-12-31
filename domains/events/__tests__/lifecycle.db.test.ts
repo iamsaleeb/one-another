@@ -1178,14 +1178,12 @@ describe("public pages", () => {
       isDraft,
     });
 
-  it("stay cached while a draft is saved, cancelled and un-cancelled", async () => {
+  it("stay cached while a draft is saved", async () => {
     await makeSession(true);
     const changes = [
       () => saveEvent("e1", input({ isDraft: true }), admin()),
       // Left out, isDraft stays as it was.
       () => saveEvent("e1", input(), admin()),
-      () => cancelEvent("e1", "Rain", admin()),
-      () => uncancelEvent("e1", admin()),
     ];
     for (const change of changes) {
       jest.clearAllMocks();

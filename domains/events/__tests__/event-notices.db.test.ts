@@ -250,24 +250,18 @@ describe("EVENT_CHANGED", () => {
 });
 
 describe("EVENT_CANCELLED", () => {
-  // A draft is private: its Series' followers can't see it, so they mustn't
-  // hear its title or why it was called off.
-  it("cancelling a draft session tells nobody", async () => {
-    await makeSeries("s1", "c1");
-    await follow("s1", "u1");
-    await makeEvent({
-      id: "draft",
-      churchId: "c1",
-      seriesId: "s1",
-      isDraft: true,
-      datetime: new Date(START),
+  // Nobody has heard of a draft, so there is nothing to call off.
+  it("a draft can't be cancelled, only deleted", async () => {
+    await makeEvent({ id: "draft", churchId: "c1", isDraft: true });
+
+    expect(await cancelEvent("draft", "Rain", admin())).toEqual({
+      error: "A draft can't be cancelled. Delete it instead.",
     });
 
-    expect(await cancelEvent("draft", "Private reason", admin())).toEqual({});
-    await fire("EVENT_CANCELLED");
-
+    expect(
+      await prisma.event.findUnique({ where: { id: "draft" } })
+    ).toMatchObject({ cancelledAt: null, cancellationReason: null });
     expect(await triggerOf("EVENT_CANCELLED", "cancelled:draft")).toBeNull();
-    expect(await told("EVENT_CANCELLED")).toEqual([]);
   });
 
   it("a cancellation recorded for a draft says nothing", async () => {
@@ -279,6 +273,59 @@ describe("EVENT_CANCELLED", () => {
       })
     ).toBeNull();
   });
+});
+
+describe("a draft session cancelled before that was refused", () => {
+  beforeEach(async () => {
+    await makeSeries("s1", "c1");
+    await follow("s1", "u1");
+    await makeEvent({
+      id: "draft",
+      churchId: "c1",
+      seriesId: "s1",
+      isDraft: true,
+      datetime: new Date(START),
+      cancelledAt: new Date(),
+    });
+  });
+
+  it("can't be published, so nobody hears of a new session", async () => {
+    expect(
+      await saveEvent("draft", { ...input(), isDraft: false }, admin())
+    ).toEqual({ error: "This event has been cancelled." });
+    await fire("NEW_SERIES_SESSION");
+
+    expect(
+      await prisma.event.findUnique({ where: { id: "draft" } })
+    ).toMatchObject({ isDraft: true });
+    expect(await told("NEW_SERIES_SESSION")).toEqual([]);
+  });
+
+  it("can be un-cancelled, then published", async () => {
+    expect(await uncancelEvent("draft", admin())).toEqual({});
+    await save("draft", { isDraft: false });
+    await fire("NEW_SERIES_SESSION");
+
+    expect(await told("NEW_SERIES_SESSION")).toEqual(["u1"]);
+  });
+});
+
+it("a cancelled session is not announced as new", async () => {
+  await makeSeries("s1", "c1");
+  await makeEvent({
+    id: "e1",
+    churchId: "c1",
+    seriesId: "s1",
+    datetime: new Date(START),
+    cancelledAt: new Date(),
+  });
+
+  expect(
+    await definitionOf("NEW_SERIES_SESSION").snapshotFor(prisma, {
+      seriesId: "s1",
+      eventId: "e1",
+    })
+  ).toBeNull();
 });
 
 describe("EVENT_BACK_ON", () => {
@@ -833,7 +880,10 @@ describe("NUDGE_DRAFT_UNPUBLISHED", () => {
   it("a cancelled draft says nothing", async () => {
     const id = await draft();
 
-    await cancelEvent(id, "Rain", admin());
+    await prisma.event.update({
+      where: { id },
+      data: { cancelledAt: new Date() },
+    });
     await fire("NUDGE_DRAFT_UNPUBLISHED");
 
     expect(await told("NUDGE_DRAFT_UNPUBLISHED")).toEqual([]);

@@ -62,8 +62,7 @@ test("a member lets go of a saved Event once it is cancelled", async ({
   await expect(
     shownText(member, "This event has been cancelled.")
   ).toBeVisible();
-  // The button goes before the server answers, and leaving the page by then
-  // would drop the request.
+  // The button goes before the server answers.
   await expect(async () => {
     await Promise.all([
       member.waitForResponse((r) => r.request().method() === "POST", {
@@ -72,11 +71,16 @@ test("a member lets go of a saved Event once it is cancelled", async ({
       button("Saved").click({ timeout: 1000 }),
     ]);
   }).toPass({ timeout: 15_000 });
-  await member.reload();
+  // In a page of its own: this one is still refreshing, and WebKit logs an error
+  // when a page is left before that is done.
+  const later = await member.context().newPage();
+  await later.goto(event);
   await expect(
-    shownText(member, "This event has been cancelled.")
+    shownText(later, "This event has been cancelled.")
   ).toBeVisible();
-  await expect(button("Saved")).toHaveCount(0);
+  await expect(
+    later.getByRole("button", { name: "Saved", exact: true })
+  ).toHaveCount(0);
 });
 
 test("cancelling reaches the Inbox of who registered", async ({ openAs }) => {

@@ -3,7 +3,7 @@
 import { cacheTag, cacheLife } from "next/cache";
 import { prisma } from "@/lib/db";
 import { upcomingPublicEvents } from "@/domains/events/lib/visibility";
-import { publicSeries } from "@/domains/series/lib/visibility";
+import { listedSeries } from "@/domains/series/lib/visibility";
 
 // An Organiser's public page: its profile, its Church, and what it hosts
 // that is still to come. Its Events and Series change with their own
@@ -22,7 +22,7 @@ export async function getOrganiserById(id: string) {
         take: 20,
       },
       series: {
-        where: publicSeries,
+        where: listedSeries,
         orderBy: { createdAt: "desc" },
         include: {
           _count: { select: { events: { where: upcomingPublicEvents() } } },

@@ -1,6 +1,7 @@
 import { publishEvent } from "./event-form";
 import { expect, test } from "./fixtures";
 import {
+  cancelSeries,
   choose,
   createSeries,
   isMissing,
@@ -60,32 +61,78 @@ test("a Series is edited", async ({ openAs }) => {
   await expect(shownText(guest, "Upper room")).toBeVisible();
 });
 
-test("deleting a Series keeps its sessions", async ({ openAs }) => {
+test("a Series is cancelled with its sessions, and comes back", async ({
+  openAs,
+}) => {
   const name = newTitle("Ending");
-  const session = newTitle("Kept session");
+  const session = newTitle("Session");
   const [team, guest] = await Promise.all([
     openAs("churchTeam"),
     openAs("guest"),
   ]);
   const series = await createSeries(team, name);
+  // With no session yet, it can only be deleted.
+  const remove = team.getByRole("button", { name: "Delete series" });
+  const cancel = team.getByRole("button", { name: "Cancel series" });
+  await expect(remove).toBeVisible();
+  await expect(cancel).toHaveCount(0);
+
   await startSession(team);
   const event = await publishEvent(team, { title: session, inSeries: true });
+  await team.goto(series);
+  await expect(cancel).toBeVisible();
+  await expect(remove).toHaveCount(0);
+
+  await cancelSeries(team, series, "No one can lead it.");
+  await expect(team.getByRole("link", { name: "Edit series" })).toHaveCount(0);
+  await expect(team.getByRole("link", { name: "Add Session" })).toHaveCount(0);
+
+  const seriesNotice = shownText(guest, "This series has been cancelled.");
+  const eventNotice = shownText(guest, "This event has been cancelled.");
+  await guest.goto(series);
+  await expect(seriesNotice).toBeVisible();
+  await expect(shownText(guest, "No one can lead it.")).toBeVisible();
+  await expect(guest.getByRole("button", { name: "Save series" })).toHaveCount(
+    0
+  );
   await guest.goto(event);
-  await expect(shownText(guest, "Part of Series")).toBeVisible();
+  await expect(eventNotice).toBeVisible();
+  // The session comes back only with its Series.
+  await team.goto(event);
+  await expect(shownText(team, "This event has been cancelled.")).toBeVisible();
+  await expect(team.getByRole("button", { name: "Restore event" })).toHaveCount(
+    0
+  );
 
   await team.goto(series);
-  const dialog = team.getByRole("alertdialog", { name: "Delete this series?" });
-  await tapUntil(team.getByRole("button", { name: "Delete series" }), dialog);
-  await dialog.getByRole("button", { name: "Delete series" }).click();
-  await expect(team).toHaveURL("/manage/events");
+  const dialog = team.getByRole("alertdialog", {
+    name: "Restore this series?",
+  });
+  await tapUntil(team.getByRole("button", { name: "Restore series" }), dialog);
+  await dialog.getByRole("button", { name: "Restore series" }).click();
+  await expect(cancel).toBeVisible();
 
   await guest.reload();
   await expect(
     guest.getByRole("heading", { level: 1, name: session })
   ).toBeVisible();
-  await expect(shownText(guest, "Parish hall")).toBeVisible();
-  await expect(guest.getByText("Part of Series")).toHaveCount(0);
-  expect(await isMissing(guest, series)).toBe(true);
+  await expect(eventNotice).toHaveCount(0);
+  await guest.goto(series);
+  await expect(
+    guest.getByRole("button", { name: "Save series" })
+  ).toBeVisible();
+  await expect(seriesNotice).toHaveCount(0);
+});
+
+test("a Series without sessions is deleted", async ({ openAs }) => {
+  const team = await openAs("churchTeam");
+  const series = await createSeries(team, newTitle("Unused"));
+
+  const dialog = team.getByRole("alertdialog", { name: "Delete this series?" });
+  await tapUntil(team.getByRole("button", { name: "Delete series" }), dialog);
+  await dialog.getByRole("button", { name: "Delete series" }).click();
+  await expect(team).toHaveURL("/manage/events");
+  expect(await isMissing(team, series)).toBe(true);
 });
 
 test("someone saves one session, then all, then none", async ({ openAs }) => {

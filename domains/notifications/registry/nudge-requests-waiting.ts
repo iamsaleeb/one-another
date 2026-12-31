@@ -38,15 +38,16 @@ export const nudgeRequestsWaiting = defineNotification({
             series: { select: { removedAt: true } },
           },
         },
-        series: { select: { removedAt: true } },
+        series: { select: { removedAt: true, cancelledAt: true } },
       },
     });
-    // A request on an Event that no longer takes Helpers, or on a removed
-    // Series, waits on nobody.
+    // A request on an Event that no longer takes Helpers, or on a removed or
+    // cancelled Series, waits on nobody.
     if (
       request?.status !== "PENDING" ||
       (request.event && !takesHelpers(request.event)) ||
-      request.series?.removedAt
+      request.series?.removedAt ||
+      request.series?.cancelledAt
     )
       return [];
     const resource: AccessResource = {

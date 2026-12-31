@@ -38,7 +38,7 @@ export function SeriesList({
           href={`/series/${s.id}`}
           title={s.name}
           description={`${CADENCE_LABELS[s.cadence] ?? s.cadence} · ${s.location}`}
-          badge={`${s._count.events} upcoming`}
+          badge={s.cancelledAt ? "Cancelled" : `${s._count.events} upcoming`}
         />
       ))}
     </ListCard>

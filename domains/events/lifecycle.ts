@@ -22,7 +22,7 @@ import {
   reminderKeys,
   syncReminderTriggers,
 } from "@/domains/notifications/reminders";
-import { trigger, withdraw } from "@/domains/notifications/triggers";
+import { trigger, wasSent, withdraw } from "@/domains/notifications/triggers";
 import { categoryChoiceError, getCategory } from "./categories";
 import {
   belongsToChurch,
@@ -37,6 +37,7 @@ import {
   REMOVED,
   type RemovableEvent,
 } from "./lib/visibility";
+import { SERIES_CANCELLED } from "@/domains/series/lib/visibility";
 import { lockedQuestionsError, syncEventQuestions } from "./questions/dal";
 import { checkAnswers, saveAnswers } from "./questions/responses";
 import type { ResponseInput } from "./questions/validations";
@@ -73,6 +74,7 @@ const END_BEFORE_START = "End must be after the start";
 const HAPPENED = "This event has already happened.";
 const PUBLISHED_DRAFT = "A published event cannot go back to draft.";
 const PUBLISHED_DELETE = "A published event cannot be deleted.";
+const DRAFT_CANCEL = "A draft can't be cancelled. Delete it instead.";
 const UNREADABLE_DETAILS =
   "This event's details are incomplete or couldn't be loaded, so it can't be published.";
 
@@ -357,21 +359,6 @@ async function withdrawCancelledNotice(db: Db, eventId: string) {
 
 const backOnKey = (eventId: string) => `back-on:${eventId}`;
 
-// Whether the Audience has been told of the cancellation that still stands.
-// Locked, so a fan-out under way is waited for. The lock must not filter on
-// fired_at: until that fan-out commits, the row still reads as unfired, so it
-// would be skipped without waiting.
-async function cancellationSent(db: Db, eventId: string): Promise<boolean> {
-  const [notice] = await db.$queryRaw<
-    Array<{ firedAt: Date | null; withdrawnAt: Date | null }>
-  >`
-    SELECT fired_at AS "firedAt", withdrawn_at AS "withdrawnAt"
-    FROM notification_triggers
-    WHERE type = 'EVENT_CANCELLED' AND key = ${cancelledKey(eventId)}
-    FOR UPDATE`;
-  return !!notice?.firedAt && !notice.withdrawnAt;
-}
-
 // The fields a published Event's Audience hears about when they change.
 const WHEN_AND_WHERE = {
   datetime: true,
@@ -458,20 +445,18 @@ async function syncSavedNudge(db: Db, eventId: string) {
 
 const removedKey = (eventId: string) => `removed:EVENT:${eventId}`;
 
-// These Events have been removed: nothing still to be said about them is. Only
-// a cancellation is left to go out, as that is how an Audience is told (see
-// Removed in GLOSSARY.md).
-async function silence(
-  db: Db,
-  events: Array<{ id: string; seriesId: string | null }>
-) {
+interface Session {
+  id: string;
+  seriesId: string | null;
+}
+
+// These Events are not going ahead, so nothing that says they are goes out.
+async function withdrawGoingAhead(db: Db, events: Session[]) {
   const ids = events.map((e) => e.id);
   const unsaid: Array<Parameters<typeof withdraw>[1]> = [
     { type: "EVENT_REMINDER", key: ids.flatMap(reminderKeys) },
     { type: "NUDGE_SAVED_NOT_JOINED", key: ids.map(savedNudgeKey) },
-    { type: "EVENT_CHANGED", key: ids.map(changedKey) },
     { type: "EVENT_BACK_ON", key: ids.map(backOnKey) },
-    { type: "EVENT_REGISTRATIONS", key: ids.map(registrationsKey) },
     {
       type: "NEW_SERIES_SESSION",
       key: events.flatMap(({ id, seriesId }) =>
@@ -480,6 +465,19 @@ async function silence(
     },
   ];
   for (const notice of unsaid) await withdraw(db, notice);
+}
+
+// These Events have been removed: nothing still to be said about them is. Only
+// a cancellation is left to go out, as that is how an Audience is told (see
+// Removed in GLOSSARY.md).
+async function silence(db: Db, events: Session[]) {
+  const ids = events.map((e) => e.id);
+  await withdrawGoingAhead(db, events);
+  await withdraw(db, { type: "EVENT_CHANGED", key: ids.map(changedKey) });
+  await withdraw(db, {
+    type: "EVENT_REGISTRATIONS",
+    key: ids.map(registrationsKey),
+  });
 }
 
 const DRAFT_NUDGE_QUIET_MS = 3 * 24 * 60 * 60_000;
@@ -568,8 +566,8 @@ export async function createEvent(
         )
       )
         return { error: "Unauthorised." };
-      if (seriesId && (await seriesRemoved(tx, seriesId)))
-        return { error: REMOVED };
+      const seriesError = await lockSeriesOpen(tx, seriesId);
+      if (seriesError) return { error: seriesError };
 
       const publishedAt = isDraft ? null : new Date();
       const { id } = await tx.event.create({
@@ -625,7 +623,7 @@ export async function saveEvent(
   const result = await prisma.$transaction(
     async (tx): Promise<LifecycleError | Stale> => {
       // Held throughout, so nobody registers between the checks and the save.
-      await lockEvent(tx, id);
+      const seriesError = await lockSeriesThenEvent(tx, id);
       const existing = await findForAction(tx, ability, "update", id, {
         churchId: true,
         organiserId: true,
@@ -642,6 +640,13 @@ export async function saveEvent(
       // An Event that has happened is read-only (see GLOSSARY.md).
       if (hasHappened(existing)) return { error: HAPPENED };
       if (!existing.isDraft && input.isDraft) return { error: PUBLISHED_DRAFT };
+      if (!existing.isDraft || input.isDraft === false) {
+        if (existing.isDraft && existing.cancelledAt)
+          return { error: CANCELLED };
+        // In a cancelled Series a draft can wait, but nothing goes public, and
+        // nobody would be told of a session that changed.
+        if (seriesError) return { error: seriesError };
+      }
 
       // An Event's Series is fixed when it is created, and its Church,
       // Organiser and Category once it has been published (see Owning
@@ -802,7 +807,7 @@ export async function cancelEvent(
 
   const result = await prisma.$transaction(
     async (tx): Promise<{ error: string } | Stale> => {
-      await lockEvent(tx, id);
+      const seriesError = await lockSeriesThenEvent(tx, id);
       const event = await findForAction(tx, ability, "cancel", id, {
         churchId: true,
         seriesId: true,
@@ -811,7 +816,11 @@ export async function cancelEvent(
         cancelledAt: true,
       });
       if ("error" in event) return event;
+      // Nobody has heard of a draft, so there is nothing to call off.
+      if (event.isDraft) return { error: DRAFT_CANCEL };
       if (hasHappened(event)) return { error: HAPPENED };
+      // It was cancelled with its Series, for the Series' reason.
+      if (seriesError) return { error: seriesError };
       const { cancelledAt, ...home } = event;
 
       // Already cancelled: its Audience has heard. Only the reason changes.
@@ -828,7 +837,7 @@ export async function cancelEvent(
         data: { cancelledAt: new Date(), cancellationReason: reason },
       });
       await syncReminderTriggers(tx, id);
-      if (!event.isDraft) await syncSavedNudge(tx, id);
+      await syncSavedNudge(tx, id);
       // Uncancelling does not send it again: "new session" would be stale.
       if (event.seriesId)
         await withdraw(tx, {
@@ -837,8 +846,7 @@ export async function cancelEvent(
         });
       // Cancelled again before "back on" went out: only the cancellation is said.
       await withdraw(tx, { type: "EVENT_BACK_ON", key: backOnKey(id) });
-      // A draft is private: nobody outside its team may hear it was called off.
-      if (!event.isDraft) await recordCancellation(tx, id, userId);
+      await recordCancellation(tx, id, userId);
 
       return { id, ...home };
     },
@@ -858,7 +866,7 @@ export async function uncancelEvent(
 
   const result = await prisma.$transaction(
     async (tx): Promise<{ error: string } | Stale> => {
-      await lockEvent(tx, id);
+      const seriesError = await lockSeriesThenEvent(tx, id);
       const event = await findForAction(tx, ability, "cancel", id, {
         churchId: true,
         seriesId: true,
@@ -867,6 +875,8 @@ export async function uncancelEvent(
       });
       if ("error" in event) return event;
       if (hasHappened(event)) return { error: HAPPENED };
+      // A session of a cancelled Series comes back only with it.
+      if (seriesError) return { error: seriesError };
 
       await tx.event.update({
         where: scopedTo(ability, "cancel", id),
@@ -876,7 +886,10 @@ export async function uncancelEvent(
       if (!event.isDraft) await syncSavedNudge(tx, id);
       // Withdrawing an unsent cancellation says enough; one already sent needs
       // taking back.
-      const sent = await cancellationSent(tx, id);
+      const sent = await wasSent(tx, {
+        type: "EVENT_CANCELLED",
+        key: cancelledKey(id),
+      });
       await withdrawCancelledNotice(tx, id);
       if (sent)
         await trigger(tx, {
@@ -955,12 +968,35 @@ async function lockEvent(tx: Db, id: string) {
   await tx.$queryRaw`SELECT 1 FROM events WHERE id = ${id} FOR UPDATE`;
 }
 
-// Read under a lock, so a session is never added to a Series while it is being
-// removed.
-async function seriesRemoved(tx: Db, id: string): Promise<boolean> {
-  const [series] = await tx.$queryRaw<Array<{ removedAt: Date | null }>>`
-    SELECT removed_at AS "removedAt" FROM series WHERE id = ${id} FOR SHARE`;
-  return !!series?.removedAt;
+// Why a Series takes no new session, if it doesn't. Read under a lock, so a
+// session never goes public in a Series while it is being removed or
+// cancelled.
+async function lockSeriesOpen(
+  tx: Db,
+  id: string | null
+): Promise<string | null> {
+  if (!id) return null;
+  const [series] = await tx.$queryRaw<
+    Array<{ removedAt: Date | null; cancelledAt: Date | null }>
+  >`
+    SELECT removed_at AS "removedAt", cancelled_at AS "cancelledAt"
+    FROM series WHERE id = ${id} FOR SHARE`;
+  if (series?.removedAt) return REMOVED;
+  return series?.cancelledAt ? SERIES_CANCELLED : null;
+}
+
+// Locks an Event for a change its Series may refuse, and says why it does. The
+// Series comes first, as when a whole Series changes: the other way round, the
+// two could wait on each other for ever. Reading which Series beforehand is
+// safe, as an Event's never changes.
+async function lockSeriesThenEvent(tx: Db, id: string): Promise<string | null> {
+  const event = await tx.event.findUnique({
+    where: { id },
+    select: { seriesId: true },
+  });
+  const refusal = await lockSeriesOpen(tx, event?.seriesId ?? null);
+  await lockEvent(tx, id);
+  return refusal;
 }
 
 // The days an Attendee comes to. An Event open to partial days keeps only the
@@ -1176,6 +1212,10 @@ export async function organiserDeleted(
   tx: Db,
   organiserId: string
 ): Promise<AfterCommit> {
+  // In id order, as when a whole Series changes.
+  await tx.$queryRaw`
+    SELECT 1 FROM events WHERE organiser_id = ${organiserId}
+    ORDER BY id FOR UPDATE`;
   const events = await tx.event.findMany({
     where: { organiserId },
     select: { id: true, churchId: true, seriesId: true },
@@ -1202,25 +1242,110 @@ export async function accountDeleted(
     attended.forEach(({ eventId }) => invalidateAttendance(eventId, userId));
 }
 
-// The Series is about to be deleted: its Events stay, as standalone Events in
-// the same Church, and its followers hear nothing more about them.
-export async function seriesDeleted(
+// The Series is about to be deleted. It has only drafts, which nobody can have
+// attended or heard about: they go with it.
+export async function draftsDeleted(
   tx: Db,
   seriesId: string
 ): Promise<AfterCommit> {
-  const events = await tx.event.findMany({
-    where: { seriesId },
-    select: { id: true, churchId: true },
+  await lockSessions(tx, seriesId);
+  const drafts = await tx.event.findMany({
+    where: { seriesId, isDraft: true },
+    select: { id: true, churchId: true, seriesId: true, isDraft: true },
   });
+  await tx.event.deleteMany({ where: { seriesId, isDraft: true } });
   await withdraw(tx, {
-    type: "NEW_SERIES_SESSION",
-    key: events.map((e) => seriesSessionKey(seriesId, e.id)),
+    type: "NUDGE_DRAFT_UNPUBLISHED",
+    key: drafts.map((e) => draftNudgeKey(e.id)),
   });
-  // Its followers leave the Audience of every session they had not saved or
-  // registered for: reminders follow, as they find their Audience on firing.
-  await tx.event.updateMany({ where: { seriesId }, data: { seriesId: null } });
+  return () => invalidate(...drafts);
+}
 
-  return () => invalidate(...events.map((e) => ({ ...e, seriesId })));
+// In id order, so two changes to a whole Series can't wait on each other.
+async function lockSessions(tx: Db, seriesId: string) {
+  await tx.$queryRaw`
+    SELECT 1 FROM events WHERE series_id = ${seriesId}
+    ORDER BY id FOR UPDATE`;
+}
+
+// The sessions a Series took with it when it was cancelled. They were given
+// the Series' own cancelledAt, to the millisecond; one cancelled by itself has
+// another time, since a cancelled Event keeps the time it was first given.
+const cancelledWithSeries = (seriesId: string, cancelledAt: Date) =>
+  ({ seriesId, cancelledAt }) satisfies Prisma.EventWhereInput;
+
+export interface SessionsChanged {
+  // Those with an Audience to tell: a removed session's isn't told.
+  sessionIds: string[];
+  afterCommit: AfterCommit;
+}
+
+// Changes the given sessions that haven't happened yet; the rest stay.
+async function changeSessions(
+  tx: Db,
+  seriesId: string,
+  which: Prisma.EventWhereInput,
+  data: { cancelledAt: Date | null; cancellationReason: string | null }
+) {
+  await lockSessions(tx, seriesId);
+  const sessions = (
+    await tx.event.findMany({
+      where: { ...which, seriesId, isDraft: false },
+      select: {
+        id: true,
+        churchId: true,
+        seriesId: true,
+        isDraft: true,
+        datetime: true,
+        removedAt: true,
+      },
+    })
+  ).filter((e) => !hasHappened(e));
+  await tx.event.updateMany({
+    where: { id: { in: sessions.map((e) => e.id) } },
+    data,
+  });
+  return {
+    sessions,
+    sessionIds: sessions.filter((e) => !e.removedAt).map((e) => e.id),
+    afterCommit: () => invalidate(...sessions),
+  };
+}
+
+// The Series has just been cancelled, and its upcoming sessions with it. Who
+// is told is the Series' to say, once for all of them.
+export async function sessionsCancelled(
+  tx: Db,
+  seriesId: string,
+  { at, reason }: { at: Date; reason: string }
+): Promise<SessionsChanged> {
+  const { sessions, ...changed } = await changeSessions(
+    tx,
+    seriesId,
+    { cancelledAt: null },
+    { cancelledAt: at, cancellationReason: reason }
+  );
+  await withdrawGoingAhead(tx, sessions);
+  return changed;
+}
+
+// The Series is back on, and with it the sessions it took along.
+export async function sessionsBackOn(
+  tx: Db,
+  seriesId: string,
+  cancelledAt: Date
+): Promise<SessionsChanged> {
+  const { sessions, ...changed } = await changeSessions(
+    tx,
+    seriesId,
+    cancelledWithSeries(seriesId, cancelledAt),
+    { cancelledAt: null, cancellationReason: null }
+  );
+  for (const { id } of sessions) {
+    await syncReminderTriggers(tx, id);
+    await syncSavedNudge(tx, id);
+  }
+  return changed;
 }
 
 // ---------------------------------------------------------------------------

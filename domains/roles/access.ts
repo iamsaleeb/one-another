@@ -14,6 +14,7 @@ import { accessRequestTags } from "@/domains/access-requests/lib/tags";
 import { askingKey } from "@/domains/access-requests/lib/asking-key";
 import { takesHelpers } from "@/domains/events/lib/helpers-wanted";
 import { isPubliclyVisible, REMOVED } from "@/domains/events/lib/visibility";
+import { SERIES_CANCELLED } from "@/domains/series/lib/visibility";
 import {
   newEventSubject,
   seriesSubject,
@@ -309,6 +310,13 @@ export async function requestAccess(
         return { error: "Resource not found." };
       if (!takesHelpers(event))
         return { error: "This Event no longer takes helpers." };
+    }
+    if (resource.type === "SERIES") {
+      const series = await tx.series.findUnique({
+        where: { id: resource.id },
+        select: { cancelledAt: true },
+      });
+      if (series?.cancelledAt) return { error: SERIES_CANCELLED };
     }
 
     const key = requestKey(resource, userId);

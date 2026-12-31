@@ -5,9 +5,7 @@ import { EVENT_CARD_INCLUDE } from "@/domains/events/lib/card-include";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { upcomingPublicEvents } from "@/domains/events/lib/visibility";
-import type { EventCardItem } from "@/lib/types/pagination";
-
-const PAGE_SIZE = 10;
+import { pageArgs, toPage, type Page } from "@/domains/events/lib/page";
 
 export async function getEventById(id: string) {
   cacheTag(`event-${id}`);
@@ -23,6 +21,7 @@ export async function getEventById(id: string) {
           name: true,
           churchId: true,
           organiserId: true,
+          cancelledAt: true,
           removedAt: true,
           removalReason: true,
         },
@@ -74,53 +73,87 @@ async function myEventsPage(
   userId: string,
   cursor: string | null,
   where: Prisma.EventWhereInput
-): Promise<{ items: EventCardItem[]; nextCursor: string | null }> {
+): Promise<Page> {
   const rows = await prisma.event.findMany({
     where: { ...upcomingPublicEvents(), ...where },
     orderBy: [{ datetime: "asc" }, { id: "asc" }],
-    take: PAGE_SIZE + 1,
-    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    ...pageArgs(cursor),
     include: {
       ...EVENT_CARD_INCLUDE,
       attendees: { where: { userId }, select: { id: true }, take: 1 },
     },
   });
-  const hasMore = rows.length > PAGE_SIZE;
-  const page = hasMore ? rows.slice(0, PAGE_SIZE) : rows;
-  tagEachEvent(page);
+  const { items, nextCursor } = toPage(rows);
+  tagEachEvent(items);
+  // A session can show its Series' cadence.
+  const seriesIds = new Set(items.flatMap((e) => e.seriesId ?? []));
+  if (seriesIds.size > 0) cacheTag(...[...seriesIds].map((s) => `series-${s}`));
   return {
-    items: page.map(({ attendees, ...event }) => ({
+    items: items.map(({ attendees, ...event }) => ({
       ...event,
       isRegistered: attendees.length > 0,
     })),
-    nextCursor: hasMore ? (rows[PAGE_SIZE - 1]?.id ?? null) : null,
+    nextCursor,
   };
 }
 
-// The user's Events: everything still to come that they saved, registered
-// for, or follow the Series of.
+// The next session of each Series the user follows, by its id, leaving out the
+// sessions they saved or registered for: those are listed for themselves.
+async function nextFollowedSessions(userId: string) {
+  const sessions = await prisma.event.findMany({
+    where: {
+      ...upcomingPublicEvents(),
+      cancelledAt: null,
+      // A cancelled Series still has its Live session, which carries on.
+      series: { followers: { some: { userId } } },
+      attendees: { none: { userId } },
+      savedBy: { none: { userId } },
+    },
+    orderBy: [{ datetime: "asc" }, { id: "asc" }],
+    select: { id: true, seriesId: true, series: { select: { cadence: true } } },
+  });
+  const bySeries = Map.groupBy(sessions, (s) => s.seriesId);
+  return new Map(
+    [...bySeries.values()].flatMap(([next, ...more]) =>
+      next?.series
+        ? [[next.id, { cadence: next.series.cadence, more: more.length }]]
+        : []
+    )
+  );
+}
+
+// The user's Events: everything still to come that they saved or registered
+// for, and the next session of each Series they follow.
 export async function getMyEventsPaged(
   userId: string,
   cursor: string | null
-): Promise<{ items: EventCardItem[]; nextCursor: string | null }> {
+): Promise<Page> {
   // `events-list` too: a session published in, or a deletion of, a Series
   // the user follows changes this list without touching their own tags.
   cacheTag(`user-events-${userId}`, "events-list");
   cacheLife("minutes");
-  return myEventsPage(userId, cursor, {
+  const next = await nextFollowedSessions(userId);
+  const page = await myEventsPage(userId, cursor, {
     OR: [
       { attendees: { some: { userId } } },
       { savedBy: { some: { userId } } },
-      { series: { followers: { some: { userId } } } },
+      { id: { in: [...next.keys()] } },
     ],
   });
+  return {
+    ...page,
+    items: page.items.map((event) => {
+      const series = next.get(event.id);
+      return series ? { ...event, series } : event;
+    }),
+  };
 }
 
 // Only the Events the user registered for, still to come.
 export async function getMyRegistrationsPaged(
   userId: string,
   cursor: string | null
-): Promise<{ items: EventCardItem[]; nextCursor: string | null }> {
+): Promise<Page> {
   // `events-list` too: a restored Event returns to this list without touching
   // the user's own tags.
   cacheTag(`user-events-${userId}`, "events-list");
@@ -133,7 +166,7 @@ export async function getMyRegistrationsPaged(
 export async function getFollowedChurchEventsPaged(
   userId: string,
   cursor: string | null
-): Promise<{ items: EventCardItem[]; nextCursor: string | null }> {
+): Promise<Page> {
   cacheTag("events-list", `user-follows-${userId}`);
   cacheLife("minutes");
   const rows = await prisma.event.findMany({
@@ -142,21 +175,16 @@ export async function getFollowedChurchEventsPaged(
       ...upcomingPublicEvents(),
     },
     orderBy: [{ datetime: "asc" }, { id: "asc" }],
-    take: PAGE_SIZE + 1,
-    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    ...pageArgs(cursor),
     include: EVENT_CARD_INCLUDE,
   });
-  const hasMore = rows.length > PAGE_SIZE;
-  return {
-    items: hasMore ? rows.slice(0, PAGE_SIZE) : rows,
-    nextCursor: hasMore ? (rows[PAGE_SIZE - 1]?.id ?? null) : null,
-  };
+  return toPage(rows);
 }
 
 export async function getOtherChurchEventsPaged(
   userId: string | null,
   cursor: string | null
-): Promise<{ items: EventCardItem[]; nextCursor: string | null }> {
+): Promise<Page> {
   if (userId !== null) {
     cacheTag("events-list", `user-follows-${userId}`);
     cacheLife("minutes");
@@ -166,15 +194,10 @@ export async function getOtherChurchEventsPaged(
         ...upcomingPublicEvents(),
       },
       orderBy: [{ datetime: "asc" }, { id: "asc" }],
-      take: PAGE_SIZE + 1,
-      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      ...pageArgs(cursor),
       include: EVENT_CARD_INCLUDE,
     });
-    const hasMore = rows.length > PAGE_SIZE;
-    return {
-      items: hasMore ? rows.slice(0, PAGE_SIZE) : rows,
-      nextCursor: hasMore ? (rows[PAGE_SIZE - 1]?.id ?? null) : null,
-    };
+    return toPage(rows);
   }
 
   cacheTag("events-list");
@@ -182,15 +205,10 @@ export async function getOtherChurchEventsPaged(
   const rows = await prisma.event.findMany({
     where: upcomingPublicEvents(),
     orderBy: [{ datetime: "asc" }, { id: "asc" }],
-    take: PAGE_SIZE + 1,
-    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    ...pageArgs(cursor),
     include: EVENT_CARD_INCLUDE,
   });
-  const hasMore = rows.length > PAGE_SIZE;
-  return {
-    items: hasMore ? rows.slice(0, PAGE_SIZE) : rows,
-    nextCursor: hasMore ? (rows[PAGE_SIZE - 1]?.id ?? null) : null,
-  };
+  return toPage(rows);
 }
 
 // Whether the user saved this Event themselves, not through a Series follow

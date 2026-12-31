@@ -16,11 +16,7 @@ import {
   makeUser,
 } from "@/test/db/factories";
 import { audienceIds } from "../audience";
-import {
-  deleteSeries,
-  followSeries,
-  unfollowSeries,
-} from "@/domains/series/lifecycle";
+import { followSeries, unfollowSeries } from "@/domains/series/lifecycle";
 import {
   accountDeleted,
   attendEvent,
@@ -689,16 +685,5 @@ describe("following a Series", () => {
 
     expect(await audienceIds(prisma, "e1")).toEqual([]);
     expect(await audienceIds(prisma, "e2")).toEqual(["u1"]);
-  });
-
-  it("deleting the Series takes its followers out of the Audience", async () => {
-    await followSeries("s1", as("u1"));
-
-    await deleteSeries(
-      "s1",
-      as("admin", { church: [{ churchId: "c1", role: "CHURCH_ADMIN" }] })
-    );
-
-    expect(await audienceIds(prisma, "e1")).toEqual([]);
   });
 });

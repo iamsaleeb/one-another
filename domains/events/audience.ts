@@ -27,3 +27,23 @@ export async function audienceIds(
   });
   return users.map((u) => u.id);
 }
+
+// Who hears about a whole Series: its followers, and the Attendees and savers
+// of these sessions of it. Each user once.
+export async function seriesAudienceIds(
+  db: Db,
+  { seriesId, sessionIds }: { seriesId: string; sessionIds: string[] }
+): Promise<string[]> {
+  const inSessions = { some: { eventId: { in: sessionIds } } };
+  const users = await db.user.findMany({
+    where: {
+      OR: [
+        { seriesFollows: { some: { seriesId } } },
+        { eventAttendances: inSessions },
+        { savedEvents: inSessions },
+      ],
+    },
+    select: { id: true },
+  });
+  return users.map((u) => u.id);
+}

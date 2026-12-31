@@ -83,7 +83,8 @@ export function makeOrganiser(id: string, churchId: string) {
 export function makeSeries(
   id: string,
   churchId: string,
-  organiserId: string | null = null
+  organiserId: string | null = null,
+  data: Partial<Prisma.SeriesUncheckedCreateInput> = {}
 ) {
   return prisma.series.create({
     data: {
@@ -95,6 +96,7 @@ export function makeSeries(
       cadence: "WEEKLY",
       location: "",
       category: "BIBLE_STUDY",
+      ...data,
     },
   });
 }

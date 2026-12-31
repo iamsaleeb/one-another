@@ -183,9 +183,9 @@ describe.each([
     expect(await redirectedTo(run)).toBe(success);
   });
 
-  it("redirects to /manage/events when refused", async () => {
+  it("returns why it was refused", async () => {
     mocked[fn].mockResolvedValue({ error: "Unauthorised." });
-    expect(await redirectedTo(run)).toBe("/manage/events");
+    expect(await run()).toEqual({ error: "Unauthorised." });
   });
 
   it("redirects a guest home without acting", async () => {

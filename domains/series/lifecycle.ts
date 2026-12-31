@@ -16,8 +16,10 @@ import {
 } from "@/domains/roles/lib/scoped-writes";
 import {
   ALREADY_REMOVED,
+  draftsDeleted,
   NOT_REMOVED,
-  seriesDeleted,
+  sessionsBackOn,
+  sessionsCancelled,
   sessionsRemoved,
   sessionsRestored,
   type AfterCommit,
@@ -25,7 +27,8 @@ import {
   type Removal,
 } from "@/domains/events/lifecycle";
 import { REMOVED } from "@/domains/events/lib/visibility";
-import { trigger, withdraw } from "@/domains/notifications/triggers";
+import { SERIES_CANCELLED } from "./lib/visibility";
+import { trigger, wasSent, withdraw } from "@/domains/notifications/triggers";
 import { grantCreator } from "@/domains/roles/access";
 import { categoryChoiceError } from "@/domains/events/categories";
 import { todayIn } from "@/domains/events/categories/season";
@@ -46,6 +49,12 @@ import type {
 type Done = Record<string, never>;
 
 const SIGNED_OUT = "You must be signed in.";
+const NOT_CANCELLED = "This series isn't cancelled.";
+const HAS_SESSIONS =
+  "This series has published sessions, so it can't be deleted. Cancel it instead.";
+
+// Cancelling or bringing back changes every session, however many.
+const TRANSACTION = { timeout: 15_000 };
 
 function failed<T extends object>(
   result: T | LifecycleError
@@ -68,18 +77,26 @@ async function findForAction(
   ability: AppAbility,
   action: Action,
   id: string
-): Promise<{ churchId: string; category: string } | { error: string }> {
+): Promise<
+  | { churchId: string; category: string; cancelledAt: Date | null }
+  | { error: string }
+> {
   const series = await db.series.findFirst({
     where: scopedTo(ability, action, id),
-    select: { churchId: true, category: true, removedAt: true },
+    select: {
+      churchId: true,
+      category: true,
+      cancelledAt: true,
+      removedAt: true,
+    },
   });
   if (series?.removedAt) return { error: REMOVED };
   if (series) return series;
   return missingOrForbidden(await db.series.count({ where: { id } }), "Series");
 }
 
-// Taken before reading a Series to change it, so the read sees a removal that
-// was under way.
+// Taken before reading a Series to change it, so the read sees a removal or
+// cancellation that was under way.
 async function lockSeries(tx: Db, id: string) {
   await tx.$queryRaw`SELECT 1 FROM series WHERE id = ${id} FOR UPDATE`;
 }
@@ -92,14 +109,14 @@ interface Stale {
   churchIds: string[];
   // The Series joined or left the public lists.
   listsChanged?: boolean;
-  // It was removed or restored.
-  removalChanged?: boolean;
+  // It was taken out of them, or put back: removed or cancelled, or no longer.
+  takenOut?: boolean;
 }
 
-function invalidate({ id, churchIds, listsChanged, removalChanged }: Stale) {
+function invalidate({ id, churchIds, listsChanged, takenOut }: Stale) {
   const tags = new Set(["series", `series-${id}`]);
-  if (removalChanged) tags.add("sitemap");
-  if (listsChanged || removalChanged) {
+  if (takenOut) tags.add("sitemap");
+  if (listsChanged || takenOut) {
     tags.add("events-list");
     tags.add("churches");
   }
@@ -201,6 +218,7 @@ export async function saveSeries(
     await lockSeries(tx, id);
     const existing = await findForAction(tx, ability, "update", id);
     if ("error" in existing) return existing;
+    if (existing.cancelledAt) return { error: SERIES_CANCELLED };
     // Keeping its Category is always allowed; changing to one needs it open.
     const closed = categoryChoiceError(
       { category: input.category, previous: existing.category },
@@ -220,7 +238,95 @@ export async function saveSeries(
   return {};
 }
 
-// Its Events stay, as standalone Events in the same Church.
+const cancelledNotice = (seriesId: string) =>
+  ({ type: "SERIES_CANCELLED", key: `series-cancelled:${seriesId}` }) as const;
+const backOnNotice = (seriesId: string) =>
+  ({ type: "SERIES_BACK_ON", key: `series-back-on:${seriesId}` }) as const;
+
+// Calls a Series off, with its upcoming sessions (see Cancelled Series in
+// GLOSSARY.md). One that is Live carries on.
+export async function cancelSeries(
+  id: string,
+  reason: string,
+  opts?: WriteOptions
+): Promise<{ error: string } | Done> {
+  const { ability, userId } = await resolveWrite(opts);
+
+  const result = await prisma.$transaction(async (tx) => {
+    await lockSeries(tx, id);
+    const series = await findForAction(tx, ability, "cancel", id);
+    if ("error" in series) return series;
+    if (series.cancelledAt) return { error: SERIES_CANCELLED };
+
+    const at = new Date();
+    await tx.series.update({
+      where: scopedTo(ability, "cancel", id),
+      data: { cancelledAt: at, cancellationReason: reason },
+    });
+    const { sessionIds, afterCommit } = await sessionsCancelled(tx, id, {
+      at,
+      reason,
+    });
+    // Cancelled again before "back on" went out: only the cancellation is said.
+    await withdraw(tx, backOnNotice(id));
+    await trigger(tx, {
+      ...cancelledNotice(id),
+      actorId: userId,
+      data: { seriesId: id, sessionIds },
+    });
+    return { churchId: series.churchId, afterCommit };
+  }, TRANSACTION);
+  if ("error" in result) return result;
+
+  result.afterCommit();
+  invalidate({ id, churchIds: [result.churchId], takenOut: true });
+  return {};
+}
+
+// Brings back a cancelled Series, and the sessions cancelled with it that
+// haven't started since.
+export async function uncancelSeries(
+  id: string,
+  opts?: WriteOptions
+): Promise<{ error: string } | Done> {
+  const { ability, userId } = await resolveWrite(opts);
+
+  const result = await prisma.$transaction(async (tx) => {
+    await lockSeries(tx, id);
+    const series = await findForAction(tx, ability, "cancel", id);
+    if ("error" in series) return series;
+    if (!series.cancelledAt) return { error: NOT_CANCELLED };
+
+    await tx.series.update({
+      where: scopedTo(ability, "cancel", id),
+      data: { cancelledAt: null, cancellationReason: null },
+    });
+    const { sessionIds, afterCommit } = await sessionsBackOn(
+      tx,
+      id,
+      series.cancelledAt
+    );
+    // Withdrawing an unsent cancellation says enough; one already sent needs
+    // taking back.
+    const sent = await wasSent(tx, cancelledNotice(id));
+    await withdraw(tx, cancelledNotice(id));
+    if (sent)
+      await trigger(tx, {
+        ...backOnNotice(id),
+        actorId: userId,
+        data: { seriesId: id, sessionIds },
+      });
+    return { churchId: series.churchId, afterCommit };
+  }, TRANSACTION);
+  if ("error" in result) return result;
+
+  result.afterCommit();
+  invalidate({ id, churchIds: [result.churchId], takenOut: true });
+  return {};
+}
+
+// Only a Series that never had a published session is deleted: anyone may have
+// joined one, so it is cancelled instead. Its drafts go with it.
 export async function deleteSeries(
   id: string,
   opts?: WriteOptions
@@ -232,7 +338,10 @@ export async function deleteSeries(
     const series = await findForAction(tx, ability, "delete", id);
     if ("error" in series) return series;
 
-    const afterCommit = await seriesDeleted(tx, id);
+    if (await tx.event.count({ where: { seriesId: id, isDraft: false } }))
+      return { error: HAS_SESSIONS };
+
+    const afterCommit = await draftsDeleted(tx, id);
     await tx.series.delete({ where: scopedTo(ability, "delete", id) });
     return { churchId: series.churchId, afterCommit };
   });
@@ -253,9 +362,10 @@ export async function followSeries(
 
   const series = await prisma.series.findUnique({
     where: { id: seriesId },
-    select: { removedAt: true },
+    select: { removedAt: true, cancelledAt: true },
   });
   if (!series || series.removedAt) return { error: "Series not found." };
+  if (series.cancelledAt) return { error: SERIES_CANCELLED };
 
   try {
     // Following puts the user in the Audience of every session to come.
@@ -327,7 +437,7 @@ export async function removeSeries(
   });
   return () => {
     sessionsAfterCommit();
-    invalidate({ id, churchIds: [series.churchId], removalChanged: true });
+    invalidate({ id, churchIds: [series.churchId], takenOut: true });
   };
 }
 
@@ -347,6 +457,6 @@ export async function restoreSeries(
   await withdraw(tx, { type: "CONTENT_REMOVED", key: removedKey(id) });
   return () => {
     sessionsAfterCommit();
-    invalidate({ id, churchIds: [series.churchId], removalChanged: true });
+    invalidate({ id, churchIds: [series.churchId], takenOut: true });
   };
 }

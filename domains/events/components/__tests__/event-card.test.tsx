@@ -57,6 +57,20 @@ describe("EventCard", () => {
     expect(screen.getByText("Youth · Grace Church")).toBeInTheDocument();
   });
 
+  it.each([
+    [8, "Weekly · 8 more"],
+    [0, "Weekly"],
+  ])("says what stands behind a session with %i more", (more, text) => {
+    render(
+      <EventCard
+        event={{ ...sampleEvent, series: { cadence: "WEEKLY", more } }}
+      />
+    );
+    expect(screen.getByText(text)).toBeInTheDocument();
+    // The session's own page, not the Series'.
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/events/evt-1");
+  });
+
   it("renders the event's Category label", () => {
     render(<EventCard event={sampleEvent} />);
     expect(screen.getByText("Youth Meeting")).toBeInTheDocument();

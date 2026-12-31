@@ -1,9 +1,11 @@
 import { HostedBy } from "@/domains/organisers";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import {
+  AlertTriangle,
   CalendarDays,
   Church,
   MapPin,
@@ -29,6 +31,9 @@ import { SectionHeading } from "@/components/section-heading";
 import { RemovedNotice } from "@/domains/moderation/components/removed-notice";
 import { EventCard } from "@/domains/events/components/event-card";
 import { Button } from "@/components/ui/button";
+import { SERIES_CANCELLED } from "@/domains/series/lib/visibility";
+import { CancelSeriesButton } from "./_components/cancel-series-button";
+import { UncancelSeriesButton } from "./_components/uncancel-series-button";
 import { DeleteSeriesButton } from "./_components/delete-series-button";
 import { FollowSeriesButton } from "./_components/follow-series-button";
 import { CADENCE_LABELS } from "@/lib/types/search";
@@ -68,23 +73,36 @@ export default async function SeriesDetailPage({ params }: Props) {
 
   if (!series || !canOpenSeries(ability, series)) notFound();
 
-  const canEdit = ability.can("update", seriesSubject(series));
   // Those who run a removed Series may read it and why, and do nothing more.
   const removed = !!series.removedAt;
-  const canDelete = ability.can("delete", seriesSubject(series));
-  const canAddSession = ability.can(
-    "create",
-    newEventSubject({
-      churchId: series.churchId,
-      organiserId: series.organiserId,
-      seriesId: series.id,
-    })
-  );
+  // A cancelled one can only be brought back.
+  const cancelled = !!series.cancelledAt;
+  const hasSessions = series._count.events > 0;
+  const canEdit = !cancelled && ability.can("update", seriesSubject(series));
+  const canUncancel = cancelled && ability.can("cancel", seriesSubject(series));
+  // With published sessions it is cancelled, without any it is deleted.
+  const canCancel =
+    !cancelled && hasSessions && ability.can("cancel", seriesSubject(series));
+  const canDelete =
+    !hasSessions && ability.can("delete", seriesSubject(series));
+  const canAddSession =
+    !removed &&
+    !cancelled &&
+    ability.can(
+      "create",
+      newEventSubject({
+        churchId: series.churchId,
+        organiserId: series.organiserId,
+        seriesId: series.id,
+      })
+    );
   const canManagePeople = ability.can("manage_people", seriesSubject(series));
   // Every Series role may see who is coming: anyone with one has no need to
   // ask to help.
   const hasRole = ability.can("view_attendees", seriesSubject(series));
   const isFollowing = myFollow !== null;
+  // Nobody new can save a cancelled one, but whoever has may let go of it.
+  const showFollow = !removed && (!cancelled || isFollowing);
 
   const [myAccessRequest, pendingAccessRequests] = await Promise.all([
     userId
@@ -97,10 +115,20 @@ export default async function SeriesDetailPage({ params }: Props) {
 
   return (
     <div className={categoryTone(series.category)}>
-      <DetailPage floatingBar={!removed}>
+      <DetailPage floatingBar={showFollow}>
         <DetailCover photoUrl={series.photoUrl} icon={Repeat} />
 
         {removed && <RemovedNotice reason={series.removalReason} />}
+
+        {cancelled && (
+          <Alert variant="destructive">
+            <AlertTriangle />
+            <AlertTitle>{SERIES_CANCELLED}</AlertTitle>
+            {series.cancellationReason && (
+              <AlertDescription>{series.cancellationReason}</AlertDescription>
+            )}
+          </Alert>
+        )}
 
         <DetailCard
           title={series.name}
@@ -125,6 +153,8 @@ export default async function SeriesDetailPage({ params }: Props) {
                     </Link>
                   </Button>
                 )}
+                {canUncancel && <UncancelSeriesButton seriesId={series.id} />}
+                {canCancel && <CancelSeriesButton seriesId={series.id} />}
                 {canDelete && <DeleteSeriesButton seriesId={series.id} />}
                 <AccessMenuTrigger
                   resourceType="SERIES"
@@ -135,6 +165,7 @@ export default async function SeriesDetailPage({ params }: Props) {
                   myRequest={myAccessRequest ?? null}
                   pendingCount={pendingAccessRequests.length}
                   isApprover={canManagePeople}
+                  takesHelpers={!cancelled}
                 />
               </>
             )
@@ -159,8 +190,7 @@ export default async function SeriesDetailPage({ params }: Props) {
         <section className="flex flex-col gap-3">
           <SectionHeading
             action={
-              canAddSession &&
-              !removed && (
+              canAddSession && (
                 <Button asChild size="sm" variant="outline">
                   <Link href={`/events/create?seriesId=${series.id}`}>
                     <Plus />
@@ -195,7 +225,7 @@ export default async function SeriesDetailPage({ params }: Props) {
         </section>
       </DetailPage>
 
-      {!removed && (
+      {showFollow && (
         <FollowSeriesButton
           seriesId={series.id}
           seriesName={series.name}

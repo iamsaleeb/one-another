@@ -1,5 +1,5 @@
+import { cancelSchema } from "../cancel";
 import {
-  cancelEventSchema,
   createEventSchema,
   registrationFormSchema,
   saveDraftSchema,
@@ -97,7 +97,7 @@ describe("text limits", () => {
 
   it("caps cancellation reasons, registration answers and request messages", () => {
     expect(
-      cancelEventSchema.safeParse({ reason: long(LIMITS.message) }).success
+      cancelSchema.safeParse({ reason: long(LIMITS.message) }).success
     ).toBe(false);
     expect(
       registrationFormSchema.safeParse({

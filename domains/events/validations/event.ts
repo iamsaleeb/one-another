@@ -78,11 +78,6 @@ export const saveDraftSchema = eventFields
   .superRefine(...refineDetailsTo.saveDraft);
 export type SaveDraftInput = z.infer<typeof saveDraftSchema>;
 
-export const cancelEventSchema = z.object({
-  reason: text(LIMITS.message).min(1, "Give attendees a reason"),
-});
-export type CancelEventInput = z.infer<typeof cancelEventSchema>;
-
 export const registrationFormSchema = z.object({
   selectedDays: z.array(z.string()).optional(),
   responses: z.record(z.string().min(1), responseValueSchema).optional(),

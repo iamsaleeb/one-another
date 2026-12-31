@@ -9,7 +9,7 @@ import { eventSubject, getHostTargets, requireSignedIn } from "@/domains/roles";
 import { withCurrentHost } from "@/domains/organisers";
 import { getCategory, isCategoryId } from "@/domains/events/categories";
 import { readDetails } from "@/domains/events/categories/details";
-import { isRemoved } from "@/domains/events/lib/visibility";
+import { eventDecisions } from "@/domains/events/lib/decisions";
 import { hasHappened } from "@/domains/events/lib/timing";
 import { PageHeader } from "@/components/page-header";
 import { EventWizard } from "@/app/(app)/(no-nav)/events/create/_components/event-wizard";
@@ -25,11 +25,11 @@ export default async function EditEventPage({ params }: Props) {
     requireSignedIn(),
   ]);
 
-  if (!event || isRemoved(event)) notFound();
-  const subject = eventSubject(event);
-  if (!ability.can("update", subject)) notFound();
+  if (!event) notFound();
+  const { mayOpen, mayEdit } = eventDecisions(event, ability);
   // An Event that has happened is read-only.
-  if (hasHappened(event)) redirect(`/events/${id}`);
+  if (!mayEdit && mayOpen && hasHappened(event)) redirect(`/events/${id}`);
+  if (!mayEdit) notFound();
 
   // A published Event stays in its Church and with its Organiser; a draft may
   // move to anywhere the user may create an Event, or stay where it is.
@@ -60,7 +60,7 @@ export default async function EditEventPage({ params }: Props) {
           libraryItems={libraryItems}
           answeredIds={answeredIds}
           hasAttendees={event._count.attendees > 0}
-          canPublish={ability.can("publish", subject)}
+          canPublish={ability.can("publish", eventSubject(event))}
           series={
             event.seriesId && event.series?.name
               ? {

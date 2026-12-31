@@ -5,7 +5,7 @@ import type { Prisma, ResourceType } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { isPlatformAdmin, type AppAbility } from "@/domains/roles/lib/ability";
 import { takesHelpersWhere } from "@/domains/events/lib/helpers-wanted";
-import { publicSeries } from "@/domains/series/lib/visibility";
+import { listedSeries } from "@/domains/series/lib/visibility";
 import { reviewHref } from "../lib/constants";
 import { parseAskingKey } from "../lib/asking-key";
 import { requesterName } from "../lib/labels";
@@ -72,12 +72,12 @@ const LEVELS: Record<
 };
 
 // A request on an Event that no longer takes Helpers (happened or
-// cancelled), or on anything removed, waits on nobody.
+// cancelled), on a cancelled Series, or on anything removed, waits on nobody.
 function stillMatters(): Prisma.AccessRequestWhereInput {
   return {
     AND: [
       { OR: [{ eventId: null }, { event: takesHelpersWhere() }] },
-      { OR: [{ seriesId: null }, { series: publicSeries }] },
+      { OR: [{ seriesId: null }, { series: listedSeries }] },
     ],
   };
 }

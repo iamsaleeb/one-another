@@ -37,7 +37,7 @@ A published Event has happened once its start time has passed. It is then read-o
 _Avoid_: past event, expired, finished
 
 **Published**:
-An Event others can see and attend; until then it is a draft. Publishing is one-way: a published Event never goes back to draft and is never deleted. Cancelling is how those who run it call it off; only a platform admin can take it down (see Removed). An Event can only be published with a start time still to come and an end after it. Every Event, camps included, has one start and one end; a camp's days run from its start to its end.
+An Event others can see and attend; until then it is a draft. Publishing is one-way: a published Event never goes back to draft and is never deleted. Cancelling is how those who run it call it off, and a draft, which nobody has seen, is deleted instead; only a platform admin can take it down (see Removed). An Event can only be published with a start time still to come and an end after it. Every Event, camps included, has one start and one end; a camp's days run from its start to its end.
 _Avoid_: public
 
 **Live**:
@@ -45,8 +45,12 @@ A published Event is Live from its start until its end, unless it has been cance
 _Avoid_: ongoing, in progress, happening now
 
 **Series lifecycle**:
-Every change to a Series, and everything that must follow from it: its Events becoming standalone Events in the same Church when it is deleted, followers coming and going, and which pages go stale. A change and what it does to the Series' Events commit together or not at all.
+Every change to a Series, and everything that must follow from it: its sessions being cancelled and coming back with it, followers coming and going, and which pages go stale. Only a Series that never had a published session can be deleted, and its drafts go with it; any other is cancelled instead (see Cancelled Series). A change and what it does to the Series' Events commit together or not at all.
 _Avoid_: series DAL, series cache
+
+**Cancelled Series**:
+A Series that those who run it (its Managers, and the Admins above it) have called off, giving a reason. Every published session that hasn't happened is cancelled with it; one that is Live carries on. Its page stays open to all, saying why, but it leaves the public lists. Nothing about it or its published sessions can be changed, no session can be published in it or brought back alone, and it takes no new followers or requests to help. It can come back, and with it the sessions it took along that haven't started since; one cancelled for itself stays cancelled. A session cancelled with its Series has exactly the Series' cancellation time. Its followers, and the Attendees and savers of those sessions, hear once each, not once per session.
+_Avoid_: ended Series, archived Series
 
 **Attendee**:
 A user registered for an Event. Only an Event that requires registration has Attendees: its capacity, the days it lets them choose and its required questions decide whether they may join. Registering again updates the registration; it never counts twice.
@@ -65,7 +69,7 @@ A user's "keep me posted" on one published Event, registration or not. It takes 
 _Avoid_: bookmark, interested, going
 
 **Audience**:
-Everyone who hears about an Event: its Attendees, those who saved it, and the followers of its Series. They get its reminder, and hear when it is changed, cancelled or back on, but never that it was Removed. Each user is in it once, however many ways they joined.
+Everyone who hears about an Event: its Attendees, those who saved it, and the followers of its Series. They get its reminder, and hear when it is changed, cancelled or back on, but never that it was Removed. Each user is in it once, however many ways they joined. When a whole Series is cancelled or back on, they are told of the Series once, not of each session.
 _Avoid_: attendees (when meaning everyone notified), subscribers
 
 ## Moderation
@@ -123,7 +127,7 @@ A Grant reaches down the hierarchy Church → Organiser → Series → Event: a 
 _Avoid_: inheritance
 
 **Access request**:
-A user asking to help with one Church, Organiser, Series or Event. Someone who may choose that resource's people approves or denies it (for an Event, that includes its Series' Managers). Approving gives the role the reviewer picks, the resource's lowest unless they pick another, and revoking takes back only the role it gave. A draft takes none (to anyone who can't edit it, it doesn't exist), nor does an Event that has happened or was cancelled, and those still pending on such an Event wait on nobody. While a request stands approved, its requester can't ask again.
+A user asking to help with one Church, Organiser, Series or Event. Someone who may choose that resource's people approves or denies it (for an Event, that includes its Series' Managers). Approving gives the role the reviewer picks, the resource's lowest unless they pick another, and revoking takes back only the role it gave. A draft takes none (to anyone who can't edit it, it doesn't exist), nor does an Event that has happened or was cancelled, nor a Cancelled Series, and those still pending on one of these wait on nobody. While a request stands approved, its requester can't ask again.
 _Avoid_: approval, application
 
 **Helper**:

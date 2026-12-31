@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { CalendarDays, Check } from "lucide-react";
+import { CalendarDays, Check, Repeat } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { CADENCE_LABELS } from "@/lib/types/search";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CoverImage } from "@/components/cover-image";
@@ -25,6 +26,8 @@ interface EventCardProps {
     photoUrl?: string | null;
     // Set on the user's own lists, where it marks a registration.
     isRegistered?: boolean;
+    // Set when it stands for every session of a Series the user follows.
+    series?: { cadence: string; more: number };
   };
   priority?: boolean;
 }
@@ -45,6 +48,12 @@ function EventBadge({ event }: Pick<EventCardProps, "event">) {
       <Badge variant="soft">{categoryLabel(event.category)}</Badge>
     </LiveBadge>
   );
+}
+
+// "Weekly · 8 more"
+function seriesLabel({ cadence, more }: { cadence: string; more: number }) {
+  const label = CADENCE_LABELS[cadence] ?? cadence;
+  return more > 0 ? `${label} · ${more} more` : label;
 }
 
 export function EventCard({ event, priority = false }: EventCardProps) {
@@ -78,6 +87,12 @@ export function EventCard({ event, priority = false }: EventCardProps) {
             <p className="text-muted-foreground text-sm">
               {hostedByLabel(event.churchName, event.organiser?.name)}
             </p>
+            {event.series && (
+              <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
+                <Repeat className="size-3.5 shrink-0" />
+                {seriesLabel(event.series)}
+              </p>
+            )}
             {event.isRegistered && (
               <Badge variant="success" className="mt-1">
                 <Check />

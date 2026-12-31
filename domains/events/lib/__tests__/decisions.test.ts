@@ -23,7 +23,7 @@ const upcoming: DecidedEvent = {
   endDatetime: hours(26),
   cancelledAt: null,
   removedAt: null,
-  series: { removedAt: null },
+  series: { removedAt: null, cancelledAt: null },
   requiresRegistration: true,
 };
 const live = { datetime: hours(-1), endDatetime: hours(1) };
@@ -42,7 +42,15 @@ const states = {
   cancelled: { ...upcoming, cancelledAt: hours(-9) },
   "cancelled, then ended": { ...upcoming, ...over, cancelledAt: hours(-9) },
   removed: { ...upcoming, removedAt: hours(-9) },
-  "in a removed Series": { ...upcoming, series: { removedAt: hours(-9) } },
+  "in a removed Series": {
+    ...upcoming,
+    series: { removedAt: hours(-9), cancelledAt: null },
+  },
+  "cancelled, in a cancelled Series": {
+    ...upcoming,
+    cancelledAt: hours(-9),
+    series: { removedAt: null, cancelledAt: hours(-9) },
+  },
 } satisfies Record<string, DecidedEvent>;
 
 const role = (fixture: GrantsFixture) => buildAbility(grants(fixture));
@@ -110,6 +118,13 @@ const table: Record<keyof typeof states, Expected> = {
     anyone: ["mayOpen", ...CALLED_OFF],
     helper: ["mayViewResponses"],
     editor: [],
+    manager: ["mayManagePeople"],
+  },
+  // It comes back only with its Series.
+  "cancelled, in a cancelled Series": {
+    anyone: ["mayOpen", ...CALLED_OFF],
+    helper: ["mayViewResponses"],
+    editor: ["mayEdit"],
     manager: ["mayManagePeople"],
   },
   removed: { anyone: [], helper: [], editor: ["mayOpen"], manager: [] },

@@ -26,7 +26,6 @@ import {
   makeOrganiser,
   makeSeries,
   makeUser,
-  triggerOf,
 } from "@/test/db/factories";
 
 const staleTags = () => (updateTag as jest.Mock).mock.calls.map((c) => c[0]);
@@ -216,24 +215,10 @@ describe("a Series' Church", () => {
 });
 
 describe("deleting a Series", () => {
-  it("keeps its Events as standalone Events in the Church", async () => {
-    expect(await deleteSeries("s1", admin())).toEqual({});
+  // A Series with a published session is refused (see cancel.db.test.ts).
+  beforeEach(() => prisma.event.updateMany({ data: { isDraft: true } }));
 
-    expect(await prisma.event.findMany({ orderBy: { id: "asc" } })).toEqual([
-      expect.objectContaining({ id: "e1", churchId: "c1", seriesId: null }),
-      expect.objectContaining({ id: "e2", churchId: "c1", seriesId: null }),
-    ]);
-  });
-
-  it("withdraws its sessions' pending new-session notices", async () => {
-    await deleteSeries("s1", admin());
-
-    expect(await triggerOf("NEW_SERIES_SESSION", "s1:e1")).toMatchObject({
-      withdrawnAt: expect.any(Date),
-    });
-  });
-
-  it("makes the lists and its Events' pages stale", async () => {
+  it("makes the lists and its drafts' pages stale", async () => {
     await deleteSeries("s1", admin());
 
     expect(staleTags()).toEqual(
@@ -259,9 +244,7 @@ describe("deleting a Series", () => {
       error: "Unauthorised.",
     });
     expect(await prisma.series.count()).toBe(1);
-    expect(await triggerOf("NEW_SERIES_SESSION", "s1:e1")).toMatchObject({
-      withdrawnAt: null,
-    });
+    expect(await prisma.event.count()).toBe(2);
   });
 });
 

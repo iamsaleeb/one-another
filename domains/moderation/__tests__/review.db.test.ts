@@ -280,7 +280,9 @@ describe("the detail", () => {
 
   it("still opens, and closes, for a Series its runner deleted", async () => {
     await report(s1);
-    await deleteSeries("s1", churchAdmin);
+    // Only a Series without published sessions can be deleted.
+    await prisma.event.updateMany({ data: { seriesId: null } });
+    expect(await deleteSeries("s1", churchAdmin)).toEqual({});
     expect(await getReportDetail(root.ability, s1)).toMatchObject({
       exists: false,
       snapshot: { name: "Series s1" },

@@ -33,6 +33,7 @@ export type DecidedEvent = Parameters<typeof eventSubject>[0] &
     endDatetime: Date | null;
     cancelledAt: Date | null;
     requiresRegistration: boolean;
+    series: { removedAt: Date | null; cancelledAt: Date | null } | null;
   };
 
 export function eventDecisions(
@@ -62,7 +63,12 @@ export function eventDecisions(
       !event.isDraft &&
       !cancelled &&
       ability.can("cancel", subject),
-    mayUncancel: changeable && cancelled && ability.can("cancel", subject),
+    // A session of a cancelled Series comes back only with it.
+    mayUncancel:
+      changeable &&
+      cancelled &&
+      !event.series?.cancelledAt &&
+      ability.can("cancel", subject),
     mayJoin: takesPeople && event.requiresRegistration,
     mayLeave: letsGo && event.requiresRegistration,
     maySave: takesPeople,

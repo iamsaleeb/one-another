@@ -53,7 +53,12 @@ describe("Access requests to review", () => {
     expect(where.AND[0]).toEqual({
       AND: [
         { OR: [{ eventId: null }, { event: expect.any(Object) }] },
-        { OR: [{ seriesId: null }, { series: { removedAt: null, cancelledAt: null } }] },
+        {
+          OR: [
+            { seriesId: null },
+            { series: { removedAt: null, cancelledAt: null } },
+          ],
+        },
       ],
     });
   });

@@ -1,0 +1,73 @@
+import { eventSubject, type AppAbility } from "@/domains/roles/lib/ability";
+import { hasEnded, hasHappened } from "./timing";
+import {
+  isPubliclyVisible,
+  isRemoved,
+  type RemovableEvent,
+} from "./visibility";
+
+// What a viewer may do with an Event, decided once for every page that shows
+// it. These choose what the pages offer; the Event lifecycle checks again,
+// under a lock, whatever is then asked for.
+export interface EventDecisions {
+  mayOpen: boolean;
+  mayEdit: boolean;
+  mayDelete: boolean;
+  mayCancel: boolean;
+  mayUncancel: boolean;
+  // These four don't look at what the viewer has done, which changes on the
+  // screen before the server answers: mayLeave is "may, if registered". Nor
+  // do they ask for a sign-in; that comes with the tap.
+  mayJoin: boolean;
+  mayLeave: boolean;
+  maySave: boolean;
+  mayUnsave: boolean;
+  mayManagePeople: boolean;
+  // Who is coming, and their answers.
+  mayViewResponses: boolean;
+}
+
+export type DecidedEvent = Parameters<typeof eventSubject>[0] &
+  RemovableEvent & {
+    datetime: Date | null;
+    endDatetime: Date | null;
+    cancelledAt: Date | null;
+    requiresRegistration: boolean;
+  };
+
+export function eventDecisions(
+  event: DecidedEvent,
+  ability: AppAbility,
+  now = new Date()
+): EventDecisions {
+  const subject = eventSubject(event);
+  const isPublic = isPubliclyVisible(event);
+  const removed = isRemoved(event);
+  const cancelled = event.cancelledAt !== null;
+  const ended = hasEnded(event, now);
+  // An Event that has happened is read-only.
+  const changeable = !removed && !hasHappened(event, now);
+
+  const takesPeople = isPublic && !cancelled && !ended;
+  // A cancelled Event can't be joined or saved, but nobody is held to it.
+  const letsGo = isPublic && (cancelled || !ended);
+
+  return {
+    mayOpen: isPublic || ability.can("update", subject),
+    mayEdit: changeable && ability.can("update", subject),
+    // Only a draft is deleted; a published Event is cancelled instead.
+    mayDelete: !removed && event.isDraft && ability.can("delete", subject),
+    mayCancel:
+      changeable &&
+      !event.isDraft &&
+      !cancelled &&
+      ability.can("cancel", subject),
+    mayUncancel: changeable && cancelled && ability.can("cancel", subject),
+    mayJoin: takesPeople && event.requiresRegistration,
+    mayLeave: letsGo && event.requiresRegistration,
+    maySave: takesPeople,
+    mayUnsave: letsGo,
+    mayManagePeople: !removed && ability.can("manage_people", subject),
+    mayViewResponses: !removed && ability.can("view_attendees", subject),
+  };
+}

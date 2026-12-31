@@ -31,6 +31,7 @@ import { pendingDelta } from "@/hooks/use-optimistic-toggle";
 import { RegistrationDrawer } from "./registration-drawer";
 import { AttendeesDrawer } from "./attendees-drawer";
 import type { getEventAttendees } from "@/domains/events/actions/data";
+import type { EventDecisions } from "@/domains/events/lib/decisions";
 import type {
   Collects,
   StoredRegistration,
@@ -56,9 +57,11 @@ interface EventActionBarProps {
   capacity?: number | null;
   spotsUsed: number;
   price?: string | null;
-  isCancelled?: boolean;
-  isDraft?: boolean;
-  // Over: nobody can join it any more.
+  decisions: Pick<
+    EventDecisions,
+    "mayJoin" | "mayLeave" | "maySave" | "mayUnsave"
+  >;
+  // Over, having gone ahead: the bar says so.
   isEnded?: boolean;
   // Whoever is looking, or null for a guest.
   userId: string | null;
@@ -79,8 +82,7 @@ export function EventActionBar({
   capacity,
   spotsUsed,
   price,
-  isCancelled,
-  isDraft,
+  decisions: { mayJoin, mayLeave, maySave, mayUnsave },
   isEnded,
   userId,
   attendees,
@@ -104,6 +106,8 @@ export function EventActionBar({
       ? "one"
       : "none";
   const [choice, setChoice] = useOptimistic(actual);
+  // The user's own save alone, for an Event that can only be let go of.
+  const [ownSave, setOwnSave] = useOptimistic(isSaved);
 
   // The login banner names what is being joined: the Series for a follow.
   function requireSignIn(intent: string, label = eventTitle): boolean {
@@ -159,6 +163,17 @@ export function EventActionBar({
     });
   }
 
+  // Drops the user's own save and nothing else: a Series they follow stays
+  // followed.
+  function letGo() {
+    startTransition(async () => {
+      setOwnSave(false);
+      const result = await unsaveEventAction(eventId);
+      if (result.error) toast.error(result.error);
+      startTransition(() => router.refresh());
+    });
+  }
+
   // Counts an optimistic registration or cancellation as already made.
   const spotsTaken =
     spotsUsed + pendingDelta(isRegistered, optimisticRegistered);
@@ -185,10 +200,11 @@ export function EventActionBar({
     </>
   );
 
-  const canAct = !isCancelled && !isDraft && !isEnded;
-  // A cancelled Event can still be left, but not joined or changed.
+  const canAct = requiresRegistration ? mayJoin : maySave;
+  // A cancelled Event can still be left or unsaved, but not joined or changed.
   const canOnlyLeave =
-    isCancelled && requiresRegistration && isRegistered && optimisticRegistered;
+    !mayJoin && mayLeave && isRegistered && optimisticRegistered;
+  const canOnlyUnsave = !maySave && mayUnsave && ownSave;
   const saveDone = choice !== "none";
   const saveLabel =
     choice === "all" ? "Saved all sessions" : saveDone ? "Saved" : "Save";
@@ -334,7 +350,7 @@ export function EventActionBar({
             </Button>
           )}
 
-          {!isCancelled && !isDraft && isEnded && (
+          {isEnded && (
             <Button variant="outline" disabled>
               Event ended
             </Button>
@@ -342,6 +358,12 @@ export function EventActionBar({
 
           {canAct && action}
           {canOnlyLeave && registerButton}
+          {canOnlyUnsave && (
+            <Button variant="outline" aria-pressed onClick={letGo}>
+              <Check className="size-4" />
+              Saved
+            </Button>
+          )}
         </div>
       </FloatingBar>
 
@@ -356,7 +378,7 @@ export function EventActionBar({
           registration={registration}
           userName={userName}
           profilePhone={profilePhone}
-          canEdit={!isCancelled}
+          canEdit={mayJoin}
           open={drawerOpen}
           onOpenChange={setDrawerOpen}
           onOptimisticRegistered={setOptimisticRegistered}

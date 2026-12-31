@@ -125,7 +125,12 @@ const bar = ({
     capacity={10}
     spotsUsed={3}
     userId="u1"
-    isCancelled={isCancelled}
+    decisions={{
+      mayJoin: requiresRegistration && !isCancelled,
+      mayLeave: requiresRegistration,
+      maySave: !isCancelled,
+      mayUnsave: true,
+    }}
   />
 );
 
@@ -412,6 +417,73 @@ describe("EventActionBar — a Registration's details and answers", () => {
     await click("Register");
 
     expect(screen.getByLabelText("Phone number")).toHaveValue("0400 000 000");
+  });
+});
+
+describe("EventActionBar — a cancelled Event the user saved", () => {
+  const saved = () => screen.getByRole("button", { name: "Saved" });
+  const cancelled = { isCancelled: true, isSaved: true };
+
+  it.each([true, false])(
+    "can be unsaved (takes registrations: %s)",
+    async (requiresRegistration) => {
+      const pending = deferred<object>();
+      mockUnsave.mockReturnValue(pending.promise);
+      renderBar({ ...cancelled, requiresRegistration });
+
+      await userEvent.click(saved());
+
+      expect(mockUnsave).toHaveBeenCalledWith("ev-1");
+      // Gone at once, with no way to save it again.
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
+      await act(async () => pending.resolve({}));
+    }
+  );
+
+  it("keeps following its Series", async () => {
+    mockUnsave.mockResolvedValue({});
+    renderBar({
+      ...cancelled,
+      series: { id: "s1", name: "Bible study" },
+      isFollowingSeries: true,
+    });
+
+    await userEvent.click(saved());
+
+    expect(mockUnsave).toHaveBeenCalledWith("ev-1");
+    expect(mockUnfollowSeries).not.toHaveBeenCalled();
+  });
+
+  it("says so when unsaving fails, and stays saved", async () => {
+    mockUnsave.mockResolvedValue({ error: "Could not remove it." });
+    renderBar(cancelled);
+
+    await userEvent.click(saved());
+
+    await waitFor(() =>
+      expect(mockToastError).toHaveBeenCalledWith("Could not remove it.")
+    );
+    expect(await screen.findByRole("button", { name: "Saved" })).toBeEnabled();
+  });
+
+  it("can also be left by someone registered", () => {
+    renderBar({ ...cancelled, registration: EMPTY });
+
+    expect(saved()).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Registered" })
+    ).toBeInTheDocument();
+  });
+
+  it("offers nothing to someone who only follows its Series", () => {
+    renderBar({
+      isCancelled: true,
+      requiresRegistration: false,
+      series: { id: "s1", name: "Bible study" },
+      isFollowingSeries: true,
+    });
+
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });
 

@@ -29,10 +29,11 @@ import { whatItCollects } from "@/domains/events/registration/rules";
 import { categoryLabel, categoryTone } from "@/domains/events/categories";
 import { readDetails } from "@/domains/events/categories/details";
 import { getCategoryUi } from "@/domains/events/categories/ui";
-import { getAbility, getSessionUserId, eventSubject } from "@/domains/roles";
+import { getAbility, getSessionUserId } from "@/domains/roles";
 import { EventDatetime } from "@/domains/events/components/event-datetime";
+import { eventDecisions } from "@/domains/events/lib/decisions";
 import { isRemoved } from "@/domains/events/lib/visibility";
-import { hasEnded, hasHappened } from "@/domains/events/lib/timing";
+import { hasEnded } from "@/domains/events/lib/timing";
 import { takesHelpers } from "@/domains/events/lib/helpers-wanted";
 import { RemovedNotice } from "@/domains/moderation/components/removed-notice";
 import { LiveBadge } from "@/domains/events/components/live-badge";
@@ -59,12 +60,8 @@ interface Props {
 export async function generateMetadata({ params }: Props) {
   const { id } = await params;
   const event = await getEventById(id);
-  if (!event) return { title: "Event Not Found" };
-  if (event.isDraft || isRemoved(event)) {
-    const ability = await getAbility();
-    if (!ability.can("update", eventSubject(event)))
-      return { title: "Event Not Found" };
-  }
+  if (!event || !eventDecisions(event, await getAbility()).mayOpen)
+    return { title: "Event Not Found" };
   const description = event.description.slice(0, 160);
   return {
     title: event.title,
@@ -95,26 +92,20 @@ export default async function EventDetailPage({ params }: Props) {
   ]);
 
   if (!event) notFound();
+  const decisions = eventDecisions(event, ability);
+  if (!decisions.mayOpen) notFound();
 
   const myFollow =
     userId && event.series
       ? await getMySeriesFollow(event.series.id, userId)
       : null;
-  const happened = hasHappened(event);
-
-  const subject = eventSubject(event);
-  const canEdit = ability.can("update", subject);
-  // Only a draft is deleted; a published Event is cancelled instead.
-  const canDelete = event.isDraft && ability.can("delete", subject);
-  const canCancel = ability.can("cancel", subject);
-  const canViewAttendees = ability.can("view_attendees", subject);
-  const canManagePeople = ability.can("manage_people", subject);
+  const { mayViewResponses, mayManagePeople } = decisions;
 
   const [myAccessRequest, pendingAccessRequests] = await Promise.all([
     userId
       ? getMyRequestForResource("EVENT", id, userId)
       : Promise.resolve(null),
-    canManagePeople
+    mayManagePeople
       ? getPendingRequestsForResource("EVENT", id)
       : Promise.resolve([]),
   ]);
@@ -123,9 +114,8 @@ export default async function EventDetailPage({ params }: Props) {
 
   // Those who run a removed Event may read it and why, and do nothing more.
   const removed = isRemoved(event);
-  if ((event.isDraft || removed) && !canEdit) notFound();
 
-  const attendees = canViewAttendees ? await getEventAttendees(id) : undefined;
+  const attendees = mayViewResponses ? await getEventAttendees(id) : undefined;
 
   // Its Category details, and the section that shows them. Details that
   // can't be read are reported and left out.
@@ -187,29 +177,26 @@ export default async function EventDetailPage({ params }: Props) {
           actions={
             !removed && (
               <>
-                {/* An Event that has happened is read-only. */}
-                {canEdit && !happened && (
+                {decisions.mayEdit && (
                   <Button asChild variant="outline" size="icon">
                     <Link href={`/events/${id}/edit`} aria-label="Edit event">
                       <Pencil />
                     </Link>
                   </Button>
                 )}
-                {!canCancel || happened ? null : event.cancelledAt ? (
-                  <UncancelEventButton eventId={id} />
-                ) : (
-                  <CancelEventButton eventId={id} />
-                )}
-                {canDelete && <DeleteEventButton eventId={id} />}
+                {decisions.mayUncancel && <UncancelEventButton eventId={id} />}
+                {decisions.mayCancel && <CancelEventButton eventId={id} />}
+                {decisions.mayDelete && <DeleteEventButton eventId={id} />}
                 <AccessMenuTrigger
                   resourceType="EVENT"
                   resourceId={id}
                   resourceName={event.title}
                   isAuthenticated={!!userId}
-                  hasContributorAccess={canEdit || canViewAttendees}
+                  // Everyone with a role on it may see who is coming.
+                  hasContributorAccess={mayViewResponses}
                   myRequest={myAccessRequest ?? null}
                   pendingCount={pendingAccessRequests.length}
-                  isApprover={canManagePeople}
+                  isApprover={mayManagePeople}
                   takesHelpers={takesHelpers(event)}
                   canReport={!event.isDraft}
                 />
@@ -240,8 +227,7 @@ export default async function EventDetailPage({ params }: Props) {
               )}
             </InfoField>
           )}
-          {!removed &&
-            canViewAttendees &&
+          {mayViewResponses &&
             event.requiresRegistration &&
             questions.length > 0 && (
               <Button asChild variant="outline">
@@ -280,9 +266,13 @@ export default async function EventDetailPage({ params }: Props) {
           collects={whatItCollects(event, questions)}
           registration={registration}
           price={event.price}
-          isCancelled={!!event.cancelledAt}
-          isDraft={event.isDraft}
-          isEnded={hasEnded(event)}
+          decisions={{
+            mayJoin: decisions.mayJoin,
+            mayLeave: decisions.mayLeave,
+            maySave: decisions.maySave,
+            mayUnsave: decisions.mayUnsave,
+          }}
+          isEnded={hasEnded(event) && !event.cancelledAt}
           attendees={attendees}
         />
       )}

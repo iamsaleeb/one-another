@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { getEventById } from "@/domains/events/actions/data";
-import { isRemoved } from "@/domains/events/lib/visibility";
-import { getAbility, eventSubject } from "@/domains/roles";
+import { eventDecisions } from "@/domains/events/lib/decisions";
+import { getAbility } from "@/domains/roles";
 import { getAccessRequestById } from "@/domains/access-requests";
 import { RequestDetail } from "@/domains/access-requests/components/request-detail";
 
@@ -24,10 +24,10 @@ export default async function EventHelperDetailPage({ params }: Props) {
     getAccessRequestById(requestId),
   ]);
 
-  if (!event || isRemoved(event) || !request) notFound();
+  if (!event || !request) notFound();
   if (request.eventId !== id) notFound();
 
-  if (!ability.can("manage_people", eventSubject(event))) notFound();
+  if (!eventDecisions(event, ability).mayManagePeople) notFound();
 
   const backHref = `/events/${id}/helpers`;
   return <RequestDetail request={request} backHref={backHref} />;

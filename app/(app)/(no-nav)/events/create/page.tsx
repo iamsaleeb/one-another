@@ -3,11 +3,9 @@ import { EventWizard } from "./_components/event-wizard";
 import { PageHeader } from "@/components/page-header";
 import { getSeriesForEvent } from "@/domains/series/actions/data";
 import { getQuestionLibraryForUser } from "@/domains/events/questions/dal";
-import {
-  newEventSubject,
-  getHostTargets,
-  requireSignedIn,
-} from "@/domains/roles";
+import { mayAddSession } from "@/domains/series/lib/decisions";
+import { isListed } from "@/domains/series/lib/visibility";
+import { getHostTargets, requireSignedIn } from "@/domains/roles";
 
 interface Props {
   searchParams: Promise<{ seriesId?: string; organiserId?: string }>;
@@ -25,21 +23,14 @@ export default async function CreateEventPage({ searchParams }: Props) {
     getQuestionLibraryForUser(userId),
   ]);
 
-  if (series?.removedAt || series?.cancelledAt) notFound();
+  if (series && !isListed(series)) notFound();
 
   // Adding a session needs authority over that Series (Church or Series
   // Grant); a standalone Event needs at least one Church to place it in.
   if (seriesId) {
     if (
       !series ||
-      !ability.can(
-        "create",
-        newEventSubject({
-          churchId: series.church.id,
-          organiserId: series.organiserId,
-          seriesId: series.id,
-        })
-      )
+      !mayAddSession({ ...series, churchId: series.church.id }, ability)
     )
       redirect("/");
   } else if (churches.length === 0) {

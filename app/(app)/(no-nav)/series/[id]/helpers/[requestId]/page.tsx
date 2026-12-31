@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getSeriesById } from "@/domains/series/actions/data";
-import { getAbility, seriesSubject } from "@/domains/roles";
+import { seriesDecisions } from "@/domains/series/lib/decisions";
+import { getAbility } from "@/domains/roles";
 import { getAccessRequestById } from "@/domains/access-requests";
 import { RequestDetail } from "@/domains/access-requests/components/request-detail";
 
@@ -23,10 +24,8 @@ export default async function SeriesHelperDetailPage({ params }: Props) {
     getAccessRequestById(requestId),
   ]);
 
-  if (!series || series.removedAt || !request) notFound();
-  if (request.seriesId !== id) notFound();
-
-  if (!ability.can("manage_people", seriesSubject(series))) notFound();
+  if (!series || request?.seriesId !== id) notFound();
+  if (!seriesDecisions(series, ability).mayManagePeople) notFound();
 
   const backHref = `/series/${id}/helpers`;
   return <RequestDetail request={request} backHref={backHref} />;

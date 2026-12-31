@@ -12,16 +12,22 @@ def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 def appVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
 def (major, minor, patch) = appVersion.tokenize('.')*.toInteger()
 
+// Staging is its own app on Google Play, and installs beside the real one.
+// Local builds are the staging app too.
+def staging = System.getenv('ANDROID_ENVIRONMENT') != 'production'
+
 // Set by build-android.yml. Without it, release builds are unsigned.
 def keystoreFile = System.getenv('ANDROID_KEYSTORE_FILE')
 
 android {
-    namespace = "com.oneanother.app"
+    namespace = "com.oneanother.mobile"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.oneanother.app"
+        applicationId "com.oneanother.mobile" + (staging ? '.staging' : '')
+        manifestPlaceholders = [appName: staging ? '1Another Staging' : '1Another']
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode major * 1000000 + minor * 1000 + patch
+        // Staging builds share a version between releases, so CI numbers them
+        versionCode System.getenv('ANDROID_VERSION_CODE')?.toInteger() ?: major * 1000000 + minor * 1000 + patch
         versionName appVersion + (System.getenv('ANDROID_VERSION_SUFFIX') ?: '')
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

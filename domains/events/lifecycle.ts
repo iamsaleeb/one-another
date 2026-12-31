@@ -22,7 +22,7 @@ import {
   reminderKeys,
   syncReminderTriggers,
 } from "@/domains/notifications/reminders";
-import { trigger, withdraw } from "@/domains/notifications/triggers";
+import { trigger, wasSent, withdraw } from "@/domains/notifications/triggers";
 import { categoryChoiceError, getCategory } from "./categories";
 import {
   belongsToChurch,
@@ -359,21 +359,6 @@ async function withdrawCancelledNotice(db: Db, eventId: string) {
 
 const backOnKey = (eventId: string) => `back-on:${eventId}`;
 
-// Whether the Audience has been told of the cancellation that still stands.
-// Locked, so a fan-out under way is waited for. The lock must not filter on
-// fired_at: until that fan-out commits, the row still reads as unfired, so it
-// would be skipped without waiting.
-async function cancellationSent(db: Db, eventId: string): Promise<boolean> {
-  const [notice] = await db.$queryRaw<
-    Array<{ firedAt: Date | null; withdrawnAt: Date | null }>
-  >`
-    SELECT fired_at AS "firedAt", withdrawn_at AS "withdrawnAt"
-    FROM notification_triggers
-    WHERE type = 'EVENT_CANCELLED' AND key = ${cancelledKey(eventId)}
-    FOR UPDATE`;
-  return !!notice?.firedAt && !notice.withdrawnAt;
-}
-
 // The fields a published Event's Audience hears about when they change.
 const WHEN_AND_WHERE = {
   datetime: true,
@@ -460,7 +445,10 @@ async function syncSavedNudge(db: Db, eventId: string) {
 
 const removedKey = (eventId: string) => `removed:EVENT:${eventId}`;
 
-interface Session { id: string; seriesId: string | null }
+interface Session {
+  id: string;
+  seriesId: string | null;
+}
 
 // These Events are not going ahead, so nothing that says they are goes out.
 async function withdrawGoingAhead(db: Db, events: Session[]) {
@@ -893,7 +881,10 @@ export async function uncancelEvent(
       if (!event.isDraft) await syncSavedNudge(tx, id);
       // Withdrawing an unsent cancellation says enough; one already sent needs
       // taking back.
-      const sent = await cancellationSent(tx, id);
+      const sent = await wasSent(tx, {
+        type: "EVENT_CANCELLED",
+        key: cancelledKey(id),
+      });
       await withdrawCancelledNotice(tx, id);
       if (sent)
         await trigger(tx, {

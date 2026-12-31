@@ -156,6 +156,32 @@ describe("render", () => {
     ).toMatchObject({ body: "Back on" });
   });
 
+  it("SERIES_CANCELLED", () => {
+    const cancelled = { seriesId: "s1", seriesTitle: "Book of Acts" };
+    const { render } = definitionOf("SERIES_CANCELLED");
+    expect(render({ ...cancelled, reason: "No leader" })).toEqual({
+      title: "Book of Acts",
+      body: "Cancelled: No leader",
+      url: "/series/s1",
+    });
+    expect(render({ ...cancelled, reason: null })).toMatchObject({
+      body: "Cancelled",
+    });
+  });
+
+  it("SERIES_BACK_ON", () => {
+    expect(
+      definitionOf("SERIES_BACK_ON").render({
+        seriesId: "s1",
+        seriesTitle: "Book of Acts",
+      })
+    ).toEqual({
+      title: "Book of Acts",
+      body: "Back on",
+      url: "/series/s1",
+    });
+  });
+
   const added = {
     id: "e1",
     title: "Youth Night",

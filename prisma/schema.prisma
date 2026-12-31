@@ -688,6 +688,8 @@ enum NotificationType {
   NUDGE_GET_STARTED
   CONTENT_REMOVED
   CONTENT_REPORTED
+  SERIES_CANCELLED
+  SERIES_BACK_ON
 
   @@map("notification_type")
 }

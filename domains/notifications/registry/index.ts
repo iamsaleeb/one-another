@@ -18,6 +18,8 @@ import { nudgeDraftUnpublished } from "./nudge-draft-unpublished";
 import { nudgeGetStarted } from "./nudge-get-started";
 import { nudgeRequestsWaiting } from "./nudge-requests-waiting";
 import { nudgeSavedNotJoined } from "./nudge-saved-not-joined";
+import { seriesBackOn } from "./series-back-on";
+import { seriesCancelled } from "./series-cancelled";
 import { roleGranted } from "./role-granted";
 import { roleRemoved } from "./role-removed";
 import { roleRequestOutcome } from "./role-request-outcome";
@@ -37,6 +39,8 @@ const definitions = {
   EVENT_CANCELLED: eventCancelled,
   EVENT_CHANGED: eventChanged,
   EVENT_BACK_ON: eventBackOn,
+  SERIES_CANCELLED: seriesCancelled,
+  SERIES_BACK_ON: seriesBackOn,
   CHURCH_NEW_EVENTS: churchNewEvents,
   EVENT_REGISTRATIONS: eventRegistrations,
   ROLE_REQUEST_RECEIVED: roleRequestReceived,

@@ -98,3 +98,21 @@ export async function withdraw(
       AND d.channel = 'PUSH'
       AND d.status = 'PENDING'`;
 }
+
+// Whether a notice has gone out and still stands. Locked, so a fan-out under
+// way is waited for. The lock must not filter on fired_at: until that fan-out
+// commits, the row still reads as unfired, so it would be skipped without
+// waiting.
+export async function wasSent(
+  tx: Db,
+  input: { type: NotificationType; key: string }
+): Promise<boolean> {
+  const [notice] = await tx.$queryRaw<
+    Array<{ firedAt: Date | null; withdrawnAt: Date | null }>
+  >`
+    SELECT fired_at AS "firedAt", withdrawn_at AS "withdrawnAt"
+    FROM notification_triggers
+    WHERE type = ${input.type}::notification_type AND key = ${input.key}
+    FOR UPDATE`;
+  return !!notice?.firedAt && !notice.withdrawnAt;
+}

@@ -8,6 +8,8 @@ const ICONS = {
   EVENT_CANCELLED: "calendar-x",
   EVENT_CHANGED: "calendar-clock",
   EVENT_BACK_ON: "calendar-check",
+  SERIES_CANCELLED: "calendar-x",
+  SERIES_BACK_ON: "calendar-check",
   CHURCH_NEW_EVENTS: "calendar-plus",
   EVENT_REGISTRATIONS: "users",
   ROLE_REQUEST_RECEIVED: "user-plus",

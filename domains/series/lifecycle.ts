@@ -28,7 +28,7 @@ import {
 } from "@/domains/events/lifecycle";
 import { REMOVED } from "@/domains/events/lib/visibility";
 import { SERIES_CANCELLED } from "./lib/visibility";
-import { trigger, withdraw } from "@/domains/notifications/triggers";
+import { trigger, wasSent, withdraw } from "@/domains/notifications/triggers";
 import { grantCreator } from "@/domains/roles/access";
 import { categoryChoiceError } from "@/domains/events/categories";
 import { todayIn } from "@/domains/events/categories/season";
@@ -238,6 +238,11 @@ export async function saveSeries(
   return {};
 }
 
+const cancelledNotice = (seriesId: string) =>
+  ({ type: "SERIES_CANCELLED", key: `series-cancelled:${seriesId}` }) as const;
+const backOnNotice = (seriesId: string) =>
+  ({ type: "SERIES_BACK_ON", key: `series-back-on:${seriesId}` }) as const;
+
 // Calls a Series off, with its upcoming sessions (see Cancelled Series in
 // GLOSSARY.md). One that is Live carries on.
 export async function cancelSeries(
@@ -245,7 +250,7 @@ export async function cancelSeries(
   reason: string,
   opts?: WriteOptions
 ): Promise<{ error: string } | Done> {
-  const { ability } = await resolveWrite(opts);
+  const { ability, userId } = await resolveWrite(opts);
 
   const result = await prisma.$transaction(async (tx) => {
     await lockSeries(tx, id);
@@ -258,7 +263,17 @@ export async function cancelSeries(
       where: scopedTo(ability, "cancel", id),
       data: { cancelledAt: at, cancellationReason: reason },
     });
-    const { afterCommit } = await sessionsCancelled(tx, id, { at, reason });
+    const { sessionIds, afterCommit } = await sessionsCancelled(tx, id, {
+      at,
+      reason,
+    });
+    // Cancelled again before "back on" went out: only the cancellation is said.
+    await withdraw(tx, backOnNotice(id));
+    await trigger(tx, {
+      ...cancelledNotice(id),
+      actorId: userId,
+      data: { seriesId: id, sessionIds },
+    });
     return { churchId: series.churchId, afterCommit };
   }, TRANSACTION);
   if ("error" in result) return result;
@@ -274,7 +289,7 @@ export async function uncancelSeries(
   id: string,
   opts?: WriteOptions
 ): Promise<{ error: string } | Done> {
-  const { ability } = await resolveWrite(opts);
+  const { ability, userId } = await resolveWrite(opts);
 
   const result = await prisma.$transaction(async (tx) => {
     await lockSeries(tx, id);
@@ -286,7 +301,21 @@ export async function uncancelSeries(
       where: scopedTo(ability, "cancel", id),
       data: { cancelledAt: null, cancellationReason: null },
     });
-    const { afterCommit } = await sessionsBackOn(tx, id, series.cancelledAt);
+    const { sessionIds, afterCommit } = await sessionsBackOn(
+      tx,
+      id,
+      series.cancelledAt
+    );
+    // Withdrawing an unsent cancellation says enough; one already sent needs
+    // taking back.
+    const sent = await wasSent(tx, cancelledNotice(id));
+    await withdraw(tx, cancelledNotice(id));
+    if (sent)
+      await trigger(tx, {
+        ...backOnNotice(id),
+        actorId: userId,
+        data: { seriesId: id, sessionIds },
+      });
     return { churchId: series.churchId, afterCommit };
   }, TRANSACTION);
   if ("error" in result) return result;

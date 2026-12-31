@@ -40,6 +40,8 @@ const TYPE_ICON: Record<NotificationType, ElementType> = {
   ROLE_REQUEST_OUTCOME: UserCheck,
   EVENT_CHANGED: CalendarClock,
   EVENT_BACK_ON: CalendarCheck,
+  SERIES_CANCELLED: CalendarX,
+  SERIES_BACK_ON: CalendarCheck,
   CHURCH_NEW_EVENTS: CalendarPlus,
   EVENT_REGISTRATIONS: Users,
   ROLE_GRANTED: ShieldCheck,

@@ -85,6 +85,9 @@ async function myEventsPage(
   });
   const { items, nextCursor } = toPage(rows);
   tagEachEvent(items);
+  // A session can show its Series' cadence.
+  const seriesIds = new Set(items.flatMap((e) => e.seriesId ?? []));
+  if (seriesIds.size > 0) cacheTag(...[...seriesIds].map((s) => `series-${s}`));
   return {
     items: items.map(({ attendees, ...event }) => ({
       ...event,
@@ -94,8 +97,32 @@ async function myEventsPage(
   };
 }
 
-// The user's Events: everything still to come that they saved, registered
-// for, or follow the Series of.
+// The next session of each Series the user follows, by its id, leaving out the
+// sessions they saved or registered for: those are listed for themselves.
+async function nextFollowedSessions(userId: string) {
+  const sessions = await prisma.event.findMany({
+    where: {
+      ...upcomingPublicEvents(),
+      cancelledAt: null,
+      series: { cancelledAt: null, followers: { some: { userId } } },
+      attendees: { none: { userId } },
+      savedBy: { none: { userId } },
+    },
+    orderBy: [{ datetime: "asc" }, { id: "asc" }],
+    select: { id: true, seriesId: true, series: { select: { cadence: true } } },
+  });
+  const bySeries = Map.groupBy(sessions, (s) => s.seriesId);
+  return new Map(
+    [...bySeries.values()].flatMap(([next, ...more]) =>
+      next?.series
+        ? [[next.id, { cadence: next.series.cadence, more: more.length }]]
+        : []
+    )
+  );
+}
+
+// The user's Events: everything still to come that they saved or registered
+// for, and the next session of each Series they follow.
 export async function getMyEventsPaged(
   userId: string,
   cursor: string | null
@@ -104,13 +131,21 @@ export async function getMyEventsPaged(
   // the user follows changes this list without touching their own tags.
   cacheTag(`user-events-${userId}`, "events-list");
   cacheLife("minutes");
-  return myEventsPage(userId, cursor, {
+  const next = await nextFollowedSessions(userId);
+  const page = await myEventsPage(userId, cursor, {
     OR: [
       { attendees: { some: { userId } } },
       { savedBy: { some: { userId } } },
-      { series: { followers: { some: { userId } } } },
+      { id: { in: [...next.keys()] } },
     ],
   });
+  return {
+    ...page,
+    items: page.items.map((event) => {
+      const series = next.get(event.id);
+      return series ? { ...event, series } : event;
+    }),
+  };
 }
 
 // Only the Events the user registered for, still to come.

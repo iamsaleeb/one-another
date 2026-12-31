@@ -13,6 +13,9 @@ export interface EventCardItem {
   organiser?: { name: string } | null;
   // Only on the user's own lists: whether they registered for it.
   isRegistered?: boolean;
+  // Only on the next session of a Series the user follows, shown for all of
+  // its sessions: how often it meets, and how many come after this one.
+  series?: { cadence: string; more: number };
 }
 
 export type LoadMoreFn = (

@@ -646,7 +646,10 @@ const pagedEvent = {
 };
 
 describe("getMyEventsPaged", () => {
-  it("lists Events the user registered for, saved, or follows the Series of", async () => {
+  // The sessions of followed Series come first (see paging.db.test.ts).
+  beforeEach(() => mockEventFindMany.mockResolvedValueOnce([]));
+
+  it("lists Events the user registered for or saved", async () => {
     mockEventFindMany.mockResolvedValue([{ ...pagedEvent, attendees: [] }]);
     const result = await getMyEventsPaged("user-1", null);
     expect(result.items).toEqual([{ ...pagedEvent, isRegistered: false }]);
@@ -656,7 +659,7 @@ describe("getMyEventsPaged", () => {
           OR: [
             { attendees: { some: { userId: "user-1" } } },
             { savedBy: { some: { userId: "user-1" } } },
-            { series: { followers: { some: { userId: "user-1" } } } },
+            { id: { in: [] } },
           ],
         }),
       })

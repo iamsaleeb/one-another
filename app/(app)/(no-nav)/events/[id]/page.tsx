@@ -271,6 +271,7 @@ export default async function EventDetailPage({ params }: Props) {
             mayLeave: decisions.mayLeave,
             maySave: decisions.maySave,
             mayUnsave: decisions.mayUnsave,
+            mayFollowSeries: decisions.mayFollowSeries,
           }}
           isEnded={hasEnded(event) && !event.cancelledAt}
           attendees={attendees}

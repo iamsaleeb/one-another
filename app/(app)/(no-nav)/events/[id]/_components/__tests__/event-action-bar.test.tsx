@@ -99,6 +99,7 @@ interface BarProps {
   isSaved?: boolean;
   series?: { id: string; name: string } | null;
   isFollowingSeries?: boolean;
+  mayFollowSeries?: boolean;
 }
 
 const bar = ({
@@ -110,6 +111,7 @@ const bar = ({
   isSaved = false,
   series = null,
   isFollowingSeries = false,
+  mayFollowSeries = series !== null && !isCancelled,
 }: BarProps = {}) => (
   <EventActionBar
     eventId="ev-1"
@@ -130,6 +132,7 @@ const bar = ({
       mayLeave: requiresRegistration,
       maySave: !isCancelled,
       mayUnsave: true,
+      mayFollowSeries,
     }}
   />
 );
@@ -484,6 +487,55 @@ describe("EventActionBar — a cancelled Event the user saved", () => {
     });
 
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+});
+
+describe("EventActionBar — a Live session of a cancelled Series", () => {
+  const session = {
+    series: { id: "s1", name: "Bible study" },
+    mayFollowSeries: false,
+  };
+
+  beforeEach(() => {
+    mockSelectSupport();
+    mockSave.mockResolvedValue({});
+    mockUnfollowSeries.mockResolvedValue({});
+  });
+
+  it("is saved on its own", async () => {
+    renderBar({ ...session, requiresRegistration: false });
+
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(mockSave).toHaveBeenCalledWith("ev-1"));
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+
+  it("offers only itself beside Register", async () => {
+    renderBar(session);
+
+    await userEvent.click(screen.getByRole("button", { name: "Save options" }));
+
+    expect(await screen.findByRole("menuitem")).toHaveTextContent("Save");
+    expect(screen.queryByRole("menuitemradio")).not.toBeInTheDocument();
+  });
+
+  it("still lets a follower keep just this session", async () => {
+    renderBar({
+      ...session,
+      requiresRegistration: false,
+      isFollowingSeries: true,
+    });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Saved all sessions" })
+    );
+    await userEvent.click(
+      await screen.findByRole("menuitemradio", { name: "This session" })
+    );
+
+    await waitFor(() => expect(mockUnfollowSeries).toHaveBeenCalledWith("s1"));
+    expect(mockSave).toHaveBeenCalledWith("ev-1");
   });
 });
 

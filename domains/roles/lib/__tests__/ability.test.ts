@@ -281,7 +281,14 @@ describe("SERIES_MANAGER on s1", () => {
   it("runs the Series and adds its sessions", () => {
     may(
       ability,
-      ["update", "delete", "manage_people", "view_attendees", "create_event"],
+      [
+        "update",
+        "cancel",
+        "delete",
+        "manage_people",
+        "view_attendees",
+        "create_event",
+      ],
       S1
     );
     expect(ability.can("create", event("new", "c1", "s1"))).toBe(true);
@@ -308,7 +315,7 @@ describe("SERIES_EDITOR on s1", () => {
 
   it("can't add, publish, cancel or delete sessions, or choose people", () => {
     mayNot(ability, NOT(EDITOR), E2);
-    mayNot(ability, ["delete", "manage_people", "create_event"], S1);
+    mayNot(ability, ["cancel", "delete", "manage_people", "create_event"], S1);
   });
 });
 

@@ -265,35 +265,40 @@ model DatedService {
 }
 
 model Series {
-  id             String           @id @default(cuid())
-  name           String
-  description    String
-  cadence        Cadence
-  location       String
+  id                 String           @id @default(cuid())
+  name               String
+  description        String
+  cadence            Cadence
+  location           String
   // A Category id from domains/events/categories, e.g. CAMP.
-  category       String
-  photoUrl       String?          @map("photo_url")
-  churchId       String           @map("church_id")
+  category           String
+  photoUrl           String?          @map("photo_url")
+  churchId           String           @map("church_id")
   // Fixed when the Series is created; null means the Church hosts it.
-  organiserId    String?          @map("organiser_id")
+  organiserId        String?          @map("organiser_id")
+  // Called off (see Cancelled Series in GLOSSARY.md). The sessions cancelled
+  // with it have this exact time as their own cancelledAt: that is how bringing
+  // it back knows which ones to restore.
+  cancelledAt        DateTime?        @map("cancelled_at")
+  cancellationReason String?          @map("cancellation_reason")
   // Taken down by a platform admin (see Removed in GLOSSARY.md); null unless it
   // is. Its runners are told the reason.
-  removedAt      DateTime?        @map("removed_at")
-  removedById    String?          @map("removed_by_id")
-  removalReason  String?          @map("removal_reason")
-  createdById    String?          @map("created_by_id")
-  createdAt      DateTime         @default(now()) @map("created_at")
-  updatedAt      DateTime         @updatedAt @map("updated_at")
-  events         Event[]
-  church         Church           @relation(fields: [churchId], references: [id])
+  removedAt          DateTime?        @map("removed_at")
+  removedById        String?          @map("removed_by_id")
+  removalReason      String?          @map("removal_reason")
+  createdById        String?          @map("created_by_id")
+  createdAt          DateTime         @default(now()) @map("created_at")
+  updatedAt          DateTime         @updatedAt @map("updated_at")
+  events             Event[]
+  church             Church           @relation(fields: [churchId], references: [id])
   // Restrict, not SetNull: SetNull would also null church_id. Deleting an
   // Organiser hands its Series back to the Church first.
-  organiser      Organiser?       @relation(fields: [organiserId, churchId], references: [id, churchId], onDelete: Restrict)
-  createdBy      User?            @relation("UserSeries", fields: [createdById], references: [id])
-  removedBy      User?            @relation("SeriesRemoved", fields: [removedById], references: [id], onDelete: SetNull)
-  followers      SeriesFollower[]
-  grants         Grant[]
-  accessRequests AccessRequest[]
+  organiser          Organiser?       @relation(fields: [organiserId, churchId], references: [id, churchId], onDelete: Restrict)
+  createdBy          User?            @relation("UserSeries", fields: [createdById], references: [id])
+  removedBy          User?            @relation("SeriesRemoved", fields: [removedById], references: [id], onDelete: SetNull)
+  followers          SeriesFollower[]
+  grants             Grant[]
+  accessRequests     AccessRequest[]
 
   @@index([churchId])
   @@index([organiserId])
@@ -349,7 +354,8 @@ model Event {
   // Restrict, not SetNull: see Series.organiser.
   organiser            Organiser?      @relation(fields: [organiserId, churchId], references: [id, churchId], onDelete: Restrict)
   createdBy            User?           @relation("UserEvents", fields: [createdById], references: [id])
-  series               Series?         @relation(fields: [seriesId], references: [id])
+  // Restrict: a Series is only deleted once it has no Events.
+  series               Series?         @relation(fields: [seriesId], references: [id], onDelete: Restrict)
   removedBy            User?           @relation("EventsRemoved", fields: [removedById], references: [id], onDelete: SetNull)
   attendees            EventAttendee[]
   questions            EventQuestion[]

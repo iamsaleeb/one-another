@@ -23,6 +23,7 @@ export async function getEventById(id: string) {
           name: true,
           churchId: true,
           organiserId: true,
+          cancelledAt: true,
           removedAt: true,
           removalReason: true,
         },

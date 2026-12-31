@@ -4,7 +4,7 @@ import { accessibleBy } from "@casl/prisma";
 import { prisma } from "@/lib/db";
 import type { AppAbility } from "@/domains/roles/lib/ability";
 import { upcomingPublicEvents } from "@/domains/events/lib/visibility";
-import { publicSeries } from "@/domains/series/lib/visibility";
+import { notRemovedSeries } from "@/domains/series/lib/visibility";
 
 // Series the user holds a role on: every Series role, a Helper's included, may
 // see who is coming. Not cached across requests: the result depends on the
@@ -13,7 +13,7 @@ function manageable(ability: AppAbility) {
   return {
     AND: [
       accessibleBy(ability, "view_attendees").ofType("Series"),
-      publicSeries,
+      notRemovedSeries,
     ],
   };
 }

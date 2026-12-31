@@ -3,7 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { connection } from "next/server";
 import { prisma } from "@/lib/db";
 import { upcomingPublicEvents } from "@/domains/events/lib/visibility";
-import { publicSeries } from "@/domains/series/lib/visibility";
+import { listedSeries } from "@/domains/series/lib/visibility";
 import { siteUrl } from "@/lib/site-url";
 
 // Public pages only: the browse pages, every Church, Organiser and Series, and the
@@ -18,7 +18,7 @@ async function publicPages() {
     prisma.church.findMany({ select: { id: true, updatedAt: true } }),
     prisma.organiser.findMany({ select: { id: true, updatedAt: true } }),
     prisma.series.findMany({
-      where: publicSeries,
+      where: listedSeries,
       select: { id: true, updatedAt: true },
     }),
     prisma.event.findMany({

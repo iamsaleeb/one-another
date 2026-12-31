@@ -68,7 +68,12 @@ const EVENT_MANAGER: Action[] = [
 // What each role on a Series may do to the Series itself.
 const SERIES_HELPER: Action[] = ["view_attendees"];
 const SERIES_EDITOR: Action[] = [...SERIES_HELPER, "update"];
-const SERIES_MANAGER: Action[] = [...SERIES_EDITOR, "delete", "manage_people"];
+const SERIES_MANAGER: Action[] = [
+  ...SERIES_EDITOR,
+  "cancel",
+  "delete",
+  "manage_people",
+];
 
 // A Church or Organiser team creates Events and Series there, and becomes
 // Manager of each (the Creator Grant): the team role alone runs nothing.

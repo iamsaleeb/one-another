@@ -1,4 +1,4 @@
-// Migrates the template test database once, then clones one database per Jest
+// Builds the template test database once, then clones one database per Jest
 // worker from it. Cloning takes milliseconds; migrating each would not.
 const { execSync } = require("child_process");
 const { Client } = require("pg");
@@ -10,14 +10,6 @@ const {
   workerDbName,
 } = require("./urls");
 
-async function ensureDatabase(admin, name) {
-  const { rowCount } = await admin.query(
-    "SELECT 1 FROM pg_database WHERE datname = $1",
-    [name]
-  );
-  if (!rowCount) await admin.query(`CREATE DATABASE "${name}"`);
-}
-
 module.exports = async function globalSetup(globalConfig) {
   const template = dbName(new URL(templateUrl()));
   assertTestDb(template);
@@ -25,7 +17,9 @@ module.exports = async function globalSetup(globalConfig) {
   const admin = new Client({ connectionString: adminUrl() });
   await admin.connect();
   try {
-    await ensureDatabase(admin, template);
+    // Anew, as another branch's migrations may have been applied to it
+    await admin.query(`DROP DATABASE IF EXISTS "${template}" WITH (FORCE)`);
+    await admin.query(`CREATE DATABASE "${template}"`);
 
     execSync("npx prisma migrate deploy", {
       env: { ...process.env, DATABASE_URL: templateUrl() },

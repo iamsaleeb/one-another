@@ -17,5 +17,9 @@ jobs:
   staging:
     name: Staging
     needs: checks
+    permissions:
+      contents: read
+      # To look for the app's last build
+      actions: read
     uses: ./.github/workflows/deploy-staging.yml
     secrets: inherit

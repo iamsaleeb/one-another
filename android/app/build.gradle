@@ -12,7 +12,8 @@ def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 def appVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
 def (major, minor, patch) = appVersion.tokenize('.')*.toInteger()
 
-// Staging is its own app on Google Play, and installs beside the real one.
+// Staging is its own app, installed directly and never on Google Play, so that
+// our phones can have it beside the real one.
 // Local builds are the staging app too.
 def staging = System.getenv('ANDROID_ENVIRONMENT') != 'production'
 
@@ -26,8 +27,9 @@ android {
         applicationId "com.oneanother.mobile" + (staging ? '.staging' : '')
         manifestPlaceholders = [
             appName: staging ? '1Another Staging' : '1Another',
-            // The site whose links open the app
-            appLinkHost: staging ? 'staging.one-another.app' : 'www.one-another.app',
+            // The site whose links open the app. An internal testing build of the
+            // real app opens staging (see build-android.yml).
+            appLinkHost: System.getenv('ANDROID_APP_LINK_HOST') ?: (staging ? 'staging.one-another.app' : 'www.one-another.app'),
         ]
         minSdkVersion rootProject.ext.minSdkVersion
         // Staging builds share a version between releases, so CI numbers them

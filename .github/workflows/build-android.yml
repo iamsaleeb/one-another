@@ -1,8 +1,9 @@
 name: Build Android
 
 # Builds the signed Android app for one site, to download from the run page.
-# Called after each staging and production deploy, or by hand from master to
-# retry. Uploading to Google Play is done by hand.
+# Called after each production deploy, after a staging deploy when the app has
+# changed, or by hand from master to retry. Only the production app goes on Google Play, uploaded by hand. The
+# staging app is for our own phones, so it has no .aab.
 on:
   workflow_call:
     inputs:
@@ -17,10 +18,14 @@ on:
   workflow_dispatch:
     inputs:
       environment:
-        description: Site the app opens
+        description: App to build, which opens the site of the same name
         required: true
         type: choice
         options: [staging, production]
+      internal-testing:
+        description: "Production app only: open staging instead, for internal testing"
+        default: false
+        type: boolean
       ref:
         description: Release tag or commit to build; the latest if empty
         default: ""
@@ -42,7 +47,10 @@ jobs:
     environment: ${{ inputs.environment }}
     env:
       ENVIRONMENT: ${{ inputs.environment }}
-      SITE: ${{ inputs.environment == 'production' && 'https://www.one-another.app' || 'https://staging.one-another.app' }}
+      # Temporary, until the production site is live: the real app, opening
+      # staging. Only a run started by hand can ask for it.
+      INTERNAL_TESTING: ${{ inputs.internal-testing && 'true' || 'false' }}
+      SITE: ${{ inputs.environment == 'production' && !inputs.internal-testing && 'https://www.one-another.app' || 'https://staging.one-another.app' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -58,11 +66,27 @@ jobs:
             echo "::error::$(git rev-parse HEAD) is not on master"
             exit 1
           fi
+          if [ "$INTERNAL_TESTING" = true ]; then
+            if [ "$ENVIRONMENT" != production ]; then
+              echo "::error::Internal testing is for the production app: the staging app already opens staging"
+              exit 1
+            fi
+            WARNING="Opens staging: upload this build to the internal testing track only, and never promote it"
+            echo "::warning::$WARNING"
+            echo "**$WARNING**" >> "$GITHUB_STEP_SUMMARY"
           # It would carry the last release's version, and Play takes each once
-          if [ "$ENVIRONMENT" = production ] && [ -z "$(git tag --points-at HEAD)" ]; then
+          elif [ "$ENVIRONMENT" = production ] && [ -z "$(git tag --points-at HEAD)" ]; then
             WARNING="Not a release: don't upload this build to Google Play"
             echo "::warning::$WARNING"
             echo "**$WARNING**" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Say whether a release changes the app
+        if: inputs.environment == 'production' && !inputs.internal-testing
+        run: |
+          PREVIOUS=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null) || exit 0
+          if git merge-base --is-ancestor "$(bash scripts/app-commit.sh)" "$PREVIOUS"; then
+            echo "The app hasn't changed since $PREVIOUS. If Google Play has that version, there is no need to upload this one." >> "$GITHUB_STEP_SUMMARY"
           fi
 
       # Before the build, which without a key would quietly make unsigned files
@@ -109,12 +133,23 @@ jobs:
           # PowerShell can add a BOM or a line ending when it sets the secret
           base64 --decode --ignore-garbage <<< "$ANDROID_KEYSTORE_BASE64" > "$ANDROID_KEYSTORE_FILE"
           trap 'rm -f "$ANDROID_KEYSTORE_FILE"' EXIT
-          if [ "$ENVIRONMENT" = staging ]; then
-            export ANDROID_VERSION_SUFFIX="-staging.$(git rev-parse --short HEAD)"
-            # Rises with every merge, as Play takes each code once
-            export ANDROID_VERSION_CODE="$(git rev-list --count HEAD)"
+          # The site whose links open the app
+          export ANDROID_APP_LINK_HOST="${SITE#https://}"
+          LABEL=staging
+          if [ "$INTERNAL_TESTING" = true ]; then LABEL=internal; fi
+          if [ "$SITE" = https://staging.one-another.app ]; then
+            # Of the last commit that changed the app, so that the same app
+            # keeps its version
+            COMMIT=$(bash ../scripts/app-commit.sh)
+            export ANDROID_VERSION_SUFFIX="-$LABEL.${COMMIT:0:8}"
+            # Rises with every change, as Play takes each code once and phones
+            # refuse an older one. Far below a release's, so the first release
+            # replaces a build for testing.
+            export ANDROID_VERSION_CODE="$(git rev-list --count "$COMMIT")"
           fi
-          ./gradlew --parallel assembleRelease bundleRelease
+          TASKS=(assembleRelease)
+          if [ "$ENVIRONMENT" = production ]; then TASKS+=(bundleRelease); fi
+          ./gradlew --parallel "${TASKS[@]}"
 
       - name: Check the signatures and name the files
         id: files
@@ -127,6 +162,10 @@ jobs:
           mv apk/release/app-release.apk "$NAME.apk"
           echo "apk=$NAME.apk" >> "$GITHUB_OUTPUT"
           echo "**$VERSION** opens $SITE. Download it under Artifacts, below." >> "$GITHUB_STEP_SUMMARY"
+          if [ "$ENVIRONMENT" != production ]; then
+            echo "Install the .apk directly: this app isn't on Google Play." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           # Read the text: jarsigner exits 0 for an unsigned file too
           RESULT=$(jarsigner -verify bundle/release/app-release.aab)
           if ! grep -q "jar verified" <<< "$RESULT"; then
@@ -135,7 +174,9 @@ jobs:
           fi
           mv bundle/release/app-release.aab "$NAME.aab"
           echo "aab=$NAME.aab" >> "$GITHUB_OUTPUT"
-          echo "Upload the .aab to the $ENVIRONMENT app in Google Play; the .apk is for installing directly." >> "$GITHUB_STEP_SUMMARY"
+          TRACK=""
+          if [ "$INTERNAL_TESTING" = true ]; then TRACK=", on the internal testing track only"; fi
+          echo "Upload the .aab to 1Another in Google Play$TRACK; the .apk is for installing directly." >> "$GITHUB_STEP_SUMMARY"
 
       # `archive: false` serves the file itself rather than a zip, and names
       # the artifact after it.
@@ -146,6 +187,7 @@ jobs:
           if-no-files-found: error
           retention-days: 90
       - uses: actions/upload-artifact@v7
+        if: steps.files.outputs.aab
         with:
           path: ${{ steps.files.outputs.aab }}
           archive: false

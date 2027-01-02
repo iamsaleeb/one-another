@@ -216,8 +216,10 @@ Every user journey gets a browser test. Edge cases go in Jest.
 | Staging    | Every merge to `master`, once its checks pass (`deploy-staging.yml`) |
 | Production | Merging the Release Please PR (`deploy.yml`), and only then          |
 
-Staging is https://staging.one-another.app. Each deploy migrates its database,
-then reseeds it, so anything entered there is lost at the next merge. The seeded
+Staging is https://staging.one-another.app. Each deploy rebuilds its database and
+seeds it, so anything entered there is lost at the next merge. Once production is
+live, take `reset` out of `deploy-staging.yml`, so that staging tries each
+migration on existing data first. The seeded
 accounts sign in with `00000000`, as on previews.
 
 All three run the same steps (`deploy-to-vercel.yml`): check that the
@@ -238,7 +240,8 @@ builds without going live, smoke tests that build, then promotes it.
   can't be rolled back to the one before.
 - **Never seed production:** the seed creates demo users.
 
-Staging and production deploys then build the Android app: see
+Production deploys, and staging deploys when the app has changed, then build the
+Android app: see
 [Android builds](#android-builds).
 
 ## Project Structure
@@ -347,7 +350,7 @@ Users can opt out of the push for each notification type at **Profile → Notifi
 
 ## Mobile (Capacitor)
 
-The app is configured as a Capacitor project under the app ID `com.oneanother.mobile`. Android staging and local builds are a separate app, `com.oneanother.mobile.staging`, named "1Another Staging". Production builds fail until `com.oneanother.mobile` is added to Firebase and `google-services.json`.
+The app is configured as a Capacitor project under the app ID `com.oneanother.mobile`. Android staging and local builds are a separate app, `com.oneanother.mobile.staging`, named "1Another Staging". It is for our own phones, beside the real app, and isn't on Google Play.
 
 **Android:**
 
@@ -380,7 +383,7 @@ Links to an Event, Series, Church or Organiser open the app when it is installed
 **Android** reads `/.well-known/assetlinks.json`:
 
 - `ANDROID_APP_ID`: `com.oneanother.mobile.staging` for staging, `com.oneanother.mobile` for production.
-- `ANDROID_CERT_FINGERPRINTS`: SHA-256 fingerprints, separated by commas. Use both keys: Google Play's, from Play Console under App integrity → App signing key certificate, for installs from Play; and our upload key's, from `keytool -list -v -keystore staging.jks`, for the `.apk`.
+- `ANDROID_CERT_FINGERPRINTS`: SHA-256 fingerprints, separated by commas. Our upload key's, from `keytool -list -v -keystore staging.jks`, is for the `.apk`. The real app also needs Google Play's, from Play Console under App integrity → App signing key certificate, for installs from Play.
 
 Android checks the file when it installs the app. To see what it decided:
 
@@ -398,17 +401,18 @@ adb shell am start -a android.intent.action.VIEW -d "http://192.168.0.10:3000/ev
 
 ### Android builds
 
-`build-android.yml` builds the signed app after each deploy. Download it from the run's page on GitHub, under **Artifacts**, within 90 days.
+`build-android.yml` builds the signed app after each release, and after a merge that changes the app. The app opens the website, so most merges don't: `scripts/app-commit.sh` says what counts. Download it from the run's page on GitHub, under **Artifacts**, within 90 days.
 
 | After a deploy to | Run            | Files                                                   |
 | ----------------- | -------------- | ------------------------------------------------------- |
-| Staging           | CI             | `.aab` for Google Play, and an `.apk` of the same build |
+| Staging           | CI             | `.apk` to install directly                              |
 | Production        | Release Please | `.aab` for Google Play, and an `.apk` of the same build |
 
 - **Install an APK:** open it on the phone and allow installs from that source. Staging and production are separate apps, so both can be installed. Google Play signs its copies with a different key, so uninstall one from Play before installing the `.apk` of the same app, and the other way round.
-- **Publish:** upload the `.aab` in Play Console, to the app of the same environment. The staging app is for internal testing only: never promote it to production.
+- **Publish:** upload the production `.aab` to 1Another in Play Console. Testers get the real app too, through its testing tracks. The staging app never goes there.
+- **Test the real app before its site is live:** run the "Build Android" workflow from `master` with `production` and "internal testing" ticked. It builds the real app, `com.oneanother.mobile`, opening staging, with a version ending in `-internal` and the commit that last changed the app. Upload its `.aab` to the internal testing track only, and never promote it: it would show the public a site with demo data. Play refuses the same app twice, so build again only once it has changed. Its version code is numbered as staging's is, lower than any release's, so the first release replaces it on testers' phones.
 - **Retry a failed build:** run the "Build Android" workflow from `master`, with the release tag for production. It doesn't deploy the site again.
-- **Version:** comes from `package.json`. The version code is `major * 1000000 + minor * 1000 + patch`, so 0.20.0 is 20000. Play accepts each code once, so replacing an uploaded build takes a new release. Staging builds use the number of commits on `master` instead, so each merge can be uploaded.
+- **Version:** comes from `package.json`. The version code is `major * 1000000 + minor * 1000 + patch`, so 0.20.0 is 20000. Play accepts each code once, so replacing an uploaded build takes a new release. Staging builds use the number of commits on `master` up to the last one that changed the app, so each new one installs over the last, and the same app keeps its version. A release always gets a new version, as the site has the same one; its run page says when the app itself is unchanged and needs no upload.
 
 Both builds refuse a commit that isn't on `master`. The signing keys are secrets of the GitHub environments `staging` and `production`. To set one up, run this in PowerShell, outside the repo, for each environment with its own key:
 

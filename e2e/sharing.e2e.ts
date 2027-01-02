@@ -101,6 +101,8 @@ async function previewOf(page: Page, path: string) {
       head
     )?.[1];
   const image = new URL(tag("og:image") ?? "missing:");
+  // Not a deployment's own address, which may be behind a login.
+  expect(image.origin).toBe(new URL(tag("og:url") ?? image).origin);
   return {
     title: tag("og:title"),
     description: tag("og:description"),
@@ -152,7 +154,7 @@ test("each kind of page has a preview and an image", async ({ openAs }) => {
     expect(preview.description, path).toBeTruthy();
     expect(preview.card).toBe("summary_large_image");
     expect(preview.twitterImage).toBeTruthy();
-    expect(preview.image).toContain(`${path}/opengraph-image`);
+    expect(preview.image).toContain(`${path}/preview.jpg`);
     const image = await imageAt(guest, preview.image);
     expect(image.equals(general), path).toBe(false);
   }

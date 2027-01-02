@@ -1,18 +1,11 @@
 import type { NextAuthConfig } from "next-auth";
 
-// The images of link previews, which chat apps fetch as a guest. They show only
-// what is public. Next.js ends most of their names with a hash.
-const PREVIEW_IMAGE =
-  /^(\/(events|series|churches|organisers)\/[^/]+)?\/opengraph-image(-[a-z0-9]+)?$/;
-
 export const authConfig = {
   pages: {
     signIn: "/login",
   },
   callbacks: {
     authorized({ auth, request: { nextUrl } }) {
-      if (PREVIEW_IMAGE.test(nextUrl.pathname)) return true;
-
       const isLoggedIn = !!auth?.user;
       const isAuthPage = nextUrl.pathname.startsWith("/login");
       const isPublicPage =

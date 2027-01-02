@@ -120,7 +120,9 @@ it("organiserPreview names its Church", () => {
   });
 });
 
-it("previewMetadata leaves the image to the page's image route", () => {
+// Next.js would give an opengraph-image file the deployment's own address on
+// staging, which is behind a login. One named here gets the site's.
+it("previewMetadata names the page's own image", () => {
   const preview = { title: "Youth", description: "St Mark's", path: "/x/1" };
   expect(previewMetadata(preview)).toEqual({
     openGraph: {
@@ -130,6 +132,9 @@ it("previewMetadata leaves the image to the page's image route", () => {
       siteName: "1Another",
       locale: "en_AU",
       type: "website",
+      images: [
+        { url: "/x/1/preview.jpg", width: 1200, height: 630, alt: "Youth" },
+      ],
     },
     twitter: {
       card: "summary_large_image",

@@ -3,6 +3,7 @@ import { hostedByLabel } from "@/domains/organisers";
 import { formatLocality } from "@/lib/address";
 import { formatEventRange, zoneOrDefault } from "@/lib/datetime";
 import { CADENCE_LABELS } from "@/lib/types/search";
+import { IMAGE_SIZE } from "./image-size";
 
 // What a chat or social app shows of a shared page. These apps keep the first
 // preview they load, so an old message doesn't follow later changes.
@@ -14,12 +15,23 @@ export interface Preview {
 
 export const TAGLINE = "Connect with your church community";
 
-// The same on every page.
+// Named in full, rather than left to Next.js's opengraph-image files: on staging
+// those get the deployment's own address, which is behind a login, and not
+// metadataBase. The dot in the name also keeps proxy.ts from asking chat apps to
+// sign in.
+const imageAt = (path: string, alt: string) => ({
+  url: `${path}/preview.jpg`,
+  ...IMAGE_SIZE,
+  alt,
+});
+
+// For every page without a preview of its own.
 export const SITE_OPEN_GRAPH = {
   siteName: "1Another",
   locale: "en_AU",
   type: "website",
-} as const;
+  images: [imageAt("", "1Another")],
+} satisfies Metadata["openGraph"];
 
 interface Hosted {
   church: { name: string };
@@ -107,15 +119,20 @@ export function organiserPreview(organiser: {
 }
 
 // For a page's generateMetadata. All of openGraph, as Next.js replaces the
-// layout's rather than adding to it, but no image: the page's
-// opengraph-image route supplies that.
+// layout's rather than adding to it. The page needs a preview.jpg route.
 export function previewMetadata({
   title,
   description,
   path,
 }: Preview): Pick<Metadata, "openGraph" | "twitter" | "alternates"> {
   return {
-    openGraph: { ...SITE_OPEN_GRAPH, title, description, url: path },
+    openGraph: {
+      ...SITE_OPEN_GRAPH,
+      title,
+      description,
+      url: path,
+      images: [imageAt(path, title)],
+    },
     twitter: { card: "summary_large_image", title, description },
     alternates: { canonical: path },
   };

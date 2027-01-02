@@ -34,23 +34,55 @@ const DEFAULT_CARD: ShareCard = {
 
 const LONG_TITLE = 40;
 
-// Letters the font has, and what belongs to no script, such as digits, signs
-// and emoji. The renderer throws on Arabic and draws boxes for other scripts;
-// the preview's own text still has those names.
-const DRAWABLE = /^[\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]*$/u;
-const drawable = (text: string | null) =>
-  text !== null && DRAWABLE.test(text) ? text : null;
+// Scripts the renderer draws right. It throws on Arabic, and draws Hebrew
+// backwards. The preview's own text still has whatever is left out here.
+const NOT_DRAWABLE =
+  /[^\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Common}\p{Script=Inherited}]+/gu;
+// All but Latin letters and plain signs: emoji, and letters our font may lack,
+// are fetched from outside.
+const NEEDS_FETCHING =
+  /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]+|[\p{Extended_Pictographic}\p{Regional_Indicator}\u200d\ufe0f]+/gu;
+
+// `text` without what `unwanted` matches, such as the English half of a name in
+// two languages. Null when no letters would be left.
+function without(unwanted: RegExp, text: string | null): string | null {
+  const kept = text?.replace(unwanted, " ");
+  if (!text || kept === undefined || kept === text) return text;
+  if (!/\p{L}/u.test(kept)) return null;
+  // Without the brackets or dash that set the other part off.
+  return kept
+    .replace(/\(\s*\)|\[\s*\]/g, " ")
+    .replace(/^[\s\p{P}]+|[\s\p{P}]+$/gu, "")
+    .replace(/\s+/g, " ");
+}
+
+// Chat apps don't wait long for an image.
+const DRAW_MS = 3000;
+
+async function inTime<T>(work: Promise<T>): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(`Took over ${DRAW_MS} ms`)),
+      DRAW_MS
+    );
+  });
+  try {
+    return await Promise.race([work, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 // The same file every time, so read once.
 const font = readFile(join(process.cwd(), "assets/fonts/Geist-Bold.ttf"));
 
-// The image of a link preview, for an opengraph-image route. With no card, the
-// app's own.
+// The image of a link preview. With no card, the app's own.
 export async function renderCard(card: ShareCard | null): Promise<Response> {
   const shown = card ?? DEFAULT_CARD;
   const photo = await loadPhoto(shown.photoUrl);
-  const draw = async (words: Pick<DrawnCard, "title" | "subtitle">) =>
-    new ImageResponse(
+  const draw = async (words: Pick<DrawnCard, "title" | "subtitle">) => {
+    const image = new ImageResponse(
       <CardImage
         card={{ ...shown, ...words }}
         photo={photo}
@@ -60,15 +92,26 @@ export async function renderCard(card: ShareCard | null): Promise<Response> {
         ...IMAGE_SIZE,
         fonts: [{ name: "Geist", data: await font, weight: 700 }],
       }
-    ).arrayBuffer();
-
-  const png = await draw({
-    title: drawable(shown.title),
-    subtitle: drawable(shown.subtitle),
-  }).catch((err: unknown) => {
+    );
+    return inTime(image.arrayBuffer());
+  };
+  const drawWithout = (unwanted: RegExp) =>
+    draw({
+      title: without(unwanted, shown.title),
+      subtitle: without(unwanted, shown.subtitle),
+    });
+  const report = (err: unknown) =>
     console.error("Failed to draw a link preview image:", err);
-    return draw({ title: null, subtitle: null });
-  });
+
+  const png = await drawWithout(NOT_DRAWABLE)
+    .catch((err: unknown) => {
+      report(err);
+      return drawWithout(NEEDS_FETCHING);
+    })
+    .catch((err: unknown) => {
+      report(err);
+      return draw({ title: null, subtitle: null });
+    });
   // A photo as PNG is over 1 MB, which some apps won't show.
   const jpeg = await sharp(png).jpeg({ quality: 80 }).toBuffer();
   return new Response(new Uint8Array(jpeg), {

@@ -88,29 +88,79 @@ it("shows the app itself without a card", async () => {
   expect(markup).toContain("Connect with your church community");
 });
 
-// Its renderer throws on Arabic, and draws boxes for other scripts.
-it("leaves out a name it can't draw, and keeps the rest", async () => {
-  const markup = await markupOf({ ...card, title: "مخيم Camp" });
-  expect(markup).not.toContain("Camp");
-  expect(markup).toContain("Youth · St. Mark");
+// The renderer throws on Arabic, and draws Hebrew backwards.
+it.each(["مخيم الشباب", "مخيم الشباب 2027 🎉", "מחנה"])(
+  "leaves out %s, and keeps the rest",
+  async (title) => {
+    const markup = await markupOf({ ...card, title });
+    expect(markup).not.toContain(title);
+    expect(markup).not.toContain("2027");
+    expect(markup).toContain("Youth · St. Mark");
+  }
+);
+
+it.each([
+  ["St. Mary's Church (كنيسة العذراء)", "St. Mary&#x27;s Church"],
+  ["كنيسة العذراء – St. Mary", "St. Mary"],
+  ["St. Mary (كنيسة العذراء) Youth", "St. Mary Youth"],
+])("keeps the part of %s it can draw", async (title, drawnPart) => {
+  expect(await markupOf({ ...card, title })).toContain(`>${drawnPart}<`);
 });
+
+it.each(["시드니 한인교회", "悉尼華人教會", "Αγία Μαρία", "Святая Мария"])(
+  "draws %s",
+  async (title) => {
+    expect(await markupOf({ ...card, title })).toContain(title);
+  }
+);
 
 it("draws accents, punctuation and emoji", async () => {
   const title = "Café — “Él” & co. 🎉";
   expect(await markupOf({ ...card, title })).toContain("Café — “Él”");
 });
 
-it("draws it without words when drawing fails", async () => {
-  const error = jest.spyOn(console, "error").mockImplementation(() => {});
-  const failure = new Error("unsupported");
-  draw.mockRejectedValueOnce(failure);
-  const response = await renderCard({ ...card, cancelled: true });
-  expect(response.status).toBe(200);
-  expect(drawn).toHaveLength(2);
-  expect(drawn[1]).not.toContain("Youth Camp");
-  expect(drawn[1]).toContain("Cancelled");
-  expect(error).toHaveBeenCalledWith(
-    "Failed to draw a link preview image:",
-    failure
-  );
+// Emoji, and letters our font lacks, are fetched from outside.
+describe("when drawing fails", () => {
+  const failure = new Error("unreachable");
+  let error: jest.SpyInstance;
+  beforeEach(() => {
+    error = jest.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    expect(error).toHaveBeenCalledWith(
+      "Failed to draw a link preview image:",
+      expect.any(Error)
+    );
+  });
+
+  it("tries again with only what needs no fetching", async () => {
+    draw.mockRejectedValueOnce(failure);
+    const markup = await markupOf({ ...card, title: "Youth Camp 🎉 교회" });
+    expect(drawn).toHaveLength(2);
+    expect(markup).toContain(">Youth Camp<");
+  });
+
+  it("then goes without words", async () => {
+    draw.mockRejectedValueOnce(failure).mockRejectedValueOnce(failure);
+    const response = await renderCard({ ...card, cancelled: true });
+    expect(response.status).toBe(200);
+    expect(drawn).toHaveLength(3);
+    expect(drawn[2]).not.toContain("Youth");
+    expect(drawn[2]).toContain("Cancelled");
+  });
+
+  it("doesn't wait for a fetch that hangs", async () => {
+    jest.useFakeTimers({
+      doNotFake: ["nextTick", "setImmediate", "queueMicrotask"],
+    });
+    try {
+      draw.mockReturnValueOnce(new Promise(() => {}));
+      const response = renderCard({ ...card, title: "Camp 🎉" });
+      await jest.advanceTimersByTimeAsync(3000);
+      expect((await response).status).toBe(200);
+      expect(drawn).toHaveLength(2);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });

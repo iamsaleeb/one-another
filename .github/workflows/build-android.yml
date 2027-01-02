@@ -17,10 +17,14 @@ on:
   workflow_dispatch:
     inputs:
       environment:
-        description: Site the app opens
+        description: App to build, which opens the site of the same name
         required: true
         type: choice
         options: [staging, production]
+      internal-testing:
+        description: "Production app only: open staging instead, for internal testing"
+        default: false
+        type: boolean
       ref:
         description: Release tag or commit to build; the latest if empty
         default: ""
@@ -42,7 +46,10 @@ jobs:
     environment: ${{ inputs.environment }}
     env:
       ENVIRONMENT: ${{ inputs.environment }}
-      SITE: ${{ inputs.environment == 'production' && 'https://www.one-another.app' || 'https://staging.one-another.app' }}
+      # Temporary, until the production site is live: the real app, opening
+      # staging. Only a run started by hand can ask for it.
+      INTERNAL_TESTING: ${{ inputs.internal-testing && 'true' || 'false' }}
+      SITE: ${{ inputs.environment == 'production' && !inputs.internal-testing && 'https://www.one-another.app' || 'https://staging.one-another.app' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -58,8 +65,16 @@ jobs:
             echo "::error::$(git rev-parse HEAD) is not on master"
             exit 1
           fi
+          if [ "$INTERNAL_TESTING" = true ]; then
+            if [ "$ENVIRONMENT" != production ]; then
+              echo "::error::Internal testing is for the production app: the staging app already opens staging"
+              exit 1
+            fi
+            WARNING="Opens staging: upload this build to the internal testing track only, and never promote it"
+            echo "::warning::$WARNING"
+            echo "**$WARNING**" >> "$GITHUB_STEP_SUMMARY"
           # It would carry the last release's version, and Play takes each once
-          if [ "$ENVIRONMENT" = production ] && [ -z "$(git tag --points-at HEAD)" ]; then
+          elif [ "$ENVIRONMENT" = production ] && [ -z "$(git tag --points-at HEAD)" ]; then
             WARNING="Not a release: don't upload this build to Google Play"
             echo "::warning::$WARNING"
             echo "**$WARNING**" >> "$GITHUB_STEP_SUMMARY"
@@ -109,9 +124,14 @@ jobs:
           # PowerShell can add a BOM or a line ending when it sets the secret
           base64 --decode --ignore-garbage <<< "$ANDROID_KEYSTORE_BASE64" > "$ANDROID_KEYSTORE_FILE"
           trap 'rm -f "$ANDROID_KEYSTORE_FILE"' EXIT
-          if [ "$ENVIRONMENT" = staging ]; then
-            export ANDROID_VERSION_SUFFIX="-staging.$(git rev-parse --short HEAD)"
-            # Rises with every merge, as Play takes each code once
+          # The site whose links open the app
+          export ANDROID_APP_LINK_HOST="${SITE#https://}"
+          LABEL=staging
+          if [ "$INTERNAL_TESTING" = true ]; then LABEL=internal; fi
+          if [ "$SITE" = https://staging.one-another.app ]; then
+            export ANDROID_VERSION_SUFFIX="-$LABEL.$(git rev-parse --short HEAD)"
+            # Rises with every merge, as Play takes each code once. Far below a
+            # release's, so the first release replaces a build for testing.
             export ANDROID_VERSION_CODE="$(git rev-list --count HEAD)"
           fi
           ./gradlew --parallel assembleRelease bundleRelease
@@ -135,7 +155,9 @@ jobs:
           fi
           mv bundle/release/app-release.aab "$NAME.aab"
           echo "aab=$NAME.aab" >> "$GITHUB_OUTPUT"
-          echo "Upload the .aab to the $ENVIRONMENT app in Google Play; the .apk is for installing directly." >> "$GITHUB_STEP_SUMMARY"
+          TRACK=""
+          if [ "$INTERNAL_TESTING" = true ]; then TRACK=", on the internal testing track only"; fi
+          echo "Upload the .aab to the $ENVIRONMENT app in Google Play$TRACK; the .apk is for installing directly." >> "$GITHUB_STEP_SUMMARY"
 
       # `archive: false` serves the file itself rather than a zip, and names
       # the artifact after it.

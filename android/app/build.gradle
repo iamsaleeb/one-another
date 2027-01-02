@@ -26,8 +26,9 @@ android {
         applicationId "com.oneanother.mobile" + (staging ? '.staging' : '')
         manifestPlaceholders = [
             appName: staging ? '1Another Staging' : '1Another',
-            // The site whose links open the app
-            appLinkHost: staging ? 'staging.one-another.app' : 'www.one-another.app',
+            // The site whose links open the app. An internal testing build of the
+            // real app opens staging (see build-android.yml).
+            appLinkHost: System.getenv('ANDROID_APP_LINK_HOST') ?: (staging ? 'staging.one-another.app' : 'www.one-another.app'),
         ]
         minSdkVersion rootProject.ext.minSdkVersion
         // Staging builds share a version between releases, so CI numbers them

@@ -25,7 +25,8 @@ import { fanOut } from "../../fan-out";
 import { pushDisabled } from "../../preferences";
 import { REGISTRY, definitionOf } from "..";
 
-const START = new Date("2027-01-02T09:00:00.000Z");
+// Always ahead: an Event that has happened can't be cancelled.
+const START = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
 // c1 ── s1 ── e2      c1 ── e1
 afterEach(() => jest.restoreAllMocks());

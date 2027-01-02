@@ -201,3 +201,12 @@ test("a draft's link and image give nothing away", async ({ openAs }) => {
   const ofDraft = await imageAt(guest, image.replace(event, draft));
   expect(ofDraft.equals(await imageAt(guest, general))).toBe(true);
 });
+
+// Phones fetch this as a guest, and give up on a redirect. Not set up here.
+test("the file Android checks is never behind sign-in", async ({ openAs }) => {
+  const guest = await openAs("guest");
+  const response = await guest.request.get("/.well-known/assetlinks.json", {
+    maxRedirects: 0,
+  });
+  expect(response.status()).toBe(404);
+});

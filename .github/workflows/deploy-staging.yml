@@ -48,10 +48,44 @@ jobs:
       demo: true
     secrets: inherit
 
+  # The app opens the site, so most merges leave it as it was. Looks for a build
+  # of it, not at this merge alone: an earlier one may have failed or expired.
+  app:
+    name: Check whether the app changed
+    needs: latest
+    if: needs.latest.outputs.current == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      build: ${{ steps.find.outputs.build }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          COMMIT=$(bash scripts/app-commit.sh)
+          # As build-android.yml names it
+          FILE="-staging.${COMMIT:0:8}.apk"
+          # Builds again if it can't tell
+          FOUND=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+            --jq ".artifacts[] | select(.expired | not) | select(.name | endswith(\"$FILE\")) | .name") || FOUND=""
+          if [ -n "$FOUND" ]; then
+            echo "The Android app hasn't changed since $(head -1 <<< "$FOUND"), so it isn't built again." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
   # After the deploy, so a failed build leaves the site live
   android:
     name: Android app
-    needs: deploy
+    needs: [deploy, app]
+    if: needs.app.outputs.build == 'true'
     uses: ./.github/workflows/build-android.yml
     with:
       environment: staging

@@ -238,7 +238,8 @@ builds without going live, smoke tests that build, then promotes it.
   can't be rolled back to the one before.
 - **Never seed production:** the seed creates demo users.
 
-Staging and production deploys then build the Android app: see
+Production deploys, and staging deploys when the app has changed, then build the
+Android app: see
 [Android builds](#android-builds).
 
 ## Project Structure
@@ -398,7 +399,7 @@ adb shell am start -a android.intent.action.VIEW -d "http://192.168.0.10:3000/ev
 
 ### Android builds
 
-`build-android.yml` builds the signed app after each deploy. Download it from the run's page on GitHub, under **Artifacts**, within 90 days.
+`build-android.yml` builds the signed app after each release, and after a merge that changes the app. The app opens the website, so most merges don't: `scripts/app-commit.sh` says what counts. Download it from the run's page on GitHub, under **Artifacts**, within 90 days.
 
 | After a deploy to | Run            | Files                                                   |
 | ----------------- | -------------- | ------------------------------------------------------- |
@@ -407,9 +408,9 @@ adb shell am start -a android.intent.action.VIEW -d "http://192.168.0.10:3000/ev
 
 - **Install an APK:** open it on the phone and allow installs from that source. Staging and production are separate apps, so both can be installed. Google Play signs its copies with a different key, so uninstall one from Play before installing the `.apk` of the same app, and the other way round.
 - **Publish:** upload the production `.aab` to 1Another in Play Console. Testers get the real app too, through its testing tracks. The staging app never goes there.
-- **Test the real app before its site is live:** run the "Build Android" workflow from `master` with `production` and "internal testing" ticked. It builds the real app, `com.oneanother.mobile`, opening staging, with a version ending in `-internal` and the commit. Upload its `.aab` to the internal testing track only, and never promote it: it would show the public a site with demo data. Its version code is the number of commits on `master`, lower than any release's, so the first release replaces it on testers' phones.
+- **Test the real app before its site is live:** run the "Build Android" workflow from `master` with `production` and "internal testing" ticked. It builds the real app, `com.oneanother.mobile`, opening staging, with a version ending in `-internal` and the commit that last changed the app. Upload its `.aab` to the internal testing track only, and never promote it: it would show the public a site with demo data. Play refuses the same app twice, so build again only once it has changed. Its version code is numbered as staging's is, lower than any release's, so the first release replaces it on testers' phones.
 - **Retry a failed build:** run the "Build Android" workflow from `master`, with the release tag for production. It doesn't deploy the site again.
-- **Version:** comes from `package.json`. The version code is `major * 1000000 + minor * 1000 + patch`, so 0.20.0 is 20000. Play accepts each code once, so replacing an uploaded build takes a new release. Staging builds use the number of commits on `master` instead, so each merge installs over the last.
+- **Version:** comes from `package.json`. The version code is `major * 1000000 + minor * 1000 + patch`, so 0.20.0 is 20000. Play accepts each code once, so replacing an uploaded build takes a new release. Staging builds use the number of commits on `master` up to the last one that changed the app, so each new one installs over the last, and the same app keeps its version. A release always gets a new version, as the site has the same one; its run page says when the app itself is unchanged and needs no upload.
 
 Both builds refuse a commit that isn't on `master`. The signing keys are secrets of the GitHub environments `staging` and `production`. To set one up, run this in PowerShell, outside the repo, for each environment with its own key:
 

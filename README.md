@@ -216,8 +216,10 @@ Every user journey gets a browser test. Edge cases go in Jest.
 | Staging    | Every merge to `master`, once its checks pass (`deploy-staging.yml`) |
 | Production | Merging the Release Please PR (`deploy.yml`), and only then          |
 
-Staging is https://staging.one-another.app. Each deploy migrates its database,
-then reseeds it, so anything entered there is lost at the next merge. The seeded
+Staging is https://staging.one-another.app. Each deploy rebuilds its database and
+seeds it, so anything entered there is lost at the next merge. Once production is
+live, take `reset` out of `deploy-staging.yml`, so that staging tries each
+migration on existing data first. The seeded
 accounts sign in with `00000000`, as on previews.
 
 All three run the same steps (`deploy-to-vercel.yml`): check that the

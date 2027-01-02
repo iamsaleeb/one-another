@@ -43,8 +43,10 @@ jobs:
       environment: staging
       site: https://staging.one-another.app
       vercel-args: --environment staging
-      # No reset, as previews do: migrating a database that already has data is
-      # how production will run it. The seed then replaces that data.
+      # Until production is live, when migrations may still be rewritten. Take it
+      # out then: migrating a database that already has data is how production
+      # will run it. The seed replaces the data either way.
+      reset: true
       demo: true
     secrets: inherit
 

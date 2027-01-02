@@ -2,19 +2,19 @@
 CREATE SCHEMA IF NOT EXISTS "public";
 
 -- CreateEnum
+CREATE TYPE "passion_week_day" AS ENUM ('LAZARUS_SATURDAY', 'PALM_SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'COVENANT_THURSDAY', 'GOOD_FRIDAY', 'BRIGHT_SATURDAY', 'EASTER_SUNDAY');
+
+-- CreateEnum
+CREATE TYPE "delivery_channel" AS ENUM ('PUSH');
+
+-- CreateEnum
+CREATE TYPE "delivery_status" AS ENUM ('PENDING', 'SENT', 'SKIPPED', 'FAILED', 'WITHDRAWN');
+
+-- CreateEnum
 CREATE TYPE "platform_role" AS ENUM ('PLATFORM_ADMIN');
 
 -- CreateEnum
-CREATE TYPE "church_role" AS ENUM ('CHURCH_ADMIN', 'EVENT_MANAGER', 'EVENT_CREATOR');
-
--- CreateEnum
-CREATE TYPE "organiser_role" AS ENUM ('ORGANISER_MANAGER', 'ORGANISER_EVENT_CREATOR');
-
--- CreateEnum
-CREATE TYPE "event_role" AS ENUM ('EVENT_MANAGER', 'EVENT_EDITOR');
-
--- CreateEnum
-CREATE TYPE "series_role" AS ENUM ('SERIES_MANAGER', 'SERIES_SESSION_CREATOR');
+CREATE TYPE "grant_role" AS ENUM ('CHURCH_ADMIN', 'CHURCH_TEAM', 'ORGANISER_ADMIN', 'ORGANISER_TEAM', 'SERIES_MANAGER', 'SERIES_EDITOR', 'SERIES_HELPER', 'EVENT_MANAGER', 'EVENT_EDITOR', 'EVENT_HELPER');
 
 -- CreateEnum
 CREATE TYPE "cadence" AS ENUM ('WEEKLY', 'BIWEEKLY', 'MONTHLY', 'CUSTOM');
@@ -23,19 +23,25 @@ CREATE TYPE "cadence" AS ENUM ('WEEKLY', 'BIWEEKLY', 'MONTHLY', 'CUSTOM');
 CREATE TYPE "question_type" AS ENUM ('PHONE', 'SHORT_TEXT', 'LONG_TEXT', 'YES_NO', 'MULTIPLE_CHOICE', 'FILE_UPLOAD');
 
 -- CreateEnum
-CREATE TYPE "notification_type" AS ENUM ('EVENT_REMINDER', 'NEW_SERIES_SESSION', 'EVENT_CANCELLED', 'ROLE_REQUEST_RECEIVED', 'ROLE_REQUEST_OUTCOME');
+CREATE TYPE "notification_type" AS ENUM ('EVENT_REMINDER', 'NEW_SERIES_SESSION', 'EVENT_CANCELLED', 'ROLE_REQUEST_RECEIVED', 'ROLE_REQUEST_OUTCOME', 'ROLE_GRANTED', 'ROLE_REMOVED', 'EVENT_CHANGED', 'EVENT_BACK_ON', 'CHURCH_NEW_EVENTS', 'EVENT_REGISTRATIONS', 'NUDGE_SAVED_NOT_JOINED', 'NUDGE_DRAFT_UNPUBLISHED', 'NUDGE_REQUESTS_WAITING', 'NUDGE_GET_STARTED', 'CONTENT_REMOVED', 'CONTENT_REPORTED', 'SERIES_CANCELLED', 'SERIES_BACK_ON');
 
 -- CreateEnum
 CREATE TYPE "day_of_week" AS ENUM ('MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY');
-
--- CreateEnum
-CREATE TYPE "service_time_type" AS ENUM ('MORNING', 'AFTERNOON', 'EVENING', 'MIDWEEK', 'YOUTH', 'OTHER');
 
 -- CreateEnum
 CREATE TYPE "resource_type" AS ENUM ('EVENT', 'SERIES', 'CHURCH', 'ORGANISER');
 
 -- CreateEnum
 CREATE TYPE "access_request_status" AS ENUM ('PENDING', 'APPROVED', 'DENIED', 'CANCELLED', 'REVOKED');
+
+-- CreateEnum
+CREATE TYPE "report_target_type" AS ENUM ('EVENT', 'SERIES', 'ORGANISER', 'CHURCH', 'USER');
+
+-- CreateEnum
+CREATE TYPE "report_reason" AS ENUM ('OFFENSIVE', 'HARASSMENT', 'SEXUAL', 'VIOLENT', 'SPAM', 'OTHER');
+
+-- CreateEnum
+CREATE TYPE "report_status" AS ENUM ('OPEN', 'DISMISSED', 'HANDLED', 'REMOVED');
 
 -- CreateTable
 CREATE TABLE "users" (
@@ -101,6 +107,7 @@ CREATE TABLE "churches" (
     "photo_url" TEXT,
     "description" TEXT NOT NULL,
     "founded" TEXT,
+    "timezone" TEXT NOT NULL DEFAULT 'Australia/Sydney',
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
 
@@ -133,14 +140,79 @@ CREATE TABLE "addresses" (
 );
 
 -- CreateTable
-CREATE TABLE "service_times" (
+CREATE TABLE "weekly_services" (
     "id" TEXT NOT NULL,
-    "day" "day_of_week" NOT NULL,
-    "time" TEXT NOT NULL,
-    "type" "service_time_type" NOT NULL,
     "church_id" TEXT NOT NULL,
+    "day" "day_of_week" NOT NULL,
+    "name" TEXT NOT NULL,
+    "custom_name" TEXT NOT NULL DEFAULT '',
+    "language" TEXT NOT NULL DEFAULT '',
+    "note" TEXT NOT NULL DEFAULT '',
+    "start_time" TEXT NOT NULL,
+    "end_time" TEXT,
 
-    CONSTRAINT "service_times_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "weekly_services_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "weekly_service_cancellations" (
+    "id" TEXT NOT NULL,
+    "weekly_service_id" TEXT NOT NULL,
+    "date" TEXT NOT NULL,
+
+    CONSTRAINT "weekly_service_cancellations_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "feast_services" (
+    "id" TEXT NOT NULL,
+    "church_id" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "language" TEXT NOT NULL DEFAULT '',
+    "note" TEXT NOT NULL DEFAULT '',
+    "start_time" TEXT NOT NULL,
+    "end_time" TEXT,
+
+    CONSTRAINT "feast_services_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "feast_service_cancellations" (
+    "id" TEXT NOT NULL,
+    "feast_service_id" TEXT NOT NULL,
+    "date" TEXT NOT NULL,
+
+    CONSTRAINT "feast_service_cancellations_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "passion_week_services" (
+    "id" TEXT NOT NULL,
+    "church_id" TEXT NOT NULL,
+    "day" "passion_week_day" NOT NULL,
+    "name" TEXT NOT NULL,
+    "custom_name" TEXT NOT NULL DEFAULT '',
+    "language" TEXT NOT NULL DEFAULT '',
+    "note" TEXT NOT NULL DEFAULT '',
+    "start_time" TEXT NOT NULL,
+    "end_time" TEXT,
+
+    CONSTRAINT "passion_week_services_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "dated_services" (
+    "id" TEXT NOT NULL,
+    "church_id" TEXT NOT NULL,
+    "date" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "custom_name" TEXT NOT NULL DEFAULT '',
+    "language" TEXT NOT NULL DEFAULT '',
+    "note" TEXT NOT NULL DEFAULT '',
+    "start_time" TEXT NOT NULL,
+    "end_time" TEXT,
+
+    CONSTRAINT "dated_services_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -154,6 +226,11 @@ CREATE TABLE "series" (
     "photo_url" TEXT,
     "church_id" TEXT NOT NULL,
     "organiser_id" TEXT,
+    "cancelled_at" TIMESTAMP(3),
+    "cancellation_reason" TEXT,
+    "removed_at" TIMESTAMP(3),
+    "removed_by_id" TEXT,
+    "removal_reason" TEXT,
     "created_by_id" TEXT,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
@@ -180,6 +257,10 @@ CREATE TABLE "events" (
     "price" TEXT,
     "cancelled_at" TIMESTAMP(3),
     "cancellation_reason" TEXT,
+    "published_at" TIMESTAMP(3),
+    "removed_at" TIMESTAMP(3),
+    "removed_by_id" TEXT,
+    "removal_reason" TEXT,
     "church_id" TEXT NOT NULL,
     "organiser_id" TEXT,
     "series_id" TEXT,
@@ -263,14 +344,14 @@ CREATE TABLE "series_followers" (
 );
 
 -- CreateTable
-CREATE TABLE "push_tokens" (
+CREATE TABLE "push_devices" (
     "id" TEXT NOT NULL,
     "user_id" TEXT NOT NULL,
-    "token" TEXT NOT NULL,
+    "fid" TEXT NOT NULL,
     "platform" TEXT NOT NULL,
     "updated_at" TIMESTAMP(3) NOT NULL,
 
-    CONSTRAINT "push_tokens_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "push_devices_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -285,24 +366,50 @@ CREATE TABLE "notification_preferences" (
 );
 
 -- CreateTable
+CREATE TABLE "notification_triggers" (
+    "id" TEXT NOT NULL,
+    "type" "notification_type" NOT NULL,
+    "key" TEXT NOT NULL,
+    "data" JSONB NOT NULL,
+    "fire_at" TIMESTAMP(3) NOT NULL,
+    "fired_at" TIMESTAMP(3),
+    "withdrawn_at" TIMESTAMP(3),
+    "enqueued_at" TIMESTAMP(3),
+    "generation" INTEGER NOT NULL DEFAULT 0,
+    "actor_id" TEXT,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "notification_triggers_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
 CREATE TABLE "notifications" (
     "id" TEXT NOT NULL,
     "user_id" TEXT NOT NULL,
+    "trigger_id" TEXT NOT NULL,
+    "generation" INTEGER NOT NULL,
     "type" "notification_type" NOT NULL,
-    "title" TEXT NOT NULL,
-    "body" TEXT NOT NULL,
-    "data" JSONB,
-    "scheduled_for" TIMESTAMP(3) NOT NULL,
-    "sent_at" TIMESTAMP(3),
-    "read_at" TIMESTAMP(3),
-    "cancelled_at" TIMESTAMP(3),
-    "dedupe_key" TEXT,
-    "claimed_until" TIMESTAMP(3),
-    "attempts" INTEGER NOT NULL DEFAULT 0,
-    "failed_at" TIMESTAMP(3),
+    "data" JSONB NOT NULL,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "read_at" TIMESTAMP(3),
 
     CONSTRAINT "notifications_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "notification_deliveries" (
+    "id" TEXT NOT NULL,
+    "notification_id" TEXT NOT NULL,
+    "channel" "delivery_channel" NOT NULL,
+    "status" "delivery_status" NOT NULL DEFAULT 'PENDING',
+    "attempts" INTEGER NOT NULL DEFAULT 0,
+    "claimed_until" TIMESTAMP(3),
+    "sent_at" TIMESTAMP(3),
+    "last_error" TEXT,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "notification_deliveries_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -326,47 +433,18 @@ CREATE TABLE "platform_role_assignments" (
 );
 
 -- CreateTable
-CREATE TABLE "church_memberships" (
+CREATE TABLE "grants" (
+    "id" TEXT NOT NULL,
     "user_id" TEXT NOT NULL,
-    "church_id" TEXT NOT NULL,
-    "role" "church_role" NOT NULL,
+    "role" "grant_role" NOT NULL,
+    "church_id" TEXT,
+    "organiser_id" TEXT,
+    "series_id" TEXT,
+    "event_id" TEXT,
     "assigned_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "assigned_by" TEXT,
 
-    CONSTRAINT "church_memberships_pkey" PRIMARY KEY ("user_id","church_id")
-);
-
--- CreateTable
-CREATE TABLE "organiser_memberships" (
-    "user_id" TEXT NOT NULL,
-    "organiser_id" TEXT NOT NULL,
-    "role" "organiser_role" NOT NULL,
-    "assigned_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "assigned_by" TEXT,
-
-    CONSTRAINT "organiser_memberships_pkey" PRIMARY KEY ("user_id","organiser_id")
-);
-
--- CreateTable
-CREATE TABLE "event_staff_assignments" (
-    "user_id" TEXT NOT NULL,
-    "event_id" TEXT NOT NULL,
-    "role" "event_role" NOT NULL,
-    "assigned_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "assigned_by" TEXT,
-
-    CONSTRAINT "event_staff_assignments_pkey" PRIMARY KEY ("user_id","event_id")
-);
-
--- CreateTable
-CREATE TABLE "series_staff_assignments" (
-    "user_id" TEXT NOT NULL,
-    "series_id" TEXT NOT NULL,
-    "role" "series_role" NOT NULL,
-    "assigned_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "assigned_by" TEXT,
-
-    CONSTRAINT "series_staff_assignments_pkey" PRIMARY KEY ("user_id","series_id")
+    CONSTRAINT "grants_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -378,16 +456,34 @@ CREATE TABLE "access_requests" (
     "series_id" TEXT,
     "church_id" TEXT,
     "organiser_id" TEXT,
-    "requested_role" TEXT NOT NULL,
     "message" TEXT,
     "status" "access_request_status" NOT NULL DEFAULT 'PENDING',
     "reviewed_by" TEXT,
     "reviewed_at" TIMESTAMP(3),
-    "gave_grant" BOOLEAN NOT NULL DEFAULT false,
+    "granted_role" "grant_role",
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
 
     CONSTRAINT "access_requests_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "reports" (
+    "id" TEXT NOT NULL,
+    "reporter_id" TEXT,
+    "target_type" "report_target_type" NOT NULL,
+    "target_id" TEXT NOT NULL,
+    "reported_user_id" TEXT,
+    "reason" "report_reason" NOT NULL,
+    "note" TEXT,
+    "snapshot" JSONB NOT NULL,
+    "status" "report_status" NOT NULL DEFAULT 'OPEN',
+    "resolved_by_id" TEXT,
+    "resolved_at" TIMESTAMP(3),
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "reports_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateIndex
@@ -404,6 +500,24 @@ CREATE UNIQUE INDEX "organisers_church_id_name_key" ON "organisers"("church_id",
 
 -- CreateIndex
 CREATE UNIQUE INDEX "organisers_id_church_id_key" ON "organisers"("id", "church_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "weekly_services_church_id_day_name_custom_name_start_time_l_key" ON "weekly_services"("church_id", "day", "name", "custom_name", "start_time", "language", "note");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "weekly_service_cancellations_weekly_service_id_date_key" ON "weekly_service_cancellations"("weekly_service_id", "date");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "feast_services_church_id_name_start_time_language_note_key" ON "feast_services"("church_id", "name", "start_time", "language", "note");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "feast_service_cancellations_feast_service_id_date_key" ON "feast_service_cancellations"("feast_service_id", "date");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "passion_week_services_church_id_day_name_custom_name_start__key" ON "passion_week_services"("church_id", "day", "name", "custom_name", "start_time", "language", "note");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "dated_services_church_id_date_name_custom_name_start_time_l_key" ON "dated_services"("church_id", "date", "name", "custom_name", "start_time", "language", "note");
 
 -- CreateIndex
 CREATE INDEX "series_church_id_idx" ON "series"("church_id");
@@ -472,22 +586,34 @@ CREATE INDEX "series_followers_user_id_idx" ON "series_followers"("user_id");
 CREATE UNIQUE INDEX "series_followers_series_id_user_id_key" ON "series_followers"("series_id", "user_id");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "push_tokens_token_key" ON "push_tokens"("token");
+CREATE UNIQUE INDEX "push_devices_fid_key" ON "push_devices"("fid");
 
 -- CreateIndex
-CREATE INDEX "push_tokens_user_id_platform_idx" ON "push_tokens"("user_id", "platform");
+CREATE INDEX "push_devices_user_id_platform_idx" ON "push_devices"("user_id", "platform");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "notification_preferences_user_id_type_key" ON "notification_preferences"("user_id", "type");
 
 -- CreateIndex
-CREATE INDEX "notifications_scheduled_for_sent_at_cancelled_at_idx" ON "notifications"("scheduled_for", "sent_at", "cancelled_at");
+CREATE INDEX "notification_triggers_enqueued_at_fired_at_withdrawn_at_fir_idx" ON "notification_triggers"("enqueued_at", "fired_at", "withdrawn_at", "fire_at");
 
 -- CreateIndex
-CREATE INDEX "notifications_user_id_sent_at_read_at_idx" ON "notifications"("user_id", "sent_at", "read_at");
+CREATE UNIQUE INDEX "notification_triggers_type_key_key" ON "notification_triggers"("type", "key");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "notifications_user_id_type_dedupe_key_key" ON "notifications"("user_id", "type", "dedupe_key");
+CREATE INDEX "notifications_user_id_created_at_idx" ON "notifications"("user_id", "created_at");
+
+-- CreateIndex
+CREATE INDEX "notifications_user_id_read_at_idx" ON "notifications"("user_id", "read_at");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "notifications_trigger_id_generation_user_id_key" ON "notifications"("trigger_id", "generation", "user_id");
+
+-- CreateIndex
+CREATE INDEX "notification_deliveries_status_created_at_idx" ON "notification_deliveries"("status", "created_at");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "notification_deliveries_notification_id_channel_key" ON "notification_deliveries"("notification_id", "channel");
 
 -- CreateIndex
 CREATE INDEX "saved_events_event_id_idx" ON "saved_events"("event_id");
@@ -496,16 +622,31 @@ CREATE INDEX "saved_events_event_id_idx" ON "saved_events"("event_id");
 CREATE UNIQUE INDEX "saved_events_user_id_event_id_key" ON "saved_events"("user_id", "event_id");
 
 -- CreateIndex
-CREATE INDEX "church_memberships_church_id_idx" ON "church_memberships"("church_id");
+CREATE INDEX "grants_church_id_idx" ON "grants"("church_id");
 
 -- CreateIndex
-CREATE INDEX "organiser_memberships_organiser_id_idx" ON "organiser_memberships"("organiser_id");
+CREATE INDEX "grants_organiser_id_idx" ON "grants"("organiser_id");
 
 -- CreateIndex
-CREATE INDEX "event_staff_assignments_event_id_idx" ON "event_staff_assignments"("event_id");
+CREATE INDEX "grants_series_id_idx" ON "grants"("series_id");
 
 -- CreateIndex
-CREATE INDEX "series_staff_assignments_series_id_idx" ON "series_staff_assignments"("series_id");
+CREATE INDEX "grants_event_id_idx" ON "grants"("event_id");
+
+-- CreateIndex
+CREATE INDEX "grants_assigned_by_idx" ON "grants"("assigned_by");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "grants_user_id_church_id_key" ON "grants"("user_id", "church_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "grants_user_id_organiser_id_key" ON "grants"("user_id", "organiser_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "grants_user_id_series_id_key" ON "grants"("user_id", "series_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "grants_user_id_event_id_key" ON "grants"("user_id", "event_id");
 
 -- CreateIndex
 CREATE INDEX "access_requests_event_id_status_idx" ON "access_requests"("event_id", "status");
@@ -531,6 +672,15 @@ CREATE UNIQUE INDEX "access_requests_requester_id_church_id_key" ON "access_requ
 -- CreateIndex
 CREATE UNIQUE INDEX "access_requests_requester_id_organiser_id_key" ON "access_requests"("requester_id", "organiser_id");
 
+-- CreateIndex
+CREATE INDEX "reports_status_target_type_target_id_idx" ON "reports"("status", "target_type", "target_id");
+
+-- CreateIndex
+CREATE INDEX "reports_reporter_id_created_at_idx" ON "reports"("reporter_id", "created_at");
+
+-- CreateIndex
+CREATE INDEX "reports_reported_user_id_idx" ON "reports"("reported_user_id");
+
 -- AddForeignKey
 ALTER TABLE "accounts" ADD CONSTRAINT "accounts_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
@@ -544,7 +694,22 @@ ALTER TABLE "churches" ADD CONSTRAINT "churches_address_id_fkey" FOREIGN KEY ("a
 ALTER TABLE "organisers" ADD CONSTRAINT "organisers_church_id_fkey" FOREIGN KEY ("church_id") REFERENCES "churches"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "service_times" ADD CONSTRAINT "service_times_church_id_fkey" FOREIGN KEY ("church_id") REFERENCES "churches"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "weekly_services" ADD CONSTRAINT "weekly_services_church_id_fkey" FOREIGN KEY ("church_id") REFERENCES "churches"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "weekly_service_cancellations" ADD CONSTRAINT "weekly_service_cancellations_weekly_service_id_fkey" FOREIGN KEY ("weekly_service_id") REFERENCES "weekly_services"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "feast_services" ADD CONSTRAINT "feast_services_church_id_fkey" FOREIGN KEY ("church_id") REFERENCES "churches"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "feast_service_cancellations" ADD CONSTRAINT "feast_service_cancellations_feast_service_id_fkey" FOREIGN KEY ("feast_service_id") REFERENCES "feast_services"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "passion_week_services" ADD CONSTRAINT "passion_week_services_church_id_fkey" FOREIGN KEY ("church_id") REFERENCES "churches"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "dated_services" ADD CONSTRAINT "dated_services_church_id_fkey" FOREIGN KEY ("church_id") REFERENCES "churches"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "series" ADD CONSTRAINT "series_church_id_fkey" FOREIGN KEY ("church_id") REFERENCES "churches"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -556,6 +721,9 @@ ALTER TABLE "series" ADD CONSTRAINT "series_organiser_id_church_id_fkey" FOREIGN
 ALTER TABLE "series" ADD CONSTRAINT "series_created_by_id_fkey" FOREIGN KEY ("created_by_id") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "series" ADD CONSTRAINT "series_removed_by_id_fkey" FOREIGN KEY ("removed_by_id") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "events" ADD CONSTRAINT "events_church_id_fkey" FOREIGN KEY ("church_id") REFERENCES "churches"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -565,7 +733,10 @@ ALTER TABLE "events" ADD CONSTRAINT "events_organiser_id_church_id_fkey" FOREIGN
 ALTER TABLE "events" ADD CONSTRAINT "events_created_by_id_fkey" FOREIGN KEY ("created_by_id") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "events" ADD CONSTRAINT "events_series_id_fkey" FOREIGN KEY ("series_id") REFERENCES "series"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "events" ADD CONSTRAINT "events_series_id_fkey" FOREIGN KEY ("series_id") REFERENCES "series"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "events" ADD CONSTRAINT "events_removed_by_id_fkey" FOREIGN KEY ("removed_by_id") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "event_attendees" ADD CONSTRAINT "event_attendees_event_id_fkey" FOREIGN KEY ("event_id") REFERENCES "events"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -601,13 +772,19 @@ ALTER TABLE "series_followers" ADD CONSTRAINT "series_followers_series_id_fkey" 
 ALTER TABLE "series_followers" ADD CONSTRAINT "series_followers_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "push_tokens" ADD CONSTRAINT "push_tokens_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "push_devices" ADD CONSTRAINT "push_devices_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "notification_preferences" ADD CONSTRAINT "notification_preferences_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "notifications" ADD CONSTRAINT "notifications_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "notifications" ADD CONSTRAINT "notifications_trigger_id_fkey" FOREIGN KEY ("trigger_id") REFERENCES "notification_triggers"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "notification_deliveries" ADD CONSTRAINT "notification_deliveries_notification_id_fkey" FOREIGN KEY ("notification_id") REFERENCES "notifications"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "saved_events" ADD CONSTRAINT "saved_events_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -619,28 +796,22 @@ ALTER TABLE "saved_events" ADD CONSTRAINT "saved_events_event_id_fkey" FOREIGN K
 ALTER TABLE "platform_role_assignments" ADD CONSTRAINT "platform_role_assignments_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "church_memberships" ADD CONSTRAINT "church_memberships_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "grants" ADD CONSTRAINT "grants_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "church_memberships" ADD CONSTRAINT "church_memberships_church_id_fkey" FOREIGN KEY ("church_id") REFERENCES "churches"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "grants" ADD CONSTRAINT "grants_assigned_by_fkey" FOREIGN KEY ("assigned_by") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "organiser_memberships" ADD CONSTRAINT "organiser_memberships_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "grants" ADD CONSTRAINT "grants_church_id_fkey" FOREIGN KEY ("church_id") REFERENCES "churches"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "organiser_memberships" ADD CONSTRAINT "organiser_memberships_organiser_id_fkey" FOREIGN KEY ("organiser_id") REFERENCES "organisers"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "grants" ADD CONSTRAINT "grants_organiser_id_fkey" FOREIGN KEY ("organiser_id") REFERENCES "organisers"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "event_staff_assignments" ADD CONSTRAINT "event_staff_assignments_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "grants" ADD CONSTRAINT "grants_series_id_fkey" FOREIGN KEY ("series_id") REFERENCES "series"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "event_staff_assignments" ADD CONSTRAINT "event_staff_assignments_event_id_fkey" FOREIGN KEY ("event_id") REFERENCES "events"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "series_staff_assignments" ADD CONSTRAINT "series_staff_assignments_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "series_staff_assignments" ADD CONSTRAINT "series_staff_assignments_series_id_fkey" FOREIGN KEY ("series_id") REFERENCES "series"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "grants" ADD CONSTRAINT "grants_event_id_fkey" FOREIGN KEY ("event_id") REFERENCES "events"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "access_requests" ADD CONSTRAINT "access_requests_requester_id_fkey" FOREIGN KEY ("requester_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -659,3 +830,13 @@ ALTER TABLE "access_requests" ADD CONSTRAINT "access_requests_church_id_fkey" FO
 
 -- AddForeignKey
 ALTER TABLE "access_requests" ADD CONSTRAINT "access_requests_organiser_id_fkey" FOREIGN KEY ("organiser_id") REFERENCES "organisers"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "reports" ADD CONSTRAINT "reports_reporter_id_fkey" FOREIGN KEY ("reporter_id") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "reports" ADD CONSTRAINT "reports_reported_user_id_fkey" FOREIGN KEY ("reported_user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "reports" ADD CONSTRAINT "reports_resolved_by_id_fkey" FOREIGN KEY ("resolved_by_id") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+

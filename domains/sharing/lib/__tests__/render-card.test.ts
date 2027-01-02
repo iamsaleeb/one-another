@@ -2,11 +2,13 @@
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import sharp from "sharp";
+import { cacheLife } from "next/cache";
 import { loadPhoto } from "../photo";
 import { renderCard } from "../render-card";
 import type { ShareCard } from "../card";
 
 jest.mock("../photo", () => ({ loadPhoto: jest.fn() }));
+jest.mock("next/cache", () => ({ cacheLife: jest.fn() }));
 
 // The real one can't load in Jest. e2e/sharing.e2e.ts draws for real.
 const drawn: string[] = [];
@@ -34,8 +36,15 @@ const png = () =>
     .png()
     .toBuffer();
 
+// Whether the emoji set has one.
+const fetched = jest.spyOn(globalThis, "fetch");
+afterAll(() => {
+  fetched.mockRestore();
+});
+
 beforeEach(() => {
   drawn.length = 0;
+  fetched.mockReset().mockResolvedValue(new Response(null, { status: 200 }));
   draw.mockReset().mockImplementation(png);
   jest.mocked(loadPhoto).mockReset().mockResolvedValue(null);
 });
@@ -67,6 +76,19 @@ it("shows the name, the host and the brand", async () => {
   expect(markup).toContain("1Another");
   expect(markup).not.toContain("Cancelled");
   expect(markup).not.toContain("<img");
+});
+
+it("leaves out signs it can't draw", async () => {
+  fetched.mockResolvedValue(new Response(null, { status: 404 }));
+  const markup = await markupOf({ ...card, title: "★ Youth Camp 🫨" });
+  expect(markup).toContain(">Youth Camp<");
+});
+
+it("keeps a drawn image as long as a browser does", async () => {
+  await renderCard(card);
+  expect(cacheLife).toHaveBeenCalledWith(
+    expect.objectContaining({ revalidate: 300 })
+  );
 });
 
 it("labels a cancelled one", async () => {

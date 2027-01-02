@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { cacheLife } from "next/cache";
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
 import type { Tone } from "@/lib/tones";
@@ -7,6 +8,7 @@ import type { ShareCard } from "./card";
 import { IMAGE_SIZE } from "./image-size";
 import { loadPhoto } from "./photo";
 import { TAGLINE } from "./preview";
+import { withoutUndrawableSigns } from "./signs";
 
 // The renderer reads neither the variables of app/globals.css nor oklch, so
 // these repeat its tones, and its destructive colour for "Cancelled".
@@ -56,6 +58,8 @@ function without(unwanted: RegExp, text: string | null): string | null {
     .replace(/\s+/g, " ");
 }
 
+const KEPT_SECONDS = 5 * 60;
+
 // Chat apps don't wait long for an image.
 const DRAW_MS = 3000;
 
@@ -79,14 +83,37 @@ const font = readFile(join(process.cwd(), "assets/fonts/Geist-Bold.ttf"));
 
 // The image of a link preview. With no card, the app's own.
 export async function renderCard(card: ShareCard | null): Promise<Response> {
-  const shown = card ?? DEFAULT_CARD;
-  const photo = await loadPhoto(shown.photoUrl);
+  const jpeg = await drawCard(card ?? DEFAULT_CARD, card !== null);
+  return new Response(jpeg, {
+    headers: {
+      "Content-Type": "image/jpeg",
+      // Short, so that an edit or a removal soon shows.
+      "Cache-Control": `public, max-age=${KEPT_SECONDS}, s-maxage=${KEPT_SECONDS}`,
+    },
+  });
+}
+
+// Anyone can ask for an image, and a new query string gets past the CDN. So a
+// drawn one is kept, for all servers, by what it shows: an edit draws anew.
+async function drawCard(
+  shown: ShareCard,
+  hasBrand: boolean
+): Promise<Uint8Array<ArrayBuffer>> {
+  "use cache: remote";
+  // Not for long, as a photo or an emoji may have failed to load.
+  cacheLife({ stale: KEPT_SECONDS, revalidate: KEPT_SECONDS, expire: 3600 });
+
+  const [photo, title, subtitle] = await Promise.all([
+    loadPhoto(shown.photoUrl),
+    withoutUndrawableSigns(shown.title),
+    withoutUndrawableSigns(shown.subtitle),
+  ]);
   const draw = async (words: Pick<DrawnCard, "title" | "subtitle">) => {
     const image = new ImageResponse(
       <CardImage
         card={{ ...shown, ...words }}
         photo={photo}
-        hasBrand={card !== null}
+        hasBrand={hasBrand}
       />,
       {
         ...IMAGE_SIZE,
@@ -97,8 +124,8 @@ export async function renderCard(card: ShareCard | null): Promise<Response> {
   };
   const drawWithout = (unwanted: RegExp) =>
     draw({
-      title: without(unwanted, shown.title),
-      subtitle: without(unwanted, shown.subtitle),
+      title: without(unwanted, title),
+      subtitle: without(unwanted, subtitle),
     });
   const report = (err: unknown) =>
     console.error("Failed to draw a link preview image:", err);
@@ -113,14 +140,7 @@ export async function renderCard(card: ShareCard | null): Promise<Response> {
       return draw({ title: null, subtitle: null });
     });
   // A photo as PNG is over 1 MB, which some apps won't show.
-  const jpeg = await sharp(png).jpeg({ quality: 80 }).toBuffer();
-  return new Response(new Uint8Array(jpeg), {
-    headers: {
-      "Content-Type": "image/jpeg",
-      // Short, so that an edit or a removal soon shows.
-      "Cache-Control": "public, max-age=300, s-maxage=300",
-    },
-  });
+  return new Uint8Array(await sharp(png).jpeg({ quality: 80 }).toBuffer());
 }
 
 function CardImage({
@@ -163,8 +183,10 @@ function CardImage({
             top: 0,
             left: 0,
             ...IMAGE_SIZE,
+            // Dark enough for white words on a white photo, from where three
+            // lines of title begin.
             background:
-              "linear-gradient(to bottom, rgba(0,0,0,0) 30%, rgba(0,0,0,0.8) 100%)",
+              "linear-gradient(to bottom, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.55) 33%, rgba(0,0,0,0.85) 100%)",
           }}
         />
       )}

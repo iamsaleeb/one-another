@@ -388,7 +388,7 @@ Android checks the file when it installs the app. To see what it decided:
 adb shell pm get-app-links com.oneanother.mobile.staging
 ```
 
-**iOS** reads `/.well-known/apple-app-site-association`, from `APPLE_APP_ID`: the Apple team's ID, a dot and the bundle ID, such as `ABCDE12345.com.oneanother.mobile`. Associated domains need a paid Apple Developer team, so this is untested until there is one. The app takes links to `www.one-another.app`; for a staging build, pass `APP_LINK_HOST=staging.one-another.app` to `xcodebuild`.
+**iOS** reads `/.well-known/apple-app-site-association`, from `APPLE_APP_ID`: the Apple team's ID, a dot and the bundle ID, such as `ABCDE12345.com.oneanother.mobile`. Associated domains need a paid Apple Developer team, so this is untested until there is one, and building for a real iPhone needs that team too, in Debug as well. The app takes links to `www.one-another.app`; for a staging build, pass `APP_LINK_HOST=staging.one-another.app` to `xcodebuild`.
 
 An app opens only links to the site it was built for. To try a link against a local server, send it straight to the app:
 

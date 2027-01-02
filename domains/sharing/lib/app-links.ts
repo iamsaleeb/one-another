@@ -1,6 +1,12 @@
 // The files that prove to a phone that the site and the app belong together, so
-// that it hands links to the app. Android's own list of paths is in
+// that it hands links to the app. Android's list of these paths is in
 // AndroidManifest.xml.
+export const APP_LINK_PATHS = [
+  "/events/",
+  "/series/",
+  "/churches/",
+  "/organisers/",
+];
 
 // Google Play signs its copies with one key and we sign ours with another, so
 // there can be several fingerprints, separated by commas.
@@ -23,4 +29,21 @@ export function androidAssetLinks(env: {
       },
     },
   ];
+}
+
+// `APPLE_APP_ID` is the team's id, a dot and the app's bundle id.
+export function appleAppSiteAssociation(env: {
+  APPLE_APP_ID?: string;
+}): object | null {
+  if (!env.APPLE_APP_ID) return null;
+  return {
+    applinks: {
+      details: [
+        {
+          appIDs: [env.APPLE_APP_ID],
+          components: APP_LINK_PATHS.map((path) => ({ "/": `${path}*` })),
+        },
+      ],
+    },
+  };
 }

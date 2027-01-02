@@ -202,11 +202,12 @@ test("a draft's link and image give nothing away", async ({ openAs }) => {
   expect(ofDraft.equals(await imageAt(guest, general))).toBe(true);
 });
 
-// Phones fetch this as a guest, and give up on a redirect. Not set up here.
-test("the file Android checks is never behind sign-in", async ({ openAs }) => {
-  const guest = await openAs("guest");
-  const response = await guest.request.get("/.well-known/assetlinks.json", {
-    maxRedirects: 0,
+// Phones fetch these as a guest, and give up on a redirect. Not set up here.
+for (const file of ["assetlinks.json", "apple-app-site-association"])
+  test(`${file} is never behind sign-in`, async ({ openAs }) => {
+    const guest = await openAs("guest");
+    const response = await guest.request.get(`/.well-known/${file}`, {
+      maxRedirects: 0,
+    });
+    expect(response.status()).toBe(404);
   });
-  expect(response.status()).toBe(404);
-});

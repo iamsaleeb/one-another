@@ -1,4 +1,4 @@
-import { androidAssetLinks } from "../app-links";
+import { androidAssetLinks, appleAppSiteAssociation } from "../app-links";
 
 describe("androidAssetLinks", () => {
   const ANDROID_APP_ID = "com.oneanother.mobile.staging";
@@ -29,4 +29,32 @@ describe("androidAssetLinks", () => {
   ])("is nothing until it is set up: %p", (env) => {
     expect(androidAssetLinks(env)).toBeNull();
   });
+});
+
+describe("appleAppSiteAssociation", () => {
+  it("lets the app open links to the pages people share", () => {
+    const APPLE_APP_ID = "ABCDE12345.com.oneanother.mobile";
+    expect(appleAppSiteAssociation({ APPLE_APP_ID })).toEqual({
+      applinks: {
+        details: [
+          {
+            appIDs: [APPLE_APP_ID],
+            components: [
+              { "/": "/events/*" },
+              { "/": "/series/*" },
+              { "/": "/churches/*" },
+              { "/": "/organisers/*" },
+            ],
+          },
+        ],
+      },
+    });
+  });
+
+  it.each([{}, { APPLE_APP_ID: "" }])(
+    "is nothing until it is set up: %p",
+    (env) => {
+      expect(appleAppSiteAssociation(env)).toBeNull();
+    }
+  );
 });

@@ -1,7 +1,22 @@
-import { uploadOwner, uploadUrlOwner } from "../paths";
+import { isBlobUrl, uploadOwner, uploadUrlOwner } from "../paths";
 
 const blob = (path: string) =>
   `https://store1.public.blob.vercel-storage.com/${path}`;
+
+describe("isBlobUrl", () => {
+  it("knows a file in our store", () => {
+    expect(isBlobUrl(blob("cover/u/a.jpg"))).toBe(true);
+  });
+
+  it.each([
+    "http://store1.public.blob.vercel-storage.com/cover/u/a.jpg",
+    "https://example.com/cover/u/a.jpg",
+    "https://x.public.blob.vercel-storage.com.evil.com/a.jpg",
+    "not a url",
+  ])("refuses %s", (url) => {
+    expect(isBlobUrl(url)).toBe(false);
+  });
+});
 
 describe("uploadUrlOwner", () => {
   it("reads the uploader from one of our blob URLs", () => {

@@ -67,6 +67,11 @@ export function formatTimeRange(
 // Where an Event with no timezone of its own is taken to be.
 const DEFAULT_TIME_ZONE = "Australia/Sydney";
 
+/** The zone to show times in: `timeZone`, or Sydney for none or an unknown one. */
+export function zoneOrDefault(timeZone: string | null): string {
+  return timeZone && isValidTimeZone(timeZone) ? timeZone : DEFAULT_TIME_ZONE;
+}
+
 /**
  * Format a UTC Date in the given zone (Sydney when it has none, or an unknown
  * one). The zone is explicit, so it is safe on the server.
@@ -74,10 +79,7 @@ const DEFAULT_TIME_ZONE = "Australia/Sydney";
  * Output: "Sat 14 Mar, 7:00 pm"
  */
 export function formatInZone(date: Date, timeZone: string | null): string {
-  const get = partsInZone(
-    date,
-    timeZone && isValidTimeZone(timeZone) ? timeZone : DEFAULT_TIME_ZONE
-  );
+  const get = partsInZone(date, zoneOrDefault(timeZone));
   return `${get("weekday")} ${get("day")} ${get("month")}, ${get("hour")}:${get("minute")} ${get("dayPeriod").toLowerCase()}`;
 }
 

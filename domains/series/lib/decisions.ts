@@ -11,6 +11,8 @@ import { isListed } from "./visibility";
 // under a lock, whatever is then asked for.
 export interface SeriesDecisions {
   mayOpen: boolean;
+  // Whether its link opens for whoever gets it, so not about the viewer.
+  mayShare: boolean;
   mayEdit: boolean;
   mayDelete: boolean;
   mayCancel: boolean;
@@ -75,6 +77,7 @@ export function seriesDecisions(
 
   return {
     mayOpen: mayOpenSeries(series, ability),
+    mayShare: !removed,
     mayEdit: listed && ability.can("update", subject),
     // With published sessions it is cancelled, without any it is deleted.
     mayDelete: !removed && !hasSessions && ability.can("delete", subject),

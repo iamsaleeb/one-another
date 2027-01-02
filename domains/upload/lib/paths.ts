@@ -38,6 +38,11 @@ function parseBlobUrl(url: string): { host: string; pathname: string } | null {
   }
 }
 
+// Whether `url` is a file in a Blob store, and so safe for the server to fetch.
+export function isBlobUrl(url: string): boolean {
+  return parseBlobUrl(url) !== null;
+}
+
 // The one way we write an upload's address, or null if it is not one of ours.
 // Many addresses reach the same file ("?x=1", "%63over"), so compare these.
 export function canonicalUploadUrl(url: string): string | null {

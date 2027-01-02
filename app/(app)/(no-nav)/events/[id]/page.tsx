@@ -32,7 +32,7 @@ import { getCategoryUi } from "@/domains/events/categories/ui";
 import { getAbility, getSessionUserId } from "@/domains/roles";
 import { EventDatetime } from "@/domains/events/components/event-datetime";
 import { eventDecisions } from "@/domains/events/lib/decisions";
-import { isRemoved } from "@/domains/events/lib/visibility";
+import { isPubliclyVisible, isRemoved } from "@/domains/events/lib/visibility";
 import { hasEnded } from "@/domains/events/lib/timing";
 import { takesHelpers } from "@/domains/events/lib/helpers-wanted";
 import { RemovedNotice } from "@/domains/moderation/components/removed-notice";
@@ -52,6 +52,8 @@ import {
   getPendingRequestsForResource,
   AccessMenuTrigger,
 } from "@/domains/access-requests";
+import { ShareButton } from "@/domains/sharing/components/share-button";
+import { eventPreview, previewMetadata } from "@/domains/sharing/lib/preview";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -66,13 +68,8 @@ export async function generateMetadata({ params }: Props) {
   return {
     title: event.title,
     description,
-    openGraph: {
-      title: event.title,
-      description,
-      ...(event.photoUrl
-        ? { images: [{ url: event.photoUrl, width: 1200, height: 630 }] }
-        : {}),
-    },
+    // A draft's page opens for those who run it, but is never previewed.
+    ...(isPubliclyVisible(event) && previewMetadata(eventPreview(event))),
   };
 }
 
@@ -187,6 +184,9 @@ export default async function EventDetailPage({ params }: Props) {
                 {decisions.mayUncancel && <UncancelEventButton eventId={id} />}
                 {decisions.mayCancel && <CancelEventButton eventId={id} />}
                 {decisions.mayDelete && <DeleteEventButton eventId={id} />}
+                {decisions.mayShare && (
+                  <ShareButton title={event.title} path={`/events/${id}`} />
+                )}
                 <AccessMenuTrigger
                   resourceType="EVENT"
                   resourceId={id}

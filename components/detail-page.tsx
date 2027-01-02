@@ -66,9 +66,9 @@ export function DetailCard({
     <Card size="padded">
       <div className="flex flex-col gap-2">
         {(badges || actions) && (
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="flex flex-wrap items-center gap-1.5">{badges}</div>
-            <div className="-mr-2 flex shrink-0 items-center gap-2">
+            <div className="-mr-2 ml-auto flex shrink-0 items-center gap-2">
               {actions}
             </div>
           </div>

@@ -75,22 +75,22 @@ const TAKES_PEOPLE: Decision[] = ["mayFollow", "mayUnfollow", "takesHelpers"];
 // Their admins, and a platform admin, may do what a Manager may.
 const table: Record<keyof typeof states, Expected> = {
   running: {
-    anyone: ["mayOpen", ...TAKES_PEOPLE],
+    anyone: ["mayOpen", "mayShare", ...TAKES_PEOPLE],
     editor: ["mayEdit"],
     manager: ["mayCancel", "mayAddSession", "mayManagePeople"],
   },
   "without a published session": {
-    anyone: ["mayOpen", ...TAKES_PEOPLE],
+    anyone: ["mayOpen", "mayShare", ...TAKES_PEOPLE],
     editor: ["mayEdit"],
     manager: ["mayDelete", "mayAddSession", "mayManagePeople"],
   },
   cancelled: {
-    anyone: ["mayOpen", "mayUnfollow"],
+    anyone: ["mayOpen", "mayShare", "mayUnfollow"],
     editor: [],
     manager: ["mayUncancel", "mayManagePeople"],
   },
   "cancelled, without a published session": {
-    anyone: ["mayOpen", "mayUnfollow"],
+    anyone: ["mayOpen", "mayShare", "mayUnfollow"],
     editor: [],
     manager: ["mayUncancel", "mayDelete", "mayManagePeople"],
   },

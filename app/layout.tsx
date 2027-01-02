@@ -2,7 +2,9 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { AppLinkListener } from "@/components/app-link-listener";
 import { Toaster } from "@/components/ui/sonner";
+import { SITE_OPEN_GRAPH, TAGLINE } from "@/domains/sharing/lib/preview";
 import { siteUrl } from "@/lib/site-url";
 import "./globals.css";
 
@@ -19,7 +21,9 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   metadataBase: siteUrl(),
   title: { default: "1Another", template: "%s — 1Another" },
-  description: "Connect with your church community",
+  description: TAGLINE,
+  openGraph: SITE_OPEN_GRAPH,
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
@@ -43,6 +47,7 @@ export default function RootLayout({
       <body className="antialiased">
         {children}
         <Toaster />
+        <AppLinkListener />
         <Analytics />
         <SpeedInsights />
       </body>

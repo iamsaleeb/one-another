@@ -28,6 +28,11 @@ import {
   getPendingRequestsForResource,
   AccessMenuTrigger,
 } from "@/domains/access-requests";
+import { ShareButton } from "@/domains/sharing/components/share-button";
+import {
+  organiserPreview,
+  previewMetadata,
+} from "@/domains/sharing/lib/preview";
 import { CADENCE_LABELS } from "@/lib/types/search";
 import { DeleteOrganiserButton } from "./_components/delete-organiser-button";
 
@@ -38,7 +43,11 @@ interface Props {
 export async function generateMetadata({ params }: Props) {
   const { id } = await params;
   const organiser = await getOrganiserById(id);
-  return { title: organiser ? organiser.name : "Organiser Not Found" };
+  if (!organiser) return { title: "Organiser Not Found" };
+  return {
+    title: organiser.name,
+    ...previewMetadata(organiserPreview(organiser)),
+  };
 }
 
 // An Organiser's public page (see Organiser in GLOSSARY.md): who it is, its
@@ -91,6 +100,7 @@ export default async function OrganiserPage({ params }: Props) {
                 churchName={organiser.church.name}
               />
             )}
+            <ShareButton title={organiser.name} path={`/organisers/${id}`} />
             <AccessMenuTrigger
               resourceType="ORGANISER"
               resourceId={id}

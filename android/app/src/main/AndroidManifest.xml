@@ -23,6 +23,20 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Links to these pages open the app. Android checks that the
+                 site agrees, in its /.well-known/assetlinks.json -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="${appLinkHost}" />
+                <data android:pathPrefix="/events/" />
+                <data android:pathPrefix="/series/" />
+                <data android:pathPrefix="/churches/" />
+                <data android:pathPrefix="/organisers/" />
+            </intent-filter>
+
         </activity>
 
         <!-- Register for pushes with a Firebase installation id, not a token -->

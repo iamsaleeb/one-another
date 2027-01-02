@@ -373,6 +373,29 @@ For a local IP address, also add the host to `allowedDevOrigins` in `next.config
 
 Syncing against an `http://` address changes `AndroidManifest.xml` and adds `network_security_config.xml`, to allow plain HTTP. Don't commit either.
 
+### Links that open the app
+
+Links to an Event, Series, Church or Organiser open the app when it is installed, and the website when it isn't. The phone only does this once the site says the app is its own, in a file under `/.well-known`. Each file answers 404 until its variables are set in Vercel, for staging and production separately. They aren't secret. Redeploy after changing them.
+
+**Android** reads `/.well-known/assetlinks.json`:
+
+- `ANDROID_APP_ID`: `com.oneanother.mobile.staging` for staging, `com.oneanother.mobile` for production.
+- `ANDROID_CERT_FINGERPRINTS`: SHA-256 fingerprints, separated by commas. Use both keys: Google Play's, from Play Console under App integrity → App signing key certificate, for installs from Play; and our upload key's, from `keytool -list -v -keystore staging.jks`, for the `.apk`.
+
+Android checks the file when it installs the app. To see what it decided:
+
+```bash
+adb shell pm get-app-links com.oneanother.mobile.staging
+```
+
+**iOS** reads `/.well-known/apple-app-site-association`, from `APPLE_APP_ID`: the Apple team's ID, a dot and the bundle ID, such as `ABCDE12345.com.oneanother.mobile`. Associated domains need a paid Apple Developer team, so this is untested until there is one, and building for a real iPhone needs that team too, in Debug as well. The app takes links to `www.one-another.app`; for a staging build, pass `APP_LINK_HOST=staging.one-another.app` to `xcodebuild`.
+
+An app opens only links to the site it was built for. To try a link against a local server, send it straight to the app:
+
+```bash
+adb shell am start -a android.intent.action.VIEW -d "http://192.168.0.10:3000/events/<id>" -n com.oneanother.mobile.staging/com.oneanother.mobile.MainActivity
+```
+
 ### Android builds
 
 `build-android.yml` builds the signed app after each deploy. Download it from the run's page on GitHub, under **Artifacts**, within 90 days.

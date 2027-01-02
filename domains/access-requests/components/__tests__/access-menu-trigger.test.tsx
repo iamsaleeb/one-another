@@ -64,4 +64,22 @@ describe("AccessMenuTrigger", () => {
       screen.queryByRole("menuitem", { name: "Report" })
     ).not.toBeInTheDocument();
   });
+
+  it("leaves sharing to its own button", async () => {
+    render(<AccessMenuTrigger {...props} />);
+    await openMenu();
+    expect(
+      screen.queryByRole("menuitem", { name: "Share" })
+    ).not.toBeInTheDocument();
+  });
+
+  // Such as someone who edits a draft but may not choose its people.
+  it("shows no menu when there would be nothing in it", () => {
+    render(
+      <AccessMenuTrigger {...props} canReport={false} hasContributorAccess />
+    );
+    expect(
+      screen.queryByRole("button", { name: "More options" })
+    ).not.toBeInTheDocument();
+  });
 });

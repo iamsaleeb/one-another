@@ -24,7 +24,11 @@ android {
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "com.oneanother.mobile" + (staging ? '.staging' : '')
-        manifestPlaceholders = [appName: staging ? '1Another Staging' : '1Another']
+        manifestPlaceholders = [
+            appName: staging ? '1Another Staging' : '1Another',
+            // The site whose links open the app
+            appLinkHost: staging ? 'staging.one-another.app' : 'www.one-another.app',
+        ]
         minSdkVersion rootProject.ext.minSdkVersion
         // Staging builds share a version between releases, so CI numbers them
         versionCode System.getenv('ANDROID_VERSION_CODE')?.toInteger() ?: major * 1000000 + minor * 1000 + patch

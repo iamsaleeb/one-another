@@ -38,6 +38,7 @@ import {
   getPendingRequestsForResource,
   AccessMenuTrigger,
 } from "@/domains/access-requests";
+import { ShareButton } from "@/domains/sharing/components/share-button";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -69,6 +70,7 @@ export default async function SeriesDetailPage({ params }: Props) {
   if (!series) notFound();
   const {
     mayOpen,
+    mayShare,
     mayEdit,
     mayDelete,
     mayCancel,
@@ -140,6 +142,9 @@ export default async function SeriesDetailPage({ params }: Props) {
                 {mayUncancel && <UncancelSeriesButton seriesId={series.id} />}
                 {mayCancel && <CancelSeriesButton seriesId={series.id} />}
                 {mayDelete && <DeleteSeriesButton seriesId={series.id} />}
+                {mayShare && (
+                  <ShareButton title={series.name} path={`/series/${id}`} />
+                )}
                 <AccessMenuTrigger
                   resourceType="SERIES"
                   resourceId={series.id}

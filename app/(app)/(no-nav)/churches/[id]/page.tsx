@@ -17,6 +17,7 @@ import {
   getPendingRequestsForResource,
   AccessMenuTrigger,
 } from "@/domains/access-requests";
+import { ShareButton } from "@/domains/sharing/components/share-button";
 import { ChurchTabs } from "./_components/church-tabs";
 import { FollowButton } from "@/domains/churches/components/follow-button";
 import { getChurchServices } from "@/domains/services/actions/data";
@@ -84,16 +85,19 @@ export default async function ChurchDetailPage({ params }: Props) {
             )
           }
           actions={
-            <AccessMenuTrigger
-              resourceType="CHURCH"
-              resourceId={id}
-              resourceName={church.name}
-              isAuthenticated={!!userId}
-              hasContributorAccess={canCreateEvent}
-              myRequest={myAccessRequest ?? null}
-              pendingCount={pendingAccessRequests.length}
-              isApprover={canManagePeople}
-            />
+            <>
+              <ShareButton title={church.name} path={`/churches/${id}`} />
+              <AccessMenuTrigger
+                resourceType="CHURCH"
+                resourceId={id}
+                resourceName={church.name}
+                isAuthenticated={!!userId}
+                hasContributorAccess={canCreateEvent}
+                myRequest={myAccessRequest ?? null}
+                pendingCount={pendingAccessRequests.length}
+                isApprover={canManagePeople}
+              />
+            </>
           }
         >
           <div className="flex items-center gap-2">

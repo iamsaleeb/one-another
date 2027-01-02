@@ -52,6 +52,7 @@ import {
   getPendingRequestsForResource,
   AccessMenuTrigger,
 } from "@/domains/access-requests";
+import { ShareButton } from "@/domains/sharing/components/share-button";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -187,6 +188,9 @@ export default async function EventDetailPage({ params }: Props) {
                 {decisions.mayUncancel && <UncancelEventButton eventId={id} />}
                 {decisions.mayCancel && <CancelEventButton eventId={id} />}
                 {decisions.mayDelete && <DeleteEventButton eventId={id} />}
+                {decisions.mayShare && (
+                  <ShareButton title={event.title} path={`/events/${id}`} />
+                )}
                 <AccessMenuTrigger
                   resourceType="EVENT"
                   resourceId={id}

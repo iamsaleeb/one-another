@@ -27,6 +27,7 @@
     "@capacitor/core": "^9.2.1",
     "@capacitor/ios": "^9.2.1",
     "@capacitor/push-notifications": "^9.0.3",
+    "@capacitor/share": "^9.0.3",
     "@casl/ability": "^7.1.4",
     "@casl/prisma": "^2.2.1",
     "@hookform/resolvers": "^7.0.29",

@@ -11,6 +11,8 @@ import {
 // under a lock, whatever is then asked for.
 export interface EventDecisions {
   mayOpen: boolean;
+  // Whether its link opens for whoever gets it, so not about the viewer.
+  mayShare: boolean;
   mayEdit: boolean;
   mayDelete: boolean;
   mayCancel: boolean;
@@ -56,6 +58,7 @@ export function eventDecisions(
   const letsGo = isPublic && (cancelled || !ended);
 
   return {
+    mayShare: isPublic,
     mayOpen: isPublic || ability.can("update", subject),
     // Nobody would be told of a session changed while its Series is cancelled.
     mayEdit:

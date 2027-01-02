@@ -28,6 +28,7 @@ import {
   getPendingRequestsForResource,
   AccessMenuTrigger,
 } from "@/domains/access-requests";
+import { ShareButton } from "@/domains/sharing/components/share-button";
 import { CADENCE_LABELS } from "@/lib/types/search";
 import { DeleteOrganiserButton } from "./_components/delete-organiser-button";
 
@@ -91,6 +92,7 @@ export default async function OrganiserPage({ params }: Props) {
                 churchName={organiser.church.name}
               />
             )}
+            <ShareButton title={organiser.name} path={`/organisers/${id}`} />
             <AccessMenuTrigger
               resourceType="ORGANISER"
               resourceId={id}

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Flag, MoreHorizontal, Share2 } from "lucide-react";
+import { Flag, MoreHorizontal } from "lucide-react";
 import type {
   AccessRequestStatus,
   GrantRole,
@@ -74,6 +74,15 @@ export function AccessMenuTrigger({
   const showViewRequest = status === "PENDING";
   const showViewAccess = status === "APPROVED";
 
+  // Such as for someone who edits a draft but may not choose its people.
+  const isEmpty =
+    !showHelpOut &&
+    !showViewRequest &&
+    !showViewAccess &&
+    !isApprover &&
+    !canReport;
+  if (isEmpty) return null;
+
   return (
     <>
       <DropdownMenu>
@@ -113,10 +122,6 @@ export function AccessMenuTrigger({
               </Link>
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem disabled>
-            <Share2 />
-            Share
-          </DropdownMenuItem>
           {canReport &&
             (isAuthenticated ? (
               <DropdownMenuItem onSelect={() => setReportOpen(true)}>

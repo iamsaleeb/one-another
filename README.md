@@ -347,7 +347,7 @@ Users can opt out of the push for each notification type at **Profile → Notifi
 
 ## Mobile (Capacitor)
 
-The app is configured as a Capacitor project under the app ID `com.oneanother.mobile`. Android staging and local builds are a separate app, `com.oneanother.mobile.staging`, named "1Another Staging".
+The app is configured as a Capacitor project under the app ID `com.oneanother.mobile`. Android staging and local builds are a separate app, `com.oneanother.mobile.staging`, named "1Another Staging". It is for our own phones, beside the real app, and isn't on Google Play.
 
 **Android:**
 
@@ -380,7 +380,7 @@ Links to an Event, Series, Church or Organiser open the app when it is installed
 **Android** reads `/.well-known/assetlinks.json`:
 
 - `ANDROID_APP_ID`: `com.oneanother.mobile.staging` for staging, `com.oneanother.mobile` for production.
-- `ANDROID_CERT_FINGERPRINTS`: SHA-256 fingerprints, separated by commas. Use both keys: Google Play's, from Play Console under App integrity → App signing key certificate, for installs from Play; and our upload key's, from `keytool -list -v -keystore staging.jks`, for the `.apk`.
+- `ANDROID_CERT_FINGERPRINTS`: SHA-256 fingerprints, separated by commas. Our upload key's, from `keytool -list -v -keystore staging.jks`, is for the `.apk`. The real app also needs Google Play's, from Play Console under App integrity → App signing key certificate, for installs from Play.
 
 Android checks the file when it installs the app. To see what it decided:
 
@@ -402,14 +402,14 @@ adb shell am start -a android.intent.action.VIEW -d "http://192.168.0.10:3000/ev
 
 | After a deploy to | Run            | Files                                                   |
 | ----------------- | -------------- | ------------------------------------------------------- |
-| Staging           | CI             | `.aab` for Google Play, and an `.apk` of the same build |
+| Staging           | CI             | `.apk` to install directly                              |
 | Production        | Release Please | `.aab` for Google Play, and an `.apk` of the same build |
 
 - **Install an APK:** open it on the phone and allow installs from that source. Staging and production are separate apps, so both can be installed. Google Play signs its copies with a different key, so uninstall one from Play before installing the `.apk` of the same app, and the other way round.
-- **Publish:** upload the `.aab` in Play Console, to the app of the same environment. The staging app is for internal testing only: never promote it to production.
+- **Publish:** upload the production `.aab` to 1Another in Play Console. Testers get the real app too, through its testing tracks. The staging app never goes there.
 - **Test the real app before its site is live:** run the "Build Android" workflow from `master` with `production` and "internal testing" ticked. It builds the real app, `com.oneanother.mobile`, opening staging, with a version ending in `-internal` and the commit. Upload its `.aab` to the internal testing track only, and never promote it: it would show the public a site with demo data. Its version code is the number of commits on `master`, lower than any release's, so the first release replaces it on testers' phones.
 - **Retry a failed build:** run the "Build Android" workflow from `master`, with the release tag for production. It doesn't deploy the site again.
-- **Version:** comes from `package.json`. The version code is `major * 1000000 + minor * 1000 + patch`, so 0.20.0 is 20000. Play accepts each code once, so replacing an uploaded build takes a new release. Staging builds use the number of commits on `master` instead, so each merge can be uploaded.
+- **Version:** comes from `package.json`. The version code is `major * 1000000 + minor * 1000 + patch`, so 0.20.0 is 20000. Play accepts each code once, so replacing an uploaded build takes a new release. Staging builds use the number of commits on `master` instead, so each merge installs over the last.
 
 Both builds refuse a commit that isn't on `master`. The signing keys are secrets of the GitHub environments `staging` and `production`. To set one up, run this in PowerShell, outside the repo, for each environment with its own key:
 

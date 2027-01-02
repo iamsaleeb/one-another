@@ -12,7 +12,8 @@ def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 def appVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
 def (major, minor, patch) = appVersion.tokenize('.')*.toInteger()
 
-// Staging is its own app on Google Play, and installs beside the real one.
+// Staging is its own app, installed directly and never on Google Play, so that
+// our phones can have it beside the real one.
 // Local builds are the staging app too.
 def staging = System.getenv('ANDROID_ENVIRONMENT') != 'production'
 

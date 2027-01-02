@@ -39,6 +39,7 @@ import {
   AccessMenuTrigger,
 } from "@/domains/access-requests";
 import { ShareButton } from "@/domains/sharing/components/share-button";
+import { seriesPreview, previewMetadata } from "@/domains/sharing/lib/preview";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -47,11 +48,12 @@ interface Props {
 export async function generateMetadata({ params }: Props) {
   const { id } = await params;
   const series = await getSeriesById(id);
+  if (!series || !mayOpenSeries(series, await getAbility()))
+    return { title: "Series Not Found" };
   return {
-    title:
-      series && mayOpenSeries(series, await getAbility())
-        ? series.name
-        : "Series Not Found",
+    title: series.name,
+    // A removed one opens for those who edit it, but is never previewed.
+    ...(!series.removedAt && previewMetadata(seriesPreview(series))),
   };
 }
 
